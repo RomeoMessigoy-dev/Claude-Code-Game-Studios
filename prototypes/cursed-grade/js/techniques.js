@@ -10,7 +10,7 @@
 
 const Tech = (() => {
   const g = () => Render.g, P = (x, y, z) => Render.proj(x, y, z);
-  const base = (a, k) => a.dmg * k * (a === G.player ? Player.techMul() : a.boss ? 0.9 : 1);
+  const base = (a, k) => a.dmg * k * (a === G.player ? Player.techMul() * (a.buffs.masterUlt ? tune.stageMaster : 1) : a.boss ? 0.9 : 1);
   const live = [];
 
   // ---- building blocks -------------------------------------------------------------------
@@ -393,7 +393,7 @@ const Tech = (() => {
           fx({ t: 0, update(dt) { this.t += dt; return this.t < 0.7; }, draw() { const w = 10 * (1 - this.t / 0.7); segment(a.x, a.y, 1.2, a.x + Math.cos(a.aim) * 12, a.y + Math.sin(a.aim) * 12, 1.2, Math.max(1, w | 0), '#e8e4f0'); segment(a.x, a.y, 1.2, a.x + Math.cos(a.aim) * 12, a.y + Math.sin(a.aim) * 12, 1.2, Math.max(1, (w / 2) | 0), '#fff'); } });
         } },
       ],
-      guard(b, a, info) { if (b.blocking && b.ce > 10) { b.ce -= 10; Combat.popup(b, 'RIKA', '#e8e4f0'); Sound.play('block'); return true; } return false; },
+      guard(b, a, info) { if (b.blocking && b.ce > 10) { b.ce -= 10; Combat.popup(b, 'GUARDIAN', '#e8e4f0'); Sound.play('block'); return true; } return false; },
     },
     projection: {
       name: 'Frame Step', user: 'Shun', col: '#7aff9a', domain: 'timecell', guardDesc: 'Blocked attackers are frozen in a frame for 1 s.',
@@ -513,11 +513,11 @@ const Tech = (() => {
     if (a.burnout > 0) { if (isP) UI.toast('Technique burnt out after your domain'); return false; }
     const key = id + slot;
     if (a.cds[key] > 0) { if (isP) UI.toast(ab.name + ' cooling down'); return false; }
-    const cost = T.noCE ? 0 : ab.cost * (isP ? (1 - Prog.sumSkill('techCost')) * Lore.fx().cost : 1);
+    const cost = T.noCE || a.buffs.jackpot ? 0 : ab.cost * (isP ? (1 - Prog.sumSkill('techCost')) * Lore.fx().cost * Codex.costMul(id, slot) : 1);
     if (a.ce < cost) { if (isP) { UI.toast('Not enough cursed energy (hold C)'); Sound.play('uiBack'); } return false; }
     if (a.state === 'attack') Combat.endMove(a);
     a.ce -= cost;
-    a.cds[key] = ab.cd * (isP ? (1 - Prog.sumSkill('techCd')) * Lore.fx().cd : 1);
+    a.cds[key] = ab.cd * (isP ? (1 - Prog.sumSkill('techCd')) * Lore.fx().cd * Codex.cdMul(id, slot) : 1);
     const t = forcedTarget || Combat.autoTarget(a, ab.range || 6);
     if (t) { a.aim = Math.atan2(t.y - a.y, t.x - a.x); Combat.faceAim(a); }
     const pd = Math.min(ab.range || 3, t ? dist(a.x, a.y, t.x, t.y) : (ab.range || 3) * 0.7);
@@ -540,7 +540,7 @@ const Tech = (() => {
       if (c.tgt) { a.aim = Math.atan2(c.tgt.y - a.y, c.tgt.x - a.x); Combat.faceAim(a); c.px = c.tgt.x; c.py = c.tgt.y; }
       const strike = POSES[c.ab.pose + ''] && c.ab.pose.endsWith('W') ? c.ab.pose.slice(0, -1) : null;
       if (strike && POSES[strike]) Combat.setPose(a, strike, 40);
-      try { c.ab.run(a, c.tgt, c.px, c.py); } catch (e) { console.error(e); }
+      try { c.ab.run(a, c.tgt, c.px, c.py); Codex.afterCast(a, a.techs[0], c.slot, c.tgt, c.px, c.py); } catch (e) { console.error(e); }
       if (c.ab.ult) { FX.impactFrame(); FX.speedLines(a.x, a.y, a.z + 1, c.T.col, 0.5); Render.ring(a.x, a.y, a.z + 0.2, 0.2, 3, c.T.col, 0.45, 2); }
     }
     const recover = c.ab.channel || 0.25;
@@ -590,5 +590,5 @@ const Tech = (() => {
       if (this.t < 0.12) { pxEllipse(g(), sx, sy, 14, 10, '#000'); pxRing(g(), sx, sy, 15, 11, '#ff1a2a', 2); }
     } };
   }
-  return { TECHS, cast, updateCast, drawCasts, guard, enemyProjectile, makeTrail, makeBlackFlash, proj, summon, teleport, area, lineHit, coneHit, orb, segment };
+  return { TECHS, cast, updateCast, drawCasts, guard, enemyProjectile, makeTrail, makeBlackFlash, proj, summon, teleport, area, lineHit, coneHit, orb, segment, base, fx, zoneFx, buff, behind, slashMark };
 })();

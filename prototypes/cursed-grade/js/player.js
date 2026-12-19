@@ -45,7 +45,7 @@ const Player = (() => {
   api.dmgMul = () => { const s = Prog.save; return (1 + (s.level - 1) * tune.dmgPerLevel) * STYLES[G.player.style].dmgMul * (G.player.buffs.overtime ? 1.5 : 1) * (G.player.buffs.redscale ? 1.3 : 1) * (G.player.buffs.mass ? 1.4 : 1) * (G.player.bfZone > 0 ? 1.15 : 1) * (1 + Prog.save.mastery.combat * 0.01) * Lore.fx().melee; };
   api.techMul = () => api.dmgMul() / Lore.fx().melee * Lore.fx().tech * (1 + Prog.sumSkill('techDmg')) * Prog.masteryMul(G.player.techs[0]);
   api.defense = () => 0;
-  api.critChance = () => 0.05 + (Prog.equipStats().crit || 0);
+  api.critChance = () => 0.05 + (Prog.equipStats().crit || 0) + (Lore.trait() === 'keensense' ? tune.keenCrit : 0);
   api.bfWindow = (a) => (a.bfZone > 0 ? tune.bfZoneWindow : tune.bfWindow) + (STYLES[a.style].bfBonus || 0) + Prog.sumSkill('bf') + (Prog.equipStats().bf || 0) + (a === G.player ? Lore.fx().bf : 0);
 
   /** Still Water Stance: while you block, a foe that steps into reach is cut automatically. */

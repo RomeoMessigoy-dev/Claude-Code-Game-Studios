@@ -28,6 +28,13 @@ const Domains = (() => {
     rookery: { name: 'Endless Rookery', owner: 'Crow Pact', sky: ['#04040a', '#141020'], floor: '#0a0a12', line: '#5a4a7a', music: 'domain', sign: 'mudra', sure: { every: 0.3, dmg: 0.3, crows: true }, note: 'A sky full of crows, all of them hunting.' },
     requiem: { name: 'Frozen Requiem', owner: 'Ice', sky: ['#0a1420', '#2a4a6a'], floor: '#1a2a3a', line: '#bfe8ff', music: 'void', sign: 'mudra', sure: { every: 0.6, dmg: 0.35, status: { slow: 1, frozen: 0.5 } }, note: 'Everything inside slowly freezes solid. Heavy hits shatter.' },
     galaxy: { name: 'Galaxy of Mass', owner: 'Heavy Star', sky: ['#04020a', '#1a0a30'], floor: '#0e0818', line: '#ffd84f', music: 'void', sign: 'hooks', sure: { every: 0.5, dmg: 0.5, pull: true }, note: 'Gravity pulls every enemy toward you.' },
+    // iteration 5: domains for the ten new techniques (the four with no domain have none)
+    deepwell: { name: 'Deepwell', owner: 'Weightfall', sky: ['#06020e', '#1a0a2a'], floor: '#100818', line: '#9a7aff', music: 'void', sign: 'hooks', sure: { every: 0.5, dmg: 0.45, status: { slow: 1 }, pull: true, heavy: true }, note: 'Weight piles on everything inside: curses are slowed, dragged in and pinned to the floor.' },
+    overgrowth: { name: 'Overgrowth', owner: 'Thornbloom', sky: ['#04100a', '#14301a'], floor: '#0e2012', line: '#6fd06a', music: 'shadowgarden', sign: 'lantern', sure: { every: 0.6, dmg: 0.4, status: { nailed: 1.5, bleed: 2 } }, heal: 0.012, note: 'Roots and thorns everywhere: curses are rooted and bleed, and you heal while you stand in it.' },
+    abyss: { name: 'Abyssal Tide', owner: 'Undertow', sky: ['#020814', '#0a2a4a'], floor: '#0a1a2e', line: '#3aa8e8', music: 'void', sign: 'seal', sure: { every: 0.45, dmg: 0.45, status: { wet: 3, slow: 0.6 } }, note: 'The sea floods in: everything inside is soaked and slowed. Frost lasts twice as long, fire goes out.' },
+    mouldcellar: { name: 'Mould Cellar', owner: 'Blightmark', sky: ['#0a0a02', '#2a2a0a'], floor: '#1a1a08', line: '#a8b83a', music: 'cursed', sign: 'clasp', sure: { every: 0.6, dmg: 0.3, rot: 1 }, note: 'Spores in every breath: rot stacks on every curse inside, eating its armour.' },
+    fortunehall: { name: 'Fortune Hall', owner: 'Lucky Draw', sky: ['#140a02', '#3a2408'], floor: '#24160a', line: '#ffd84f', music: 'battle', sign: 'clap', sure: { every: 0.7, dmg: 0.45 }, luck: true, note: 'The house always pays out: your odds climb every tick until the reels hit a jackpot.' },
+    concert: { name: 'Endless Concert', owner: 'Resonant Hum', sky: ['#0a0414', '#2a0a30'], floor: '#18081e', line: '#e8a8ff', music: 'domain', sign: 'clap', sure: { every: 0.8, dmg: 0.5, status: { echo: 2, dizzy: 0.5 } }, onBeat: true, note: 'Every curse inside is tuned (echo) and dizzy, and every ability you cast is on the beat.' },
     soulembrace: { name: 'Ring of Fists', owner: 'Kenta', sky: ['#0a0a14', '#2a1a2a'], floor: '#1a1420', line: '#ff5a7a', music: 'battle', sign: 'clasp', sure: { every: 0.7, dmg: 0.6, status: { soul: 1.5 } }, bfEasy: true, note: 'Your soul fills the space: Crimson Spark is easier, every soul inside is struck.' },
   };
 
@@ -35,7 +42,8 @@ const Domains = (() => {
   function expand(a) {
     const isP = a === G.player;
     const T = Tech.TECHS[a.techs[0]];
-    if (!T || !T.domain) { if (isP) UI.toast(T && T.noCE ? (Lore.trait() === 'zeroce' ? 'Zero Energy has no domain, and no sure-hit can find you' : 'Iron Vow Body has no domain (but sure-hits miss you)') : 'No domain'); return false; }
+    if (!T || !T.domain) { if (isP) UI.toast(T && T.noCE ? (Lore.trait() === 'zeroce' ? 'Zero Energy has no domain, and no sure-hit can find you' : 'Iron Vow Body has no domain (but sure-hits miss you)') : 'This technique has no domain. Its strength is elsewhere: see the CODEX page (TAB, TECHNIQUE).'); return false; }
+    if (isP && Codex.vow() === 'sealed') { UI.toast('Sealed Barrier: you vowed never to unfurl a domain'); return false; }
     if (isP && !Prog.has('domain')) { UI.toast('Learn DOMAIN UNFURLING in the skill tree (needs Grade 1)'); return false; }
     if (a.cds.domain > 0) { if (isP) UI.toast('Domain cooling down: ' + Math.ceil(a.cds.domain) + 's'); return false; }
     if (a.burnout > 0) { if (isP) UI.toast('Technique burnt out'); return false; }
@@ -71,9 +79,12 @@ const Domains = (() => {
     const p = G.player, mine = c.a.caster === p ? 'a' : c.b.caster === p ? 'b' : null;
     if (pressed('KeyJ') || pressed('KeyK')) { c.mash += 1; Sound.play('clash'); Render.shake(1.5, 0.08); }
     const rate = (mine ? c.mash : 0); c.mash = 0;
-    const pPow = (Prog.has('domain2') ? 1.25 : 1) * (1 + p.ce / Math.max(1, p.maxCe) * 0.3) * Lore.fx().clash;
+    // refinement: the better-built domain pushes harder (mastery stages raise yours)
+    const mineD = mine === 'a' ? c.a : mine === 'b' ? c.b : null, theirs = mine === 'a' ? c.b : c.a;
+    const refGap = mineD ? Codex.refineOf(mineD) - Codex.refineOf(theirs) : 0;
+    const pPow = (Prog.has('domain2') ? 1.25 : 1) * (1 + p.ce / Math.max(1, p.maxCe) * 0.3) * Lore.fx().clash * Math.max(0.4, 1 + refGap * tune.refineClash);
     if (mine) c.meter += (rate * 0.11 * pPow) * (mine === 'b' ? 1 : -1);
-    c.meter += (mine === 'b' ? -1 : 1) * c.enemyRate * 0.016 * dt * 60 * 0.12;
+    c.meter += (mine === 'b' ? -1 : 1) * c.enemyRate * 0.016 * dt * 60 * 0.12 * Math.max(0.4, 1 - refGap * tune.refineClash * 0.5);
     c.meter = clamp(c.meter, -1, 1);
     if (c.t >= tune.clashTime || Math.abs(c.meter) >= 1) {
       const winner = c.meter > 0 ? c.b : c.a, loser = winner === c.a ? c.b : c.a;
@@ -124,6 +135,8 @@ const Domains = (() => {
         if (S.swap && rng() < 0.4) { const o = G.actors.find(o2 => o2 !== b && o2.alive && Combat.opp(d.caster, o2) && d.inside(o2)); if (o) { const tx = b.x, ty = b.y; b.x = o.x; b.y = o.y; o.x = tx; o.y = ty; Sound.play('clap'); } }
         if (S.crows) Render.burst(b.x, b.y, b.z + 1, 3, 'spark', ['#141018', '#e8b84a'], 3, 0.3);
         if (S.shards) Render.burst(b.x, b.y, b.z + 1.4, 6, 'shard', ['#bfe8ff', '#fff'], 3, 0.5);
+        if (S.rot && b.alive) { b.rot = Math.min(tune.rotMax, (b.rot || 0) + S.rot); }
+        if (S.heavy && b.z > 0.2) b.vz = Math.min(b.vz, -8);
         if (S.pull) { const ang = Math.atan2(d.caster.y - b.y, d.caster.x - b.x); b.vx += Math.cos(ang) * 5; b.vy += Math.sin(ang) * 5; }
       }
       if (S.summon && Combat.enemiesOf(d.caster).some(b => d.inside(b))) {
@@ -135,6 +148,9 @@ const Domains = (() => {
       if (d.def.destroys) for (const p of G.zone.props) if (p.alive && p.hp > 0 && dist(p.x, p.y, d.x, d.y) < d.r) Combat.damageProp(p, 30);
     }
     if (d.def.bfEasy && d.caster.bfZone < 1) d.caster.bfZone = 1;
+    if (d.def.heal && d.caster.alive) d.caster.hp = Math.min(d.caster.maxHp, d.caster.hp + d.caster.maxHp * d.def.heal * dt);
+    if (d.def.luck && d.tick === S.every) d.caster.odds = Math.min(0.95, (d.caster.odds || 0) + 0.04);
+    if (d.def.onBeat) d.caster.lastBeat = G.time - 1.1;
     if (d.def.freeSpeech) for (const k in d.caster.cds) if (k.startsWith('speech')) d.caster.cds[k] = Math.min(d.caster.cds[k], 0.5);
     if (d.def.shadowWarp && d.caster === G.player && (pressed('ShiftLeft') || pressed('ShiftRight'))) {
       const t = Combat.autoTarget(d.caster, d.r * 2); if (t) { const ang = Math.atan2(t.y - d.caster.y, t.x - d.caster.x); Tech.teleport(d.caster, t.x - Math.cos(ang) * 0.8, t.y - Math.sin(ang) * 0.8); d.caster.aim = ang; Combat.faceAim(d.caster); }
@@ -197,6 +213,12 @@ const Domains = (() => {
     else if (def === DEFS.coffin) { for (let i = 0; i < 18; i++) { const an = hash2(i, 3, 2) * TAU, rr = hash2(i, 4, 2) * 0.9; pxEllipse(gg, cx + Math.cos(an) * rx * rr, cy + Math.sin(an) * ry * rr, 6, 3, Math.sin(t * 3 + i) > 0 ? '#ff7a2a' : '#ffd24a'); } }
     else if (def === DEFS.chimera) { for (let i = 0; i < 12; i++) { const an = i / 12 * TAU + t * 0.3; gg.globalAlpha = 0.6; pxEllipse(gg, cx + Math.cos(an) * rx * 0.6, cy + Math.sin(an) * ry * 0.6, 12, 5, '#000'); gg.globalAlpha = 1; } }
     else if (def === DEFS.perfection) { for (let i = 0; i < 24; i++) { const an = hash2(i, 5, 3) * TAU, rr = hash2(i, 6, 3) * 0.9, hx = cx + Math.cos(an) * rx * rr, hy = cy + Math.sin(an) * ry * rr; for (let f = 0; f < 4; f++) pxLine(gg, hx - 2 + f, hy, hx - 2 + f, hy - 5 - Math.sin(t * 4 + i + f) * 2, 1, '#3a3a5a'); } }
+    else if (def === DEFS.deepwell) { for (let i = 0; i < 6; i++) { const k = 1 - ((t * 0.3 + i / 6) % 1); gg.globalAlpha = 0.3 + (1 - k) * 0.5; pxRing(gg, cx, cy, rx * k, ry * k, '#5a3a9a'); } gg.globalAlpha = 1; pxEllipse(gg, cx, cy, 10, 5, '#000'); }
+    else if (def === DEFS.overgrowth) { for (let i = 0; i < 40; i++) { const an = hash2(i, 11, 4) * TAU, rr = Math.sqrt(hash2(i, 12, 4)) * 0.95, hx = cx + Math.cos(an) * rx * rr, hy = cy + Math.sin(an) * ry * rr, sw = Math.sin(t * 2 + i) * 1; pxPoly(gg, [hx - 3, hy, hx + 3, hy, hx + sw, hy - 8 - (i % 3) * 3], i % 2 ? '#3a7a2a' : '#5aa84a'); if (i % 5 === 0) { gg.fillStyle = ['#f39bb6', '#ffe07a', '#ffffff'][i % 3]; gg.fillRect(hx + sw - 1, hy - 10 - (i % 3) * 3, 3, 2); } } }
+    else if (def === DEFS.abyss) { for (let j = 0; j < 7; j++) { const yy = cy - ry + (j + 0.5) * ry * 2 / 7, half = rx * Math.sqrt(Math.max(0, 1 - ((yy - cy) / ry) ** 2)); for (let xx = -half; xx < half; xx += 3) { gg.fillStyle = (Math.floor(xx / 3) + j) % 4 ? '#14406a' : '#8ad0ff'; gg.fillRect(cx + xx, yy + Math.sin(xx * 0.08 + t * 2 + j) * 2, 2, 1); } } }
+    else if (def === DEFS.mouldcellar) { for (let i = 0; i < 26; i++) { const an = hash2(i, 13, 4) * TAU, rr = hash2(i, 14, 4) * 0.9, hx = cx + Math.cos(an) * rx * rr, hy = cy + Math.sin(an) * ry * rr, sz = 3 + hash2(i, 15, 4) * 8; pxEllipse(gg, hx, hy, sz, sz / 2, i % 3 ? '#3a3a10' : '#5a6a1a'); gg.fillStyle = '#c8d84a'; gg.fillRect(hx, hy - 1 - Math.floor((t * 3 + i) % 4), 1, 1); } }
+    else if (def === DEFS.fortunehall) { for (let j = -6; j <= 6; j++) for (let i = -10; i <= 10; i++) { const hx = cx + (i - j) * 11, hy = cy + (i + j) * 5.5; if (((hx - cx) / rx) ** 2 + ((hy - cy) / ry) ** 2 > 0.9) continue; gg.fillStyle = (i + j) & 1 ? '#3a2408' : '#5a3a10'; gg.fillRect(hx - 4, hy - 2, 9, 4); } for (let i = 0; i < 10; i++) { const an = hash2(i, 16, 4) * TAU + t * 0.5, rr = 0.6; ptext(gg, '7', cx + Math.cos(an) * rx * rr, cy + Math.sin(an) * ry * rr - 6, 1, '#ffd84f', 'center'); } }
+    else if (def === DEFS.concert) { const k = (t * 1.25) % 1; for (let i = 0; i < 3; i++) { const kk = (k + i / 3) % 1; gg.globalAlpha = 1 - kk; pxRing(gg, cx, cy, rx * kk, ry * kk, '#e8a8ff', 2); } gg.globalAlpha = 1; for (let i = 0; i < 12; i++) { const an = i / 12 * TAU, bx = cx + Math.cos(an) * rx * 0.85, by = cy + Math.sin(an) * ry * 0.85, h = 4 + Math.abs(Math.sin(t * 6 + i)) * 10; gg.fillStyle = '#e8a8ff'; gg.fillRect(bx - 1, by - h, 3, h); } }
     else { pxRing(gg, cx, cy, rx * 0.7, ry * 0.7, def.line); for (let i = 0; i < 16; i++) { const an = i / 16 * TAU + t * 0.2; pxLine(gg, cx, cy, cx + Math.cos(an) * rx, cy + Math.sin(an) * ry, 1, shade(def.floor, 0.15)); } }
     if (def.swords) for (let i = 0; i < 18; i++) { const an = hash2(i, 7, 4) * TAU, rr = 0.3 + hash2(i, 8, 4) * 0.6, sx = cx + Math.cos(an) * rx * rr, sy = cy + Math.sin(an) * ry * rr; pxLine(gg, sx, sy, sx + 2, sy - 14, 1, '#e8eef8'); pxLine(gg, sx - 2, sy - 3, sx + 2, sy - 3, 1, '#c9a94b'); }
     pxRing(gg, cx, cy, rx, ry, def.line, 2);

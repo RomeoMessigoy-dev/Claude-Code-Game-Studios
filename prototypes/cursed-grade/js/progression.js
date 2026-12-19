@@ -100,7 +100,7 @@ const Prog = (() => {
   /** Technique mastery: grows with use; each level is +4% technique damage. */
   api.masteryLevel = id => Math.min(10, Math.floor(Math.sqrt((api.save.mastery.tech[id] || 0) / 4)));
   api.masteryMul = id => 1 + api.masteryLevel(id) * 0.04;
-  api.techUse = function (id, slot) { const m = api.save.mastery.tech; const before = api.masteryLevel(id); m[id] = (m[id] || 0) + Lore.talent().mastery; if (api.masteryLevel(id) > before) { UI.toast(Tech.TECHS[id].name + ' mastery ' + api.masteryLevel(id) + ': +4% technique damage'); Sound.play('levelUp'); } };
+  api.techUse = function (id, slot) { const m = api.save.mastery.tech; const before = api.masteryLevel(id); m[id] = (m[id] || 0) + Lore.talent().mastery; if (api.masteryLevel(id) > before) { UI.toast(Tech.TECHS[id].name + ' mastery ' + api.masteryLevel(id) + ': +4% technique damage'); Sound.play('levelUp'); Codex.onLevel(id, before, api.masteryLevel(id)); } };
   api.stat = k => { api.save.stats[k] = (api.save.stats[k] || 0) + 1; };
 
   api.gainXp = function (n) {

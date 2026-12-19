@@ -49,6 +49,7 @@ const Lore = (() => {
     ironvow: { name: 'Iron Vow', rarity: 'Rare', desc: 'Born almost without cursed energy, the body pays instead: +35% strike damage, +20% speed, +40 HP, CE at 30%. Your innate technique becomes pure body arts, and sure-hits cannot find you.' },
     quickblood: { name: 'Quick Blood', rarity: 'Uncommon', desc: 'Wounds close on their own: out of combat you heal 1.5% of max HP a second.' },
     stonehide: { name: 'Stone Hide', rarity: 'Uncommon', desc: 'Dense, heavy flesh: you take 12% less damage.' },
+    keensense: { name: 'Keen Senses', rarity: 'Rare', desc: 'A body restriction of the senses: cursed energy at 60%, but your senses are sharpened past human. Perfect dodge window +60 ms, +10% critical chance, +10% speed, Crimson Spark window +10 ms, and you see every foe\'s health. You keep your technique.' },
     zeroce: { name: 'Zero Energy', rarity: 'Legendary', desc: 'Not one drop of cursed energy. No cursed technique, no domain, no healing art: only body arts (Flash Step, Weapon Barrage, Chain Throw, Severing Strike). +60% strike damage, +28% speed, +70 HP, 10% less damage taken, and curses\' sure-hits cannot find you.' },
   };
   /** Traits that take away cursed energy: the innate technique becomes pure body arts. */
@@ -73,32 +74,32 @@ const Lore = (() => {
   // w: how often a random origin is born into it. inherit: the chance of a clan technique.
   // traits: chance of each physical trait. bonus: starting stat points. rel: -2 enemies to +2 allies.
   const CLANS = {
-    none: { name: 'No Clan', house: 'Independent', rarity: 'Common', w: 46, col: '#9aa6c9', rep: 0, inherit: 0, pool: [], traits: { ironvow: 0.004, zeroce: 0.002, mirroreye: 0.002, quickblood: 0.02, stonehide: 0.02 }, bonus: {}, rel: {},
+    none: { name: 'No Clan', house: 'Independent', rarity: 'Common', w: 46, col: '#9aa6c9', rep: 0, inherit: 0, pool: [], traits: { ironvow: 0.004, zeroce: 0.002, mirroreye: 0.002, keensense: 0.004, quickblood: 0.02, stonehide: 0.02 }, bonus: {}, rel: {},
       motto: 'Nobody expects anything of you.', desc: 'Born outside the old houses. No family name to live up to, no elders watching, no inheritance. Any technique is possible.' },
     tsukishiro: { name: 'Tsukishiro Clan', house: 'House of the White Moon', rarity: 'Legendary', w: 4, col: '#d8e8ff', rep: 40, inherit: 0.35, pool: ['sky', 'speech', 'ice'], traits: { mirroreye: 0.08 }, bonus: { control: 1, efficiency: 1 }, rel: { kurobane: -1, mikage: -2, ishigaki: 1, hanazono: 1 },
       motto: 'The moon sees every shadow.', desc: 'An ancient house of seers and barrier weavers, rich and proud. The rare Mirror Eye reads cursed energy like water. Most of the family inherits nothing at all.' },
-    kurobane: { name: 'Kurobane Clan', house: 'House of the Black Feather', rarity: 'Rare', w: 9, col: '#5a5a74', rep: 25, inherit: 0.4, pool: ['blackbird', 'starrage', 'construction'], traits: { ironvow: 0.1, zeroce: 0.02 }, bonus: { strength: 1, agility: 1 }, rel: { tsukishiro: -1, akagane: -1, mikage: -1 },
+    kurobane: { name: 'Kurobane Clan', house: 'House of the Black Feather', rarity: 'Rare', w: 9, col: '#5a5a74', rep: 25, inherit: 0.4, pool: ['blackbird', 'starrage', 'construction'], traits: { ironvow: 0.1, zeroce: 0.02, keensense: 0.06 }, bonus: { strength: 1, agility: 1 }, rel: { tsukishiro: -1, akagane: -1, mikage: -1 },
       motto: 'Feathers fall. Blades do not.', desc: 'A martial house that values strength above everything. A few are born almost without cursed energy and forge the body instead (Iron Vow). The rest are judged harshly.' },
     akagane: { name: 'Akagane Clan', house: 'House of Red Copper', rarity: 'Rare', w: 9, col: '#c0213a', rep: 20, inherit: 0.4, pool: ['blood', 'idle', 'strawdoll'], traits: { quickblood: 0.15 }, bonus: { recovery: 1, reinforce: 1 }, rel: { kurobane: -1, hanazono: 1, mikage: -2 },
       motto: 'What flows in us answers us.', desc: 'Keepers of the body arts: blood, flesh and binding. Traditional, proud and quick to judge outsiders. Heirs are chosen, not born.' },
-    hanazono: { name: 'Hanazono Family', house: 'Temple of the Flower Garden', rarity: 'Uncommon', w: 12, col: '#f39bb6', rep: 15, inherit: 0.3, pool: ['ratio', 'speech', 'ice'], traits: {}, bonus: { recovery: 1, efficiency: 1 }, rel: { akagane: 1, tsukishiro: 1 },
+    hanazono: { name: 'Hanazono Family', house: 'Temple of the Flower Garden', rarity: 'Uncommon', w: 12, col: '#f39bb6', rep: 15, inherit: 0.3, pool: ['ratio', 'speech', 'ice', 'plants', 'sound'], traits: {}, bonus: { recovery: 1, efficiency: 1 }, rel: { akagane: 1, tsukishiro: 1 },
       motto: 'Every root holds the hill.', desc: 'A temple family of healers and wardens. Gentle and patient, and better at mending than breaking. Friends with most of the old houses.' },
     ishigaki: { name: 'Ishigaki Family', house: 'Wardens of the Stone Wall', rarity: 'Uncommon', w: 12, col: '#a8946a', rep: 10, inherit: 0.3, pool: ['construction', 'starrage', 'boogie'], traits: { stonehide: 0.2 }, bonus: { reinforce: 1, reserves: 1 }, rel: { tsukishiro: 1 },
       motto: 'We do not move.', desc: 'Shrine guardians who hold the line so others can run. Thick-skinned in every sense, loyal to a fault.' },
-    mikage: { name: 'Mikage Line', house: 'The Veiled Line', rarity: 'Rare', w: 8, col: '#7a5aa8', rep: -35, inherit: 0.35, pool: ['csm', 'idle', 'copy'], traits: {}, bonus: { output: 1, reserves: 1 }, rel: { tsukishiro: -2, akagane: -2, kurobane: -1 },
+    mikage: { name: 'Mikage Line', house: 'The Veiled Line', rarity: 'Rare', w: 8, col: '#7a5aa8', rep: -35, inherit: 0.35, pool: ['csm', 'idle', 'copy', 'rot'], traits: {}, bonus: { output: 1, reserves: 1 }, rel: { tsukishiro: -2, akagane: -2, kurobane: -1 },
       motto: 'The veil remembers.', desc: 'A bloodline once branded as curse users. Powerful, distrusted and watched by the higher-ups. Some sorcerers will not speak to you at all.' },
     // iteration 4: six more original houses
-    kiriyama: { name: 'Kiriyama Clan', house: 'House of the Mist Valley', rarity: 'Uncommon', w: 7, col: '#9ab8c8', rep: 5, inherit: 0.3, pool: ['boogie', 'speech', 'copy'], traits: { quickblood: 0.08 }, bonus: { agility: 1, control: 1 }, rel: { hoshikawa: -1, kagemori: 1 },
+    kiriyama: { name: 'Kiriyama Clan', house: 'House of the Mist Valley', rarity: 'Uncommon', w: 7, col: '#9ab8c8', rep: 5, inherit: 0.3, pool: ['boogie', 'speech', 'copy', 'hair', 'luck'], traits: { quickblood: 0.08, keensense: 0.05 }, bonus: { agility: 1, control: 1 }, rel: { hoshikawa: -1, kagemori: 1 },
       motto: 'Where the mist goes, so do we.', desc: 'Tricksters and go-betweens from a valley that is never clear. They trade secrets with every house and belong to none of them.' },
-    hoshikawa: { name: 'Hoshikawa Clan', house: 'House of the Star River', rarity: 'Legendary', w: 3, col: '#b8a8ff', rep: 35, inherit: 0.3, pool: ['projection', 'sky', 'limitless'], traits: { mirroreye: 0.05 }, bonus: { reserves: 1, output: 1 }, rel: { kiriyama: -1, tsukishiro: 1, onibi: -2 },
+    hoshikawa: { name: 'Hoshikawa Clan', house: 'House of the Star River', rarity: 'Legendary', w: 3, col: '#b8a8ff', rep: 35, inherit: 0.3, pool: ['projection', 'sky', 'limitless', 'gravity'], traits: { mirroreye: 0.05 }, bonus: { reserves: 1, output: 1 }, rel: { kiriyama: -1, tsukishiro: 1, onibi: -2 },
       motto: 'We were here before the river had a name.', desc: 'Astronomers and space-benders who read fate in the night sky. Their heirs are rare and frightening. Their elders rarely leave the observatory.' },
-    kanegawa: { name: 'Kanegawa Clan', house: 'Smiths of the Iron River', rarity: 'Uncommon', w: 8, col: '#b07a4a', rep: 10, inherit: 0.35, pool: ['construction', 'strawdoll', 'ratio'], traits: { stonehide: 0.12, ironvow: 0.03 }, bonus: { strength: 1, reinforce: 1 }, rel: { kurobane: 1, ishigaki: 1 },
+    kanegawa: { name: 'Kanegawa Clan', house: 'Smiths of the Iron River', rarity: 'Uncommon', w: 8, col: '#b07a4a', rep: 10, inherit: 0.35, pool: ['construction', 'strawdoll', 'ratio', 'earth'], traits: { stonehide: 0.12, ironvow: 0.03 }, bonus: { strength: 1, reinforce: 1 }, rel: { kurobane: 1, ishigaki: 1 },
       motto: 'Strike while it glows.', desc: 'The tool-makers. Half the cursed tools in the city passed through a Kanegawa forge. Strong arms, short tempers, fair prices.' },
-    onibi: { name: 'Onibi Clan', house: 'House of the Demon Fire', rarity: 'Rare', w: 5, col: '#ff6a2a', rep: -10, inherit: 0.4, pool: ['flames', 'shrine', 'idle'], traits: { quickblood: 0.1 }, bonus: { output: 1, strength: 1 }, rel: { hoshikawa: -2, hanazono: -1, mikage: 1 },
+    onibi: { name: 'Onibi Clan', house: 'House of the Demon Fire', rarity: 'Rare', w: 5, col: '#ff6a2a', rep: -10, inherit: 0.4, pool: ['flames', 'shrine', 'idle', 'burst'], traits: { quickblood: 0.1 }, bonus: { output: 1, strength: 1 }, rel: { hoshikawa: -2, hanazono: -1, mikage: 1 },
       motto: 'Burn bright. Burn out.', desc: 'A fierce mountain house that keeps fires no water puts out. Feared, a little wild, and quick to settle things with a duel.' },
-    shirasagi: { name: 'Shirasagi Family', house: 'White Heron Shrine', rarity: 'Uncommon', w: 7, col: '#e8f0f8', rep: 20, inherit: 0.3, pool: ['sky', 'ice', 'speech'], traits: {}, bonus: { efficiency: 1, recovery: 1 }, rel: { hanazono: 1, tsukishiro: 1, onibi: -1 },
+    shirasagi: { name: 'Shirasagi Family', house: 'White Heron Shrine', rarity: 'Uncommon', w: 7, col: '#e8f0f8', rep: 20, inherit: 0.3, pool: ['sky', 'ice', 'speech', 'tides'], traits: {}, bonus: { efficiency: 1, recovery: 1 }, rel: { hanazono: 1, tsukishiro: 1, onibi: -1 },
       motto: 'Stand on one leg in the cold water and wait.', desc: 'Keepers of a lake shrine. Calm, precise and patient: they win long fights by never wasting a drop of energy.' },
-    kagemori: { name: 'Kagemori Clan', house: 'House of the Shadow Wood', rarity: 'Rare', w: 5, col: '#3a4a3a', rep: 0, inherit: 0.4, pool: ['tenshadows', 'csm', 'blackbird'], traits: { zeroce: 0.01 }, bonus: { techEff: 1, agility: 1 }, rel: { kiriyama: 1, tsukishiro: -1 },
+    kagemori: { name: 'Kagemori Clan', house: 'House of the Shadow Wood', rarity: 'Rare', w: 5, col: '#3a4a3a', rep: 0, inherit: 0.4, pool: ['tenshadows', 'csm', 'blackbird', 'puppet', 'plants'], traits: { zeroce: 0.01 }, bonus: { techEff: 1, agility: 1 }, rel: { kiriyama: 1, tsukishiro: -1 },
       motto: 'Nothing in the forest walks alone.', desc: 'Beast-tamers and summoners from the deep woods. They bond with shikigami and curses alike, and trust animals more than people.' },
   };
   const CLAN_IDS = Object.keys(CLANS);
@@ -119,6 +120,12 @@ const Lore = (() => {
     sky: { rarity: 'Uncommon', diff: 3, spec: 'Terrain control' }, ice: { rarity: 'Uncommon', diff: 2, spec: 'Freezing control' },
     strawdoll: { rarity: 'Common', diff: 2, spec: 'Resonance and ranged pins' }, ratio: { rarity: 'Common', diff: 2, spec: 'Weak points and crits' },
     construction: { rarity: 'Common', diff: 1, spec: 'Built tools at range' }, blackbird: { rarity: 'Common', diff: 2, spec: 'Crow swarm at range' },
+    // iteration 5
+    gravity: { rarity: 'Rare', diff: 4, spec: 'Weight control and juggles' }, plants: { rarity: 'Uncommon', diff: 3, spec: 'Seed traps, roots, healing' },
+    tides: { rarity: 'Uncommon', diff: 2, spec: 'Knockback, soaking, frost set-up' }, rot: { rarity: 'Rare', diff: 4, spec: 'Armour-eating stacks and payoffs' },
+    luck: { rarity: 'Legendary', diff: 5, spec: 'Odds, multipliers and jackpots' }, puppet: { rarity: 'Rare', diff: 3, spec: 'Fight through a puppet' },
+    sound: { rarity: 'Uncommon', diff: 4, spec: 'Rhythm: cast on the beat' }, earth: { rarity: 'Common', diff: 2, spec: 'Walls, pillars, boulders' },
+    hair: { rarity: 'Common', diff: 2, spec: 'Reach, binds, flight' }, burst: { rarity: 'Uncommon', diff: 3, spec: 'Health spent as explosive power' },
   };
   /** Skills the four categories hold: learnable arts, barriers, the innate technique, and the body. */
   const ARTS = {
@@ -361,20 +368,20 @@ const Lore = (() => {
   api.trait = () => O().trait || 'none';
   const d = k => api.stat(k) - 4;
   api.fx = function () {
-    const tr = api.trait(), zero = tr === 'zeroce', path = api.path();
+    const tr = api.trait(), zero = tr === 'zeroce', path = api.path(), v = Codex.vowFx(), keen = tr === 'keensense';
     return {
-      hp: d('strength') * 8 + (tr === 'ironvow' ? 40 : 0) + (zero ? 70 : 0),
-      ce: d('reserves') * 15, ceMul: zero ? 0 : tr === 'ironvow' ? 0.3 : 1, zero,
-      melee: (1 + d('strength') * 0.05 + d('reinforce') * 0.03) * (tr === 'ironvow' ? 1.35 : zero ? 1.6 : 1),
-      tech: (1 + d('output') * 0.06) * (path === 'evil' ? 1.12 : 1),
+      hp: d('strength') * 8 + (tr === 'ironvow' ? 40 : 0) + (zero ? 70 : 0) + v.hp,
+      ce: d('reserves') * 15, ceMul: (zero ? 0 : tr === 'ironvow' ? 0.3 : keen ? 0.6 : 1) * v.ceMul, zero, keen,
+      melee: (1 + d('strength') * 0.05 + d('reinforce') * 0.03) * (tr === 'ironvow' ? 1.35 : zero ? 1.6 : 1) * v.melee,
+      tech: (1 + d('output') * 0.06) * (path === 'evil' ? 1.12 : 1) * v.tech,
       cost: Math.max(0.4, (1 - d('efficiency') * 0.05) * (tr === 'mirroreye' ? 0.8 : 1)),
       cd: Math.max(0.5, 1 - d('techEff') * 0.04),
-      regen: Math.max(0.3, 1 + d('recovery') * 0.12),
-      bf: d('control') * 0.004 + (tr === 'mirroreye' ? 0.02 : 0),
+      regen: Math.max(0.3, 1 + d('recovery') * 0.12) * v.regen,
+      bf: d('control') * 0.004 + (tr === 'mirroreye' ? 0.02 : 0) + (keen ? 0.01 : 0),
       charge: Math.max(0.4, 1 + d('control') * 0.1),
       clash: Math.max(0.6, 1 + d('control') * 0.05),
-      taken: Math.max(0.5, (1 - d('reinforce') * 0.03) * (tr === 'stonehide' ? 0.88 : 1) * (zero ? 0.9 : 1)),
-      speed: (1 + d('agility') * 0.025) * (tr === 'ironvow' ? 1.2 : zero ? 1.28 : 1),
+      taken: Math.max(0.5, (1 - d('reinforce') * 0.03) * (tr === 'stonehide' ? 0.88 : 1) * (zero ? 0.9 : 1)) * v.taken,
+      speed: (1 + d('agility') * 0.025) * (tr === 'ironvow' ? 1.2 : zero ? 1.28 : keen ? 1.1 : 1),
       yen: path === 'neutral' ? 1.3 : 1, price: path === 'neutral' ? 0.85 : 1, killCe: path === 'evil' ? 4 : 0,
     };
   };

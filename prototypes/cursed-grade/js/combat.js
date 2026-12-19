@@ -88,7 +88,7 @@ const Combat = (() => {
     const hover = a.state === 'attack' && a.move && a.move.air && !a.move.dive ? 0.25 : 1;
     if (a.z > gnd + 0.001 || a.vz > 0) {
       a.grounded = false;
-      a.vz -= tune.gravity * dt * (juggled ? tune.juggleGravity : 1) * hover * (a.fly ? 0 : 1) * (a.glide ? 0.35 : 1);
+      a.vz -= tune.gravity * dt * (juggled ? tune.juggleGravity : 1) * hover * (a.fly ? 0 : 1) * (a.glide ? 0.35 : 1) * (a.buffs.float ? (a.vz < 0 ? 0.25 : 0.5) : 1);
       a.z += a.vz * dt;
       if (a.z <= gnd) {
         const impact = -a.vz; a.z = gnd; a.vz = 0; a.grounded = true; a.jumps = 0;
@@ -282,11 +282,13 @@ const Combat = (() => {
     const dirA = Math.atan2(b.y - fromY, b.x - fromX);
     // dodging: invulnerable frames, and the perfect dodge
     if (b.iframes > 0 || b.invuln > 0) {
-      if (b === G.player && b.state === 'dodge' && G.time - b.dodgeStart < tune.perfectDodgeWindow + 0.08 && !b.perfectUsed) perfectDodge(b, a);
+      if (b === G.player && b.state === 'dodge' && G.time - b.dodgeStart < tune.perfectDodgeWindow + 0.08 + (Lore.fx().keen ? tune.keenDodge : 0) && !b.perfectUsed) perfectDodge(b, a);
       return false;
     }
     // Infinity, domain amplification and other technique guards before the block
-    if (b.techGuard && Tech.guard && Tech.guard(b, a, info)) return false;
+    // a nullifying weapon or a Zero Energy body passes through technique guards (codex interactions)
+    const guardPass = info.nullify || (a === G.player && Lore.trait() === 'zeroce' && !info.tech);
+    if (b.techGuard && Tech.guard && !guardPass && Tech.guard(b, a, info)) return false;
     // blocking and parrying
     const facingHit = Math.abs(angleDiff(b.aim, dirA + Math.PI)) < 1.9 || info.tech;
     if (b.blocking && facingHit && !info.noBlock && b.state === 'move') {
@@ -304,18 +306,19 @@ const Combat = (() => {
     }
     // damage
     let dmg = info.dmg, crit = !!info.crit;
-    if (a === G.player && !crit && rng() < Player.critChance()) crit = true;
+    if (a === G.player && !crit && rng() < Player.critChance() + (a.buffs.streak ? tune.streakCrit : 0)) crit = true;
     if (b.marked && a === G.player) { crit = true; }
     if (crit) dmg *= 1.5;
     if (b.status.frozen > 0 && info.hs === 'heavy') { dmg *= 1.8; b.status.frozen = 0; Render.burst(b.x, b.y, b.z + 0.7, 16, 'shard', ['#bfe8ff', '#fff', '#8ad0ff'], 5, 0.8); Sound.play('glass'); popup(b, 'SHATTER', '#bfe8ff'); }
     if (b.buffs.mass) dmg *= 0.5;
     if (b.buffs.soulshape) dmg *= 0.7;
+    if (b.status.echo > 0 && a.team !== b.team) { dmg *= 1 + tune.echoBonus; if (rng() < 0.5) Render.ring(b.x, b.y, b.z + 0.8, 0.2, 0.9, '#e8a8ff', 0.25); }
     // Crimson Spark
     let bf = false;
     if (info.bf && a.bfPrimed && !a.bfFailed && info.move === a.move) { bf = true; a.bfPrimed = false; }
     if (info.bf && a.boss && a.def0 && (a.enemy === 'sukuna' || a.enemy === 'mahito') && rng() < 0.08) bf = true;
     if (bf) dmg *= tune.bfMult * (1 + Math.min(4, a.bfChain) * 0.08);
-    const def = (b.def || 0) + (b === G.player ? Player.defense() : 0);
+    const def = Math.max(0, (b.def || 0) + (b === G.player ? Player.defense() : 0) - (b.rot || 0) * tune.rotArmour);
     if (!info.pierce) dmg *= 60 / (60 + def);
     dmg = Math.max(1, Math.round(dmg * (0.92 + rng() * 0.16)));
     // poise: heavy enemies shrug off light hits until it breaks
@@ -326,6 +329,7 @@ const Combat = (() => {
     }
     if (b.buffs.mass || b.buffs.armor) react = false;
     b.lastHitBy = a;
+    if (a === G.player && a.techs[0] === 'luck' && a.team !== b.team) a.odds = Math.min(0.95, (a.odds || 0) + tune.luckPerHit);
     hurt(b, dmg, a, { crit, bf });
     if (!b.alive) react = true;
     // reaction
@@ -399,6 +403,10 @@ const Combat = (() => {
   function applyStatus(b, k, t, a) {
     if (b.dummy) return;
     if (b.boss && (k === 'frozen' || k === 'stop')) t *= 0.4;
+    // wet (Undertow): frost holds twice as long; fire goes out in steam; soaking puts out a burn
+    if (k === 'frozen' && b.status.wet > 0) { t *= tune.wetFreeze; popup(b, 'DEEP FREEZE', '#bfe8ff'); }
+    if (k === 'burn' && b.status.wet > 0) { b.status.wet = Math.max(0, b.status.wet - 2); popup(b, 'STEAM', '#e8f0ff'); Render.burst(b.x, b.y, b.z + 0.8, 8, 'smoke', ['#e8f0ff', '#c8d8e8'], 2, 0.7); return; }
+    if (k === 'wet' && b.status.burn > 0) { b.status.burn = 0; popup(b, 'STEAM', '#e8f0ff'); }
     b.status[k] = Math.max(b.status[k] || 0, t);
     if (k === 'burn' || k === 'bleed' || k === 'soul') b.status[k + 'Src'] = a;
   }
@@ -542,6 +550,7 @@ const Combat = (() => {
     a.blockPressT += dt;
     for (const k in a.cds) if (a.cds[k] > 0) a.cds[k] -= dt;
     for (const k in a.buffs) { if (a.buffs[k] > 0) { a.buffs[k] -= dt; if (a.buffs[k] <= 0) delete a.buffs[k]; } }
+    if (a.buffs.jackpot && a.alive) { a.hp = Math.min(a.maxHp, a.hp + a.maxHp * tune.jackpotHeal * dt); if (rng() < 0.2) Render.burst(a.x, a.y, a.z + 1.6, 1, 'spark', ['#ffd84f', '#fff'], 1.5, 0.5); }
     statusTick(a, dt);
     if (a.status.frozen > 0 || a.status.stop > 0) { a.vx *= 0.8; a.vy *= 0.8; physics(a, dt); return; }
     // ghosts (afterimages)
@@ -596,7 +605,18 @@ const Combat = (() => {
         Render.burst(a.x, a.y, a.z + 0.8, 3, k === 'burn' ? 'ember' : 'blood', k === 'burn' ? ['#ffd24a', '#f07a2a'] : k === 'soul' ? ['#9ad0ff', '#c8a8ff'] : ['#a01a2a'], 1.5, 0.6);
       }
     }
-    for (const k of ['frozen', 'stop', 'slow', 'dizzy', 'nailed', 'marked', 'confused', 'shadow']) if (s[k] > 0) s[k] -= dt;
+    for (const k of ['frozen', 'stop', 'slow', 'dizzy', 'nailed', 'marked', 'confused', 'shadow', 'wet', 'echo']) if (s[k] > 0) s[k] -= dt;
+    // rot (Blightmark): each stack festers; one stack falls off every rotDecay seconds
+    if (a.rot > 0 && a.alive) {
+      if (a.rotFast > 0) a.rotFast -= dt;
+      a.rotT = (a.rotT || 0) - dt * (a.rotFast > 0 ? 2 : 1);
+      if (a.rotT <= 0) {
+        a.rotT = 1; const src = G.player && G.player.techs[0] === 'rot' ? G.player : null;
+        hurt(a, Math.max(1, Math.round((src ? src.dmg * Player.techMul() : 6) * tune.rotTick * a.rot)), src, {});
+        a.rotAge = (a.rotAge || 0) + 1; if (a.rotAge >= tune.rotDecay) { a.rotAge = 0; a.rot--; }
+        Render.burst(a.x, a.y, a.z + 0.6, 2, 'blood', ['#a8b83a', '#5a6a1a'], 1, 0.5);
+      }
+    }
     a.marked = s.marked > 0;
   }
   function update(dt) {

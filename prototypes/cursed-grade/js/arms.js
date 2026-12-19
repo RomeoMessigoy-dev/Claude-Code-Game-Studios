@@ -28,8 +28,8 @@ const Arms = (() => {
     if (w.pierce) info.pierce = true;
     if (w.burn) info.status = Object.assign({}, info.status, { burn: w.burn });
     if (w.pin) info.status = Object.assign({}, info.status, { nailed: w.pin, slow: w.pin * 2 });
-    if (w.nullify) { // shields and borrowed bodies come apart
-      let n = false;
+    if (w.nullify) { // shields and borrowed bodies come apart; technique guards do not stop it
+      let n = false; info.nullify = true;
       for (const k of ['armor', 'mass', 'soulshape', 'blade']) if (b.buffs[k]) { delete b.buffs[k]; n = true; }
       if (b.summonOf) { info.dmg *= 4; n = true; }
       if (n) { Combat.popup(b, 'NULLIFIED', '#c8b8ff'); Render.ring(b.x, b.y, b.z + 0.8, 0.2, 1.2, '#c8b8ff', 0.3); }

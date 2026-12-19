@@ -233,7 +233,7 @@ const UI = (() => {
     const p = G.player;
     for (const a of G.actors) {
       if (!a.alive || a === p || a.kind === 'npc') continue;
-      if (a.kind === 'enemy' && !a.boss && !a.dummy && (a.hp < a.maxHp || a === p.lockTarget || Lore.trait() === 'mirroreye')) {
+      if (a.kind === 'enemy' && !a.boss && !a.dummy && (a.hp < a.maxHp || a === p.lockTarget || Lore.trait() === 'mirroreye' || Lore.trait() === 'keensense')) {
         const [x, y] = S(a.x, a.y, a.z + (a.scale > 1.5 ? 3.4 : 1.9) + (a.fly ? 0.8 : 0)), w = 54;
         bar(c, x - w / 2, y, w, 5, a.hp / a.maxHp, a.marked ? '#ffd84f' : '#e04a5a');
         ptext(c, 'L' + a.level, x - w / 2 - 4, y - 1, 1, a.level > Prog.save.level + 3 ? '#ff6a6a' : dim, 'right');
@@ -315,6 +315,8 @@ const UI = (() => {
   }
 
   // ---- the TAB menu -------------------------------------------------------------------------
+  const TECH_PAGES = ['ABILITIES', 'CODEX', 'MASTERY', 'VOWS', 'ATTRIBUTES', 'RULES'];
+  api.TECH_PAGES = TECH_PAGES;
   const TABS = ['STATUS', 'ORIGIN', 'SKILLS', 'TECHNIQUE', 'PEOPLE', 'ITEMS', 'QUESTS', 'MAP', 'SETTINGS'];
   api.TABS = TABS;
   /** The people you have met, closest first. */
@@ -342,6 +344,14 @@ const UI = (() => {
       const r = rows[menu.i];
       if (lf() && r.adj) { r.adj(-1); Sound.play('ui'); } if (rt() && r.adj) { r.adj(1); Sound.play('ui'); }
       if (ok() && r.act) r.act();
+    } else if (tab === 'TECHNIQUE') {
+      // A D: the technique's pages. On VOWS, W S pick and ENTER swears. On ATTRIBUTES, W S scroll.
+      const n = TECH_PAGES.length;
+      if (lf()) { menu.col = ((menu.col || 0) + n - 1) % n; menu.i = 0; Sound.play('ui'); }
+      if (rt()) { menu.col = ((menu.col || 0) + 1) % n; menu.i = 0; Sound.play('ui'); }
+      const pg = TECH_PAGES[menu.col || 0];
+      if (pg === 'VOWS') { const m = Codex.VOW_IDS.length; if (up()) menu.i = (menu.i + m - 1) % m; if (dn()) menu.i = (menu.i + 1) % m; if (ok()) Codex.swear(Codex.VOW_IDS[menu.i]); }
+      else if (pg === 'ATTRIBUTES') { if (up()) menu.i = Math.max(0, menu.i - 1); if (dn()) menu.i = Math.min(Codex.attributes().length - 1, menu.i + 1); }
     } else if (tab === 'QUESTS') {
       const list = Quests.active(); if (up()) menu.i = Math.max(0, menu.i - 1); if (dn()) menu.i = Math.min(list.length - 1, menu.i + 1);
     } else if (tab === 'ORIGIN') {
@@ -371,6 +381,76 @@ const UI = (() => {
       { name: 'SAVE NOW (IT ALSO SAVES BY ITSELF)', val: () => ({ ready: 'THIS DEVICE + CLAUDE', saving: 'SAVING...', connecting: 'THIS DEVICE', error: 'THIS DEVICE', off: 'THIS DEVICE' })[Prog.cloudState()], act: () => { Prog.save.respawn = Prog.save.respawn || { zone: 'overworld', x: World.zones.overworld.marks.schoolSpawn.x, y: World.zones.overworld.marks.schoolSpawn.y }; api.toast(Prog.write() ? 'Saved. CONTINUE on the title brings you back here.' : 'Saving is not available'); } },
       { name: 'QUIT TO TITLE', val: () => '', act: () => { menu = null; api.quit = true; } },
     ].filter(Boolean);
+  }
+  /** The row of technique pages along the top of the TECHNIQUE tab. */
+  function techStrip(c, x, y, w) {
+    let tx = x; const cur = menu.col || 0;
+    TECH_PAGES.forEach((t, i) => { const tw = textWidth(t, 1) + 14; c.fillStyle = i === cur ? '#e8b84a' : 'rgba(40,32,64,0.8)'; c.fillRect(tx, y, tw, 16); ptext(c, t, tx + 7, y + 4, 1, i === cur ? '#120e1c' : dim, 'left', i === cur ? null : '#000'); tx += tw + 4; });
+    ptext(c, 'A D  PAGES', x + w - 60, y + 4, 1, dim, 'right');
+  }
+  /** Draw wrapped text; returns the y after it. */
+  function para(c, str, x, y, n, col, s = 1) { for (const l of wrap(str, n)) { ptext(c, l, x, y, s, col); y += s === 2 ? 22 : 13; } return y; }
+  /** The CODEX, MASTERY, VOWS, ATTRIBUTES and RULES pages of the TECHNIQUE tab. */
+  function techPage(c, bx, by, w, h, p) {
+    const id = p.techs[0], T = Tech.TECHS[id], D = Codex.DB[id] || {}, pg = TECH_PAGES[menu.col], cw = w - 48, n1 = Math.floor(cw / 6) - 2, half = Math.floor((cw / 2 - 20) / 6);
+    techStrip(c, bx, by - 19, w);
+    ptext(c, T.name + '  -  ' + pg, bx, by, 3, T.col);
+    let y = by + 36;
+    if (pg === 'CODEX') {
+      ptext(c, 'HOW IT WINS', bx, y, 2, gold); y += 22;
+      (D.wins || []).forEach((wc, i) => { y = para(c, (i ? 'SECONDARY: ' : 'PRIMARY: ') + wc, bx + 10, y, n1, ink); });
+      y += 4; ptext(c, 'SPECIAL MECHANIC', bx, y, 2, gold); y += 22; y = para(c, D.mech || '', bx + 10, y, n1, ink) + 6;
+      const cols = [['STRENGTHS', D.str, '#8ae08a'], ['WEAKNESSES', D.weak, '#ff8a8a'], ['COUNTERED BY', D.counter, '#ffb060']];
+      const colW = Math.floor(cw / 3);
+      let maxY = y;
+      cols.forEach(([t, list, col], i) => { let yy = y; ptext(c, t, bx + i * colW, yy, 2, col); yy += 22; for (const l of list || []) yy = para(c, '- ' + l, bx + i * colW + 4, yy, Math.floor(colW / 6) - 4, ink); maxY = Math.max(maxY, yy); });
+      y = maxY + 6;
+      ptext(c, 'SIGNATURE COMBO', bx, y, 2, gold); ptext(c, (D.combo || '').toUpperCase(), bx + 210, y + 4, 1, ink); y += 26;
+      const st = Codex.stage(id), ext = D.ext;
+      if (ext) { ptext(c, 'EXTENSION: ' + ext.name.toUpperCase() + (st >= 2 ? '   (ACTIVE)' : '   (UNLOCKS AT ADVANCED)'), bx, y, 2, st >= 2 ? '#8ae08a' : dim); y += 22; y = para(c, ext.desc, bx + 10, y, n1, ink) + 6; }
+      if (T.domain) {
+        const Dd = Domains.DEFS[T.domain], ref = Codex.refineOf({ caster: p });
+        ptext(c, 'DOMAIN: ' + Dd.name.toUpperCase(), bx, y, 2, Dd.line); y += 22;
+        y = para(c, 'BARRIER ' + tune.domainRadius + ' TILES   DURATION ' + (tune.domainTime + (Prog.has('domain2') ? 4 : 0)) + ' S   SURE-HIT ' + Math.round(Dd.sure.dmg / Dd.sure.every * 100) + '% OF YOUR DAMAGE A SECOND   REFINEMENT ' + ref + ' (CLASH PUSH ' + (ref >= 3 ? '+' : '') + Math.round((ref - 3) * tune.refineClash * 100) + '% AGAINST AN AVERAGE DOMAIN)', bx + 10, y, n1, ink);
+        y = para(c, Dd.note, bx + 10, y, n1, dim);
+      } else ptext(c, 'DOMAIN: NONE. ' + (T.noCE ? 'No cursed energy: sure-hits cannot find you.' : 'This technique trades a domain for strength elsewhere.'), bx, y, 1, dim);
+    } else if (pg === 'MASTERY') {
+      const lvl = Prog.masteryLevel(id), pts = Prog.save.mastery.tech[id] || 0, next = (lvl + 1) * (lvl + 1) * 4, st = Codex.stage(id), held = Codex.heldAt(id);
+      ptext(c, 'MASTERY LEVEL ' + lvl + ' / 10    ' + (lvl < 10 ? Math.floor(pts) + ' / ' + next + ' USES TO NEXT' : 'MAXED'), bx, y, 2, ink); y += 24;
+      y = para(c, 'Mastery grows each time you use an ability (faster with more talent: x' + Lore.talent().mastery + '). Each level is +4% technique damage. Stages open at levels 2, 4, 6 and 8; the last two also need you to grow in the story.', bx, y, n1, dim) + 8;
+      Codex.STAGES.forEach((S, i) => {
+        const got = i <= st, isHeld = i === held;
+        panel(c, bx, y, cw, 58, got ? 'rgba(40,52,40,0.6)' : 'rgba(30,24,48,0.6)', got ? S.col : '#3a3450');
+        ptext(c, (i + 1) + '  ' + S.name.toUpperCase(), bx + 14, y + 10, 2, got ? S.col : '#7a7490');
+        ptext(c, 'MASTERY ' + S.from + (S.gateText ? '  AND ' + S.gateText.toUpperCase() : ''), bx + cw - 14, y + 12, 1, isHeld ? '#ff8a8a' : dim, 'right');
+        ptext(c, S.desc + (isHeld ? '   (WAITING: ' + S.gateText.toUpperCase() + ')' : ''), bx + 14, y + 36, 1, got ? ink : dim);
+        y += 64;
+      });
+    } else if (pg === 'VOWS') {
+      y = para(c, 'A binding vow: promise something, and gain something. One vow at a time; once sworn it holds until the next day. W S choose, ENTER swear.', bx, y, n1, dim) + 6;
+      Codex.VOW_IDS.forEach((k, i) => {
+        const V = Codex.VOWS[k], sel = i === menu.i, cur = Codex.vow() === k;
+        panel(c, bx, y, cw, 44, sel ? 'rgba(138,122,200,0.35)' : 'rgba(30,24,48,0.6)', cur ? gold : sel ? '#8a7ac8' : '#3a3450');
+        ptext(c, V.name.toUpperCase() + (cur ? '   (SWORN)' : ''), bx + 14, y + 8, 2, cur ? gold : sel ? ink : dim);
+        ptext(c, V.desc, bx + 14, y + 28, 1, sel ? ink : dim);
+        y += 50;
+      });
+    } else if (pg === 'ATTRIBUTES') {
+      const list = Codex.attributes(), rows = Math.floor((h - 150) / 34), start = clamp(menu.i - Math.floor(rows / 2), 0, Math.max(0, list.length - rows));
+      list.slice(start, start + rows).forEach((A, j) => {
+        const i = start + j, sel = i === menu.i;
+        if (sel) { c.fillStyle = 'rgba(138,122,200,0.3)'; c.fillRect(bx - 4, y - 4, cw + 8, 32); }
+        ptext(c, A.cat, bx, y, 1, A.cat === 'INHERITED' ? '#f39bb6' : A.cat === 'LEARNED' ? '#8ad0ff' : '#e8b84a');
+        ptext(c, A.name.toUpperCase(), bx + 110, y, 1, A.on ? '#8ae08a' : dim); ptext(c, A.on ? 'YOURS' : '-', bx + 330, y, 1, A.on ? '#8ae08a' : '#5a5470');
+        const ls = wrap(A.desc || '', Math.floor((cw - 400) / 6) - 1); if (ls.length > 2) ls[1] = ls[1].slice(0, Math.max(0, Math.floor((cw - 400) / 6) - 5)) + '...';
+        ls.slice(0, 2).forEach((l, k) => ptext(c, l, bx + 400, y + k * 13, 1, A.on ? ink : dim));
+        y += 34;
+      });
+      ptext(c, 'W S  SCROLL    ' + (menu.i + 1) + ' / ' + list.length, bx, by + h - 110, 1, dim);
+    } else if (pg === 'RULES') {
+      y = para(c, 'How techniques meet each other. These are the rules the fights follow.', bx, y, n1, dim) + 6;
+      for (const [k, v] of Codex.INTERACTIONS) { ptext(c, k, bx, y, 1, gold); y = para(c, v, bx + 200, y, Math.floor((cw - 200) / 6) - 2, ink) + 6; }
+    }
   }
   function drawMenu(c) {
     c.fillStyle = 'rgba(6,4,12,0.82)'; c.fillRect(0, 0, W, H);
@@ -406,18 +486,22 @@ const UI = (() => {
       });
       const n = SKILLS.filter(nn => nn.branch === cols[menu.col])[menu.i];
       if (n) { panel(c, bx, y + h - 110, w - 48, 60, 'rgba(30,24,48,0.6)', '#5a4f86'); ptext(c, n.name, bx + 14, y + h - 100, 2, gold); ptext(c, n.desc + (n.req ? '  NEEDS: ' + n.req.map(r => SKILLS.find(k => k.id === r).name).join(', ') : ''), bx + 14, y + h - 76, 2, ink); }
+    } else if (tab === 'TECHNIQUE' && (menu.col || 0) > 0) {
+      techPage(c, bx, by, w, h, p);
     } else if (tab === 'TECHNIQUE') {
       const T = Tech.TECHS[p.techs[0]];
+      techStrip(c, bx, by - 19, w);
       ptext(c, T.name, bx, by, 4, T.col);
       { const I = Lore.TECH_INFO[p.techs[0]]; if (I) ptext(c, I.rarity.toUpperCase() + '   DIFFICULTY ' + I.diff + '/5   ' + I.spec.toUpperCase() + '   KNOWN USERS: ' + (Lore.usersOf(p.techs[0]).join(', ') || 'none known').toUpperCase(), bx + textWidth(T.name, 4) + 30, by + 10, 1, Lore.RARITY_COL[I.rarity]); }
-      ptext(c, 'MASTERY ' + Prog.masteryLevel(p.techs[0]) + ' / 10  (+' + Prog.masteryLevel(p.techs[0]) * 4 + '% TECHNIQUE DAMAGE)', bx, by + 40, 2, dim);
+      { const st = Codex.STAGES[Codex.stage(p.techs[0])]; ptext(c, 'MASTERY ' + Prog.masteryLevel(p.techs[0]) + ' / 10  (+' + Prog.masteryLevel(p.techs[0]) * 4 + '% TECHNIQUE DAMAGE)   STAGE: ', bx, by + 40, 2, dim); ptext(c, st.name.toUpperCase(), bx + textWidth('MASTERY ' + Prog.masteryLevel(p.techs[0]) + ' / 10  (+' + Prog.masteryLevel(p.techs[0]) * 4 + '% TECHNIQUE DAMAGE)   STAGE: ', 2), by + 40, 2, st.col); }
       T.abilities.forEach((ab, i) => {
         const yy = by + 80 + i * 74, lock = !Prog.has(['tech1', 'tech2', 'tech3', 'tech4'][i]);
         panel(c, bx, yy, w - 48, 66, 'rgba(30,24,48,0.6)', i === 3 ? '#e8b84a' : '#5a4f86');
         slotIcon(c, bx + 6, yy + 6, 54, lock ? 'lock' : i, T.col, !lock);
         ptext(c, (i + 1) + '  ' + ab.name + (ab.ult ? '  (MAXIMUM)' : ''), bx + 74, yy + 10, 2, lock ? '#7a7490' : ink);
         ptext(c, ab.desc, bx + 74, yy + 34, 1, dim);
-        ptext(c, (T.noCE ? 'NO CE' : ab.cost + ' CE') + '   ' + ab.cd + 'S', bx + w - 70, yy + 10, 2, '#8ad0ff', 'right');
+        const cm = Codex.costMul(p.techs[0], i) * (1 - Prog.sumSkill('techCost')) * Lore.fx().cost, dm = Codex.cdMul(p.techs[0], i) * (1 - Prog.sumSkill('techCd')) * Lore.fx().cd;
+        ptext(c, (T.noCE ? 'NO CE' : Math.round(ab.cost * cm) + ' CE') + '   ' + (Math.round(ab.cd * dm * 10) / 10) + 'S', bx + w - 70, yy + 10, 2, '#8ad0ff', 'right');
         if (lock) ptext(c, 'LOCKED: ' + SKILLS.find(k => k.id === ['tech1', 'tech2', 'tech3', 'tech4'][i]).name, bx + w - 70, yy + 36, 1, '#ff8a8a', 'right');
       });
       const yy = by + 80 + 4 * 74 + 8;

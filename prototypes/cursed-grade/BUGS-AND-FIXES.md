@@ -171,3 +171,41 @@ Runs were headless browser runs driven by scripted key presses, with a screensho
 - **Fallen buildings are not kept in the save:** reloading the game rebuilds them all.
 - **Curses cannot swim:** they wait on the shore, and the ranged ones still shoot.
 - **Collapses are drawn as the building sinking into its footprint;** there are no falling chunks of wall.
+
+## Iteration 5: technique codex, mastery stages, vows, attributes, interactions, ten new techniques
+
+### Fixed
+
+| # | Bug | Cause | Fix |
+|---|---|---|---|
+| 35 | Echo Pact's guard showed a series character's name when it blocked | A leftover popup text | It says GUARDIAN |
+| 36 | A Nullpoint Spear and a Zero Energy body bounced off technique guards (Orbit Wall, Coil guard) like everything else | The guard check ran before anything could pass it | Hits marked nullify, and a Zero Energy body's strikes, skip technique guards |
+| 37 | Thornbloom's Seed Scatter did more damage than most ultimates against a clump of curses | Three seeds each hit everything near them at 1.3x | Seeds hit at 0.8x in a smaller circle; they still root |
+| 38 | A technique with no domain said only "No domain" | One short message for every case | It explains the technique trades its domain for strength elsewhere and points to the CODEX page |
+
+### Runs done (all ended with no errors)
+
+35. Every ability of all 30 techniques, cast one by one at three tough curses: all 120 started and each did something real (damage, a status, a summon, a buff, movement, a wall, rot stacks or odds). The ones with no damage are the support abilities (buffs, marks, walls, Tidepool, Bloom Field, Swap Strings).
+36. Swap Strings with a puppet out: you and the puppet traded places.
+37. Wet: frost on a soaked curse lasted 2 s instead of 1 (DEEP FREEZE); fire on a soaked curse went out (STEAM); soaking a burning curse put the fire out.
+38. Rot and echo: a 100 hit on a curse with 60 defence did 49; with 10 rot, 77; tuned with echo, 64.
+39. Jackpot: an ability cost 0 CE during a jackpot and 12 CE after.
+40. Mastery stages: levels 0, 2 and 4 gave Beginner, Intermediate and Advanced; levels 6 and 8 stayed at Advanced until Grade 2 (then Expert) and 3 bosses (then Master). At Advanced the extension fired (Weightfall's first ability did 61 against 37 without it). Expert cut the ultimate from 70 CE to 47 and its cooldown from 32 s to 24 s. Master gave the +35% ultimate buff.
+41. Domain clash: the same eight presses pushed the meter to -0.81 at refinement 4 and to -1.00 (a win) at refinement 6.
+42. Vows: Glass Vow made techniques x1.3 and damage taken x1.25; a second vow the same day was refused; the next day Sealed Barrier refused Domain Unfurling and cut costs; Cornered Vow gave x1.4 below 30% HP and x0.85 above 70%.
+43. Keen Senses: +10% critical chance and cursed energy at 60%.
+44. Guards: Living Coil's block caught a technique hit (0 damage); the same hit with a nullifying weapon went through.
+45. The six new domains, each against two curses for six seconds: Deepwell slowed, Overgrowth rooted and bled, Abyssal Tide soaked, Mould Cellar stacked 4 rot, Fortune Hall raised the odds to 0.39, Endless Concert tuned and dazed.
+46. Save and continue kept the vow, mastery and technique.
+47. The TECHNIQUE tab's six pages (ABILITIES, CODEX, MASTERY, VOWS, ATTRIBUTES, RULES) drawn and paged with A and D.
+48. The iteration 1 to 4 runs again (play, phone, trait, paths, swimming, buildings, weapons, account save): same results.
+
+### Not done or thin (honest list)
+
+- **None of the series' own techniques, extensions, domains, characters or signature moves were built,** and their users are not named. The ten new techniques, six new domains, vows and Keen Senses are original. The database covers the 30 techniques in this game.
+- **An extension is one follow-up on the first ability,** not a new ability; each technique has one.
+- **Mastery stages unlock by use plus story gates** (Grade 2, three bosses). Mentors do not train mastery yet.
+- **Bosses and sparring partners do not use the ten new techniques;** only you can have them, by rolling or picking one.
+- **Four new techniques have no domain** (Marionette Works, Stonecall, Living Coil, Burst Flesh), on purpose, as the codex says.
+- **The new abilities use the existing hand-drawn poses and effects,** each with its own shapes and colours; there are no new full-body animations per ability.
+- **Hit-stop on heavy hits pauses delayed effects,** so a follow-up can land later than its stated delay in a busy fight.

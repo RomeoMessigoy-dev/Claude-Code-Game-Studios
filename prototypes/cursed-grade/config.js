@@ -165,4 +165,25 @@ window.CONFIG = {
   bossToolDrop: { value: 0.35, min: 0, max: 1, step: 0.05 },         // chance a boss drops a special grade tool you do not own
   autosaveEvery: { value: 40, min: 10, max: 300, step: 5 },          // seconds between autosaves in calm moments (also saves when you leave the page)
   viewZoomTablet: { value: 1.1, min: 1, max: 2, step: 0.05 },        // default world zoom on a tablet
+  // iteration 5: the new techniques, mastery stages, vows and attributes
+  seedFuse: { value: 1.2, min: 0.3, max: 4, step: 0.1 },             // Thornbloom: seconds before a seed bursts into thorns
+  bloomHeal: { value: 0.03, min: 0, max: 0.15, step: 0.005 },        // Thornbloom: Bloom Field heal, share of max HP a second
+  rotMax: { value: 12, min: 1, max: 40, step: 1 },                   // Blightmark: most rot stacks a curse can carry
+  rotArmour: { value: 4, min: 0, max: 20, step: 1 },                 // defence each rot stack takes away
+  rotTick: { value: 0.05, min: 0, max: 0.5, step: 0.01 },            // rot damage a second per stack, share of the caster's damage
+  rotDecay: { value: 2, min: 1, max: 10, step: 1 },                  // seconds of festering before one stack falls off
+  luckBase: { value: 0.25, min: 0, max: 1, step: 0.05 },             // Lucky Draw: base odds of a win (a jackpot is about a third of a win)
+  luckPerHit: { value: 0.01, min: 0, max: 0.1, step: 0.005 },        // Lucky Draw: odds gained per hit you land
+  jackpotTime: { value: 8, min: 1, max: 20, step: 0.5 },             // seconds a jackpot lasts (free techniques)
+  jackpotHeal: { value: 0.04, min: 0, max: 0.2, step: 0.005 },       // jackpot healing, share of max HP a second
+  streakCrit: { value: 0.15, min: 0, max: 0.5, step: 0.01 },         // Hot Streak: extra critical chance
+  burstRage: { value: 1, min: 0, max: 3, step: 0.1 },                // Burst Flesh: extra blast size and damage at 0 HP (x1 + this)
+  echoBonus: { value: 0.25, min: 0, max: 1, step: 0.05 },            // Resonant Hum: extra damage on a tuned (echo) curse
+  wetFreeze: { value: 2, min: 1, max: 4, step: 0.25 },               // how much longer frost holds on a soaked curse
+  stageCost: { value: 0.1, min: 0, max: 0.5, step: 0.05 },           // Intermediate stage and up: ability cost cut
+  stageUlt: { value: 0.25, min: 0, max: 0.6, step: 0.05 },           // Expert stage and up: maximum technique cost and cooldown cut
+  stageMaster: { value: 1.35, min: 1, max: 3, step: 0.05 },          // Master stage: maximum technique damage multiplier
+  refineClash: { value: 0.08, min: 0, max: 0.3, step: 0.01 },        // domain clash push per point of refinement you have over the other domain
+  keenDodge: { value: 0.06, min: 0, max: 0.2, step: 0.01 },          // Keen Senses: extra perfect dodge window (s)
+  keenCrit: { value: 0.1, min: 0, max: 0.5, step: 0.01 },            // Keen Senses: extra critical chance
 };
