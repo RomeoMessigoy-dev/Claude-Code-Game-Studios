@@ -69,6 +69,7 @@ const Tech = (() => {
       Combat.hit(owner, b, Object.assign({ tech: true, from: { x: b.x - Math.cos(ang), y: b.y - Math.sin(ang) } }, info)); n++;
     }
     if (info.props !== false) for (const p of G.zone.props) if (p.alive && p.hp > 0) { const dx = p.x - x, dy = p.y - y, al = dx * Math.cos(ang) + dy * Math.sin(ang), pe = Math.abs(-dx * Math.sin(ang) + dy * Math.cos(ang)); if (al > 0 && al < len && pe < width + 0.5) Combat.damageProp(p, info.dmg * 2); }
+    if (info.props !== false && owner === G.player) for (let d = 0.5; d < len; d += 1.2) Wreck.hit(owner, x + Math.cos(ang) * d, y + Math.sin(ang) * d, width + 0.4, info.dmg * 2, ang);
     return n;
   }
   function coneHit(owner, ang, range, arc, info) {

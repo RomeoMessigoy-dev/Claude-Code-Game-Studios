@@ -87,6 +87,19 @@ const Lore = (() => {
       motto: 'We do not move.', desc: 'Shrine guardians who hold the line so others can run. Thick-skinned in every sense, loyal to a fault.' },
     mikage: { name: 'Mikage Line', house: 'The Veiled Line', rarity: 'Rare', w: 8, col: '#7a5aa8', rep: -35, inherit: 0.35, pool: ['csm', 'idle', 'copy'], traits: {}, bonus: { output: 1, reserves: 1 }, rel: { tsukishiro: -2, akagane: -2, kurobane: -1 },
       motto: 'The veil remembers.', desc: 'A bloodline once branded as curse users. Powerful, distrusted and watched by the higher-ups. Some sorcerers will not speak to you at all.' },
+    // iteration 4: six more original houses
+    kiriyama: { name: 'Kiriyama Clan', house: 'House of the Mist Valley', rarity: 'Uncommon', w: 7, col: '#9ab8c8', rep: 5, inherit: 0.3, pool: ['boogie', 'speech', 'copy'], traits: { quickblood: 0.08 }, bonus: { agility: 1, control: 1 }, rel: { hoshikawa: -1, kagemori: 1 },
+      motto: 'Where the mist goes, so do we.', desc: 'Tricksters and go-betweens from a valley that is never clear. They trade secrets with every house and belong to none of them.' },
+    hoshikawa: { name: 'Hoshikawa Clan', house: 'House of the Star River', rarity: 'Legendary', w: 3, col: '#b8a8ff', rep: 35, inherit: 0.3, pool: ['projection', 'sky', 'limitless'], traits: { mirroreye: 0.05 }, bonus: { reserves: 1, output: 1 }, rel: { kiriyama: -1, tsukishiro: 1, onibi: -2 },
+      motto: 'We were here before the river had a name.', desc: 'Astronomers and space-benders who read fate in the night sky. Their heirs are rare and frightening. Their elders rarely leave the observatory.' },
+    kanegawa: { name: 'Kanegawa Clan', house: 'Smiths of the Iron River', rarity: 'Uncommon', w: 8, col: '#b07a4a', rep: 10, inherit: 0.35, pool: ['construction', 'strawdoll', 'ratio'], traits: { stonehide: 0.12, ironvow: 0.03 }, bonus: { strength: 1, reinforce: 1 }, rel: { kurobane: 1, ishigaki: 1 },
+      motto: 'Strike while it glows.', desc: 'The tool-makers. Half the cursed tools in the city passed through a Kanegawa forge. Strong arms, short tempers, fair prices.' },
+    onibi: { name: 'Onibi Clan', house: 'House of the Demon Fire', rarity: 'Rare', w: 5, col: '#ff6a2a', rep: -10, inherit: 0.4, pool: ['flames', 'shrine', 'idle'], traits: { quickblood: 0.1 }, bonus: { output: 1, strength: 1 }, rel: { hoshikawa: -2, hanazono: -1, mikage: 1 },
+      motto: 'Burn bright. Burn out.', desc: 'A fierce mountain house that keeps fires no water puts out. Feared, a little wild, and quick to settle things with a duel.' },
+    shirasagi: { name: 'Shirasagi Family', house: 'White Heron Shrine', rarity: 'Uncommon', w: 7, col: '#e8f0f8', rep: 20, inherit: 0.3, pool: ['sky', 'ice', 'speech'], traits: {}, bonus: { efficiency: 1, recovery: 1 }, rel: { hanazono: 1, tsukishiro: 1, onibi: -1 },
+      motto: 'Stand on one leg in the cold water and wait.', desc: 'Keepers of a lake shrine. Calm, precise and patient: they win long fights by never wasting a drop of energy.' },
+    kagemori: { name: 'Kagemori Clan', house: 'House of the Shadow Wood', rarity: 'Rare', w: 5, col: '#3a4a3a', rep: 0, inherit: 0.4, pool: ['tenshadows', 'csm', 'blackbird'], traits: { zeroce: 0.01 }, bonus: { techEff: 1, agility: 1 }, rel: { kiriyama: 1, tsukishiro: -1 },
+      motto: 'Nothing in the forest walks alone.', desc: 'Beast-tamers and summoners from the deep woods. They bond with shikigami and curses alike, and trust animals more than people.' },
   };
   const CLAN_IDS = Object.keys(CLANS);
   // standing inside your own clan, from reputation you earn

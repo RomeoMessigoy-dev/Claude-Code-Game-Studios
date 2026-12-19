@@ -141,3 +141,33 @@ Runs were headless browser runs driven by scripted key presses, with a screensho
 - **Your path is chosen once, in the creator.** Deeds do not move you between good and evil yet.
 - **Sorcerer hunters** use the curse user's fighting AI with sorcerer techniques; they have no story of their own.
 - **Turning the game sideways** is tested in a phone-sized browser, not on a real iPhone; if it misbehaves, Settings turns it off.
+
+## Iteration 4: saving, swimming, breaking buildings, cinematic beats, more clans, special grade tools
+
+### Fixed
+
+| # | Bug | Cause | Fix |
+|---|---|---|---|
+| 31 | CONTINUE always put you back at the last shrine or the academy, at morning | The save kept no position or time of day; it was written only at shrines and by SAVE NOW | The save keeps your zone, position and time of day (not inside a boss fight, domain or ring). It autosaves every 40 seconds in calm moments and saves when you quit to the title, close the tab or switch away |
+| 32 | Weapon traits did nothing: the Veilcutter's "ignores defence", the Nullpoint Spear's "cancels shields and summons", the Drake Cleaver's "stores impact" | The traits were written on the items but no code read them | arms.js applies them on every hit: pierce ignores defence, nullify strips armour and borrowed bodies and hits summons four times as hard, the cleaver stores a quarter of each light hit and lets it go on the next heavy |
+| 33 | Trains, tanks, shelves, counters and beds could not be broken | They had no HP | They have HP now; trains and tanks take a lot |
+| 34 | The shop and the ITEMS tab ran off the bottom of the screen with a long list | Every row was drawn | Both scroll with the selection and show MORE markers |
+
+### Runs done (all ended with no errors)
+
+27. Swimming: walked from the shore into a pond and swam (sprite low in the water, ripples, splash); J in the water does nothing but a note; four seconds in deep water with no stamina cost HP.
+28. Save and continue: saved at a spot, reloaded the page, CONTINUE put the sorcerer at the same spot and time of day; an autosave was written after 42 seconds of calm.
+29. Account save, with a stand-in for the Claude page: three quick saves sent one write to `data/users/<id>/save`; with this device's save wiped, the title still offered CONTINUE and it landed at the saved spot.
+30. Buildings: at level 1 a heavy on a tier 2 building said "TOO STURDY: POWER 1 / 12" and did nothing; at level 20 it cracked, then collapsed in a slow-motion beat with letterbox bars, the ground became walkable with rubble, its door closed, and the next day, far away, it stood again.
+31. All eleven weapons against three tough curses: each trait showed (release, pierce, nullify, crescent wave, chain pull, quake, echo, burn, pins and lance, chain lightning).
+32. Kill cam: the last of three curses went down in slow motion with CLEAR; a cinematic beat never starts or draws over a shop or menu.
+33. 400 random origins: all thirteen clans appear, weighted by rarity.
+34. The iteration 1 to 3 runs again (creator, trait, paths, phone, save and reload): same results.
+
+### Not done or thin (honest list)
+
+- **The clans and weapons are original.** The series' own clans and special grade tools were not built; six new houses and eight new tools were made instead.
+- **The account save was tested with a stand-in,** not inside Claude itself. Outside Claude the game saves on the device only.
+- **Fallen buildings are not kept in the save:** reloading the game rebuilds them all.
+- **Curses cannot swim:** they wait on the shore, and the ranged ones still shoot.
+- **Collapses are drawn as the building sinking into its footprint;** there are no falling chunks of wall.

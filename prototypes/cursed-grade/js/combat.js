@@ -72,8 +72,8 @@ const Combat = (() => {
 
   // ---- physics ----------------------------------------------------------------------------
   function collide(a, nx, ny) {
-    const z = G.zone, r = Math.min(0.32, a.size * 0.8 + 0.05), zz = a.z + (a.fly ? 1 : 0);
-    const ok = (x, y) => World.passable(z, x - r, y - r, zz) && World.passable(z, x + r, y - r, zz) && World.passable(z, x - r, y + r, zz) && World.passable(z, x + r, y + r, zz);
+    const z = G.zone, r = Math.min(0.32, a.size * 0.8 + 0.05), zz = a.z + (a.fly ? 1 : 0), sw = a.kind === 'player'; // only you can swim
+    const ok = (x, y) => World.passable(z, x - r, y - r, zz, sw) && World.passable(z, x + r, y - r, zz, sw) && World.passable(z, x - r, y + r, zz, sw) && World.passable(z, x + r, y + r, zz, sw);
     let hitWall = false;
     if (ok(nx, a.y)) a.x = nx; else { hitWall = true; a.wallN = [sign(a.x - nx), 0]; }
     if (ok(a.x, ny)) a.y = ny; else { hitWall = true; a.wallN = [0, sign(a.y - ny)]; }
@@ -168,7 +168,7 @@ const Combat = (() => {
     if (m.dive) { a.vz = 2; }
     if (m.air) { a.vz = Math.max(a.vz, 2.2); a.vx *= 0.3; a.vy *= 0.3; }
     if (m.hop) { a.vz = m.hop; a.grounded = false; }
-    if (m.finisher) { G.cinematic = { kind: 'finisher', t: 0, dur: m.t[0] + m.t[1] + 0.3, actor: a }; Render.zoomPunch(1.25); }
+    if (m.finisher) { G.cinematic = { kind: 'finisher', t: 0, dur: m.t[0] + m.t[1] + 0.3, actor: a }; Render.zoomPunch(1.25); FX.cinema(m.t[0] + m.t[1] + 0.6, { slow: 1, zoom: 1.2, focus: a, pri: 1, title: 'FINISHER' }); }
     a.glowHand = a.infused ? '#5ab0ff' : null;
     return true;
   }
@@ -236,7 +236,8 @@ const Combat = (() => {
   }
   /** Melee hit test: inside reach (+ target size), inside the arc, within z reach. */
   function meleeHits(a, m) {
-    const sty = STYLES[a.style || 'brawler'] || STYLES.brawler, reach = (m.reach || 1.2) * (a.style ? sty.reach : 1) * (a.scale > 1.5 ? 1.6 : 1) * (a.buffs.blade ? 1.4 : 1);
+    const sty = STYLES[a.style || 'brawler'] || STYLES.brawler, reach = (m.reach || 1.2) * (a.style ? sty.reach : 1) * (a.scale > 1.5 ? 1.6 : 1) * (a.buffs.blade ? 1.4 : 1) * (a === G.player ? Arms.reachMul() : 1);
+    if (a === G.player && !a.hitList.has('arms')) { a.hitList.add('arms'); Arms.swing(a, m); } // special grade tools act once per swing
     for (const b of G.actors) {
       if (b === a || !opp(a, b) || a.hitList.has(b.id) || b.state === 'dead') continue;
       const d = dist(a.x, a.y, b.x, b.y);
@@ -247,13 +248,17 @@ const Combat = (() => {
       if (FX.tryClash(a, b, m)) return;
       a.hitList.add(b.id);
       const base = a.dmg * (a === G.player ? Player.dmgMul() : 1);
-      hit(a, b, {
+      const info = {
         dmg: base * m.dmg * (a.infused ? 1.35 : 1), kb: m.kb, lift: m.lift || 0, stun: m.stun, knockdown: m.knockdown, launch: m.launch, spike: m.spike,
         hs: m.hs, shake: m.shake, crit: m.crit, bf: m.bf, slam: m.slam, finisher: m.finisher, move: m,
-      });
+      };
+      if (a === G.player) Arms.before(a, b, m, info); // weapon traits: pierce, burn, pins, nullify, stored impact
+      if (hit(a, b, info) && a === G.player) Arms.after(a, b, m, info);
     }
     // props in the swing
     for (const p of G.zone.props) if (p.alive && p.hp > 0 && !a.hitList.has('p' + p.tx + ',' + p.ty) && dist(a.x, a.y, p.x, p.y) < reach + 0.6) { a.hitList.add('p' + p.tx + ',' + p.ty); damageProp(p, a.dmg * m.dmg * (m.hs === 'heavy' ? 1.6 : 1), Math.atan2(p.y - a.y, p.x - a.x)); }
+    // buildings in the swing (only when you are strong enough: wreck.js)
+    if (a === G.player) { const wp = Prog.weapon(); Wreck.hit(a, a.x + Math.cos(a.aim) * reach * 0.6, a.y + Math.sin(a.aim) * reach * 0.6, reach * 0.6, a.dmg * Player.dmgMul() * m.dmg * (m.hs === 'heavy' ? 1.6 : 1), a.aim, wp && wp.breakerMul || 1); }
   }
   function diveImpact(a) {
     const m = a.move;
@@ -353,7 +358,7 @@ const Combat = (() => {
     else if (a === G.player || b === G.player) FX.impact(hx, hy, hz, sparkCol[0], 0.6);
     if (info.slam) FX.cracks(b.x, b.y, 0.9);
     if ((info.finisher || crit && info.hs === 'heavy' || info.launch) && (a === G.player || b === G.player)) { FX.impactFrame(); FX.speedLines(hx, hy, hz, sparkCol[0]); }
-    if (bf) { blackFlashFx(a, b, hx, hy, hz); FX.impactFrame(0.1); FX.speedLines(hx, hy, hz, '#ff1a2a', 0.5); FX.impact(hx, hy, hz, '#ff1a2a', 2.4); }
+    if (bf) { blackFlashFx(a, b, hx, hy, hz); FX.impactFrame(0.1); if (a === G.player) FX.cinema(0.75, { slow: 0.25, zoom: 1.12, focus: b, title: 'CRIMSON SPARK', col: '#ff3a4a' }); FX.speedLines(hx, hy, hz, '#ff1a2a', 0.5); FX.impact(hx, hy, hz, '#ff1a2a', 2.4); }
     else Sound.play(info.hs === 'heavy' ? 'hitHeavy' : 'hit', 0.9 + rng() * 0.3);
     if (a === G.player || a.team === 'ally') { comboHit(); if (crit) Render.zoomPunch(1.03); }
     if (b === G.player) { Render.flash('#ff2030', 0.12); }
@@ -475,6 +480,7 @@ const Combat = (() => {
     }
     for (const b of list) hit(src || { x, y, team: 'none', dmg: 0, buffs: {}, aim: 0 }, b, Object.assign({ from: { x, y } }, info));
     if (info.props !== false) for (const p of G.zone.props) if (p.alive && p.hp > 0 && dist(x, y, p.x, p.y) < r + 0.5) damageProp(p, info.dmg * 2 * (info.tech && r > 3 ? 3 : 1), Math.atan2(p.y - y, p.x - x));
+    if (info.props !== false && src === G.player) Wreck.hit(src, x, y, r, info.dmg * (info.tech ? 2 : 1), info.from ? Math.atan2(y - info.from.y, x - info.from.x) : 0, info.tech && r > 3 ? 2 : 1);
     return list.length;
   }
 
@@ -541,9 +547,10 @@ const Combat = (() => {
     // ghosts (afterimages)
     for (const gh of a.ghosts) gh.life -= dt * 2.5;
     a.ghosts = a.ghosts.filter(gh => gh.life > 0);
-    if (a.state === 'dodge' || (a.state === 'attack' && a.move && (a.move.lunge > 8 || a.move.dive)) || a.sprintGhost || a.buffs.speed) {
+    const sprintTrail = a.sprinting && a.kind === 'player' && tune.sprintAfterimages && Math.hypot(a.vx, a.vy) > tune.sprintSpeed * 0.7;
+    if (a.state === 'dodge' || (a.state === 'attack' && a.move && (a.move.lunge > 8 || a.move.dive)) || a.sprintGhost || a.buffs.speed || sprintTrail) {
       a.ghostT -= dt;
-      if (a.ghostT <= 0) { a.ghostT = 0.035; a.ghosts.push({ x: a.x, y: a.y, z: a.z, pose: Object.assign({}, a.pose), f: a.facing, life: 1, col: a.bfZone > 0 ? '#ff2a3a' : a.ghostCol || '#5ab0ff' }); }
+      if (a.ghostT <= 0) { a.ghostT = sprintTrail && !a.sprintGhost && a.state !== 'dodge' ? 0.09 : 0.035; a.ghosts.push({ x: a.x, y: a.y, z: a.z, pose: Object.assign({}, a.pose), f: a.facing, life: 1, col: a.bfZone > 0 ? '#ff2a3a' : a.ghostCol || '#5ab0ff' }); }
     }
     switch (a.state) {
       case 'attack': updateMove(a, dt); break;

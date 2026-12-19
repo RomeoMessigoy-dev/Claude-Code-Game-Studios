@@ -35,7 +35,8 @@ const Player = (() => {
     const w = Prog.weapon();
     a.weaponDraw = (w && w.kind) || (c => c.weapon)(s.char) || st.weapon;
     if (s.char.weapon && (!w || w.id === 'wraps')) a.weaponDraw = s.char.weapon;
-    a.weaponKb = w && w.kind === 'hammer' ? 1.1 : 1;
+    a.weaponKb = w && (w.kind === 'hammer' || w.kind === 'bell') ? 1.1 : 1;
+    a.weaponCol = w && w.col || null; // special grade tools carry their own colour
     const o = Prog.outfit(); if (o && o.outfit !== undefined && !s.char.fixedLook && o.id !== 'uniform') a.look.outfit = o.outfit; else if (s.char.look && s.char.look.outfit !== undefined) a.look.outfit = s.char.look.outfit;
     a.techGuard = Prog.has('guard') || Prog.has('amplify');
     if (full) { a.hp = a.maxHp; a.ce = a.maxCe; a.stamina = tune.staminaMax; }
@@ -60,6 +61,46 @@ const Player = (() => {
     Render.ring(a.x, a.y, a.z + 0.8, 0.3, tune.stillWaterRange, '#e8eef8', 0.2); Combat.popup(a, 'STILL WATER', '#e8eef8');
   }
 
+  /** Entering or leaving the water: a splash, a ring, and the first time a short note on how swimming works. */
+  function splash(a, into) {
+    Render.burst(a.x, a.y, 0.1, into ? 16 : 8, 'spark', ['#cfefff', '#8ad0ff', '#ffffff'], into ? 3.2 : 2, 0.5);
+    Render.ring(a.x, a.y, 0.05, 0.2, into ? 1.4 : 0.9, '#cfefff', 0.45);
+    Sound.play('splash');
+    if (into && !Prog.save.flags.swam) { Prog.save.flags.swam = true; UI.toast('Swimming: SHIFT swims faster. No fighting in the water. Deep water drains stamina.'); }
+  }
+  let swimNagT = 0, rippleT = 0;
+  function swim(a, dt, dir, deep) {
+    if (a.state !== 'move') { if (a.state === 'attack') Combat.endMove(a); a.state = 'move'; a.spinning = false; }
+    a.charging = a.rct = a.blocking = a.sprinting = a.sprintGhost = false; a.simpleDomain = false;
+    a.z = 0; a.vz = 0; a.grounded = true; a.jumps = 0;
+    swimNagT -= dt;
+    if (['KeyJ', 'KeyK', 'KeyF', 'KeyR', 'Space', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'KeyC'].some(pressed) && swimNagT <= 0) { swimNagT = 2; UI.toast('You cannot fight in the water. Swim to shore.'); }
+    if (pressed('KeyT')) lockOn(a);
+    if (pressed('KeyE')) Interact.use(a);
+    const fast = (held('ShiftLeft') || held('ShiftRight')) && a.stamina > 1 && dir;
+    const target = a.speed * tune.swimSpeed * (fast ? tune.swimFastMul : 1);
+    if (dir) {
+      a.vx = approach(a.vx, dir[0] * target, tune.accel * 0.45 * dt); a.vy = approach(a.vy, dir[1] * target, tune.accel * 0.45 * dt);
+      if (!a.lockTarget) a.aim = Math.atan2(dir[1], dir[0]);
+    } else { a.vx = approach(a.vx, 0, tune.friction * 0.3 * dt); a.vy = approach(a.vy, 0, tune.friction * 0.3 * dt); }
+    Combat.faceAim(a);
+    a.moving = Math.hypot(a.vx, a.vy) > 0.3;
+    const drain = (deep ? tune.swimDeepDrain : 0) + (fast ? tune.swimFastDrain : 0);
+    if (drain > 0) { a.stamina = Math.max(0, a.stamina - drain * dt); a.staminaT = 0.5; }
+    if (deep && a.stamina <= 0) { // out of breath in deep water: you start to go under
+      a.hp -= tune.drownDps * dt; a.flash = Math.max(a.flash || 0, 0.05);
+      if (swimNagT <= 0) { swimNagT = 2.5; Combat.popup(a, 'GOING UNDER', '#8ad0ff'); }
+      if (a.hp <= 0) { Combat.die(a, null); return; }
+    }
+    // a front crawl while moving, treading water while still
+    a.swimPh = (a.swimPh || 0) + dt * (a.moving ? (fast ? 10 : 6.5) : 2.6);
+    const s = Math.sin(a.swimPh), c = Math.cos(a.swimPh);
+    if (a.moving) Combat.setPose(a, { lean: 38, crouch: 0, rot: 0, head: -8, hF: 14 + s * 16, kF: 20, hB: 14 - s * 16, kB: 20, sF: -40 + s * 110, eF: 20 + Math.max(0, c) * 40, sB: -40 - s * 110, eB: 20 + Math.max(0, -c) * 40, wpn: 0 }, 16);
+    else Combat.setPose(a, { lean: 4, crouch: 0, rot: 0, head: 0, hF: 8 + s * 10, kF: 30, hB: -8 - s * 10, kB: 30, sF: 60 + s * 25, eF: 30, sB: -60 - s * 25, eB: 30, wpn: 0 }, 10);
+    rippleT -= dt * (a.moving ? 1.6 : 0.6);
+    if (rippleT <= 0) { rippleT = 0.35; Render.ring(a.x - a.vx * 0.05, a.y - a.vy * 0.05, 0.03, 0.25, 0.9, '#cfefff', 0.6); if (a.moving) Render.burst(a.x, a.y, 0.1, 2, 'spark', ['#ffffff', '#cfefff'], 1.2, 0.3); }
+  }
+
   /** Screen-space input to a world-space unit vector. */
   function inputDir() {
     const sx = (any(K.right) ? 1 : 0) - (any(K.left) ? 1 : 0), sy = (any(K.down) ? 1 : 0) - (any(K.up) ? 1 : 0);
@@ -78,6 +119,11 @@ const Player = (() => {
     if (a.burnout > 0) a.burnout -= dt;
     const dir = inputDir();
     a.inputA = dir ? Math.atan2(dir[1], dir[0]) : null;
+    // swimming: open water carries you, but you cannot fight, cast or jump in it
+    const tl = World.getT(G.zone, Math.floor(a.x), Math.floor(a.y)), wasSwim = a.swimming;
+    a.swimming = (tl === T.WATER || tl === T.DEEP) && a.z < 0.3 && a.state !== 'hit' && a.state !== 'down' && a.state !== 'dead';
+    if (a.swimming !== !!wasSwim) splash(a, a.swimming);
+    if (a.swimming) { swim(a, dt, dir, tl === T.DEEP); return; }
     if (pressed('KeyT')) lockOn(a);
     if (a.lockTarget && (!a.lockTarget.alive || dist(a.x, a.y, a.lockTarget.x, a.lockTarget.y) > 14)) a.lockTarget = null;
 

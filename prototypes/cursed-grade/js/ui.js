@@ -85,6 +85,12 @@ const UI = (() => {
     minimap(c);
     combo(c);
     bossBar(c);
+    if (Prog.savedRecently()) { // a small save tag so you know leaving is safe
+      const cl = Prog.cloudState() === 'ready' || Prog.cloudState() === 'saving', t = cl ? 'SAVED TO YOUR ACCOUNT' : 'SAVED';
+      const w = textWidth(t, 1) + 30, x = W - w - 14, y = H - 40;
+      panel(c, x, y, w, 24, panelFill, '#6ac87a'); c.fillStyle = '#6ac87a'; c.fillRect(x + 8, y + 8, 8, 8); c.fillStyle = '#120e1c'; c.fillRect(x + 10, y + 8, 4, 3);
+      ptext(c, t, x + 22, y + 8, 1, '#c8f0c8');
+    }
     // interaction prompt
     if (!api.blocking() && !G.cinematic) { const n = Interact.nearest(); if (n) { const [x, y] = S(p.x, p.y, p.z + 2.6 * (p.scale || 1)); const w = textWidth(n.label, 2) + 16; panel(c, x - w / 2, y - 30, w, 26, panelFill, '#8a7ac8'); ptext(c, n.label, x, y - 24, 2, ink, 'center'); } }
     // toasts, tips, banners
@@ -280,6 +286,7 @@ const UI = (() => {
     if (ok()) {
       const id = list[shop.i], it = ITEMS[id], s = Prog.save;
       if (it.slot !== 'consumable' && s.owned[id]) { Prog.equip(id); return; }
+      if (it.rank && s.rank < it.rank) { api.toast('The broker shakes his head: come back at ' + RANKS[it.rank].name + '.'); Sound.play('uiBack'); return; }
       const price = priceOf(it);
       if (s.yen < price) { api.toast('Not enough yen'); Sound.play('uiBack'); return; }
       s.yen -= price; Prog.addItem(id); Sound.play('coin'); api.toast('Bought ' + it.name + (it.slot !== 'consumable' ? ' (equipped)' : ''));
@@ -287,17 +294,22 @@ const UI = (() => {
     }
   }
   function drawShop(c) {
-    const list = SHOP_STOCK[shop.kind], s = Prog.save, x = 260, y = 110, w = 760, h = 70 + list.length * 46 + 70;
+    const list = SHOP_STOCK[shop.kind], s = Prog.save, rows = Math.min(list.length, 9), x = W / 2 - 380, y = rows > 7 ? 40 : 110, w = 760, h = 70 + rows * 46 + 70;
+    const top = clamp(shop.i - Math.floor(rows / 2), 0, list.length - rows); // long lists scroll with the selection
     panel(c, x, y, w, h, 'rgba(10,8,18,0.96)', '#e8b84a', 3);
     ptext(c, { konbini: 'KONBINI', armory: 'CURSED TOOLS', blackmarket: 'BACK ROOM' }[shop.kind], x + 20, y + 18, 3, gold);
     ptext(c, '$' + s.yen.toLocaleString('en-US'), x + w - 20, y + 20, 2, '#a8e8a0', 'right');
-    list.forEach((id, i) => {
-      const it = ITEMS[id], yy = y + 64 + i * 46, sel = i === shop.i;
+    if (top > 0) ptext(c, '^ MORE', x + w / 2, y + 46, 1, dim, 'center');
+    if (top + rows < list.length) ptext(c, 'v MORE', x + w / 2, y + 64 + rows * 46 - 6, 1, dim, 'center');
+    list.slice(top, top + rows).forEach((id, k) => {
+      const i = top + k, it = ITEMS[id], yy = y + 64 + k * 46, sel = i === shop.i;
       if (sel) { c.fillStyle = 'rgba(232,184,74,0.15)'; c.fillRect(x + 10, yy - 6, w - 20, 42); }
       const owned = it.slot !== 'consumable' && s.owned[id], eq = Object.values(s.equip).includes(id);
-      ptext(c, it.name, x + 30, yy, 2, sel ? gold : ink);
+      const locked = it.rank && s.rank < it.rank && !owned;
+      ptext(c, it.name, x + 30, yy, 2, it.grade === 'special' ? (sel ? '#ff8aa0' : '#ff5a7a') : sel ? gold : ink);
+      if (it.grade === 'special') ptext(c, 'SPECIAL GRADE', x + 44 + textWidth(it.name, 2), yy + 4, 1, '#ff5a7a');
       ptext(c, it.desc, x + 30, yy + 18, 1, dim);
-      ptext(c, eq ? 'EQUIPPED' : owned ? 'OWNED' : it.slot === 'consumable' ? '$' + priceOf(it) + '  (HAVE ' + (s.items[id] || 0) + ')' : '$' + priceOf(it), x + w - 30, yy + 4, 2, eq ? '#6fe08a' : owned ? dim : s.yen >= priceOf(it) ? '#a8e8a0' : '#ff6a6a', 'right');
+      if (locked) ptext(c, 'NEEDS ' + RANKS[it.rank].short, x + w - 30, yy + 4, 2, '#8a8698', 'right'); else ptext(c, eq ? 'EQUIPPED' : owned ? 'OWNED' : it.slot === 'consumable' ? '$' + priceOf(it) + '  (HAVE ' + (s.items[id] || 0) + ')' : '$' + priceOf(it), x + w - 30, yy + 4, 2, eq ? '#6fe08a' : owned ? dim : s.yen >= priceOf(it) ? '#a8e8a0' : '#ff6a6a', 'right');
     });
     ptext(c, 'W S  CHOOSE    ENTER  BUY OR EQUIP    ESC  LEAVE', x + w / 2, y + h - 34, 2, dim, 'center');
   }
@@ -356,7 +368,7 @@ const UI = (() => {
       { name: 'SCREEN', val: () => View.fill ? 'FILL THE SCREEN' : 'CLASSIC 16:9', act: () => { View.fill = !View.fill; View.save(); fit(); }, adj: () => { View.fill = !View.fill; View.save(); fit(); } },
       { name: 'VIEW ZOOM (BIGGER FIGURES)', val: () => Math.round(View.zoomNow() * 100) + '%' + (View.zoom ? '' : ' (AUTO)'), adj: d => { const zs = [0, 1, 1.15, 1.3, 1.5, 1.75]; View.zoom = zs[(zs.indexOf(View.zoom) + d + zs.length) % zs.length]; View.save(); fit(); } },
       window.TouchPad ? { name: 'TURN SIDEWAYS WHEN HELD UPRIGHT', val: () => View.rotate ? 'ON' : 'OFF', act: () => { View.rotate = !View.rotate; View.save(); fit(); }, adj: () => { View.rotate = !View.rotate; View.save(); fit(); } } : null,
-      { name: 'SAVE NOW (ALSO AT SHRINES)', val: () => '', act: () => { Prog.save.respawn = Prog.save.respawn || { zone: 'overworld', x: World.zones.overworld.marks.schoolSpawn.x, y: World.zones.overworld.marks.schoolSpawn.y }; api.toast(Prog.write() ? 'Saved' : 'Saving is not available'); } },
+      { name: 'SAVE NOW (IT ALSO SAVES BY ITSELF)', val: () => ({ ready: 'THIS DEVICE + CLAUDE', saving: 'SAVING...', connecting: 'THIS DEVICE', error: 'THIS DEVICE', off: 'THIS DEVICE' })[Prog.cloudState()], act: () => { Prog.save.respawn = Prog.save.respawn || { zone: 'overworld', x: World.zones.overworld.marks.schoolSpawn.x, y: World.zones.overworld.marks.schoolSpawn.y }; api.toast(Prog.write() ? 'Saved. CONTINUE on the title brings you back here.' : 'Saving is not available'); } },
       { name: 'QUIT TO TITLE', val: () => '', act: () => { menu = null; api.quit = true; } },
     ].filter(Boolean);
   }
@@ -414,10 +426,13 @@ const UI = (() => {
     } else if (tab === 'ITEMS') {
       const list = itemList();
       if (!list.length) ptext(c, 'NOTHING YET', bx, by, 2, dim);
-      list.forEach((id, i) => {
-        const it = ITEMS[id], yy = by + i * 40, sel = i === menu.i, eq = Object.values(s.equip).includes(id);
+      const rows = 10, top = clamp(menu.i - 4, 0, Math.max(0, list.length - rows)); // scrolls once you carry a lot
+      if (top > 0) ptext(c, '^ MORE', bx + 200, by - 22, 1, dim);
+      if (top + rows < list.length) ptext(c, 'v MORE', bx + 200, by + rows * 40 - 4, 1, dim);
+      list.slice(top, top + rows).forEach((id, k) => {
+        const i = top + k, it = ITEMS[id], yy = by + k * 40, sel = i === menu.i, eq = Object.values(s.equip).includes(id);
         if (sel) { c.fillStyle = 'rgba(138,122,200,0.25)'; c.fillRect(bx - 6, yy - 6, w - 40, 36); }
-        ptext(c, it.name + (it.slot === 'consumable' || it.slot === 'key' ? '  X' + s.items[id] : ''), bx, yy, 2, eq ? '#6fe08a' : ink);
+        ptext(c, it.name + (it.slot === 'consumable' || it.slot === 'key' ? '  X' + s.items[id] : ''), bx, yy, 2, eq ? '#6fe08a' : it.grade === 'special' ? '#ff5a7a' : ink);
         ptext(c, it.slot.toUpperCase() + (eq ? '  EQUIPPED' : ''), bx + 420, yy + 2, 1, eq ? '#6fe08a' : dim);
         ptext(c, it.desc, bx + 560, yy + 2, 1, dim);
       });
@@ -796,6 +811,8 @@ const UI = (() => {
     ptext(c, 'A SORCERER ACTION RPG', W / 2, 210, 3, '#ff5a7a', 'center');
     const opts = hasSave ? ['CONTINUE', 'NEW GAME'] : ['NEW GAME'];
     opts.forEach((o, i) => ptext(c, (i === sel ? '> ' : '  ') + o + (i === sel ? ' <' : '  '), W / 2, 300 + i * 40, 3, i === sel ? gold : ink, 'center'));
+    const cs = Prog.cloudState(); // where your progress is kept
+    ptext(c, cs === 'ready' || cs === 'saving' ? 'PROGRESS SAVES TO THIS DEVICE AND YOUR CLAUDE ACCOUNT' : cs === 'connecting' ? 'CHECKING YOUR ACCOUNT FOR A SAVE...' : 'PROGRESS SAVES ON THIS DEVICE', W / 2, 300 + opts.length * 40 + 4, 1, dim, 'center');
     const cl = CONTROLS_FULL;
     const px = Math.round(W / 2 - 340);
     panel(c, px, 400, 680, 290, 'rgba(10,8,18,0.82)', '#5a4f86');

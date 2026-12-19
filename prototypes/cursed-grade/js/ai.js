@@ -199,6 +199,7 @@ const AI = (() => {
       ai.phase = next; a.invuln = 1.2; a.ai.tell = 0; a.tint = null;
       Combat.popup(a, 'PHASE ' + (next + 1), '#ff4a6a'); Sound.play('roar'); Render.shake(6, 0.6); Render.flash('#ff2a3a', 0.25);
       Render.ring(a.x, a.y, 0.2, 0.3, 4, '#ff4a6a', 0.6, 3);
+      FX.cinema(1.6, { slow: 0.3, zoom: 1.16, focus: a, pri: 2, title: a.name.toUpperCase() + '  PHASE ' + (next + 1), col: '#ff4a6a' });
       for (const b of Combat.enemiesOf(a)) if (dist(a.x, a.y, b.x, b.y) < 3.5) Combat.hit(a, b, { dmg: 2, kb: 9, lift: 3, knockdown: true, noBlock: true, hs: 'light' });
       a.speed *= 1.12; a.dmg *= 1.1;
       if (a.def0.summons) for (let i = 0; i < 2 + next; i++) { const p = World.randomFree(G.zone, null, a.x, a.y, 2, 4); if (p) Combat.spawnEnemy(a.def0.summons, p.x, p.y, a.level, { ai: { mode: 'idle', t: 0, think: 0, home: { x: p.x, y: p.y }, aggro: true } }); }

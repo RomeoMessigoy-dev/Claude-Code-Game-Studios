@@ -40,6 +40,8 @@ const World = (() => {
   function fillRect(z, x0, y0, x1, y1, t) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) setT(z, x, y, t); }
   function setRegion(z, x0, y0, x1, y1, r) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (inb(z, x, y)) z.region[idx(z, x, y)] = r; }
   function regionAt(z, x, y) { x = Math.floor(x); y = Math.floor(y); return inb(z, x, y) ? z.region[idx(z, x, y)] : 0; }
+  /** Set (h > 0) or clear (h = 0) the solid tiles of a rectangle: a building falling or being rebuilt. */
+  function solidArea(z, x, y, w, h, hgt) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) { if (!inb(z, i, j)) continue; const k = idx(z, i, j); z.solid[k] = hgt > 0 ? 1 : 0; z.height[k] = hgt; } }
   function setSolid(z, x, y, h) { if (!inb(z, x, y)) return; const i = idx(z, x, y); z.solid[i] = 1; z.height[i] = Math.max(z.height[i], h); }
   function free(z, x, y) { if (!inb(z, x, y)) return false; const i = idx(z, x, y); return !z.solid[i] && !BLOCKING_TILES.has(z.tile[i]); }
 
@@ -76,7 +78,8 @@ const World = (() => {
     bench: { hgt: 0.5, hp: 25, debris: '#8f5b31' }, sign: { hgt: 1.2, hp: 25, debris: '#e8b84a' }, fence: { hgt: 0.8, hp: 15, debris: '#9b988c' },
     rock: { hgt: 0.8, hp: 60, debris: '#8a8680' }, boulder: { hgt: 1.4, hp: 150, w: 1, h: 1, debris: '#7a7670' }, torii: { hgt: 99, solid: false, hp: 160, debris: '#c0392b', topple: true }, lantern: { hgt: 1.2, hp: 30, light: 2.6, lightCol: '#ffb060', debris: '#b3ab9b' },
     shrine: { hgt: 1.4, hp: 0, light: 2.5, lightCol: '#9ad0ff', interact: 'rest' }, dummy: { hgt: 0.01, solid: false }, pillar: { hgt: 99, hp: 180, debris: '#8a8680', topple: true }, rubble: { hgt: 0.5, hp: 20, debris: '#666' },
-    train: { w: 6, h: 1, hgt: 99 }, ac: { hgt: 1, hp: 50, debris: '#aaa' }, tank: { hgt: 99 }, counter: { w: 2, h: 1, hgt: 1 }, shelf: { hgt: 99, hp: 0 }, bed: { w: 1, h: 2, hgt: 0.5 },
+    // iteration 4: almost everything breaks now (trains and tanks take a lot)
+    train: { w: 6, h: 1, hgt: 99, hp: 600, debris: '#8a96a8' }, ac: { hgt: 1, hp: 50, debris: '#aaa' }, tank: { hgt: 99, hp: 400, debris: '#6a7a6a', explode: 0.5 }, counter: { w: 2, h: 1, hgt: 1, hp: 50, debris: '#a0683a' }, shelf: { hgt: 99, hp: 45, debris: '#8f5b31', loot: 0.3 }, bed: { w: 1, h: 2, hgt: 0.5, hp: 30, debris: '#d8d0e0' },
     vent: { hgt: 0.6, hp: 0, solid: false, light: 2, lightCol: '#ff6a2a' }, clue: { hgt: 0, solid: false, interact: 'clue', light: 1.5, lightCol: '#c070ff' },
     finger: { hgt: 0, solid: false, interact: 'finger', light: 1.4, lightCol: '#ff4060' }, catbox: { hgt: 0, solid: false, interact: 'cat' }, rift: { hgt: 0, solid: false, light: 3, lightCol: '#c040ff' },
     stall: { w: 2, h: 1, hgt: 1.1, hp: 80, debris: '#c8a070', light: 2.5, lightCol: '#ffcf70' }, flower: { hgt: 0, solid: false }, grassTuft: { hgt: 0, solid: false }, lily: { hgt: 0, solid: false },
@@ -412,11 +415,12 @@ const World = (() => {
   /** Ground height under a point (standable props), 0 elsewhere. */
   function groundAt(z, x, y) { const i = Math.floor(x), j = Math.floor(y); if (!inb(z, i, j)) return 0; const k = idx(z, i, j); return z.solid[k] && z.height[k] < 3 ? z.height[k] : 0; }
   /** Can a body at height zz stand in tile (x,y)? */
-  function passable(z, x, y, zz) {
+  /** Can something stand at (x, y) at height zz? A swimmer may enter water and deep water, never lava. */
+  function passable(z, x, y, zz, swim) {
     const i = Math.floor(x), j = Math.floor(y);
     if (!inb(z, i, j)) return false;
     const k = idx(z, i, j);
-    if (BLOCKING_TILES.has(z.tile[k]) && zz < 0.3) return false;
+    if (BLOCKING_TILES.has(z.tile[k]) && zz < 0.3 && !(swim && z.tile[k] !== T.LAVA)) return false;
     if (!z.solid[k]) return true;
     return zz >= z.height[k] - 0.15;
   }
@@ -435,5 +439,5 @@ const World = (() => {
     }
     return null;
   }
-  return { zones, build, groundAt, passable, free, regionAt, getT, clearProp, randomFree, idx, inb };
+  return { zones, build, groundAt, passable, free, solidArea, regionAt, getT, clearProp, randomFree, idx, inb };
 })();

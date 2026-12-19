@@ -267,6 +267,16 @@ const ITEMS = {
   dragonbone: { name: 'Drake Cleaver', slot: 'weapon', price: 6800, atk: 16, kind: 'cleaver', desc: 'Stores impact and releases it. +16 attack.' },
   splitsoul: { name: 'Veilcutter', slot: 'weapon', price: 14000, atk: 22, kind: 'katana', pierce: true, desc: 'Cuts the soul: ignores defence. +22 attack.' },
   invspear: { name: 'Nullpoint Spear', slot: 'weapon', price: 0, atk: 18, kind: 'spear', nullify: true, desc: 'Hits cancel shields and summons. Garo dropped it.' },
+  // iteration 4: special grade cursed tools (all original). rank: the grade the back room wants to see
+  // before it sells one. Bosses can drop them too. arms.js applies every trait below.
+  hollowmoon: { name: 'Hollowmoon Glaive', slot: 'weapon', grade: 'special', price: 38000, rank: 3, atk: 26, kind: 'glaive', col: '#cfe0ff', wave: true, desc: 'Every heavy swing throws a crescent of pale light that cuts through a line of curses.' },
+  ninefold: { name: 'Ninefold Chain', slot: 'weapon', grade: 'special', price: 30000, rank: 2, atk: 20, kind: 'chain', col: '#c8b8a0', reach: 1.6, pull: true, desc: 'Nine linked weights. Strikes reach far and drag what they hit to you.' },
+  ruinbell: { name: 'Ruinbell Hammer', slot: 'weapon', grade: 'special', price: 42000, rank: 3, atk: 28, kind: 'bell', col: '#c89a4a', quake: true, breaker: 14, breakerMul: 3, desc: 'A temple bell on a haft. Heavies ring a quake. Brings buildings down (+14 power, x3).' },
+  severthread: { name: 'Sever-Thread Katana', slot: 'weapon', grade: 'special', price: 46000, rank: 3, atk: 30, kind: 'katana', col: '#ff5a7a', pierce: true, crit: 0.15, desc: 'So fine it cuts between threads of energy: ignores defence, +15% critical chance.' },
+  ashwake: { name: 'Ashwake Fan', slot: 'weapon', grade: 'special', price: 32000, rank: 2, atk: 21, kind: 'fan', col: '#ff8a3a', burn: 2.5, desc: 'An iron war fan that never cools. Every hit sets the target burning.' },
+  mirroredge: { name: 'Mirror-Edge Daggers', slot: 'weapon', grade: 'special', price: 34000, rank: 2, atk: 19, kind: 'daggers', col: '#a8f0ff', echo: 3, desc: 'Twin knives with a reflection that lags behind: every third hit strikes again.' },
+  gravenail: { name: 'Gravenail Spear', slot: 'weapon', grade: 'special', price: 40000, rank: 3, atk: 25, kind: 'spear', col: '#9a7ac8', pin: 0.6, lance: true, desc: 'Hits nail the target in place. Heavies lance straight through a line of foes.' },
+  stormcoil: { name: 'Stormcoil Staff', slot: 'weapon', grade: 'special', price: 44000, rank: 3, atk: 24, kind: 'staff', col: '#8ad0ff', chain: 2, desc: 'A coiled copper staff. Each hit arcs lightning to two more curses nearby.' },
   uniform: { name: 'Academy Uniform', slot: 'outfit', price: 0, def: 2, outfit: 0, desc: 'Standard issue.' },
   whiteuni: { name: 'White Uniform', slot: 'outfit', price: 1200, def: 4, ce: 10, outfit: 1, desc: '+4 defence, +10 CE.' },
   hoodie: { name: 'Hooded Uniform', slot: 'outfit', price: 900, def: 3, speed: 0.05, outfit: 2, desc: '+3 defence, +5% speed.' },
@@ -285,7 +295,7 @@ const ITEMS = {
 const SHOP_STOCK = {
   konbini: ['onigiri', 'cedrink', 'charm', 'coin', 'wraps'],
   armory: ['slaughter', 'hammer', 'hoodie', 'whiteuni', 'fang', 'sandals', 'playfulcloud', 'robes'],
-  blackmarket: ['dragonbone', 'splitsoul', 'bead', 'coat'],
+  blackmarket: ['dragonbone', 'splitsoul', 'bead', 'coat', 'ninefold', 'ashwake', 'mirroredge', 'hollowmoon', 'ruinbell', 'gravenail', 'stormcoil', 'severthread'],
 };
 
 // ---- Skill tree --------------------------------------------------------------------------

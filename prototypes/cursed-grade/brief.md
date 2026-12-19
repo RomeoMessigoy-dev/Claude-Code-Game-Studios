@@ -20,6 +20,7 @@ PROJECT: JUJUTSU KAISEN — THE ULTIMATE 2D/3D ACTION RPG — full prompt (secti
 After play: "it works now on my phone" (touch controls), then "MAJOR UPDATE: COMPLETE JUJUTSU KAISEN CHARACTER ROSTER, CHARACTER CREATION, CLANS, TALENT AND MOBILE UI": a full roster of allies, bosses and neutral NPCs with relationships; massive appearance customization; randomized or custom origins with rerolls; clans with rarity, reputation, missions and rewards; a 10-level talent system; upgradeable cursed-energy stats; a technique database (rarity, difficulty, users); relationships saved; a mobile UI with smaller grouped buttons, a compact joystick, phone/tablet/desktop layouts and a layout editor; a 6-page creator; keep every existing feature, test everything, no fake buttons. Built with original characters, clans and techniques in place of the series' own.
 After play: "Make the animations way better and make every boss look exactly and 1 to 1 to the real charecter and make all the moves insanely highly well made and same for domain also make the map way bigger and make it that you can break things start a clash and more". Built with better animation, stronger move and domain effects, a bigger map, things you can break and clashes you can start; the bosses got their own original designs instead of the series' characters.
 After play: "Now make the bosses by there Real canon name only canon characters add them all and let me pick between being evil good and neutral I can also have 0 ce and fix bugs and glitches because it let me pick my charecters trait but when I was in the game it got randomized and add it all for mobile so make the screen bigger". Built with a good, neutral or evil path, a zero cursed energy build, the trait bug fixed and a bigger phone screen; the bosses stay original rather than the series' named characters.
+After play: "Make it so I can save the game and when I leave the game I can continue also make it that I can swim and also if I'm strong enough I can break buildings and almost everything and make the animations way better and way more cinamatic and add every single clan and special grade weapon". Built with saving that keeps your place (autosave, save on leaving, and a copy in your Claude account), swimming, buildings and almost every prop you can break once strong enough, cinematic beats, six more clans and eight special grade cursed tools; the clans and tools are original ones, not the series' own.
 
 ## Look and references
 - Look: chunky isometric pixel art at a low internal resolution scaled up nearest-neighbour; saturated palette like the reference — deep greens, warm timber, teal shallows, navy water — turned toward an original modern-Japan city (Kagehara) and its sorcerer academy: grey asphalt, dark tiled roofs, neon shop signs; cursed zones purple-black. Cursed energy: blue for sorcerers, red-purple for curses. Every figure an outlined pixel sprite, never emoji, never plain circles. Signature detail: Crimson Spark flips the screen to an inverted black-and-red frame. *(inferred (strong))*
@@ -66,6 +67,12 @@ Real trouble arrives at about minute 3–5 in the city: packs of 3–5 curses ar
 - [x] Zero Energy: lower CE Reserves to 0 (or pick the trait) for a body with no cursed energy at all: no technique, domain or healing art, only body arts, with +60% strike damage, +28% speed and +70 HP
 - [x] Phones: the game fills the whole screen (no black bars), the world is zoomed in for bigger figures, a phone held upright turns the game sideways, the creator and title are tapped directly, and the fight buttons step aside on menus; screen, zoom and turning are in Settings
 - [x] A bigger map (184 x 164 from 120 x 120): Old Town, Ironside Yards, Terrace Paddies, Greystone Quarry and Lantern Graves, each with its own rest shrine and curses
+- [x] Saving: autosave every 40 seconds in calm moments, a save when you quit, close or leave the page, and a copy in your Claude account when played as an artifact; Continue puts you back where you were, at the same time of day
+- [x] Swimming: walk into water and swim (SHIFT swims faster); no fighting in the water; deep water drains stamina and then health; you sit low in the water with ripples and splashes
+- [x] Breaking buildings: every building has a size tier, and your power (level, Strength, Reinforcement, a Zero Energy or Iron Vow body, a breaker weapon) must reach it; damaged buildings crack and smoke, broken ones sink into a dust cloud, crush curses nearby and leave rubble you can walk over; the city rebuilds overnight; the academy is warded. Trains, tanks, shelves, counters and beds break too
+- [x] Cinematic beats: letterbox bars, slow motion, a camera push-in and a title on finishers, ultimates, Crimson Sparks, boss phase changes, boss defeats, building collapses, and the last curse of a fight; afterimages trail you when you sprint
+- [x] Thirteen clans: six new original houses (Kiriyama, Hoshikawa, Kanegawa, Onibi, Shirasagi, Kagemori), each with rarity, inherited techniques, traits, stat bonuses and relations
+- [x] Eight original special grade cursed tools in the back room, locked by grade, and dropped by bosses: Hollowmoon Glaive (crescent waves), Ninefold Chain (reach and pull), Ruinbell Hammer (quakes, breaks buildings), Sever-Thread Katana (ignores defence), Ashwake Fan (burning), Mirror-Edge Daggers (echo strikes), Gravenail Spear (pins and lances), Stormcoil Staff (chain lightning); the old weapons' traits (pierce, nullify, stored impact) now work too
 
 ## Your systems
 - combat · in the slice
@@ -82,6 +89,11 @@ Real trouble arrives at about minute 3–5 in the city: packs of 3–5 curses ar
 - clans, talent and cursed-energy stats · in the slice
 - people, relationships, companions · in the slice
 - touch controls and layout editor · in the slice
+- saving and continuing · in the slice
+- swimming · in the slice
+- breaking buildings · in the slice
+- cinematic camera · in the slice
+- special grade tools · in the slice
 - NPCs and world simulation · in the slice (people keep daily schedules)
 - equipment, clothing, accessories · thin stand-in *(guessed)*
 - day and night, weather · thin stand-in *(guessed)*

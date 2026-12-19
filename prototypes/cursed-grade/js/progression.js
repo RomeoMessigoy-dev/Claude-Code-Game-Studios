@@ -21,10 +21,71 @@ const Prog = (() => {
     };
   }
   api.newGame = function (char) { if (!char.origin) char.origin = Lore.defaultOrigin(char.canon ? 6 : 2); api.save = fresh(char); };
-  api.hasSave = function () { try { return !!localStorage.getItem(KEY); } catch (e) { return false; } };
-  api.load = function () { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.char) { if (!s.char.origin) s.char.origin = Lore.defaultOrigin(s.char.canon ? 6 : 2); api.save = Object.assign(fresh(s.char), s); return true; } } catch (e) { /* no storage */ } return false; };
-  api.write = function () { try { localStorage.setItem(KEY, JSON.stringify(api.save)); return true; } catch (e) { return false; } };
-  api.wipe = function () { try { localStorage.removeItem(KEY); } catch (e) { /* none */ } };
+
+  // ---- saving: this browser (localStorage) and, inside Claude, your account (the page's db) ----
+  // Both copies carry savedAt; the newer one wins on load. The cloud copy is one private document
+  // per person, data/users/<id>/save, written one at a time and only when the save changed.
+  const local = { get() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }, set(t) { try { localStorage.setItem(KEY, t); return true; } catch (e) { return false; } }, del() { try { localStorage.removeItem(KEY); } catch (e) { /* none */ } } };
+  const cloud = { doc: null, text: null, state: 'off', busy: false, queued: null, lastSent: null };
+  api.cloudState = () => cloud.state; // off | connecting | ready | saving | error
+  (async function connectCloud() {
+    if (!window.claude || !window.claude.use) return;
+    cloud.state = 'connecting';
+    try {
+      const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+      if (!db || !user) { cloud.state = 'off'; return; }
+      const id = await user.id(); if (!id) { cloud.state = 'off'; return; }
+      cloud.doc = db.doc('data/users/' + id + '/save');
+      const snap = await cloud.doc.get();
+      if (snap.exists) { const d = snap.data(); if (d && typeof d.json === 'string') cloud.text = cloud.lastSent = d.json; }
+      cloud.state = 'ready';
+      if (cloud.queued) flushCloud();
+    } catch (e) { cloud.state = 'error'; }
+  })();
+  async function flushCloud() {
+    if (!cloud.doc || cloud.busy || cloud.queued == null) return;
+    const text = cloud.queued; cloud.queued = null;
+    if (text === cloud.lastSent) return;
+    cloud.busy = true; cloud.state = 'saving';
+    try { await cloud.doc.set({ json: text, savedAt: Date.now() }); cloud.lastSent = cloud.text = text; cloud.state = 'ready'; } catch (e) { cloud.state = 'error'; cloud.queued = cloud.queued || text; }
+    cloud.busy = false;
+    if (cloud.queued != null) setTimeout(flushCloud, 1500);
+  }
+  const stamp = t => { try { return JSON.parse(t).savedAt || 0; } catch (e) { return -1; } };
+  /** The newest save text there is: this browser's or the account's. */
+  function newest() { const a = local.get(), b = cloud.text; if (!a) return b; if (!b) return a; return stamp(b) > stamp(a) ? b : a; }
+  api.hasSave = () => !!newest();
+  api.load = function () {
+    try {
+      const s = JSON.parse(newest());
+      if (s && s.char) { if (!s.char.origin) s.char.origin = Lore.defaultOrigin(s.char.canon ? 6 : 2); api.save = Object.assign(fresh(s.char), s); return true; }
+    } catch (e) { /* nothing saved */ }
+    return false;
+  };
+  /** Write the save to both places. The game's own position and time of day go in it, so Continue puts you back where you were. */
+  api.write = function (opts = {}) {
+    const s = api.save; if (!s) return false;
+    s.savedAt = Date.now(); s.day = G.day;
+    const p = G.player;
+    if (p && p.alive && G.zone && !G.boss && !G.domain && !G.arena) s.resume = { zone: G.zone.id, x: p.x, y: p.y };
+    const text = JSON.stringify(s);
+    const ok = local.set(text);
+    if (window.claude) { cloud.queued = text; flushCloud(); }
+    if (!opts.quiet) lastSaveT = G.time;
+    return ok || !!cloud.doc;
+  };
+  let lastSaveT = -99, autoT = 0, killCamT = -99, recentKills = [];
+  api.savedRecently = () => G.time - lastSaveT < 2.2;
+  /** Autosave in calm moments, and whenever the page is hidden or closed. */
+  api.autosave = function (dt) {
+    autoT += dt; if (autoT < tune.autosaveEvery) return;
+    if (!api.save || !G.player || !G.player.alive || G.boss || G.domain || G.cinematic || G.combatT > 0) return;
+    autoT = 0; api.write();
+  };
+  const onLeave = () => { if (api.save && G.player && G.player.alive && window.game && window.game.scene === 'play') api.write({ quiet: true }); };
+  addEventListener('pagehide', onLeave);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) onLeave(); });
+  api.wipe = function () { local.del(); };
 
   api.has = id => !!(api.save && api.save.skills[id]);
   api.sumSkill = function (field) { let n = 0; if (!api.save) return 0; for (const s of SKILLS) if (api.save.skills[s.id] && s[field]) n += s[field]; return n; };
@@ -73,7 +134,18 @@ const Prog = (() => {
     if (!b.boss && rng() < 0.05) api.dropLoot(b.x - 0.3, b.y, 'cedrink');
     // Cursed Spirit Manipulation: swallow what you exorcise
     if (G.player.techs[0] === 'csm' && !b.boss && b.draw !== 'human' && rng() < 0.5) { s.absorbed.push(b.enemy); if (s.absorbed.length > 6) s.absorbed.shift(); Combat.popup(G.player, 'ABSORBED ' + b.name.toUpperCase(), '#7a5aa8'); }
-    if (b.boss) { s.stats.bossKills++; G.boss = null; Sound.music('victory'); G.slowmo = 1.6; Render.flash('#fff', 0.5); G.banner = { t: 0, dur: 3, top: 'EXORCISED', text: b.name.toUpperCase(), col: '#ffd84f' }; }
+    if (b.boss) {
+      s.stats.bossKills++; G.boss = null; Sound.music('victory'); G.slowmo = 1.6; Render.flash('#fff', 0.5); G.banner = { t: 0, dur: 3, top: 'EXORCISED', text: b.name.toUpperCase(), col: '#ffd84f' };
+      FX.cinema(2.6, { slow: 0.18, zoom: 1.22, focus: b, pri: 3, title: 'EXORCISED', col: '#ffd84f' }); FX.impactFrame(0.12);
+      // a special grade tool may fall from what is left
+      const pool = Object.keys(ITEMS).filter(k => ITEMS[k].grade === 'special' && !s.owned[k]);
+      if (pool.length && rng() < tune.bossToolDrop) { const id = pick(pool); api.addItem(id); UI.toast('Special grade tool: ' + ITEMS[id].name + '. Equip it from TAB > ITEMS.'); }
+    } else if (tune.killCamEvery && G.time - killCamT > tune.killCamEvery) {
+      // kill cam: the last curse of a real fight goes down in slow motion
+      recentKills = recentKills.filter(t => G.time - t < 12); recentKills.push(G.time);
+      const left = G.actors.some(e => e !== b && e.kind === 'enemy' && e.alive && !e.dummy && e.ai && e.ai.aggro && dist(e.x, e.y, b.x, b.y) < 16);
+      if (!left && recentKills.length >= 3) { killCamT = G.time; recentKills = []; FX.cinema(1.1, { slow: 0.22, zoom: 1.14, focus: b, title: 'CLEAR', col: '#8ad0ff' }); }
+    } else recentKills.push(G.time);
     Lore.onKill(b);
     Quests.event('kill', { kind: b.enemy, boss: b.boss, region: World.regionAt(G.zone, b.x, b.y), zone: G.zone.id, enemy: b });
   };
@@ -263,7 +335,7 @@ const Interact = (() => {
   api.nearest = function () {
     const p = G.player; if (!p || !G.zone) return null;
     let best = null, bd = 1.5;
-    for (const d of G.zone.doors) { const dd = dist(p.x, p.y, d.x, d.y); if (dd < bd) { bd = dd; best = { kind: 'door', d, label: 'E  ' + (d.label || 'Enter') }; } }
+    for (const d of G.zone.doors) { if (Wreck.doorClosed(d)) continue; const dd = dist(p.x, p.y, d.x, d.y); if (dd < bd) { bd = dd; best = { kind: 'door', d, label: 'E  ' + (d.label || 'Enter') }; } }
     for (const pr of G.zone.props) if (pr.alive && pr.interact && !(pr.interact === 'finger' && Prog.save.fingers.includes(pr.tx + ',' + pr.ty)) && !(pr.interact === 'clue' && pr.used)) {
       const dd = dist(p.x, p.y, pr.x, pr.y); if (dd < bd + 0.3) { bd = dd; best = { kind: pr.interact, p: pr, label: 'E  ' + { rest: 'Rest and save', clue: 'Investigate', finger: 'Take the finger', cat: 'Look in the box' }[pr.interact] }; }
     }

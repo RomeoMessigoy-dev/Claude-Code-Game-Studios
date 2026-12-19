@@ -44,6 +44,8 @@ const Sound = (() => {
   }
   const S = {
     step: () => nz({ dur: 0.05, vol: 0.05, f0: 900, f1: 400 }),
+    splash: () => { nz({ dur: 0.22, vol: 0.12, f0: 1800, f1: 300 }); nz({ dur: 0.1, vol: 0.06, f0: 3000, f1: 1200 }); },
+    zap: () => { osc({ type: 'square', f0: 1800, f1: 200, dur: 0.12, vol: 0.08 }); nz({ dur: 0.1, vol: 0.08, f0: 6000, f1: 2000 }); },
     jump: () => { nz({ dur: 0.12, vol: 0.12, f0: 600, f1: 2400 }); },
     land: () => { nz({ dur: 0.12, vol: 0.18, f0: 300, f1: 80, type: 'lowpass' }); },
     swing: (p = 1) => nz({ dur: 0.11, vol: 0.14, f0: 900 * p, f1: 3200 * p, q: 2 }),

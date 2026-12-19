@@ -493,12 +493,35 @@ const Render = (() => {
     const hf = T(J.armF[1]), ef = T(J.armF[0]);
     if (opts.weapon) {
       const a = Math.atan2(hf[1] - ef[1], hf[0] - ef[0]) + (pose.wpn || 0) * DEG * f;
-      const L = { katana: 13, staff: 14, hammer: 8, cleaver: 9, spear: 16, axe: 10 }[opts.weapon] || 10;
+      const L = { katana: 13, staff: 14, hammer: 8, cleaver: 9, spear: 16, axe: 10, glaive: 17, chain: 12, bell: 9, fan: 7, daggers: 6 }[opts.weapon] || 10;
+      const wc = opts.weaponCol;
       const tx = hf[0] + Math.cos(a) * L * s, ty = hf[1] + Math.sin(a) * L * s;
-      if (opts.weapon === 'staff') { pxLine(gc, hf[0], hf[1], (hf[0] + tx) / 2, (hf[1] + ty) / 2, 2, '#b83a2a'); pxLine(gc, (hf[0] + tx) / 2, (hf[1] + ty) / 2, tx, ty, 2, '#c8a038'); }
+      if (opts.weapon === 'staff') { pxLine(gc, hf[0], hf[1], (hf[0] + tx) / 2, (hf[1] + ty) / 2, 2, wc ? '#6a4a2a' : '#b83a2a'); pxLine(gc, (hf[0] + tx) / 2, (hf[1] + ty) / 2, tx, ty, 2, wc || '#c8a038'); if (wc) { gc.fillStyle = '#ffffff'; gc.fillRect(Math.round(tx) - 1, Math.round(ty) - 1, 2, 2); } }
+      else if (opts.weapon === 'glaive') { // long haft, a pale crescent blade
+        pxLine(gc, hf[0] - Math.cos(a) * 3, hf[1] - Math.sin(a) * 3, tx, ty, 1, '#4a3a5a');
+        const nx = -Math.sin(a), ny = Math.cos(a);
+        pxLine(gc, tx, ty, tx + Math.cos(a) * 4 + nx * 3, ty + Math.sin(a) * 4 + ny * 3, 2, wc || '#cfe0ff'); pxLine(gc, tx - nx * 2, ty - ny * 2, tx + Math.cos(a) * 3, ty + Math.sin(a) * 3, 2, wc || '#cfe0ff');
+        gc.fillStyle = '#ffffff'; gc.fillRect(Math.round(tx + Math.cos(a) * 2), Math.round(ty + Math.sin(a) * 2), 1, 1);
+      }
+      else if (opts.weapon === 'chain') { // links swinging out from the fist, a weight at the end
+        const sw = Math.sin((opts.t || 0) * 6) * 0.5;
+        for (let i = 0; i <= 6; i++) { const k = i / 6, x = hf[0] + Math.cos(a + sw * k) * L * s * k, y = hf[1] + Math.sin(a + sw * k) * L * s * k + k * k * 3; gc.fillStyle = i % 2 ? (wc || '#c8b8a0') : '#5a5048'; gc.fillRect(Math.round(x), Math.round(y), i === 6 ? 3 : 1, i === 6 ? 3 : 1); }
+      }
+      else if (opts.weapon === 'bell') { // a bell-shaped head on a short haft
+        pxLine(gc, hf[0], hf[1], tx, ty, 1, '#5a3a22');
+        gc.fillStyle = '#0c0a12'; gc.fillRect(Math.round(tx) - 3, Math.round(ty) - 3, 7, 7); gc.fillStyle = wc || '#c89a4a'; gc.fillRect(Math.round(tx) - 2, Math.round(ty) - 2, 5, 5); gc.fillStyle = '#ffe0a0'; gc.fillRect(Math.round(tx) - 2, Math.round(ty) - 2, 2, 1);
+      }
+      else if (opts.weapon === 'fan') { // an iron war fan, open
+        for (let i = -2; i <= 2; i++) { const b2 = a + i * 0.28; pxLine(gc, hf[0], hf[1], hf[0] + Math.cos(b2) * L * s, hf[1] + Math.sin(b2) * L * s, 1, i % 2 ? '#2a1a1a' : (wc || '#ff8a3a')); }
+        if (Math.floor((opts.t || 0) * 8) % 2) { gc.fillStyle = '#ffd24a'; gc.fillRect(Math.round(tx), Math.round(ty) - 1, 1, 1); }
+      }
+      else if (opts.weapon === 'daggers') { // one in each hand
+        pxLine(gc, hf[0], hf[1], tx, ty, 1, wc || '#a8f0ff');
+        const hb = T(J.armB[1]); pxLine(gc, hb[0], hb[1], hb[0] + Math.cos(a + 0.6) * L * s, hb[1] + Math.sin(a + 0.6) * L * s, 1, wc || '#a8f0ff');
+      }
       else if (opts.weapon === 'hammer') { pxLine(gc, hf[0], hf[1], tx, ty, 1, '#7a5432'); pxLine(gc, tx - Math.sin(a) * 3, ty + Math.cos(a) * 3, tx + Math.sin(a) * 3, ty - Math.cos(a) * 3, 3, '#8a8a9a'); }
       else if (opts.weapon === 'cleaver' || opts.weapon === 'axe') { pxLine(gc, hf[0], hf[1], tx, ty, 3, '#c8c8d4'); pxLine(gc, hf[0], hf[1], hf[0] + Math.cos(a) * 3, hf[1] + Math.sin(a) * 3, 2, '#f4f0e0'); }
-      else { pxLine(gc, hf[0], hf[1], tx, ty, 1, opts.weapon === 'spear' ? '#6a5a8a' : '#e8eef8'); pxLine(gc, hf[0] - Math.cos(a) * 2, hf[1] - Math.sin(a) * 2, hf[0] + Math.cos(a), hf[1] + Math.sin(a), 2, '#2a1a1a'); if (opts.weapon === 'katana') { gc.fillStyle = '#c9a94b'; gc.fillRect(Math.round(hf[0] + Math.cos(a) * 2), Math.round(hf[1] + Math.sin(a) * 2), 1, 1); gc.fillStyle = '#fff'; gc.fillRect(Math.round(hf[0] + Math.cos(a) * L * s * 0.6), Math.round(hf[1] + Math.sin(a) * L * s * 0.6), 1, 1); } }
+      else { pxLine(gc, hf[0], hf[1], tx, ty, 1, wc || (opts.weapon === 'spear' ? '#6a5a8a' : '#e8eef8')); pxLine(gc, hf[0] - Math.cos(a) * 2, hf[1] - Math.sin(a) * 2, hf[0] + Math.cos(a), hf[1] + Math.sin(a), 2, '#2a1a1a'); if (opts.weapon === 'katana') { gc.fillStyle = '#c9a94b'; gc.fillRect(Math.round(hf[0] + Math.cos(a) * 2), Math.round(hf[1] + Math.sin(a) * 2), 1, 1); gc.fillStyle = '#fff'; gc.fillRect(Math.round(hf[0] + Math.cos(a) * L * s * 0.6), Math.round(hf[1] + Math.sin(a) * L * s * 0.6), 1, 1); } }
       J.tip = [tx - cx, ty - cy];
     }
     // front arm last (the clay boss's is swollen, wet clay with sculptor's fingers)
@@ -644,14 +667,17 @@ const Render = (() => {
       const sway = clamp(-svx * 0.55 + Math.sin(t * 2.1) * 0.5 + (a.grounded ? 0 : -a.vz * 0.05), -4, 4) * tune.sway;
       const lift = clamp(-a.vz * 0.18, -2, 3) * tune.sway;
       const blink = a.alive && a.state !== 'hit' && ((t + (a.id || 0) * 0.37) % tune.blinkEvery) < 0.11;
-      J = drawFigure(tg, a.look, pose, cx, cy, f, a.scale || 1, { weapon: a.weaponDraw, glowHand: a.glowHand, sway, lift, blink, t, hurt: a.state === 'hit' || a.state === 'down', speed: moving });
+      J = drawFigure(tg, a.look, pose, cx, cy, f, a.scale || 1, { weapon: a.weaponDraw, weaponCol: a.weaponCol, glowHand: a.glowHand, sway, lift, blink, t, hurt: a.state === 'hit' || a.state === 'down', speed: moving });
     }
     else (CURSE_DRAW[a.draw] || CURSE_DRAW.flyhead)(tg, a, cx, cy, f, t);
     // silhouette for outline / flash / ghosts
     sg.clearRect(0, 0, SZ, SZ);
     sg.globalCompositeOperation = 'source-over'; sg.drawImage(tmp, 0, 0, SZ, SZ, 0, 0, SZ, SZ);
     sg.globalCompositeOperation = 'source-in'; sg.fillStyle = a.outline || '#0c0a12'; sg.fillRect(0, 0, SZ, SZ); sg.globalCompositeOperation = 'source-over';
-    const W2 = Math.round(SZ * kx), H2 = Math.round(SZ * ky), dx = Math.round(sx - cx * kx), dy = Math.round(sy - cy * ky);
+    // a swimmer sits low in the water: the sprite drops and is cut off at the waterline
+    const sink = a.swimming ? Math.round(SZ * (big ? 0.09 : 0.13) * (a.scale || 1) * tune.swimSink) : 0;
+    const W2 = Math.round(SZ * kx), H2 = Math.round(SZ * ky), dx = Math.round(sx - cx * kx), dy = Math.round(sy - cy * ky) + sink;
+    if (sink) { g.save(); g.beginPath(); g.rect(sx - SZ * 2, sy - SZ * 3, SZ * 4, SZ * 3 - 1); g.clip(); }
     if (a.alpha !== undefined && a.alpha < 1) g.globalAlpha = Math.max(0, a.alpha);
     // a boss burns with a flickering aura just outside its outline
     if (a.boss && a.alive && tune.bossAura && (a.draw === 'human' || a.draw === 'fingerbearer')) {
@@ -671,6 +697,13 @@ const Render = (() => {
       g.globalAlpha = (a.flash > 0 ? 0.85 : 0.45) * (a.alpha ?? 1); g.drawImage(sil, 0, 0, SZ, SZ, dx, dy, W2, H2);
     }
     g.globalAlpha = 1;
+    if (sink) { // the waterline: a bright ring that bobs with the stroke
+      g.restore();
+      const bob = Math.sin((a.swimPh || 0) * 1.0) * 1.2;
+      g.fillStyle = 'rgba(207,239,255,0.85)';
+      for (let i = 0; i < 16; i++) { const an = i / 16 * TAU; g.fillRect(Math.round(sx + Math.cos(an) * (7 + bob)), Math.round(sy - 1 + Math.sin(an) * (2.5 + bob * 0.3)), 1, 1); }
+      g.fillStyle = 'rgba(30,70,110,0.35)'; g.fillRect(Math.round(sx - 6), Math.round(sy - 1), 12, 2);
+    }
     return { J, sx, sy };
   }
   let auraC = null;

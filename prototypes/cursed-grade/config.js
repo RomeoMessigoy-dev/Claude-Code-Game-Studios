@@ -134,5 +134,35 @@ window.CONFIG = {
   // ---- iteration 3: the screen on phones ----
   viewMaxWide: { value: 1760, min: 1280, max: 2200, step: 20 },      // widest logical screen in FILL mode (720 tall): a wide phone shows more world, not black bars
   viewZoomPhone: { value: 1.3, min: 1, max: 2, step: 0.05 },         // default world zoom on a phone (the setting overrides it): bigger figures on a small screen
+  swimSpeed: { value: 0.55, min: 0.2, max: 1.2, step: 0.05 },         // swim speed as a share of walking speed
+  swimFastMul: { value: 1.6, min: 1, max: 3, step: 0.1 },            // holding SHIFT in the water swims this much faster
+  swimDeepDrain: { value: 7, min: 0, max: 40, step: 1 },             // stamina per second spent treading deep water
+  swimFastDrain: { value: 12, min: 0, max: 60, step: 1 },            // extra stamina per second while swimming fast
+  drownDps: { value: 9, min: 0, max: 60, step: 1 },                  // HP per second lost in deep water with no stamina left
+  swimSink: { value: 1, min: 0.3, max: 1.6, step: 0.05 },            // how low a swimmer sits in the water (drawing only)
+  cinematic: { value: 1, min: 0, max: 1, step: 1 },                 // 1: cinematic beats (bars, slow motion, push-in) on kills, finishers, ultimates, collapses
+  cinemaBars: { value: 0.1, min: 0, max: 0.2, step: 0.01 },          // letterbox bar height as a share of the screen
+  cinemaSlow: { value: 1, min: 0, max: 1, step: 0.05 },              // 1 = full slow motion in a beat, 0 = none
+  cinemaLength: { value: 1, min: 0.3, max: 2, step: 0.1 },           // scales how long each beat lasts
+  killCamEvery: { value: 7, min: 0, max: 60, step: 1 },              // seconds at least between kill cams on the last curse of a fight
+  sprintAfterimages: { value: 1, min: 0, max: 1, step: 1 },          // 1: faint afterimages trail you when you sprint
+  bldgPowerPerTier: { value: 6, min: 1, max: 30, step: 1 },          // power a building needs per size tier
+  bldgTierVolume: { value: 60, min: 10, max: 300, step: 5 },         // building volume (w x h x height) per size tier
+  bldgHpPerVolume: { value: 4.5, min: 0.5, max: 20, step: 0.1 },     // building HP per unit of volume
+  bldgPowerPerStr: { value: 2, min: 0, max: 6, step: 0.5 },          // power per Physical Strength point above 4
+  bldgZeroBonus: { value: 10, min: 0, max: 40, step: 1 },            // extra power for a Zero Energy body
+  collapseTime: { value: 1.4, min: 0.5, max: 4, step: 0.1 },         // seconds a broken building takes to fall
+  armsWave: { value: 0.9, min: 0, max: 3, step: 0.05 },              // Hollowmoon crescent damage, share of the heavy's damage
+  armsQuake: { value: 0.7, min: 0, max: 3, step: 0.05 },             // Ruinbell quake damage, share of the heavy's damage
+  armsQuakeR: { value: 2.6, min: 1, max: 6, step: 0.1 },             // Ruinbell quake radius (tiles)
+  armsLance: { value: 0.8, min: 0, max: 3, step: 0.05 },             // Gravenail lance damage, share of the heavy's damage
+  armsLanceLen: { value: 5, min: 2, max: 10, step: 0.5 },            // Gravenail lance length (tiles)
+  armsEcho: { value: 0.6, min: 0, max: 2, step: 0.05 },              // Mirror-Edge echo strike, share of the hit
+  armsChain: { value: 0.4, min: 0, max: 2, step: 0.05 },             // Stormcoil lightning, share of the hit per jump
+  armsChainRange: { value: 3.5, min: 1, max: 8, step: 0.5 },         // Stormcoil jump range (tiles)
+  armsStore: { value: 0.25, min: 0, max: 1, step: 0.05 },            // Drake Cleaver: share of light-hit damage it stores
+  armsStoreMax: { value: 120, min: 0, max: 500, step: 10 },          // Drake Cleaver: most impact it can hold
+  bossToolDrop: { value: 0.35, min: 0, max: 1, step: 0.05 },         // chance a boss drops a special grade tool you do not own
+  autosaveEvery: { value: 40, min: 10, max: 300, step: 5 },          // seconds between autosaves in calm moments (also saves when you leave the page)
   viewZoomTablet: { value: 1.1, min: 1, max: 2, step: 0.05 },        // default world zoom on a tablet
 };

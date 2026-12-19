@@ -10,7 +10,7 @@
 const FX = (() => {
   const g = () => Render.g, P = (x, y, z) => Render.proj(x, y, z);
   const items = []; // world-space effects
-  const scr = { impactT: 0, linesT: 0, linesMax: 1, lx: 0, ly: 0, lz: 0, lcol: '#fff', cut: null };
+  const scr = { impactT: 0, linesT: 0, linesMax: 1, lx: 0, ly: 0, lz: 0, lcol: '#fff', cut: null, cine: null };
   let mc = null; // the melee clash in progress
 
   // ---- spawning --------------------------------------------------------------------------
@@ -28,7 +28,25 @@ const FX = (() => {
     scr.cut = { a, name, col: col || '#fff', t: 0, dur: tune.cutInTime };
     G.hitstop = Math.max(G.hitstop, tune.cutInTime * 0.9);
     Sound.play('ceBurst'); Render.flash(col || '#fff', 0.2);
+    cinema(tune.cutInTime + 0.9, { slow: 0.4, zoom: 1.12, focus: a, pri: 2, title: name.toUpperCase(), col });
   }
+  /**
+   * A cinematic beat (iteration 4): black bars slide in, the world slows to `slow`, the camera
+   * pushes in to `zoom` and leans toward `focus`. A beat with a higher `pri` is not cut short.
+   */
+  function cinema(dur, o = {}) {
+    if (!tune.cinematic || UI.blocking()) return; // never over a menu, a shop or a dialog
+    const c = scr.cine;
+    if (c && c.t < c.dur - 0.3 && (c.pri || 0) > (o.pri || 0)) return;
+    scr.cine = { t: 0, dur: dur * tune.cinemaLength, slow: lerp(1, o.slow ?? 0.35, tune.cinemaSlow), zoom: o.zoom || 1.08, focus: o.focus || null, pri: o.pri || 0, title: o.title || null, col: o.col || '#ffffff' };
+  }
+  /** How far in the current beat is: 0 none, 1 fully in. */
+  function cineK() { const c = scr.cine; if (!c) return 0; return clamp(Math.min(c.t / 0.18, (c.dur - c.t) / 0.35), 0, 1); }
+  /** The world's speed right now (1 normal). */
+  function timeScale() { const c = scr.cine; return c ? lerp(1, c.slow, cineK()) : 1; }
+  /** Where the camera should lean, and how much: { f, k } or null. */
+  function cineFocus() { const c = scr.cine; return c && c.focus ? { f: c.focus, k: cineK() * 0.6 } : null; }
+  const cineHidesHud = () => cineK() > 0.4;
   /** A turning sigil circle under a caster for dur seconds. */
   function castCircle(a, col, dur) { if (!tune.castCircle) return; items.push({ k: 'circle', a, col, t: 0, life: dur, x: a.x, y: a.y }); trim(); }
   /** Motes of energy that gather into the caster's hand while a technique charges. */
@@ -57,6 +75,7 @@ const FX = (() => {
     if (scr.impactT > 0) scr.impactT -= dt;
     if (scr.linesT > 0) scr.linesT -= dt;
     if (scr.cut) { scr.cut.t += dt; if (scr.cut.t >= scr.cut.dur) scr.cut = null; }
+    if (scr.cine) { scr.cine.t += dt; if (scr.cine.t >= scr.cine.dur) scr.cine = null; else Render.cam.zoom = Math.max(Render.cam.zoom, lerp(1, scr.cine.zoom, cineK())); }
   }
   function update(dt) {
     for (let i = items.length - 1; i >= 0; i--) {
@@ -246,6 +265,16 @@ const FX = (() => {
   const impactFilter = () => scr.impactT > 0 ? 'grayscale(1) contrast(7) brightness(1.15)' : '';
   /** Screen-space overlays on the full-size canvas: the cut-in and the clash meter. */
   function drawScreen(ctx, W, H) {
+    const ck = UI.blocking() ? 0 : cineK();
+    if (ck > 0) { // letterbox and a dark vignette while a cinematic beat plays
+      const bh = Math.round(H * tune.cinemaBars * ck);
+      const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.62);
+      vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,' + (0.45 * ck).toFixed(3) + ')');
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, bh); ctx.fillRect(0, H - bh, W, bh);
+      const t = scr.cine.title;
+      if (t && bh > 30) { ctx.globalAlpha = ck; ctx.fillStyle = scr.cine.col; ctx.fillRect(W * 0.06, H - bh + bh / 2 - 1, 40, 2); ptext(ctx, t, W * 0.06 + 52, H - bh + bh / 2 - 7, 2, scr.cine.col); ctx.globalAlpha = 1; }
+    }
     const c = scr.cut;
     if (c) {
       const t = c.t, inK = clamp(t / 0.12, 0, 1), outK = clamp((c.dur - t) / 0.12, 0, 1), sl = (1 - inK) * W - (1 - outK) * W;
@@ -270,6 +299,6 @@ const FX = (() => {
       const tl = 1 - mc.t / tune.meleeClashTime; ctx.fillStyle = '#8ad0ff'; ctx.fillRect(bx, by + 40, bw * Math.max(0, tl), 3);
     }
   }
-  function reset() { items.length = 0; mc = null; scr.cut = null; scr.impactT = scr.linesT = 0; }
-  return { impact, cracks, impactFrame, speedLines, cutIn, castCircle, charge, topple, rubble, addDecal, tick, update, tryClash, tryHeavyInto, clashing, drawDecal, drawWorld, drawOver, impactFilter, drawScreen, reset };
+  function reset() { items.length = 0; mc = null; scr.cut = null; scr.cine = null; scr.impactT = scr.linesT = 0; }
+  return { cinema, cineK, timeScale, cineFocus, cineHidesHud, impact, cracks, impactFrame, speedLines, cutIn, castCircle, charge, topple, rubble, addDecal, tick, update, tryClash, tryHeavyInto, clashing, drawDecal, drawWorld, drawOver, impactFilter, drawScreen, reset };
 })();

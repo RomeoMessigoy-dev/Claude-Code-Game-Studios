@@ -129,7 +129,9 @@ function tone(freq, dur, type = 'square', vol = 0.3) {
 <script src="js/world.js"></script>
 <script src="js/render.js"></script>
 <script src="js/fx.js"></script>
+<script src="js/wreck.js"></script>
 <script src="js/combat.js"></script>
+<script src="js/arms.js"></script>
 <script src="js/player.js"></script>
 <script src="js/techniques.js"></script>
 <script src="js/domains.js"></script>
@@ -179,7 +181,8 @@ function newGame(char) {
 function continueGame() {
   buildWorld(); resetG();
   if (!Prog.load()) return newGame({ name: 'Sorcerer', look: ROSTER[1], style: 'brawler', traits: {}, tech: 'divergent' });
-  const s = Prog.save, r = s.respawn || { zone: 'overworld', ...World.zones.overworld.marks.schoolSpawn };
+  const s = Prog.save, home = s.respawn || { zone: 'overworld', ...World.zones.overworld.marks.schoolSpawn };
+  const r = s.resume && World.zones[s.resume.zone] ? s.resume : home; // where you were when the game last saved
   G.day = s.day || 0.08;
   G.player = Player.create(r.x, r.y);
   Sim.enterZone(r.zone, r.x, r.y, true);
@@ -203,7 +206,8 @@ function gameStep(dt) {
   G.time += dt; state.t += dt;
   FX.tick(dt);
   Sound.update();
-  if (UI.update(dt)) { if (UI.quit) { UI.quit = false; scene = 'title'; Sound.music('title'); } return; }
+  if (UI.update(dt)) { if (UI.quit) { UI.quit = false; if (G.player && G.player.alive) Prog.write({ quiet: true }); scene = 'title'; Sound.music('title'); } return; }
+  Prog.autosave(dt);
   const p = G.player;
   if (G.deathT > 0) { G.deathT -= dt; Combat.updateActor(p, dt); Render.updateParts(dt); if (G.deathT <= 0) respawn(); return; }
   if (G.fade > 0) G.fade = Math.max(0, G.fade - dt * 2);
@@ -217,15 +221,16 @@ function gameStep(dt) {
   if (G.hitstop > 0) { G.hitstop -= dt; camera(dt); return; }
   if (G.slowmo > 0) G.slowmo -= dt;
   if (G.combatT > 0) G.combatT -= dt;
-  const k = G.cinematic && G.cinematic.kind === 'finisher' ? 0.35 : 1;
+  const ts = FX.timeScale(), k = (G.cinematic && G.cinematic.kind === 'finisher' ? 0.35 : 1) * ts; // a cinematic beat slows the whole world
   Combat.update(dt * k);
   FX.update(dt * k);
   Domains.update(dt * k);
   Sim.update(dt);
+  Wreck.update(dt * ts);
   for (let i = G.fx.length - 1; i >= 0; i--) { let alive = false; try { alive = G.fx[i].update(dt * k); } catch (e) { console.error(e); } if (!alive) G.fx.splice(i, 1); }
   for (let i = G.dmgNums.length - 1; i >= 0; i--) { G.dmgNums[i].t += dt; if (G.dmgNums[i].t > 1.4) G.dmgNums.splice(i, 1); }
   if (G.eventMark) { G.eventMark.t -= dt; if (G.eventMark.t <= 0 || !G.actors.some(a => a.eventMob && a.alive)) G.eventMark = null; }
-  Render.updateParts(dt);
+  Render.updateParts(dt * ts);
   camera(dt);
   state.score = Prog.save.stats.kills; state.gained = RANKS[Prog.save.rank].name + ', level ' + Prog.save.level;
   if (G.finished) { G.finished = false; scene = 'results'; Sound.music('victory'); events.push({ type: 'finished' }); }
@@ -234,7 +239,8 @@ function gameStep(dt) {
 function camera(dt) {
   const c = Render.cam, p = G.player, f = c.focus || p;
   const look = f === p ? 1.2 : 0;
-  const tx = f.x + (f === p ? Math.cos(p.aim) * look * 0.5 + p.vx * 0.12 : 0), ty = f.y + (f === p ? Math.sin(p.aim) * look * 0.5 + p.vy * 0.12 : 0);
+  let tx = f.x + (f === p ? Math.cos(p.aim) * look * 0.5 + p.vx * 0.12 : 0), ty = f.y + (f === p ? Math.sin(p.aim) * look * 0.5 + p.vy * 0.12 : 0);
+  const cf = f === p && FX.cineFocus(); if (cf) { tx = lerp(tx, cf.f.x, cf.k); ty = lerp(ty, cf.f.y, cf.k); } // a cinematic beat leans toward what matters
   const wx = (tx - ty) * TW / 2, wy = (tx + ty) * TH / 2 - f.z * ZPX * 0.6 - 10;
   const kk = 1 - Math.exp(-dt * (f === p ? 7 : 3));
   c.x += (wx - c.x) * kk; c.y += (wy - c.y) * kk;
@@ -269,6 +275,7 @@ function drawWorld() {
   }
   // decals: craters and scorch
   for (const d of z.decals) { const [px, py] = Render.proj(d.x, d.y, 0); if (px < -60 || px > LW + 60 || py < -40 || py > LH + 40) continue; if (FX.drawDecal(g, d, px, py)) continue; g.globalAlpha = 0.55; pxEllipse(g, px, py, d.r * 18, d.r * 9, '#2a2420'); g.globalAlpha = 0.35; pxEllipse(g, px - 2, py - 1, d.r * 12, d.r * 6, '#0a0806'); g.globalAlpha = 1; }
+  Wreck.drawRubble(g);
   drawFlatProps(night);
   drawShadows();
   // everything that stands: sorted by depth
@@ -279,7 +286,7 @@ function drawWorld() {
     const s = Render.buildingSprite(b, nightSprites), [px, py] = Render.proj(b.x, b.y, 0), ox = px - s.ox, oy = py - s.oy;
     if (!vis(ox, oy, ox + s.c.width, oy + s.c.height)) continue;
     const behind = p && p.x + p.y < b.x + b.y + b.w + b.h - 0.5 && p.x > b.x - 2 && p.y > b.y - 2 && (() => { const [qx, qy] = Render.proj(p.x, p.y, p.z + 1); return qx > ox + 8 && qx < ox + s.c.width - 8 && qy > oy && qy < py + (b.w + b.h) * 8 - 8; })();
-    items.push({ x0: b.x, y0: b.y, x1: b.x + b.w, y1: b.y + b.h, z0: 0, z1: b.hgt, sx0: ox, sy0: oy, sx1: ox + s.c.width, sy1: oy + s.c.height, draw() { if (behind) g.globalAlpha = 0.45; g.drawImage(s.c, ox, oy); g.globalAlpha = 1; } });
+    Wreck.drawItem(g, b, items, vis, behind && !b.down, nightSprites); // whole, cracked, or falling
   }
   for (const pr of z.props) {
     if (!pr.alive || FLAT.has(pr.kind)) continue;
@@ -379,7 +386,7 @@ function drawPlay() {
   present();
   if (G.slowmo > 0) { ctx.fillStyle = 'rgba(90,170,255,0.08)'; ctx.fillRect(0, 0, W, H); }
   if (G.cinematic) Domains.drawCinematic(ctx, W, H);
-  else UI.drawHUD(ctx);
+  else if (!FX.cineHidesHud() || UI.blocking()) UI.drawHUD(ctx);
   FX.drawScreen(ctx, W, H);
   Domains.drawCollapse(ctx, W, H);
   if (G.deathT > 0) { ctx.fillStyle = `rgba(0,0,0,${clamp(1 - G.deathT / 2.4, 0, 0.85)})`; ctx.fillRect(0, 0, W, H); ptext(ctx, 'YOU FELL', W / 2, H / 2 - 40, 6, '#ff4a5a', 'center'); ptext(ctx, 'RETURNING TO THE LAST SHRINE', W / 2, H / 2 + 30, 2, '#f4f0e0', 'center'); }
