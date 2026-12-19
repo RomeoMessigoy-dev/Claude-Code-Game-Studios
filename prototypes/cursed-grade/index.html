@@ -99,6 +99,7 @@ function tone(freq, dur, type = 'square', vol = 0.3) {
 <script src="js/data.js"></script>
 <script src="js/world.js"></script>
 <script src="js/render.js"></script>
+<script src="js/fx.js"></script>
 <script src="js/combat.js"></script>
 <script src="js/player.js"></script>
 <script src="js/techniques.js"></script>
@@ -120,7 +121,7 @@ function reset() {
 function resetG() {
   Object.assign(G, { zone: null, actors: [], fx: [], pickups: [], player: null, hitstop: 0, slowmo: 0, time: 0, day: 0.08, weather: 'clear', weatherT: tune.weatherChange,
     domain: null, clash: null, cinematic: null, boss: null, dmgNums: [], comboN: 0, comboT: 0, bestCombo: 0, banner: null, deathT: 0, finished: false, combatT: 0, fade: 1, eventMark: null, rescue: null, collapseFx: null });
-  Render.parts.length = 0;
+  Render.parts.length = 0; FX.reset();
 }
 function buildWorld() { if (!built) { World.build(); built = true; } }
 /** Start a fresh run with a character from the creator. */
@@ -164,6 +165,7 @@ function respawn() {
 // ---- the per-step world update ---------------------------------------------------------------
 function gameStep(dt) {
   G.time += dt; state.t += dt;
+  FX.tick(dt);
   Sound.update();
   if (UI.update(dt)) { if (UI.quit) { UI.quit = false; scene = 'title'; Sound.music('title'); } return; }
   const p = G.player;
@@ -181,6 +183,7 @@ function gameStep(dt) {
   if (G.combatT > 0) G.combatT -= dt;
   const k = G.cinematic && G.cinematic.kind === 'finisher' ? 0.35 : 1;
   Combat.update(dt * k);
+  FX.update(dt * k);
   Domains.update(dt * k);
   Sim.update(dt);
   for (let i = G.fx.length - 1; i >= 0; i--) { let alive = false; try { alive = G.fx[i].update(dt * k); } catch (e) { console.error(e); } if (!alive) G.fx.splice(i, 1); }
@@ -217,7 +220,7 @@ function drawWorld() {
   }
   // the pre-rendered ground
   const sx = z.gox + c.x - LW / 2 - c.ox, sy = z.goy + c.y - LH / 2 - c.oy;
-  g.drawImage(z.ground, Math.round(sx), Math.round(sy), LW, LH, 0, 0, LW, LH);
+  Render.drawGround(z, Math.round(sx), Math.round(sy));
   // animated water, lava glow
   const [ax, ay] = Render.unproj(0, 0), [bx, by] = Render.unproj(LW, LH), [cx0, cy0] = Render.unproj(LW, 0), [dx0, dy0] = Render.unproj(0, LH);
   const x0 = Math.max(0, Math.floor(Math.min(ax, bx, cx0, dx0)) - 1), x1 = Math.min(z.w - 1, Math.ceil(Math.max(ax, bx, cx0, dx0)) + 1);
@@ -229,7 +232,7 @@ function drawWorld() {
     else if (t === T.LAVA) { if (hash2(x, y, tf) > 0.8) { const [px, py] = Render.proj(x + 0.5, y + 0.5, 0); g.fillStyle = '#ffe07a'; g.fillRect(px - 2, py - 1, 3, 2); } }
   }
   // decals: craters and scorch
-  for (const d of z.decals) { const [px, py] = Render.proj(d.x, d.y, 0); if (px < -60 || px > LW + 60 || py < -40 || py > LH + 40) continue; g.globalAlpha = 0.55; pxEllipse(g, px, py, d.r * 18, d.r * 9, '#2a2420'); g.globalAlpha = 0.35; pxEllipse(g, px - 2, py - 1, d.r * 12, d.r * 6, '#0a0806'); g.globalAlpha = 1; }
+  for (const d of z.decals) { const [px, py] = Render.proj(d.x, d.y, 0); if (px < -60 || px > LW + 60 || py < -40 || py > LH + 40) continue; if (FX.drawDecal(g, d, px, py)) continue; g.globalAlpha = 0.55; pxEllipse(g, px, py, d.r * 18, d.r * 9, '#2a2420'); g.globalAlpha = 0.35; pxEllipse(g, px - 2, py - 1, d.r * 12, d.r * 6, '#0a0806'); g.globalAlpha = 1; }
   drawFlatProps(night);
   drawShadows();
   // everything that stands: sorted by depth
@@ -263,6 +266,7 @@ function drawWorld() {
     items.push({ x0: k.x - 0.1, y0: k.y - 0.1, x1: k.x + 0.1, y1: k.y + 0.1, z0: k.z, z1: k.z + 0.3, sx0: px - 6, sy0: py - 10, sx1: px + 6, sy1: py + 2, draw() { drawPickup(g, k, px, py); } });
   }
   for (const it of Render.sortDraw(items)) it.draw();
+  FX.drawWorld();
   for (const f of G.fx) { try { f.draw(); } catch (e) { /* an effect never stops the frame */ } }
   Tech.drawCasts();
   Render.drawParts();
@@ -278,6 +282,7 @@ function drawWorld() {
   if (p) lights.push({ x: p.x, y: p.y, r: 2.2, z: p.z + 0.8, a: 0.6, col: null });
   for (const a of G.actors) if (a.alive && (a.status.burn > 0 || a.bfZone > 0)) lights.push({ x: a.x, y: a.y, r: 1.6, col: a.bfZone > 0 ? '#ff2a3a' : '#ff8a3a' });
   Render.drawLighting(z, dark, lights);
+  FX.drawOver();
 }
 function drawFlatProps(night) {
   const g = Render.g, t = G.time;
@@ -318,15 +323,17 @@ function drawDomainWorld() {
   for (const a of G.actors) { if (a.alpha <= 0.01 || (dm && dist(a.x, a.y, dm.x, dm.y) > dm.r + 1.2 && a !== dm.caster)) continue; const [px, py] = Render.proj(a.x, a.y, a.z), r = Math.max(0.2, a.size * 0.8); items.push({ x0: a.x - r, y0: a.y - r, x1: a.x + r, y1: a.y + r, z0: a.z, z1: a.z + 1.8, sx0: px - 40, sy0: py - 110, sx1: px + 40, sy1: py + 6, draw() { for (const gh of a.ghosts) Render.drawGhost(a, gh); Render.drawActor(a); } }); }
   for (const it of Render.sortDraw(items)) it.draw();
   for (const f of G.fx) { try { f.draw(); } catch (e) { /* skip */ } }
-  Tech.drawCasts(); Render.drawParts();
+  FX.drawWorld(); Tech.drawCasts(); Render.drawParts(); FX.drawOver();
 }
 /** Blit the world buffer to the screen at x3 with zoom, invert and flash. */
 function present() {
   const c = Render.cam, z = c.zoom, w = LW * 3 * z, h = LH * 3 * z;
   ctx.imageSmoothingEnabled = false;
-  if (c.invert > 0) ctx.filter = 'invert(1) hue-rotate(180deg)';
+  const imf = FX.impactFilter();
+  if (c.invert > 0 || imf) ctx.filter = (c.invert > 0 ? 'invert(1) hue-rotate(180deg) ' : '') + imf;
   ctx.drawImage(Render.buf, Math.round(W / 2 - w / 2), Math.round(H / 2 - h / 2), Math.round(w), Math.round(h));
   ctx.filter = 'none';
+  if (imf && typeof ctx.filter !== 'string') { ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; } // browsers without canvas filters still get a grey impact frame
   if (c.flash > 0) { ctx.globalAlpha = Math.min(1, c.flash); ctx.fillStyle = c.flashCol; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
 }
 function drawPlay() {
@@ -337,6 +344,7 @@ function drawPlay() {
   if (G.slowmo > 0) { ctx.fillStyle = 'rgba(90,170,255,0.08)'; ctx.fillRect(0, 0, W, H); }
   if (G.cinematic) Domains.drawCinematic(ctx, W, H);
   else UI.drawHUD(ctx);
+  FX.drawScreen(ctx, W, H);
   Domains.drawCollapse(ctx, W, H);
   if (G.deathT > 0) { ctx.fillStyle = `rgba(0,0,0,${clamp(1 - G.deathT / 2.4, 0, 0.85)})`; ctx.fillRect(0, 0, W, H); ptext(ctx, 'YOU FELL', W / 2, H / 2 - 40, 6, '#ff4a5a', 'center'); ptext(ctx, 'RETURNING TO THE LAST SHRINE', W / 2, H / 2 + 30, 2, '#f4f0e0', 'center'); }
   if (G.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${G.fade})`; ctx.fillRect(0, 0, W, H); }

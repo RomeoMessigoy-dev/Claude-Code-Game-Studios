@@ -424,11 +424,11 @@ const UI = (() => {
       });
       ptext(c, 'COMPLETED: ' + (done.map(id => Quests.Q[id].name).join(', ') || 'none'), bx, y + h - 70, 1, dim);
     } else if (tab === 'MAP') {
-      const z = World.zones.overworld, k = 3.6, mx = x + w / 2 - z.w * k / 2, my = by - 10;
+      const z = World.zones.overworld, k = Math.min(3.6, (h - 150) / z.h, (w - 60) / z.w), mx = x + w / 2 - z.w * k / 2, my = by - 10;
       c.imageSmoothingEnabled = false; c.drawImage(z.minimap, mx, my, z.w * k, z.h * k);
       c.strokeStyle = '#8a7ac8'; c.lineWidth = 2; c.strokeRect(mx, my, z.w * k, z.h * k);
       const lab = (t, xx, yy, col = ink) => ptext(c, t, mx + xx * k, my + yy * k, 1, col, 'center');
-      lab('JUJUTSU HIGH', 22, 4); lab('FOREST', 18, 60); lab('TOKYO', 80, 8); lab('SHOPS', 88, 20); lab('STATION', 109, 38); lab('NEIGHBOURHOOD', 74, 92); lab('HOSPITAL RUINS', 33, 106); lab('CURSED DISTRICT', 106, 78, '#ff8aa0'); lab('VOLCANO', 111, 116, '#ff8a6a'); lab('RIVER', 47, 30, '#8ad0ff');
+      lab('HOLLOWPINE ACADEMY', 22, 4); lab('FOREST', 18, 60); lab('KAGEHARA', 80, 8); lab('OLD TOWN', 160, 4); lab('IRONSIDE YARDS', 152, 92); lab('TERRACE PADDIES', 30, 146); lab('GREYSTONE QUARRY', 90, 140); lab('LANTERN GRAVES', 160, 132, '#ff8aa0'); lab('SHOPS', 88, 20); lab('STATION', 109, 38); lab('NEIGHBOURHOOD', 74, 92); lab('HOSPITAL RUINS', 33, 106); lab('CURSED DISTRICT', 106, 78, '#ff8aa0'); lab('VOLCANO', 111, 116, '#ff8a6a'); lab('RIVER', 47, 30, '#8ad0ff');
       for (const pr of z.props) { if (pr.interact === 'rest') { c.fillStyle = '#9ad0ff'; c.fillRect(mx + pr.x * k - 4, my + pr.y * k - 4, 8, 8); } }
       for (const d of z.doors) { c.fillStyle = '#e8b84a'; c.fillRect(mx + d.x * k - 2, my + d.y * k - 2, 5, 5); }
       if (G.zone === z) { const o = api.objective(); if (o) { c.fillStyle = gold; c.beginPath(); c.arc(mx + o.x * k, my + o.y * k, 6, 0, TAU); c.fill(); } c.fillStyle = '#fff'; c.fillRect(mx + p.x * k - 4, my + p.y * k - 4, 9, 9); c.fillStyle = '#ff3a4a'; c.fillRect(mx + p.x * k - 2, my + p.y * k - 2, 5, 5); }
@@ -480,7 +480,7 @@ const UI = (() => {
       CONTROLS_FULL.forEach((l, i) => ptext(c, l, bx + 740, by + i * 20, 1, dim));
     }
   }
-  const CONTROLS_FULL = ['WASD / ARROWS  MOVE', 'SPACE  JUMP, DOUBLE JUMP, WALL JUMP', 'J  LIGHT ATTACK (CHAIN J J J J)', 'K  HEAVY / LAUNCHER / CRIMSON SPARK TIMING', 'L  BLOCK (TAP TO PARRY)', 'SHIFT  DODGE (TAP) / SPRINT (HOLD)', 'SHIFT WHILE SPRINTING  SLIDE', 'F  GRAB / THROW', '1 2 3 4  TECHNIQUE ABILITIES', 'R  DOMAIN EXPANSION', 'C  CHARGE CURSED ENERGY', 'H  REVERSE CURSED TECHNIQUE (HEAL)', 'Q  EAT ONIGIRI', 'E  INTERACT, TALK, DOORS', 'T  LOCK ON', 'TAB  MENU    M  MAP', 'P / ESC  PAUSE    U  MUTE'];
+  const CONTROLS_FULL = ['WASD / ARROWS  MOVE', 'SPACE  JUMP, DOUBLE JUMP, WALL JUMP', 'J  LIGHT ATTACK (CHAIN J J J J)', 'K  HEAVY / LAUNCHER / CRIMSON SPARK TIMING', 'L  BLOCK (TAP TO PARRY)', 'SHIFT  DODGE (TAP) / SPRINT (HOLD)', 'SHIFT WHILE SPRINTING  SLIDE', 'F  GRAB / THROW', '1 2 3 4  TECHNIQUE ABILITIES', 'R  DOMAIN UNFURLING', 'HEAVY INTO A WIND-UP  CLASH (MASH J)', 'C  CHARGE CURSED ENERGY', 'H  REVERSE CURSED TECHNIQUE (HEAL)', 'Q  EAT ONIGIRI', 'E  INTERACT, TALK, DOORS', 'T  LOCK ON', 'TAB  MENU    M  MAP', 'P / ESC  PAUSE    U  MUTE'];
   api.CONTROLS_FULL = CONTROLS_FULL;
 
   // ---- title and the sorcerer creator: six pages ------------------------------------------------

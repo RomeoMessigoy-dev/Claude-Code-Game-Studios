@@ -90,7 +90,7 @@ window.CONFIG = {
   // ---- Enemies and world ----------------------------------------------------------------
   difficulty: { value: 1, min: 0, max: 2, step: 1 },                 // 0 easy, 1 normal, 2 hard
   enemyDmg: { value: 1, min: 0.2, max: 3, step: 0.05 },
-  enemyHp: { value: 1, min: 0.2, max: 3, step: 0.05 },
+  enemyHp: { value: 0.45, min: 0.1, max: 3, step: 0.05 },          // iteration 2: was 1 while a bug capped every curse at 100 health; 0.45 keeps fights near what was played
   aggroRange: { value: 7, min: 2, max: 16, step: 0.5 },
   attackTokens: { value: 2, min: 1, max: 6, step: 1 },               // enemies allowed to swing at once
   maxEnemies: { value: 12, min: 2, max: 30, step: 1 },               // roaming curses near the player
@@ -109,4 +109,26 @@ window.CONFIG = {
   touchUnitTablet: { value: 42, min: 26, max: 80, step: 1 },         // ... and on a tablet
   touchOpacity: { value: 0.6, min: 0.2, max: 1, step: 0.05 },
   touchTabletMin: { value: 600, min: 400, max: 900, step: 10 },      // shorter screen side in CSS px from which a screen is a tablet
+
+  // ---- Animation and effects (iteration 2) --------------------------------------------------
+  squash: { value: 0.22, min: 0, max: 0.5, step: 0.01 },             // how much bodies squash on landing and stretch in a jump
+  sway: { value: 1, min: 0, max: 3, step: 0.1 },                     // hair, coat and cape follow-through
+  blinkEvery: { value: 3.2, min: 1, max: 10, step: 0.1 },            // seconds between blinks
+  impactFrameTime: { value: 0.07, min: 0, max: 0.2, step: 0.01 },    // black-and-white manga frame on big hits
+  speedLineTime: { value: 0.35, min: 0, max: 1, step: 0.05 },        // radial speed lines after big hits and ults
+  cutInTime: { value: 0.75, min: 0.2, max: 1.6, step: 0.05 },        // ultimate cut-in: the world holds still this long
+  castCircle: { value: 1, min: 0, max: 1, step: 1 },                 // 1: a sigil circle turns under every caster
+  bossAura: { value: 1, min: 0, max: 1, step: 1 },                   // 1: bosses burn with a flickering aura
+
+  // ---- Destruction and clashes (iteration 2) -------------------------------------------------
+  propHp: { value: 1, min: 0.2, max: 4, step: 0.1 },                 // multiplier on every breakable's health
+  fallTime: { value: 0.55, min: 0.2, max: 1.5, step: 0.05 },         // seconds a broken tree or lamp takes to topple
+  fallDamage: { value: 22, min: 0, max: 80, step: 1 },               // damage a toppling tree or pole does to curses it lands on
+  rubbleMax: { value: 120, min: 20, max: 400, step: 10 },            // rubble and craters kept on the ground per area
+  meleeClashChance: { value: 0.4, min: 0, max: 1, step: 0.05 },      // chance two swings that meet become a clash (heavy into a wind-up: always)
+  meleeClashTime: { value: 1.8, min: 0.6, max: 4, step: 0.1 },       // seconds before an undecided clash ends in a draw
+  meleeClashPush: { value: 0.085, min: 0.02, max: 0.3, step: 0.005 },// meter each HIT press pushes
+  meleeClashEnemy: { value: 0.42, min: 0.1, max: 1.5, step: 0.02 },  // meter per second the enemy pushes back (bosses x1.5)
+  meleeClashWin: { value: 2.2, min: 1, max: 5, step: 0.1 },          // damage multiplier of the winning blow
+  bossCounterDomain: { value: 0.8, min: 0, max: 1, step: 0.05 },     // chance a boss answers your domain with its own (a domain clash)
 };

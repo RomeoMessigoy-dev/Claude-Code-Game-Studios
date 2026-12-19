@@ -80,3 +80,35 @@ Runs were headless browser runs driven by scripted key presses, with a screensho
 - **Learning an art from a mentor** needs a closer bond; the run saw the locked option, not the unlock.
 - **Companions** follow and fight in the city; going into the subway or rooftop with one has not been run.
 - **Touch layout editor**: drag, size, opacity, reset, save and cancel are tested; very small phones (under 640 px wide) have not been tried.
+
+## Iteration 2: animation, move and domain effects, original boss designs, bigger map, destruction, clashes
+
+### Fixed
+
+| # | Bug | Cause | Fix |
+|---|-----|-------|-----|
+| 21 | Every curse and boss had at most 100 health (Akuro was meant to have 6,400) | `makeActor` kept its default `maxHp: 100` because enemies are spawned with `hp` only | `maxHp` now comes from what the spawn passes, else from `hp`. `enemyHp` in `config.js` went from 1 to 0.45 so fights stay near what was played |
+| 22 | The map tab still said "Jujutsu High" and "Tokyo" | Missed by the iteration 1 rename | Labels now read Hollowpine Academy and Kagehara, plus the five new regions |
+| 23 | Two accessories and a domain rule still echoed one of the series' characters (a blindfold, face markings, a domain that froze everyone) | Left from the first build | Blindfold became a monocle, the markings became freckles, Endless Orbit now slows and drags enemies into orbit |
+| 24 | A bigger map would not fit one canvas on a phone | The ground was pre-rendered into one canvas of (w + h) x 16 pixels | The ground is cut into chunks of at most 2048 x 1024 |
+
+### Runs done (all ended with no errors)
+
+13. Every boss and the redesigned curses side by side, zoomed in.
+14. The five new regions visited, region names and shrines checked, each shot.
+15. A heavy into a curse's wind-up: clash started, J mashed, clash won, the curse staggered and took the winning blow.
+16. An ultimate: the cut-in held the world, then the release with an impact frame and speed lines.
+17. A tree broken: it toppled, landed, left a trunk on the ground.
+18. Your domain next to Akuro: he counter-unfurled, the domain clash ran, your domain won. Then his Red Abattoir with its altar.
+19. The iteration 1 runs again (creator, mentor, spar, companion, roster boss, save and reload; iPhone and iPad touch layouts and the editor): same results.
+20. The one-shot play run through the creator into play, and an 800x450 window.
+
+### Not done or thin (honest list)
+
+- **The bosses are original designs, not the series' characters.** That part of the request was not built.
+- **Buildings do not crumble.** Props break, topple and explode; walls and houses stay standing.
+- **Clashes between two non-player fighters** (a companion and a curse) do not happen; one side of every clash is you.
+- **The new regions** have shrines, curses and props but no story missions or people of their own yet.
+- **Balance** with real enemy health has only been measured (hits to kill), not played through to Akuro.
+- **The impact frame** needs canvas filters; Safari before 18 gets a plain grey frame instead.
+

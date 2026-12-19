@@ -26,8 +26,10 @@ function makeZone(id, w, h, opts = {}) {
     lights: [], npcSpots: [], ground: null, gx: 0, gy: 0, indoor: false, ambient: 'city', music: 'city', name: id,
   }, opts);
 }
-const REGIONS = ['Kagehara', 'Hollowpine Academy', 'Forest', 'Shopping District', 'Neighbourhood', 'Riverside', 'Abandoned Hospital', 'Cursed District', 'Volcano Ruins', 'Station Square', 'Training Grounds'];
-const R = { CITY: 0, SCHOOL: 1, FOREST: 2, SHOPS: 3, HOMES: 4, RIVER: 5, HOSPITAL: 6, CURSED: 7, VOLCANO: 8, STATION: 9, TRAINING: 10 };
+const REGIONS = ['Kagehara', 'Hollowpine Academy', 'Forest', 'Shopping District', 'Neighbourhood', 'Riverside', 'Abandoned Hospital', 'Cursed District', 'Volcano Ruins', 'Station Square', 'Training Grounds', 'Old Town', 'Ironside Yards', 'Terrace Paddies', 'Greystone Quarry', 'Lantern Graves'];
+const R = { CITY: 0, SCHOOL: 1, FOREST: 2, SHOPS: 3, HOMES: 4, RIVER: 5, HOSPITAL: 6, CURSED: 7, VOLCANO: 8, STATION: 9, TRAINING: 10, OLDTOWN: 11, YARDS: 12, FIELDS: 13, QUARRY: 14, GRAVES: 15 };
+/** The overworld's size in tiles (iteration 2 grew it from 120 x 120). */
+const OW_W = 184, OW_H = 164;
 
 const World = (() => {
   const zones = {};
@@ -65,29 +67,38 @@ const World = (() => {
     return p;
   }
   const PROP_DEFS = {
-    tree: { hgt: 99, solid: true }, sakura: { hgt: 99 }, pine: { hgt: 99 }, palm: { hgt: 99 }, deadtree: { hgt: 99 },
-    bush: { hgt: 0.6, hp: 20, debris: '#3e7a35' }, crate: { hgt: 0.9, hp: 30, debris: '#a0683a', loot: 0.25 }, barrel: { hgt: 0.9, hp: 25, debris: '#6a4a2a', loot: 0.2 },
+    // hp > 0: breakable (x tune.propHp). topple: falls over when broken. explode: chance it blows up.
+    tree: { hgt: 99, solid: true, hp: 90, debris: '#3e7a35', topple: true }, sakura: { hgt: 99, hp: 80, debris: '#f39bb6', topple: true }, pine: { hgt: 99, hp: 90, debris: '#2e5a35', topple: true },
+    palm: { hgt: 99, hp: 70, debris: '#4e9a3e', topple: true }, deadtree: { hgt: 99, hp: 50, debris: '#4a3a2a', topple: true },
+    bush: { hgt: 0.6, hp: 20, debris: '#3e7a35' }, crate: { hgt: 0.9, hp: 30, debris: '#a0683a', loot: 0.25 }, barrel: { hgt: 0.9, hp: 25, debris: '#6a4a2a', loot: 0.2, explode: 0.3 },
     car: { w: 2, h: 1, hgt: 0.9, hp: 140, debris: '#c0392b' }, carv: { w: 1, h: 2, hgt: 0.9, hp: 140, debris: '#2e6fbf' },
-    vending: { hgt: 1.6, hp: 60, debris: '#d04040', light: 1.6, lightCol: '#a0e0ff', loot: 0.6 }, lamp: { hgt: 2.4, hp: 40, light: 3.2, debris: '#555' },
+    vending: { hgt: 1.6, hp: 60, debris: '#d04040', light: 1.6, lightCol: '#a0e0ff', loot: 0.6 }, lamp: { hgt: 2.4, hp: 40, light: 3.2, debris: '#555', topple: true },
     bench: { hgt: 0.5, hp: 25, debris: '#8f5b31' }, sign: { hgt: 1.2, hp: 25, debris: '#e8b84a' }, fence: { hgt: 0.8, hp: 15, debris: '#9b988c' },
-    rock: { hgt: 0.8, hp: 0 }, boulder: { hgt: 1.4, hp: 0, w: 1, h: 1 }, torii: { hgt: 99, solid: false }, lantern: { hgt: 1.2, hp: 30, light: 2.6, lightCol: '#ffb060', debris: '#b3ab9b' },
-    shrine: { hgt: 1.4, hp: 0, light: 2.5, lightCol: '#9ad0ff', interact: 'rest' }, dummy: { hgt: 0.01, solid: false }, pillar: { hgt: 99 }, rubble: { hgt: 0.5, hp: 20, debris: '#666' },
+    rock: { hgt: 0.8, hp: 60, debris: '#8a8680' }, boulder: { hgt: 1.4, hp: 150, w: 1, h: 1, debris: '#7a7670' }, torii: { hgt: 99, solid: false, hp: 160, debris: '#c0392b', topple: true }, lantern: { hgt: 1.2, hp: 30, light: 2.6, lightCol: '#ffb060', debris: '#b3ab9b' },
+    shrine: { hgt: 1.4, hp: 0, light: 2.5, lightCol: '#9ad0ff', interact: 'rest' }, dummy: { hgt: 0.01, solid: false }, pillar: { hgt: 99, hp: 180, debris: '#8a8680', topple: true }, rubble: { hgt: 0.5, hp: 20, debris: '#666' },
     train: { w: 6, h: 1, hgt: 99 }, ac: { hgt: 1, hp: 50, debris: '#aaa' }, tank: { hgt: 99 }, counter: { w: 2, h: 1, hgt: 1 }, shelf: { hgt: 99, hp: 0 }, bed: { w: 1, h: 2, hgt: 0.5 },
     vent: { hgt: 0.6, hp: 0, solid: false, light: 2, lightCol: '#ff6a2a' }, clue: { hgt: 0, solid: false, interact: 'clue', light: 1.5, lightCol: '#c070ff' },
     finger: { hgt: 0, solid: false, interact: 'finger', light: 1.4, lightCol: '#ff4060' }, catbox: { hgt: 0, solid: false, interact: 'cat' }, rift: { hgt: 0, solid: false, light: 3, lightCol: '#c040ff' },
-    stall: { w: 2, h: 1, hgt: 1.1, hp: 0, light: 2.5, lightCol: '#ffcf70' }, flower: { hgt: 0, solid: false }, grassTuft: { hgt: 0, solid: false }, lily: { hgt: 0, solid: false },
+    stall: { w: 2, h: 1, hgt: 1.1, hp: 80, debris: '#c8a070', light: 2.5, lightCol: '#ffcf70' }, flower: { hgt: 0, solid: false }, grassTuft: { hgt: 0, solid: false }, lily: { hgt: 0, solid: false },
     cone: { hgt: 0.4, hp: 8, debris: '#f07a2a' }, trash: { hgt: 0.7, hp: 18, debris: '#3a5a3a', loot: 0.15 }, bike: { hgt: 0.6, hp: 20, debris: '#c0392b' },
+    // iteration 2: the bigger map's props
+    container: { w: 2, h: 1, hgt: 1.6, hp: 220, debris: '#2e6fbf' }, crane: { hgt: 99, hp: 260, debris: '#e8b84a', topple: true }, gas: { hgt: 1, hp: 30, debris: '#c0392b', explode: 1 },
+    pipe: { w: 2, h: 1, hgt: 0.9, hp: 90, debris: '#7a7468' }, tomb: { hgt: 1.1, hp: 50, debris: '#9a968c' }, jizo: { hgt: 0.9, hp: 40, debris: '#a8a498' },
+    haystack: { hgt: 1, hp: 25, debris: '#d8b860' }, scarecrow: { hgt: 1.6, hp: 20, debris: '#8a6a3a', topple: true }, pole: { hgt: 99, hp: 60, debris: '#6a5a4a', topple: true },
+    barrier: { hgt: 0.9, hp: 70, debris: '#b8b0a0' }, stonelamp: { hgt: 1.3, hp: 60, light: 2.4, lightCol: '#ffb060', debris: '#9a968c' }, ore: { hgt: 0.8, hp: 50, debris: '#6a8ab0', loot: 0.5 },
   };
 
   // ---------------------------------------------------------------------------------------
   // The overworld: an original layout. Hollowpine Academy on the forested hill (north-west), the
   // city grid (north-east), a river through the middle, the neighbourhood (south), the
   // forest (west), the abandoned hospital (south-west) and the cursed district (south-east).
+  // Iteration 2 adds Old Town and Ironside Yards to the east, and the paddies, the quarry and
+  // Lantern Graves along a new southern strip.
   function buildOverworld() {
-    const z = makeZone('overworld', 120, 120, { name: 'Kagehara', ambient: 'city', music: 'city' });
+    const z = makeZone('overworld', OW_W, OW_H, { name: 'Kagehara', ambient: 'city', music: 'city' });
     const H = (x, y, s) => hash2(x, y, s);
-    fillRect(z, 0, 0, 119, 119, T.GRASS);
-    setRegion(z, 0, 0, 119, 119, R.CITY);
+    fillRect(z, 0, 0, OW_W - 1, OW_H - 1, T.GRASS);
+    setRegion(z, 0, 0, OW_W - 1, OW_H - 1, R.CITY);
     // forest band west and north-west
     fillRect(z, 0, 0, 40, 119, T.FOREST); setRegion(z, 0, 40, 40, 119, R.FOREST);
     // Hollowpine Academy plateau
@@ -100,8 +111,8 @@ const World = (() => {
       const cx = y < 58 ? 46 + Math.round(Math.sin(y * 0.12) * 1.5) : 46;
       if (y < 61) { for (let x = cx - 2; x <= cx + 2; x++) setT(z, x, y, Math.abs(x - cx) <= 1 ? T.DEEP : T.SHALLOW); setT(z, cx - 3, y, T.SAND); setT(z, cx + 3, y, T.SAND); }
     }
-    for (let x = 44; x < 120; x++) { const cy = 62 + Math.round(Math.sin(x * 0.1) * 1.2); for (let y = cy - 2; y <= cy + 2; y++) setT(z, x, y, Math.abs(y - cy) <= 1 ? T.DEEP : T.SHALLOW); setT(z, x, cy - 3, T.SAND); setT(z, x, cy + 3, T.SAND); }
-    setRegion(z, 41, 0, 52, 66, R.RIVER); setRegion(z, 52, 57, 119, 67, R.RIVER);
+    for (let x = 44; x < OW_W; x++) { const cy = 62 + Math.round(Math.sin(x * 0.1) * 1.2); for (let y = cy - 2; y <= cy + 2; y++) setT(z, x, y, Math.abs(y - cy) <= 1 ? T.DEEP : T.SHALLOW); setT(z, x, cy - 3, T.SAND); setT(z, x, cy + 3, T.SAND); }
+    setRegion(z, 41, 0, 52, 66, R.RIVER); setRegion(z, 52, 57, OW_W - 1, 67, R.RIVER);
     // city grid north-east: roads every 12 tiles
     fillRect(z, 52, 2, 118, 56, T.WALK);
     setRegion(z, 52, 2, 118, 56, R.CITY); setRegion(z, 76, 2, 100, 30, R.SHOPS); setRegion(z, 100, 34, 118, 56, R.STATION);
@@ -239,6 +250,8 @@ const World = (() => {
     for (let x = 24; x < 44; x += 5) prop(z, 'lamp', x, 49);
     for (let x = 56; x < 118; x += 8) for (let y of [5, 29, 53]) if (free(z, x, y)) prop(z, 'lamp', x, y);
 
+    buildEast(z); buildSouth(z);
+
     // spawn regions for roaming curses: [region, kinds by weight, min grade-ish level]
     z.spawns = [
       { region: R.CITY, kinds: ['flyhead', 'flyhead', 'crawler', 'crawler', 'spitter', 'grinner'] },
@@ -250,9 +263,92 @@ const World = (() => {
       { region: R.HOSPITAL, kinds: ['grinner', 'lanky', 'spitter', 'curseuser'] },
       { region: R.CURSED, kinds: ['lanky', 'grinner', 'curseuser', 'lanky', 'spitter'] },
       { region: R.VOLCANO, kinds: ['sentry', 'lanky', 'curseuser'] },
+      { region: R.OLDTOWN, kinds: ['flyhead', 'crawler', 'grinner', 'lanky', 'sentry'] },
+      { region: R.YARDS, kinds: ['grinner', 'spitter', 'curseuser', 'lanky', 'crawler'] },
+      { region: R.FIELDS, kinds: ['crawler', 'flyhead', 'spitter', 'grinner'] },
+      { region: R.QUARRY, kinds: ['grinner', 'sentry', 'lanky', 'spitter'] },
+      { region: R.GRAVES, kinds: ['lanky', 'curseuser', 'transfigured', 'grinner', 'flyhead'] },
     ];
     z.npcSpots = { sidewalks: collect(z, t => t === T.WALK, 400), school: collectRegion(z, R.SCHOOL, T.STONE, 80), homes: collect(z, t => t === T.ROAD, 200, R.HOMES) };
     return z;
+  }
+  // ---- Iteration 2: the east (Old Town, Ironside Yards) ------------------------------------
+  function buildEast(z) {
+    const H = (x, y, s) => hash2(x, y, s);
+    // Old Town: stone lanes, a temple and its pagoda, a market avenue, old houses
+    setRegion(z, 120, 0, OW_W - 1, 56, R.OLDTOWN);
+    fillRect(z, 118, 26, OW_W - 2, 28, T.PATH); fillRect(z, 150, 2, 152, 56, T.PATH);
+    fillRect(z, 158, 4, 180, 22, T.STONE); fillRect(z, 136, 4, 148, 16, T.STONE);
+    building(z, 163, 7, 11, 6, 3.6, 'temple', { roof: '#2a2026', wall: '#7a3a24', trim: '#d8b048' });
+    building(z, 140, 6, 4, 4, 6.5, 'temple', { roof: '#2a2026', wall: '#8a4a2a', trim: '#d8b048' }); // the pagoda
+    for (const x of [160, 178]) for (const y of [6, 20]) prop(z, 'stonelamp', x, y);
+    for (let i = 0; i < 10; i++) { const x = 156 + Math.floor(H(i, 1, 31) * 24), y = 14 + Math.floor(H(i, 2, 31) * 6); if (free(z, x, y)) prop(z, 'sakura', x, y); }
+    for (let i = 0; i < 6; i++) prop(z, 'jizo', 159 + i * 2, 21);
+    prop(z, 'torii', 151, 22); prop(z, 'torii', 151, 34); prop(z, 'torii', 168, 23);
+    const stallCols = ['#c0392b', '#2e6fbf', '#e8b84a', '#4e9a54', '#8a4a9a'];
+    for (let x = 122; x < 148; x += 4) { if (free(z, x, 23) && free(z, x + 1, 23)) prop(z, 'stall', x, 23, { col: stallCols[(x >> 2) % 5] }); if (free(z, x, 30) && free(z, x + 1, 30)) prop(z, 'stall', x, 30, { col: stallCols[(x >> 2) % 5 + 1 > 4 ? 0 : (x >> 2) % 5 + 1] }); }
+    for (let x = 120; x < 182; x += 6) { prop(z, 'lantern', x, 25); prop(z, 'lantern', x + 3, 29); }
+    let k = 0;
+    for (let hx = 156; hx < 180; hx += 6) for (let hy = 32; hy < 54; hy += 7) building(z, hx, hy, 4, 4, 2.2, 'house', { wall: ['#e8dcc0', '#d8c8a8', '#efe6d2'][k++ % 3], roof: ['#3a2a2a', '#4a3a2a', '#2a3040'][k % 3] });
+    for (let hx = 122; hx < 146; hx += 6) for (let hy = 36; hy < 54; hy += 8) if (!(hx >= 128 && hx <= 138 && hy >= 40)) building(z, hx, hy, 4, 4, 2.2, 'house', { wall: '#e4d6bd', roof: '#5a2a24' });
+    for (let y = 40; y < 52; y++) for (let x = 128; x < 140; x++) { const d = ((x - 134) ** 2) / 30 + ((y - 46) ** 2) / 22; if (d < 0.6) setT(z, x, y, T.DEEP); else if (d < 1) setT(z, x, y, T.SHALLOW); else if (d < 1.25) setT(z, x, y, T.STONE); }
+    for (let i = 0; i < 8; i++) prop(z, 'lily', 131 + Math.floor(H(i, 3, 33) * 6), 44 + Math.floor(H(i, 4, 33) * 4));
+    prop(z, 'shrine', 154, 30); z.marks.oldtownShrine = { x: 154.5, y: 31.5 };
+    z.marks.oldtown = { x: 168, y: 18 };
+    // bridges over the river to the yards
+    for (let y = 57; y <= 67; y++) fillRect(z, 150, y, 152, y, T.WOOD);
+    for (let y = 57; y <= 67; y++) fillRect(z, 128, y, 130, y, T.WOOD);
+    // Ironside Yards: concrete, container stacks, cranes, factories, gas tanks
+    fillRect(z, 120, 68, OW_W - 1, 119, T.CONC); setRegion(z, 120, 68, OW_W - 1, 119, R.YARDS);
+    fillRect(z, 102, 80, OW_W - 2, 82, T.ROAD); fillRect(z, 150, 68, 152, 119, T.ROAD); fillRect(z, 128, 68, 130, 80, T.ROAD);
+    const cc = ['#2e6fbf', '#c0392b', '#4e9a54', '#e8b84a', '#8a4a2a', '#2a5a6a'];
+    for (let y = 70; y < 118; y += 3) for (let x = 132; x < 148; x += 3) if (y !== 79 && y !== 82 && H(x, y, 35) < 0.7 && free(z, x, y) && free(z, x + 1, y)) prop(z, 'container', x, y, { col: cc[Math.floor(H(x, y, 36) * cc.length)] });
+    for (let y = 86; y < 118; y += 3) for (let x = 121; x < 128; x += 3) if (H(x, y, 37) < 0.6 && free(z, x, y) && free(z, x + 1, y)) prop(z, 'container', x, y, { col: cc[Math.floor(H(x, y, 38) * cc.length)] });
+    building(z, 156, 70, 10, 7, 5, 'city', { wall: '#8a8478', roof: '#4a4a50', sign: 'IRONSIDE' });
+    building(z, 168, 86, 12, 8, 4, 'city', { wall: '#7a7468', roof: '#3a3a40' });
+    building(z, 156, 98, 8, 10, 4.5, 'city', { wall: '#9a9488', roof: '#4a4a50' });
+    building(z, 176, 72, 2, 2, 9, 'tower', { wall: '#6a6460', roof: '#3a3430' }); building(z, 170, 100, 2, 2, 8, 'tower', { wall: '#6a6460', roof: '#3a3430' });
+    for (const [x, y] of [[138, 100], [126, 84], [146, 112]]) if (free(z, x, y)) prop(z, 'crane', x, y);
+    for (const [x, y] of [[167, 78], [168, 78], [169, 79], [166, 96], [167, 96], [176, 110], [177, 110], [178, 111]]) if (free(z, x, y)) prop(z, 'gas', x, y);
+    for (const [x, y] of [[156, 84], [158, 88], [172, 96], [160, 112], [172, 114]]) if (free(z, x, y) && free(z, x + 1, y)) prop(z, 'pipe', x, y);
+    for (let x = 104; x < 182; x += 4) { if (free(z, x, 79)) prop(z, 'barrier', x, 79); if (x % 8 === 0) prop(z, 'lamp', x, 83); }
+    for (let i = 0; i < 30; i++) { const x = 153 + Math.floor(H(i, 1, 39) * 29), y = 84 + Math.floor(H(i, 2, 39) * 34); if (getT(z, x, y) === T.CONC && free(z, x, y)) prop(z, ['barrel', 'crate', 'barrel', 'trash', 'cone'][Math.floor(H(i, 3, 39) * 5)], x, y); }
+    prop(z, 'shrine', 154, 77); z.marks.yardShrine = { x: 154.5, y: 78.5 };
+    z.marks.yards = { x: 140, y: 96 };
+  }
+
+  // ---- Iteration 2: the southern strip (paddies, quarry, graves) ---------------------------
+  function buildSouth(z) {
+    const H = (x, y, s) => hash2(x, y, s);
+    // Terrace Paddies: flooded fields in a grid of earth banks, farmhouses, scarecrows
+    fillRect(z, 0, 120, 60, OW_H - 1, T.GRASS); setRegion(z, 0, 120, 60, OW_H - 1, R.FIELDS);
+    for (let px = 3; px < 56; px += 9) for (let py = 123; py < 158; py += 7) { if (px >= 27 && px <= 36) continue; fillRect(z, px, py, px + 6, py + 4, T.SHALLOW); }
+    fillRect(z, 32, 104, 34, OW_H - 2, T.PATH); fillRect(z, 2, 140, 58, 141, T.DIRT);
+    for (let px = 3; px < 56; px += 9) for (let py = 123; py < 158; py += 7) { if (px >= 27 && px <= 36) continue; if (H(px, py, 41) < 0.35) prop(z, 'scarecrow', px + 7, py + 2); else if (H(px, py, 41) < 0.6) prop(z, 'haystack', px + 7, py + 5); }
+    building(z, 6, 152, 5, 4, 2.4, 'house', { wall: '#d8c8a8', roof: '#4a3a2a' }); building(z, 20, 154, 5, 4, 2.4, 'house', { wall: '#e4d6bd', roof: '#3a4a2a' }); building(z, 44, 152, 6, 4, 2.6, 'house', { wall: '#d8c8a8', roof: '#5a2a24' });
+    for (let x = 4; x < 58; x += 10) prop(z, 'pole', x, 139);
+    prop(z, 'shrine', 30, 128); z.marks.fieldShrine = { x: 30.5, y: 129.5 }; z.marks.fields = { x: 20, y: 140 };
+    // Greystone Quarry: terraces cut into the rock, a pit, boulders and seams of ore
+    fillRect(z, 62, 120, 118, OW_H - 1, T.DIRT); setRegion(z, 62, 120, 118, OW_H - 1, R.QUARRY);
+    for (let y = 124; y < 162; y++) for (let x = 64; x < 116; x++) { const d = ((x - 90) ** 2) / 500 + ((y - 144) ** 2) / 220; if (d < 0.25) setT(z, x, y, T.STONE); else if (d < 0.5) setT(z, x, y, (x + y) % 5 ? T.DIRT : T.STONE); }
+    fillRect(z, 88, 104, 90, OW_H - 2, T.ROAD); // the haul road south from the neighbourhood
+    for (const [x, y, w, h, hg] of [[64, 122, 6, 4, 3.5], [104, 124, 8, 3, 4], [66, 150, 5, 8, 3], [110, 146, 6, 10, 4.5], [76, 158, 10, 4, 3], [96, 158, 8, 4, 3.5]]) building(z, x, y, w, h, hg, 'ruin', { wall: '#8a8478', roof: '#6a6660', cliff: true });
+    for (let i = 0; i < 40; i++) { const x = 64 + Math.floor(H(i, 1, 43) * 52), y = 122 + Math.floor(H(i, 2, 43) * 40); if (free(z, x, y) && getT(z, x, y) !== T.ROAD) prop(z, H(i, 3, 43) < 0.35 ? 'boulder' : H(i, 3, 43) < 0.7 ? 'rock' : 'ore', x, y); }
+    for (const [x, y] of [[80, 134], [100, 136], [84, 152], [98, 150]]) if (free(z, x, y)) prop(z, 'crate', x, y);
+    prop(z, 'crane', 92, 130);
+    prop(z, 'shrine', 96, 124); z.marks.quarryShrine = { x: 96.5, y: 125.5 }; z.marks.quarry = { x: 90, y: 144 };
+    // Lantern Graves: rows of tombs on a cursed hill, stone lanterns, a ruined bell hall
+    fillRect(z, 120, 120, OW_W - 1, OW_H - 1, T.GRASS); setRegion(z, 120, 120, OW_W - 1, OW_H - 1, R.GRAVES);
+    for (let y = 120; y < OW_H; y++) for (let x = 120; x < OW_W; x++) if (H(x, y, 45) < 0.18 + (x - 120) / 300) setT(z, x, y, T.CURSED);
+    fillRect(z, 150, 120, 152, OW_H - 2, T.PATH); fillRect(z, 120, 138, OW_W - 2, 139, T.PATH);
+    for (let y = 124; y < 162; y += 3) for (let x = 124; x < 182; x += 2) { if ((x >= 148 && x <= 154) || y === 138 || y === 139 || H(x, y, 46) > 0.62) continue; if (free(z, x, y)) prop(z, 'tomb', x, y); }
+    for (let y = 122; y < 162; y += 6) { prop(z, 'stonelamp', 149, y); prop(z, 'stonelamp', 153, y); }
+    for (let i = 0; i < 14; i++) { const x = 122 + Math.floor(H(i, 1, 47) * 60), y = 121 + Math.floor(H(i, 2, 47) * 42); if (free(z, x, y)) prop(z, i % 3 ? 'deadtree' : 'jizo', x, y); }
+    building(z, 164, 150, 9, 6, 3.4, 'ruin', { wall: '#4a3a4a', roof: '#2a1f2e', broken: true });
+    building(z, 176, 124, 4, 4, 5, 'shrine', { wall: '#3a2a30', roof: '#1a1014', trim: '#8a6a3a' });
+    prop(z, 'shrine', 146, 128); z.marks.graveShrine = { x: 146.5, y: 129.5 }; z.marks.graves = { x: 168, y: 146 };
+    // the old southern edge: open the cursed band so the strip is reachable
+    fillRect(z, 32, 104, 34, 121, T.PATH); fillRect(z, 100, 104, 102, 121, T.ROAD);
   }
   function collect(z, test, max, region) {
     const out = [];

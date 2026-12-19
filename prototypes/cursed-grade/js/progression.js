@@ -327,7 +327,9 @@ const Interact = (() => {
 const Sim = (() => {
   const api = {};
   let spawnT = 4, eventT = 0, civT = 0, questT = 0, stipendDay = -1;
-  const REGION_LEVEL = { [R.CITY]: 1, [R.SHOPS]: 2, [R.STATION]: 4, [R.HOMES]: 2, [R.RIVER]: 3, [R.FOREST]: 5, [R.HOSPITAL]: 9, [R.CURSED]: 14, [R.VOLCANO]: 18, [R.SCHOOL]: 1, [R.TRAINING]: 1 };
+  const REGION_LEVEL = { [R.CITY]: 1, [R.SHOPS]: 2, [R.STATION]: 4, [R.HOMES]: 2, [R.RIVER]: 3, [R.FOREST]: 5, [R.HOSPITAL]: 9, [R.CURSED]: 14, [R.VOLCANO]: 18, [R.SCHOOL]: 1, [R.TRAINING]: 1, [R.OLDTOWN]: 8, [R.YARDS]: 12, [R.FIELDS]: 6, [R.QUARRY]: 11, [R.GRAVES]: 16 };
+  /** Regions where the air itself is cursed: the weather turns and the music darkens. */
+  const cursedRegion = r => (r >= R.HOSPITAL && r <= R.VOLCANO) || r === R.GRAVES;
   api.REGION_LEVEL = REGION_LEVEL;
   /** The night amount, 0 (noon) to 1 (midnight). */
   api.night = () => { const h = AI.hourNow(); if (h >= 7 && h < 17) return 0; if (h >= 17 && h < 20) return (h - 17) / 3; if (h >= 5 && h < 7) return 1 - (h - 5) / 2; return 1; };
@@ -374,7 +376,7 @@ const Sim = (() => {
       // students around school
       for (let i = 0; i < 6; i++) { const sp = pick(z.npcSpots.school); npc({ name: 'Student', x: sp[0], y: sp[1], sched: 'student', look: Object.assign(randomLook(i * 13 + 5), { outfit: rng() < 0.5 ? 0 : 2, civ: false }), talk: [pick(['Did you hear? Something big is living in the forest.', 'Yaga-sensei is scary but fair.', 'I heard there is a sorcerer killer on the tower roof at night. Probably a rumour.', 'The konbini sells cursed energy drinks. They taste like batteries.'])] }); }
       civT = 0; fillCivilians(true);
-      if (s.flags.todoRoams && !Quests.state('todo')) { const sp = pick(z.npcSpots.sidewalks); npc({ name: 'Goro Tachibana', who: 'todo', x: sp[0], y: sp[1], fixed: true, lingers: true, look: ROSTER.find(r => r.id === 'todo'), voice: 0.7, talk: talkTodo, scale: 1.2, after(a) { a.alive = false; a.state = 'dead'; a.alpha = 0; a.st = 2; Quests.start('todo', true); Quests.bossAt('todo', 'overworld', null, { x: a.x, y: a.y }); } }); }
+      if (s.flags.todoRoams && !Quests.state('todo')) { const sp = pick(z.npcSpots.sidewalks); npc({ name: 'Goro Tachibana', who: 'todo', x: sp[0], y: sp[1], fixed: true, lingers: true, look: ENEMIES.todo.look, voice: 0.7, talk: talkTodo, scale: 1.3, after(a) { a.alive = false; a.state = 'dead'; a.alpha = 0; a.st = 2; Quests.start('todo', true); Quests.bossAt('todo', 'overworld', null, { x: a.x, y: a.y }); } }); }
     } else if (z.interior) {
       const k = z.interior;
       if (m.keeper) {
@@ -441,7 +443,7 @@ const Sim = (() => {
     // weather
     G.weatherT -= dt;
     if (G.weatherT <= 0) { G.weatherT = tune.weatherChange * rand(0.7, 1.4); G.weather = pick(['clear', 'clear', 'clear', 'rain', 'rain', 'fog']); if (G.zone.id === 'overworld' && World.regionAt(G.zone, G.player.x, G.player.y) === R.CURSED) G.weather = 'cursed'; }
-    if (G.zone.id === 'overworld' && World.regionAt(G.zone, G.player.x, G.player.y) >= R.HOSPITAL && World.regionAt(G.zone, G.player.x, G.player.y) <= R.VOLCANO) G.weatherLocal = 'cursed'; else G.weatherLocal = null;
+    if (G.zone.id === 'overworld' && cursedRegion(World.regionAt(G.zone, G.player.x, G.player.y))) G.weatherLocal = 'cursed'; else G.weatherLocal = null;
     if (!G.zone.indoor && (G.weather === 'rain') && rng() < 0.9) for (let i = 0; i < 4; i++) { const [wx, wy] = Render.unproj(rng() * LW, rng() * LH); Render.parts.push({ x: wx, y: wy, z: 6, vx: -1, vy: 1, vz: -26, life: 0.4, max: 0.4, col: '#9ab8e0', kind: 'rain', size: 1 }); }
     // pickups
     for (let i = G.pickups.length - 1; i >= 0; i--) {
@@ -492,7 +494,7 @@ const Sim = (() => {
     while (n < want && tries++ < (initial ? 60 : 3)) {
       const sp = pick(z.npcSpots.sidewalks), d = dist(sp[0], sp[1], p.x, p.y);
       if (d > 26 || (!initial && d < 13)) continue;
-      const r = World.regionAt(z, sp[0], sp[1]); if (r >= R.HOSPITAL && r <= R.VOLCANO) continue;
+      const r = World.regionAt(z, sp[0], sp[1]); if (cursedRegion(r)) continue;
       npc({ name: pick(['Office Worker', 'Shopper', 'Commuter', 'Tourist', 'Delivery Rider', 'Grandma', 'Salaryman']), x: sp[0], y: sp[1], sched: pick(['civilian', 'worker']), seed: rng() * 9999, talk: [pick(['Did you feel that chill just now?', 'The trains have been delayed for days. They say it is a gas leak.', 'Are you cosplaying? Nice uniform.', 'My dog will not walk past the old hospital anymore.', 'The ramen stall by the shops is the best in Tokyo.', 'I keep seeing something on the rooftops at night...'])] });
       n++;
     }
@@ -536,7 +538,7 @@ const Sim = (() => {
     if (G.domain && (G.domain.state === 'active')) return;
     if (G.boss && G.boss.alive) t = G.boss.def0.music || 'boss';
     else if (G.combatT > 0 && G.actors.some(a => a.kind === 'enemy' && a.alive && !a.dummy && a.ai.aggro && dist(a.x, a.y, G.player.x, G.player.y) < 10)) t = 'battle';
-    else if (G.zone.id === 'overworld') { const r = World.regionAt(G.zone, G.player.x, G.player.y); t = r === R.SCHOOL || r === R.TRAINING ? 'school' : r >= R.HOSPITAL && r <= R.VOLCANO ? 'cursed' : api.isNight() ? 'night' : 'city'; }
+    else if (G.zone.id === 'overworld') { const r = World.regionAt(G.zone, G.player.x, G.player.y); t = r === R.SCHOOL || r === R.TRAINING ? 'school' : cursedRegion(r) ? 'cursed' : api.isNight() ? 'night' : 'city'; }
     else t = G.zone.music || (G.zone.indoor ? 'school' : 'city');
     if (t !== lastTrack || force) { lastTrack = t; Sound.music(t); }
   }

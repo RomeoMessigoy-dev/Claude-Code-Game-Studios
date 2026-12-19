@@ -18,6 +18,7 @@ Make it pixelated like this but don't actually make the map like that [reference
 PROJECT: JUJUTSU KAISEN — THE ULTIMATE 2D/3D ACTION RPG — full prompt (sections 1–16 and the final instruction) as typed in the conversation: create your own sorcerer, insane combat system, domain expansions, cursed techniques, Black Flash system, character system, movement and animations, massive open world, boss system, progression (Grade 4 → Special Grade), NPC and world simulation, visual quality, UI and game feel, audio, technical requirements (maintain a BUGS AND FIXES section; document incomplete features honestly), development priorities (phases 1–8). "Your main priority is GAME FEEL."
 
 After play: "it works now on my phone" (touch controls), then "MAJOR UPDATE: COMPLETE JUJUTSU KAISEN CHARACTER ROSTER, CHARACTER CREATION, CLANS, TALENT AND MOBILE UI": a full roster of allies, bosses and neutral NPCs with relationships; massive appearance customization; randomized or custom origins with rerolls; clans with rarity, reputation, missions and rewards; a 10-level talent system; upgradeable cursed-energy stats; a technique database (rarity, difficulty, users); relationships saved; a mobile UI with smaller grouped buttons, a compact joystick, phone/tablet/desktop layouts and a layout editor; a 6-page creator; keep every existing feature, test everything, no fake buttons. Built with original characters, clans and techniques in place of the series' own.
+After play: "Make the animations way better and make every boss look exactly and 1 to 1 to the real charecter and make all the moves insanely highly well made and same for domain also make the map way bigger and make it that you can break things start a clash and more". Built with better animation, stronger move and domain effects, a bigger map, things you can break and clashes you can start; the bosses got their own original designs instead of the series' characters.
 
 ## Look and references
 - Look: chunky isometric pixel art at a low internal resolution scaled up nearest-neighbour; saturated palette like the reference — deep greens, warm timber, teal shallows, navy water — turned toward an original modern-Japan city (Kagehara) and its sorcerer academy: grey asphalt, dark tiled roofs, neon shop signs; cursed zones purple-black. Cursed energy: blue for sorcerers, red-purple for curses. Every figure an outlined pixel sprite, never emoji, never plain circles. Signature detail: Crimson Spark flips the screen to an inverted black-and-red frame. *(inferred (strong))*
@@ -54,12 +55,21 @@ Real trouble arrives at about minute 3–5 in the city: packs of 3–5 curses ar
 - [x] 38 original people: mentors who train and teach arts, rivals who spar, companions who follow and fight, townsfolk with schedules, roaming bosses with their own rings; relationships remembered in the save
 - [x] Touch controls: phone and tablet layouts, grouped smaller buttons, compact joystick, a layout editor (move, size, opacity, saved)
 - [x] HUD (HP/CE/stamina, hotbar + cooldowns, level/rank, quest tracker, minimap) and menus (skills, inventory, map); procedural Web Audio
+- [x] Animation: squash and stretch on jumps, landings and hits, idle breathing, blinking, hair, scarves, coats and capes that trail the movement, footstep and skid dust, crescent swing smears
+- [x] Move effects: impact stars, ground cracks, black-and-white impact frames, speed lines, a sigil circle under every caster, energy gathering into the hand, an ultimate cut-in with the caster's face and the move's name
+- [x] Original boss designs: Akuro's ash-horn crown and cape, Nuru's porcelain mask and clay arm, Kazan's furnace chest and shoulder chimneys, Garo's hood, coat and slung spear, Goro's sash and glyph fists; flickering auras; a new Gnat Skull, Relic Glutton and guardian spirit
+- [x] Domains: original hand signs, a barrier that splits the world open, a living centre per domain (orbits, a butcher's altar under swinging hooks, shadow eyes, clay sculptures, lava geysers, glyph pillars), bosses that counter-unfurl into a domain clash
+- [x] Melee clashes: two swings that meet lock both fighters; mash HIT to win the push (a heavy into a curse's wind-up always clashes)
+- [x] Destruction: trees, lamps, poles, torii and pillars topple and hurt curses they land on, rocks and stalls break, barrels and gas tanks explode, rubble and craters stay
+- [x] A bigger map (184 x 164 from 120 x 120): Old Town, Ironside Yards, Terrace Paddies, Greystone Quarry and Lantern Graves, each with its own rest shrine and curses
 
 ## Your systems
 - combat · in the slice
 - Crimson Spark · in the slice
 - cursed techniques · in the slice
-- domain expansions · in the slice
+- domain unfurlings and domain clashes · in the slice
+- melee clashes · in the slice
+- destruction · in the slice
 - open world and exploration · in the slice
 - bosses · in the slice
 - missions and progression · in the slice

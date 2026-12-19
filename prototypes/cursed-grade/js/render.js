@@ -27,13 +27,31 @@ const Render = (() => {
   const M = 90; // headroom above the map for interior back walls
   function diamond(gc, px, py, col) { for (let r = 0; r < 16; r++) { const w = r < 8 ? (r + 1) * 2 : (16 - r) * 2; gc.fillStyle = col; gc.fillRect(px - w, py + r, w * 2, 1); } }
   function inDiamond(dx, dy) { return Math.abs(dx) / 16 + Math.abs(dy - 8) / 8 <= 0.95; }
+  // The ground is cut into chunks no bigger than CH_W x CH_H: one canvas for the whole bigger map
+  // would pass the size a phone browser allows for a single canvas.
+  const CH_W = 2048, CH_H = 1024;
   function prerenderGround(z) {
     const W2 = (z.w + z.h) * 16, H2 = (z.w + z.h) * 8 + M + 8;
-    const [c, gc] = makeCanvas(W2, H2);
-    z.gox = z.h * 16; z.goy = M; z.ground = c;
+    z.gox = z.h * 16; z.goy = M; z.groundW = W2; z.groundH = H2; z.chunks = [];
+    for (let y0 = 0; y0 < H2; y0 += CH_H) for (let x0 = 0; x0 < W2; x0 += CH_W) {
+      const w = Math.min(CH_W, W2 - x0), h = Math.min(CH_H, H2 - y0), [c, gc] = makeCanvas(w, h);
+      gc.translate(-x0, -y0); paintGround(z, gc, x0, y0, w, h); z.chunks.push({ c, x0, y0, w, h });
+    }
+    z.minimap = makeMinimap(z);
+  }
+  /** Draw the ground of z under the view whose top-left sits at (sx,sy) in ground pixels. */
+  function drawGround(z, sx, sy) {
+    for (const k of z.chunks) {
+      const ax = Math.max(sx, k.x0), ay = Math.max(sy, k.y0), bx = Math.min(sx + LW, k.x0 + k.w), by = Math.min(sy + LH, k.y0 + k.h);
+      if (bx <= ax || by <= ay) continue;
+      g.drawImage(k.c, ax - k.x0, ay - k.y0, bx - ax, by - ay, ax - sx, ay - sy, bx - ax, by - ay);
+    }
+  }
+  function paintGround(z, gc, x0, y0, cw, chh) {
     const tileAt = (x, y) => World.getT(z, x, y);
     for (let y = 0; y < z.h; y++) for (let x = 0; x < z.w; x++) {
       const t = z.tile[y * z.w + x], cols = TILE_COL[t], px = (x - y) * 16 + z.gox, py = (x + y) * 8 + M;
+      if (px + 17 < x0 || px - 17 > x0 + cw || py + 17 < y0 || py - 1 > y0 + chh) continue;
       const v = hash2(x, y, 1);
       diamond(gc, px, py, cols[v < 0.6 ? 0 : v < 0.8 ? 1 : 2]);
       // detail pixels inside the diamond
@@ -71,7 +89,6 @@ const Render = (() => {
       for (let y = 0; y < z.h; y++) { const px = -y * 16 + z.gox, py = y * 8 + M; pxPoly(gc, [px, py - wallH, px - 16, py + 8 - wallH, px - 16, py + 8, px, py], shade(wc, -0.25)); }
       gc.fillStyle = shade(wc, -0.4); for (let x = 0; x < z.w; x++) gc.fillRect(x * 16 + z.gox, x * 8 + M - wallH, 16, 2);
     }
-    z.minimap = makeMinimap(z);
   }
   function makeMinimap(z) {
     const [c, mc] = makeCanvas(z.w, z.h);
@@ -195,7 +212,7 @@ const Render = (() => {
   }
   function propSprite(p, night) {
     const v = Math.floor(p.seed * 3);
-    const key = p.kind + v + (p.col || '') + (night && (p.kind === 'vending' || p.kind === 'lamp' || p.kind === 'stall') ? 'n' : '');
+    const key = p.kind + v + (p.col || '') + (night && (p.kind === 'vending' || p.kind === 'lamp' || p.kind === 'stall' || p.kind === 'stonelamp') ? 'n' : '');
     let s = spriteCache.get(key);
     if (s) return s;
     const [c, gc] = makeCanvas(96, 120);
@@ -293,6 +310,19 @@ const Render = (() => {
         gc.fillStyle = '#d08a3a'; gc.fillRect(ox + 3, oy - 11, 1, 2); gc.fillRect(ox + 6, oy - 11, 1, 2); gc.fillStyle = '#1a1a1a'; gc.fillRect(ox + 5, oy - 8, 1, 1); pxLine(gc, ox - 5, oy - 4, ox - 8, oy - 9, 1, '#d08a3a');
         break;
       }
+      // ---- iteration 2: props of the bigger map ----
+      case 'container': { const col = p.col || ['#2e6fbf', '#c0392b', '#4e9a54'][v]; isoBox(gc, bx, by, 2, 1, 1.6, shade(col, 0.12), col, shade(col, -0.3), '#1a1a1a'); for (let k = 0; k < 6; k++) pxLine(gc, bx - 14 + k * 5, by + 1 + k * 2.5 - 20, bx - 14 + k * 5, by + 1 + k * 2.5 - 2, 1, shade(col, -0.18)); break; }
+      case 'crane': { pxLine(gc, ox, oy, ox, oy - 80, 3, '#e8b84a'); for (let k = 0; k < 8; k++) pxLine(gc, ox - 2, oy - k * 10, ox + 2, oy - k * 10 - 10, 1, '#a07a2a'); pxLine(gc, ox - 30, oy - 78, ox + 40, oy - 78, 2, '#e8b84a'); pxLine(gc, ox + 30, oy - 78, ox + 30, oy - 50, 1, '#2a2a30'); gc.fillStyle = '#5a5a64'; gc.fillRect(ox - 34, oy - 80, 8, 6); gc.fillRect(ox + 27, oy - 52, 6, 4); break; }
+      case 'gas': { pxEllipse(gc, ox, oy - 8, 9, 10, '#1a1a1a'); pxEllipse(gc, ox, oy - 8, 8, 9, '#c0392b'); pxEllipse(gc, ox - 3, oy - 11, 3, 4, '#e86a5a'); gc.fillStyle = '#f4f0e0'; gc.fillRect(ox - 4, oy - 6, 8, 2); break; }
+      case 'pipe': { const P2 = (x, y, z) => [bx + (x - y) * 16, by + (x + y) * 8 - z * ZPX], a = P2(0.5, 0.5, 0.5), b2 = P2(2, 0.5, 0.5); pxLine(gc, a[0], a[1], b2[0], b2[1], 9, '#4a4640'); pxLine(gc, a[0], a[1] - 1, b2[0], b2[1] - 1, 7, '#8a8478'); pxLine(gc, a[0], a[1] - 3, b2[0], b2[1] - 3, 2, '#aaa49a'); break; }
+      case 'tomb': { isoBox(gc, bx, by + 4, 1, 1, 0.3, '#a8a498', '#8a8680', '#6a6660', '#2a2a2a'); pxPoly(gc, [ox - 5, oy - 6, ox + 5, oy - 6, ox + 5, oy - 22, ox - 5, oy - 22], '#b8b4a8'); pxPoly(gc, [ox - 5, oy - 22, ox + 5, oy - 22, ox + 3, oy - 24, ox - 3, oy - 24], '#d8d4c8'); gc.fillStyle = '#5a5650'; for (let k = 0; k < 3; k++) gc.fillRect(ox - 1, oy - 19 + k * 4, 2, 2); if (v === 2) { pxLine(gc, ox + 6, oy - 4, ox + 6, oy - 16, 1, '#8a6a3a'); } break; }
+      case 'jizo': { pxEllipse(gc, ox, oy - 6, 6, 7, '#a8a498'); pxEllipse(gc, ox, oy - 15, 4, 4, '#b8b4a8'); pxPoly(gc, [ox - 6, oy - 10, ox + 6, oy - 10, ox + 3, oy - 5, ox - 3, oy - 5], '#c0392b'); gc.fillStyle = '#6a6660'; gc.fillRect(ox - 2, oy - 15, 1, 1); gc.fillRect(ox + 1, oy - 15, 1, 1); break; }
+      case 'haystack': { pxPoly(gc, [ox - 11, oy, ox + 11, oy, ox + 6, oy - 14, ox, oy - 18, ox - 6, oy - 14], '#c8a850'); pxPoly(gc, [ox, oy - 18, ox + 6, oy - 14, ox + 11, oy, ox + 3, oy], '#a88a3a'); for (let k = 0; k < 5; k++) { gc.fillStyle = '#e8d080'; gc.fillRect(ox - 8 + k * 4, oy - 4 - (k % 2) * 6, 2, 1); } break; }
+      case 'scarecrow': { pxLine(gc, ox, oy, ox, oy - 26, 2, '#6a4a2a'); pxLine(gc, ox - 10, oy - 20, ox + 10, oy - 20, 2, '#6a4a2a'); pxPoly(gc, [ox - 5, oy - 22, ox + 5, oy - 22, ox + 4, oy - 10, ox - 4, oy - 10], '#5a6a8a'); pxEllipse(gc, ox, oy - 27, 4, 4, '#d8c890'); pxPoly(gc, [ox - 8, oy - 29, ox + 8, oy - 29, ox, oy - 35], '#c8a850'); break; }
+      case 'pole': { pxLine(gc, ox, oy, ox, oy - 52, 3, '#5a4a3a'); pxLine(gc, ox - 10, oy - 46, ox + 10, oy - 46, 2, '#4a3a2a'); pxLine(gc, ox - 10, oy - 46, ox - 44, oy - 40, 1, '#1a1a1a'); pxLine(gc, ox + 10, oy - 46, ox + 44, oy - 52, 1, '#1a1a1a'); gc.fillStyle = '#8a8a9a'; gc.fillRect(ox - 4, oy - 38, 8, 6); break; }
+      case 'barrier': isoBox(gc, bx, by, 1, 1, 0.7, '#d8d0c0', '#b8b0a0', '#98907e', '#4a4640'); gc.fillStyle = '#e8b84a'; gc.fillRect(ox - 14, oy - 9, 12, 2); gc.fillStyle = '#2a2a2a'; gc.fillRect(ox - 10, oy - 9, 3, 2); break;
+      case 'stonelamp': { pxPoly(gc, [ox - 3, oy, ox + 3, oy, ox + 2, oy - 12, ox - 2, oy - 12], '#9a968c'); pxPoly(gc, [ox - 7, oy - 12, ox + 7, oy - 12, ox + 5, oy - 20, ox - 5, oy - 20], '#a8a498'); gc.fillStyle = night ? '#ffd890' : '#4a4640'; gc.fillRect(ox - 3, oy - 18, 6, 4); pxPoly(gc, [ox - 9, oy - 20, ox + 9, oy - 20, ox, oy - 27], '#8a8680'); break; }
+      case 'ore': { pxPoly(gc, [ox - 9, oy, ox + 9, oy, ox + 6, oy - 9, ox - 4, oy - 11], '#6a6660'); pxPoly(gc, [ox - 4, oy - 11, ox + 6, oy - 9, ox + 2, oy - 4, ox - 3, oy - 5], '#8a8680'); gc.fillStyle = '#8ad0ff'; gc.fillRect(ox - 2, oy - 8, 2, 2); gc.fillRect(ox + 3, oy - 5, 2, 1); gc.fillStyle = '#fff'; gc.fillRect(ox - 2, oy - 8, 1, 1); break; }
       default: break;
     }
     s = { c, ox, oy }; spriteCache.set(key, s); return s;
@@ -333,85 +363,132 @@ const Render = (() => {
     }
     return J;
   }
-  /** Draw a humanoid onto gc with feet at (cx,cy). look: appearance; opts: weapon, flags. */
+  /**
+   * Draw a humanoid onto gc with feet at (cx,cy). look: appearance (look.feature gives a boss its
+   * own build: ashking, clay, cinder, hunter, switch; look.cape and look.coat add cloth).
+   * opts: weapon, glowHand, sway (px, + = drifts right), lift, blink, t, hurt.
+   */
   function drawFigure(gc, look, pose, cx, cy, f, s = 1, opts = {}) {
     const J = joints(pose, f, s);
     const T = (p) => [cx + p[0], cy + p[1]];
     const out = look.civCol ? Object.assign({}, OUTFITS[look.outfit] || OUTFITS[6], { top: look.civCol }) : (OUTFITS[look.outfit ?? 0] || OUTFITS[0]);
-    const panda = look.body === 'panda', jogo = look.body === 'jogo';
-    const top = panda ? '#f4f2ee' : look.top || out.top, pants = panda ? '#1b1a22' : look.pants || out.pants, skin = look.skin || '#f6d4b4';
-    const sleeve = panda ? '#1b1a22' : top, accent = look.accent || out.accent;
-    const build = look.build || 1, lw = Math.max(2, Math.round((build >= 1.3 ? 2.6 : 2) * s)), tw = Math.max(3, Math.round((panda ? 6 : 4) * s * build));
+    const ft = look.feature || null, t = opts.t || 0, sw = opts.sway || 0, lift = opts.lift || 0;
+    const top = look.top || out.top, pants = look.pants || out.pants, skin = look.skin || '#f6d4b4';
+    const sleeve = top, accent = look.accent || out.accent;
+    const build = look.build || 1, lw = Math.max(2, Math.round((build >= 1.3 ? 2.6 : 2) * s)), tw = Math.max(3, Math.round(4 * s * build));
     const shoe = look.shoes || '#141018';
     const limb = (a, b, w, col) => { const A = T(a), B = T(b); pxLine(gc, A[0], A[1], B[0], B[1], w, col); };
     const dk = c => shade(c, -0.28);
+    const glowOn = Math.sin(t * 5) > -0.2;
+    // cape: hangs from the shoulders and trails behind the movement
+    if (look.cape) {
+      const S = T(J.sh), H = T(J.hip), L = 11 * s + 2, bx = S[0] - f * 3 + sw * 1.6, by = H[1] + L * 0.55 - lift;
+      const wv = Math.sin(t * 7) * (1 + Math.abs(sw) * 0.4);
+      pxPoly(gc, [S[0] - 3, S[1], S[0] + 3, S[1], bx + 5 + wv, by, bx - 5 + wv * 0.5, by + 1], look.cape);
+      pxPoly(gc, [S[0] - 2, S[1] + 1, S[0] + 1, S[1] + 1, bx + wv * 0.5, by - 2, bx - 4 + wv * 0.5, by], shade(look.cape, -0.25));
+      gc.fillStyle = shade(look.cape, -0.45); for (let i = -4; i <= 4; i += 3) gc.fillRect(Math.round(bx + i + wv * 0.7), Math.round(by - 1 + (i & 1)), 1, 2); // tattered hem
+    }
+    // a long spear slung across the back
+    if (ft === 'hunter') { const S = T(J.sh), H = T(J.hip); pxLine(gc, S[0] - f * 6, S[1] - 7 * s, H[0] + f * 5, H[1] + 3 * s, 1, '#5a4a3a'); gc.fillStyle = '#d8e0e8'; gc.fillRect(Math.round(S[0] - f * 6) - 1, Math.round(S[1] - 7 * s) - 2, 2, 3); }
     // back arm and leg
     limb(J.sh, J.armB[0], lw, dk(sleeve)); limb(J.armB[0], J.armB[1], lw, dk(sleeve));
-    gc.fillStyle = dk(panda ? '#1b1a22' : skin); const hb = T(J.armB[1]); gc.fillRect(hb[0] - 1, hb[1] - 1, lw, lw);
+    gc.fillStyle = dk(skin); const hb = T(J.armB[1]); gc.fillRect(hb[0] - 1, hb[1] - 1, lw, lw);
     limb(J.hip, J.legB[0], lw + 1, dk(pants)); limb(J.legB[0], J.legB[1], lw, dk(pants));
     const fb = T(J.legB[1]); gc.fillStyle = shade(shoe, -0.2); gc.fillRect(fb[0] - 1 + f, fb[1] - 1, 3, 2);
+    // long coat tails: two flaps from the waist that swing with the stride and the wind
+    if (look.coat || ft === 'hunter') {
+      const H = T(J.hip), col = look.coat || top, L = 8 * s;
+      const kF = T(J.legF[0]), kB = T(J.legB[0]);
+      pxPoly(gc, [H[0] - 2, H[1] - 2, H[0] + 2, H[1] - 2, kB[0] + sw * 1.2 + 1, kB[1] + L * 0.5 - lift, kB[0] + sw * 1.4 - 3 * f, kB[1] + L * 0.45 - lift], dk(col));
+      pxPoly(gc, [H[0] - 2, H[1] - 2, H[0] + 2, H[1] - 2, kF[0] + sw + 2 * f, kF[1] + L * 0.5 - lift, kF[0] + sw * 1.3 - 2 * f, kF[1] + L * 0.55 - lift], col);
+    }
     // torso (robes flare at the hips)
     limb(J.hip, J.neck, tw, top);
-    if (out.robe || look.robe) { const H = T(J.hip); pxPoly(gc, [H[0] - 3 * s, H[1] - 2, H[0] + 3 * s, H[1] - 2, H[0] + 5 * s, H[1] + 6 * s, H[0] - 5 * s, H[1] + 6 * s], top); }
-    if (!panda) { const n = T(J.neck), h = T(J.hip); gc.fillStyle = accent; gc.fillRect(Math.round((n[0] + h[0]) / 2), Math.round((n[1] + h[1]) / 2) - 1, 1, 1); gc.fillRect(Math.round(n[0]), Math.round(n[1]) + 1, 1, 1); if (out.hood || look.hood) { gc.fillStyle = out.hood; gc.fillRect(Math.round(n[0]) - 2 * f - 1, Math.round(n[1]) - 1, 3, 3); } }
-    if (panda) { const n = T(J.neck); gc.fillStyle = '#1b1a22'; gc.fillRect(Math.round(n[0]) - 3, Math.round(n[1]), 6, 2); }
+    if (out.robe || look.robe) { const H = T(J.hip); pxPoly(gc, [H[0] - 3 * s, H[1] - 2, H[0] + 3 * s, H[1] - 2, H[0] + 5 * s + sw * 0.5, H[1] + 6 * s - lift * 0.5, H[0] - 5 * s + sw * 0.5, H[1] + 6 * s - lift * 0.5], top); }
+    { const n = T(J.neck), h = T(J.hip); gc.fillStyle = accent; gc.fillRect(Math.round((n[0] + h[0]) / 2), Math.round((n[1] + h[1]) / 2) - 1, 1, 1); gc.fillRect(Math.round(n[0]), Math.round(n[1]) + 1, 1, 1); if (out.hood || look.hood) { gc.fillStyle = out.hood || accent; gc.fillRect(Math.round(n[0]) - 2 * f - 1, Math.round(n[1]) - 1, 3, 3); } }
+    // torso features
+    { const n = T(J.neck), h = T(J.hip), mx = Math.round((n[0] + h[0]) / 2), my = Math.round((n[1] + h[1]) / 2);
+      if (ft === 'cinder') { // a furnace grate in the chest, and two chimneys on the shoulders
+        gc.fillStyle = '#141010'; gc.fillRect(mx - 2, my - 3, 5, 5); gc.fillStyle = glowOn ? '#ffb040' : '#ff6a1a'; for (let i = 0; i < 3; i++) gc.fillRect(mx - 1, my - 2 + i * 1.5 | 0, 3, 1);
+        const S = T(J.sh); for (const o of [-3, 3]) { gc.fillStyle = '#2a2220'; gc.fillRect(Math.round(S[0] + o) - 1, Math.round(S[1]) - 5, 3, 5); gc.fillStyle = glowOn ? '#ff8a2a' : '#c0411a'; gc.fillRect(Math.round(S[0] + o) - 1, Math.round(S[1]) - 6, 3, 1); }
+      }
+      if (ft === 'ashking') { gc.fillStyle = glowOn ? '#ff5a2a' : '#c0211a'; for (let i = 0; i < 5; i++) gc.fillRect(mx - 2 + (i * 3) % 5, my - 4 + i * 2, 1, 2); gc.fillStyle = '#d8c070'; gc.fillRect(Math.round(h[0]) - 3, Math.round(h[1]) - 2, 7, 1); }
+      if (ft === 'clay') { gc.fillStyle = '#b8704a'; gc.fillRect(mx - 2, my - 3, 2, 4); gc.fillRect(mx + 1, my + 1, 2, 2); gc.fillStyle = '#e8d8c0'; gc.fillRect(mx - 1, my - 4, 1, 1); }
+      if (ft === 'switch') { gc.fillStyle = accent; pxLine(gc, n[0] - 3 * f, n[1] + 1, h[0] + 3 * f, h[1] - 1, 1, accent); const sx2 = Math.round(h[0] - 3 * f), sy2 = Math.round(h[1]); pxLine(gc, sx2, sy2, sx2 - f * 2 + sw, sy2 + 5 - lift, 1, accent); }
+      if (ft === 'hunter') { gc.fillStyle = '#5a4a3a'; gc.fillRect(Math.round(h[0]) - 3, Math.round(h[1]) - 2, 7, 1); gc.fillStyle = '#a8a090'; gc.fillRect(Math.round(h[0]) + f * 2, Math.round(h[1]) - 2, 1, 1); }
+    }
     // front leg
     limb(J.hip, J.legF[0], lw + 1, pants); limb(J.legF[0], J.legF[1], lw, pants);
     const ff = T(J.legF[1]); gc.fillStyle = shoe; gc.fillRect(ff[0] - 1 + f, ff[1] - 1, 3, 2);
     // head
     const hc = T(J.head), hs = Math.round(6 * s), hx = Math.round(hc[0] - hs / 2), hy = Math.round(hc[1] - hs / 2);
-    if (jogo) {
-      pxPoly(gc, [hx - 1, hy + hs, hx + hs + 1, hy + hs, hx + hs - 1, hy - 3, hx + 1, hy - 3], '#ece6d6');
-      gc.fillStyle = '#2a201e'; gc.fillRect(hx + 1, hy - 4, hs - 2, 2); gc.fillStyle = '#f07a2a'; gc.fillRect(hx + 2, hy - 5, hs - 4, 1);
-      gc.fillStyle = '#1b1a22'; gc.fillRect(hx + (f > 0 ? hs - 3 : 1), hy + 2, 2, 2);
-      gc.fillStyle = '#7a2a1a'; gc.fillRect(hx + (f > 0 ? hs - 4 : 1), hy + hs - 2, 3, 1);
-    } else {
-      gc.fillStyle = skin; gc.fillRect(hx, hy + 1, hs, hs - 1); gc.fillRect(hx + 1, hy, hs - 2, hs);
-      if (panda) { gc.fillStyle = '#1b1a22'; gc.fillRect(hx - 1, hy - 1, 2, 2); gc.fillRect(hx + hs - 1, hy - 1, 2, 2); gc.fillRect(hx + (f > 0 ? hs - 4 : 1), hy + 2, 3, 2); gc.fillRect(hx + (f > 0 ? hs - 1 : 0), hy + 4, 1, 1); }
-      // eyes on the facing side
-      const ex = f > 0 ? hx + hs - 3 : hx + 1, ey = hy + Math.round(EYE_ROW * s * 0.8);
-      if (!panda) {
-        if (look.acc === 'blindfold') { gc.fillStyle = '#f2f0f8'; gc.fillRect(hx, ey - 1, hs, 2); }
-        else { gc.fillStyle = look.eyes || '#2a2a3a'; gc.fillRect(ex, ey, 1, 1); gc.fillRect(ex + 2 * (f > 0 ? 1 : 0) + (f > 0 ? 0 : 1), ey, 1, 1); if (look.glow) { gc.fillStyle = look.glow; gc.fillRect(ex, ey, 1, 1); } }
-        if (look.acc === 'glasses') { gc.fillStyle = '#1a1a1a'; gc.fillRect(ex - 1, ey - 1, 4, 1); }
-        if (look.acc === 'mask') { gc.fillStyle = top; gc.fillRect(hx - 1, ey + 2, hs + 1, hs - (ey - hy) - 2); }
-        if (look.acc === 'scar') { gc.fillStyle = '#c87a6a'; gc.fillRect(ex + (f > 0 ? 2 : 0), ey + 2, 1, 2); }
-        if (look.acc === 'stitches') { gc.fillStyle = '#4a3a4a'; for (let i = 0; i < hs; i += 2) gc.fillRect(hx + i, hy + 2 + (i % 4 ? 1 : 0), 1, 1); }
-        if (look.acc === 'tattoos') { gc.fillStyle = '#1a0a10'; gc.fillRect(ex, ey + 1, 2, 1); gc.fillRect(hx + 1, hy + 1, 1, 1); }
-        if (look.acc === 'scarf') { gc.fillStyle = accent; gc.fillRect(hx - 1, hy + hs - 1, hs + 2, 2); }
-        if (look.acc === 'bandage') { gc.fillStyle = '#f4f0e0'; gc.fillRect(ex + (f > 0 ? -1 : 1), ey + 2, 2, 1); }
-        if (look.acc === 'earring') { gc.fillStyle = '#ffd84f'; gc.fillRect(f > 0 ? hx : hx + hs - 1, ey + 2, 1, 1); }
-        if (look.acc === 'eyepatch') { gc.fillStyle = '#141018'; gc.fillRect(ex - (f > 0 ? 0 : 1), ey - 1, 2, 2); gc.fillRect(hx, ey - 2, hs, 1); }
-        // face shape: brows, mouth and shading on the facing side
-        const face = look.face || 'plain', mx = f > 0 ? hx + hs - 3 : hx + 1, my = hy + hs - 2;
-        if (look.acc !== 'mask') {
-          if (face === 'sharp') { gc.fillStyle = '#1a141c'; gc.fillRect(ex - (f > 0 ? 1 : 0), ey - 1, 2, 1); }
-          if (face === 'stern') { gc.fillStyle = '#1a141c'; gc.fillRect(ex - 1, ey - 1, 3, 1); gc.fillStyle = shade(skin, -0.25); gc.fillRect(mx, my, 2, 1); }
-          if (face === 'smile') { gc.fillStyle = '#7a2a2a'; gc.fillRect(mx, my, 2, 1); }
-          if (face === 'soft') { gc.fillStyle = '#e89a9a'; gc.fillRect(ex + (f > 0 ? 0 : 0), ey + 1, 1, 1); }
-          if (face === 'tired') { gc.fillStyle = shade(skin, -0.3); gc.fillRect(ex, ey + 1, 2, 1); }
-        }
-        // scars
-        const sc = look.scar; if (sc && sc !== 'none') {
-          gc.fillStyle = '#b8605a';
-          if (sc === 'left eye') { gc.fillRect(ex + (f > 0 ? 1 : 0), ey - 2, 1, 4); }
-          else if (sc === 'cheek') { gc.fillRect(ex + (f > 0 ? -1 : 1), ey + 2, 2, 1); }
-          else if (sc === 'nose') { gc.fillRect(f > 0 ? hx + hs - 2 : hx + 1, ey + 1, 2, 1); }
-          else if (sc === 'chin') { gc.fillRect(mx + 1, my + 1, 1, 1); gc.fillRect(mx, my + 1, 1, 1); }
-          else if (sc === 'cross') { gc.fillRect(ex - 1, ey + 1, 1, 1); gc.fillRect(ex, ey + 2, 1, 1); gc.fillRect(ex + 1, ey + 3, 1, 1); gc.fillRect(ex + 1, ey + 1, 1, 1); gc.fillRect(ex - 1, ey + 3, 1, 1); }
-        }
+    gc.fillStyle = skin; gc.fillRect(hx, hy + 1, hs, hs - 1); gc.fillRect(hx + 1, hy, hs - 2, hs);
+    if (ft === 'cinder') { gc.fillStyle = glowOn ? '#ff7a2a' : '#c0411a'; pxLine(gc, hx + 1, hy + 2, hx + hs - 2, hy + hs - 2, 1, gc.fillStyle); }
+    // eyes on the facing side
+    const ex = f > 0 ? hx + hs - 3 : hx + 1, ey = hy + Math.round(EYE_ROW * s * 0.8);
+    const shut = opts.blink || opts.hurt;
+    if (ft !== 'hunter') {
+      if (shut) { gc.fillStyle = shade(skin, -0.45); gc.fillRect(ex - (f > 0 ? 0 : 0), ey, 3, 1); }
+      else { gc.fillStyle = look.eyes || '#2a2a3a'; gc.fillRect(ex, ey, 1, 1); gc.fillRect(ex + 2 * (f > 0 ? 1 : 0) + (f > 0 ? 0 : 1), ey, 1, 1); if (look.glow) { gc.fillStyle = look.glow; gc.fillRect(ex, ey, 1, 1); } }
+      if (ft === 'clay') { // the face is a cracked porcelain mask with one painted eye
+        gc.fillStyle = '#f4f0e8'; gc.fillRect(hx, hy + 1, hs, hs - 1); gc.fillStyle = '#2a1a2a'; pxLine(gc, hx + 1, hy + 1, hx + 3, hy + hs - 1, 1, '#4a3a3a'); gc.fillStyle = '#c0213a'; gc.fillRect(ex, ey, 2, 1); gc.fillRect(ex + (f > 0 ? 1 : 0), ey + 1, 1, 2);
       }
-      // hair
-      if (!panda) {
-        const map = HAIR[look.hairStyle] || HAIR.short, hcl = look.hair || '#1b1a22', u = Math.max(1, Math.round(s));
-        for (let r = 0; r < map.length; r++) for (let c = 0; c < 10; c++) if (map[r][c] === '#') {
-          const col = c - 2, xx = f > 0 ? hx + col * u : hx + (hs - 1 - col * u), yy = hy + (r - 2) * u;
-          gc.fillStyle = look.hairStyle === 'undercut' && r >= 3 ? '#3b2a1c' : hcl; gc.fillRect(xx, yy, u, u);
-        }
-        gc.fillStyle = shade(look.hair || '#1b1a22', 0.25); gc.fillRect(hx + 2, hy - 1, 2, 1);
-        if (look.acc === 'headband') { gc.fillStyle = accent; gc.fillRect(hx - 1, hy, hs + 2, 1); }
+      if (look.acc === 'glasses') { gc.fillStyle = '#1a1a1a'; gc.fillRect(ex - 1, ey - 1, 4, 1); }
+      if (look.acc === 'monocle') { gc.fillStyle = '#ffd84f'; gc.fillRect(ex + (f > 0 ? 2 : -1), ey - 1, 2, 1); gc.fillRect(ex + (f > 0 ? 3 : -1), ey + 1, 1, 2); }
+      if (look.acc === 'mask') { gc.fillStyle = top; gc.fillRect(hx - 1, ey + 2, hs + 1, hs - (ey - hy) - 2); }
+      if (look.acc === 'scar') { gc.fillStyle = '#c87a6a'; gc.fillRect(ex + (f > 0 ? 2 : 0), ey + 2, 1, 2); }
+      if (look.acc === 'stitches') { gc.fillStyle = '#4a3a4a'; for (let i = 0; i < hs; i += 2) gc.fillRect(hx + i, hy + 2 + (i % 4 ? 1 : 0), 1, 1); }
+      if (look.acc === 'freckles') { gc.fillStyle = shade(skin, -0.3); gc.fillRect(ex - 1, ey + 2, 1, 1); gc.fillRect(ex + 1, ey + 2, 1, 1); }
+      if (look.acc === 'scarf') { gc.fillStyle = accent; gc.fillRect(hx - 1, hy + hs - 1, hs + 2, 2); const tx2 = f > 0 ? hx - 1 : hx + hs; pxLine(gc, tx2, hy + hs, tx2 - f * 3 + sw * 1.4, hy + hs + 4 - lift, 1, accent); }
+      if (look.acc === 'bandage') { gc.fillStyle = '#f4f0e0'; gc.fillRect(ex + (f > 0 ? -1 : 1), ey + 2, 2, 1); }
+      if (look.acc === 'earring') { gc.fillStyle = '#ffd84f'; gc.fillRect(f > 0 ? hx : hx + hs - 1, ey + 2 + (Math.abs(sw) > 1.5 ? 1 : 0), 1, 1); }
+      if (look.acc === 'eyepatch') { gc.fillStyle = '#141018'; gc.fillRect(ex - (f > 0 ? 0 : 1), ey - 1, 2, 2); gc.fillRect(hx, ey - 2, hs, 1); }
+      // face shape: brows, mouth and shading on the facing side
+      const face = look.face || 'plain', mx = f > 0 ? hx + hs - 3 : hx + 1, my = hy + hs - 2;
+      if (look.acc !== 'mask') {
+        if (face === 'sharp') { gc.fillStyle = '#1a141c'; gc.fillRect(ex - (f > 0 ? 1 : 0), ey - 1, 2, 1); }
+        if (face === 'stern') { gc.fillStyle = '#1a141c'; gc.fillRect(ex - 1, ey - 1, 3, 1); gc.fillStyle = shade(skin, -0.25); gc.fillRect(mx, my, 2, 1); }
+        if (face === 'smile') { gc.fillStyle = '#7a2a2a'; gc.fillRect(mx, my, 2, 1); }
+        if (face === 'soft') { gc.fillStyle = '#e89a9a'; gc.fillRect(ex, ey + 1, 1, 1); }
+        if (face === 'tired') { gc.fillStyle = shade(skin, -0.3); gc.fillRect(ex, ey + 1, 2, 1); }
+        if (opts.hurt) { gc.fillStyle = '#2a0a10'; gc.fillRect(mx, my, 2, 1); }
+      }
+      // scars
+      const sc = look.scar; if (sc && sc !== 'none') {
+        gc.fillStyle = '#b8605a';
+        if (sc === 'left eye') { gc.fillRect(ex + (f > 0 ? 1 : 0), ey - 2, 1, 4); }
+        else if (sc === 'cheek') { gc.fillRect(ex + (f > 0 ? -1 : 1), ey + 2, 2, 1); }
+        else if (sc === 'nose') { gc.fillRect(f > 0 ? hx + hs - 2 : hx + 1, ey + 1, 2, 1); }
+        else if (sc === 'chin') { gc.fillRect(mx + 1, my + 1, 1, 1); gc.fillRect(mx, my + 1, 1, 1); }
+        else if (sc === 'cross') { gc.fillRect(ex - 1, ey + 1, 1, 1); gc.fillRect(ex, ey + 2, 1, 1); gc.fillRect(ex + 1, ey + 3, 1, 1); gc.fillRect(ex + 1, ey + 1, 1, 1); gc.fillRect(ex - 1, ey + 3, 1, 1); }
       }
     }
+    // hair: rows below the eyes swing with the movement
+    const u = Math.max(1, Math.round(s));
+    if (ft === 'hunter') { // a deep hood instead: the face is shadow and one eye glows
+      const hood = look.coat || top;
+      pxPoly(gc, [hx - 2, hy + hs + 1, hx + hs + 1, hy + hs + 1, hx + hs + 1, hy - 1, hx + hs / 2 - f * 2, hy - 3, hx - 2, hy - 1], hood);
+      gc.fillStyle = '#0a080c'; gc.fillRect(f > 0 ? hx + 2 : hx, hy + 1, hs - 2, hs - 1);
+      gc.fillStyle = glowOn ? (look.glow || '#ff3a3a') : shade(look.glow || '#ff3a3a', -0.3); gc.fillRect(f > 0 ? hx + hs - 3 : hx + 1, ey, 2, 1);
+      pxLine(gc, hx + hs / 2 - f * 2, hy - 3, hx + hs / 2 - f * 5 + sw, hy + 2 - lift * 0.5, 1, shade(hood, -0.25));
+    } else {
+      const map = HAIR[look.hairStyle] || HAIR.short, hcl = look.hair || '#1b1a22';
+      for (let r = 0; r < map.length; r++) for (let c = 0; c < 10; c++) if (map[r][c] === '#') {
+        const col = c - 2, drift = r >= 5 ? Math.round(sw * (r - 4) / 3) : 0, xx = (f > 0 ? hx + col * u : hx + (hs - 1 - col * u)) + drift, yy = hy + (r - 2) * u - (r >= 6 ? Math.round(lift * (r - 5) / 4) : 0);
+        gc.fillStyle = look.hairStyle === 'undercut' && r >= 3 ? '#3b2a1c' : hcl; gc.fillRect(xx, yy, u, u);
+      }
+      gc.fillStyle = shade(hcl, 0.25); gc.fillRect(hx + 2, hy - 1, 2, 1);
+      if (look.acc === 'headband') { gc.fillStyle = accent; gc.fillRect(hx - 1, hy, hs + 2, 1); const tx2 = f > 0 ? hx - 1 : hx + hs; pxLine(gc, tx2, hy, tx2 - f * 4 + sw * 1.5, hy + 2 - lift, 1, accent); }
+    }
+    // crowns, crests and knots on top of the hair
+    if (ft === 'ashking') { // a crown of ash horns: two curving back, a shard in the middle
+      const hcx = hx + hs / 2; gc.fillStyle = '#1a1210';
+      pxLine(gc, hcx - 2, hy, hcx - 4 - f, hy - 4, 2, '#2a2220'); pxLine(gc, hcx - 4 - f, hy - 4, hcx - 6 - f * 2, hy - 7, 1, '#d8c8b0');
+      pxLine(gc, hcx + 2, hy, hcx + 4 - f, hy - 4, 2, '#2a2220'); pxLine(gc, hcx + 4 - f, hy - 4, hcx + 6 - f * 2, hy - 7, 1, '#d8c8b0');
+      pxLine(gc, hcx, hy - 1, hcx, hy - 6, 1, glowOn ? '#ff5a2a' : '#c0211a');
+      gc.fillStyle = '#d8c070'; gc.fillRect(hx, hy, hs, 1);
+    }
+    if (ft === 'cinder') { gc.fillStyle = '#2a2220'; gc.fillRect(hx - 1, hy + hs - 2, hs + 2, 2); gc.fillStyle = glowOn ? '#ff8a2a' : '#c0411a'; for (let i = 0; i < hs; i += 2) gc.fillRect(hx + i, hy + hs - 1, 1, 1); } // an iron jaw guard with vents
     // weapon held in the front hand
     const hf = T(J.armF[1]), ef = T(J.armF[0]);
     if (opts.weapon) {
@@ -421,27 +498,35 @@ const Render = (() => {
       if (opts.weapon === 'staff') { pxLine(gc, hf[0], hf[1], (hf[0] + tx) / 2, (hf[1] + ty) / 2, 2, '#b83a2a'); pxLine(gc, (hf[0] + tx) / 2, (hf[1] + ty) / 2, tx, ty, 2, '#c8a038'); }
       else if (opts.weapon === 'hammer') { pxLine(gc, hf[0], hf[1], tx, ty, 1, '#7a5432'); pxLine(gc, tx - Math.sin(a) * 3, ty + Math.cos(a) * 3, tx + Math.sin(a) * 3, ty - Math.cos(a) * 3, 3, '#8a8a9a'); }
       else if (opts.weapon === 'cleaver' || opts.weapon === 'axe') { pxLine(gc, hf[0], hf[1], tx, ty, 3, '#c8c8d4'); pxLine(gc, hf[0], hf[1], hf[0] + Math.cos(a) * 3, hf[1] + Math.sin(a) * 3, 2, '#f4f0e0'); }
-      else { pxLine(gc, hf[0], hf[1], tx, ty, opts.weapon === 'spear' ? 1 : 1, opts.weapon === 'spear' ? '#6a5a8a' : '#e8eef8'); pxLine(gc, hf[0] - Math.cos(a) * 2, hf[1] - Math.sin(a) * 2, hf[0] + Math.cos(a), hf[1] + Math.sin(a), 2, '#2a1a1a'); if (opts.weapon === 'katana') { gc.fillStyle = '#c9a94b'; gc.fillRect(Math.round(hf[0] + Math.cos(a) * 2), Math.round(hf[1] + Math.sin(a) * 2), 1, 1); } }
+      else { pxLine(gc, hf[0], hf[1], tx, ty, 1, opts.weapon === 'spear' ? '#6a5a8a' : '#e8eef8'); pxLine(gc, hf[0] - Math.cos(a) * 2, hf[1] - Math.sin(a) * 2, hf[0] + Math.cos(a), hf[1] + Math.sin(a), 2, '#2a1a1a'); if (opts.weapon === 'katana') { gc.fillStyle = '#c9a94b'; gc.fillRect(Math.round(hf[0] + Math.cos(a) * 2), Math.round(hf[1] + Math.sin(a) * 2), 1, 1); gc.fillStyle = '#fff'; gc.fillRect(Math.round(hf[0] + Math.cos(a) * L * s * 0.6), Math.round(hf[1] + Math.sin(a) * L * s * 0.6), 1, 1); } }
       J.tip = [tx - cx, ty - cy];
     }
-    // front arm last
-    limb(J.sh, J.armF[0], lw, sleeve); limb(J.armF[0], J.armF[1], lw, sleeve);
-    gc.fillStyle = panda ? '#1b1a22' : skin; gc.fillRect(hf[0] - 1, hf[1] - 1, lw, lw);
-    if (look.acc === 'tattoos' && !panda) { gc.fillStyle = '#1a0a10'; const e = T(J.armF[0]); gc.fillRect(e[0], e[1], 1, 1); }
+    // front arm last (the clay boss's is swollen, wet clay with sculptor's fingers)
+    const big = ft === 'clay';
+    limb(J.sh, J.armF[0], lw, sleeve); limb(J.armF[0], J.armF[1], big ? lw + 2 : lw, big ? '#b8704a' : sleeve);
+    gc.fillStyle = big ? '#b8704a' : skin; gc.fillRect(hf[0] - 1, hf[1] - 1, lw + (big ? 1 : 0), lw + (big ? 1 : 0));
+    if (big) { gc.fillStyle = '#e8e0d0'; const ca = Math.atan2(hf[1] - ef[1], hf[0] - ef[0]); for (let i = -1; i <= 1; i++) gc.fillRect(Math.round(hf[0] + Math.cos(ca + i * 0.5) * 3), Math.round(hf[1] + Math.sin(ca + i * 0.5) * 3), 1, 1); }
+    if (ft === 'switch') { gc.fillStyle = glowOn ? '#ffd84f' : '#e8b84a'; gc.fillRect(hf[0] - 1, hf[1] - 1, 2, 1); }
+    if (ft === 'cinder') { gc.fillStyle = glowOn ? '#ff7a2a' : '#c0411a'; const e = T(J.armF[0]); gc.fillRect(e[0], e[1], 1, 1); }
+    if (ft === 'ashking') { gc.fillStyle = '#1a1210'; const e = T(J.armF[0]); gc.fillRect(e[0] - 1, e[1], 2, 1); gc.fillRect(hf[0] - 1, hf[1] - 2, 2, 1); }
     if (opts.glowHand) { gc.fillStyle = opts.glowHand; gc.fillRect(hf[0] - 2, hf[1] - 2, 4, 4); gc.fillStyle = '#fff'; gc.fillRect(hf[0] - 1, hf[1] - 1, 2, 2); }
     J.hand = [hf[0] - cx, hf[1] - cy];
     return J;
   }
 
   // ---- curse silhouettes: every kind its own shape ---------------------------------------
+  /** An ash relic: a dark shard with a red ember core (the Relic Glutton carries them). */
+  function relic(gc, x, y, t) { pxPoly(gc, [x, y - 5, x + 3, y, x, y + 4, x - 3, y], '#1a1012'); gc.fillStyle = Math.sin(t * 5) > 0 ? '#ff2040' : '#a01020'; gc.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2); }
   const CURSE_DRAW = {
-    flyhead(gc, a, cx, cy, f, t) {
-      const y = cy - 12 + Math.sin(t * 6) * 2, open = a.atk ? 1 : 0, wing = Math.sin(t * 30) > 0;
-      pxPoly(gc, [cx - 3 * f, y - 2, cx - 12 * f, y - (wing ? 10 : 2), cx - 8 * f, y + 1], '#c8d0b0');
-      pxPoly(gc, [cx + 1 * f, y - 4, cx + 9 * f, y - (wing ? 12 : 4), cx + 7 * f, y - 1], '#b8c0a0');
-      pxEllipse(gc, cx, y, 7, 6, '#8a9a6a'); pxEllipse(gc, cx - 1, y - 1, 6, 5, '#a8b884');
-      pxEllipse(gc, cx + 2 * f, y - 2, 3, 3, '#f4e86a'); gc.fillStyle = '#c0392b'; gc.fillRect(cx + 3 * f - (f < 0 ? 1 : 0), y - 2, 2, 2);
-      gc.fillStyle = '#2a1a1a'; gc.fillRect(cx - 3, y + 3, 7, 1 + open * 3); gc.fillStyle = '#f4f0e0'; for (let i = 0; i < 4; i++) gc.fillRect(cx - 3 + i * 2, y + 3, 1, 1);
+    flyhead(gc, a, cx, cy, f, t) { // Gnat Skull: a cracked skull on buzzing insect wings, a stinger tail, a clacking jaw
+      const y = cy - 12 + Math.sin(t * 6) * 2, open = a.atk ? 2 : Math.sin(t * 9) > 0.6 ? 1 : 0, wing = Math.sin(t * 34) > 0;
+      gc.globalAlpha = 0.75; pxEllipse(gc, cx - 3 * f, y - 6 - (wing ? 2 : 0), 6, wing ? 2 : 3, '#d8e8f0'); pxEllipse(gc, cx + 1 * f, y - 7 - (wing ? 0 : 2), 4, wing ? 3 : 2, '#c0d4e4'); gc.globalAlpha = 1;
+      pxLine(gc, cx - 4 * f, y + 2, cx - 8 * f, y + 4 + Math.sin(t * 5), 2, '#5a3a2a'); gc.fillStyle = '#f4e86a'; gc.fillRect(cx - 9 * f, y + 5, 1, 1);
+      pxEllipse(gc, cx, y, 5, 5, '#d8d0b8'); pxEllipse(gc, cx - 1 * f, y - 1, 4, 4, '#f4f0e0');
+      pxLine(gc, cx - 2 * f, y - 4, cx, y - 1, 1, '#8a7a6a');
+      gc.fillStyle = '#1a0a10'; gc.fillRect(cx + 1 * f - (f < 0 ? 1 : 0), y - 1, 2, 2); gc.fillRect(cx + 3 * f - (f < 0 ? 1 : 0), y - 1, 2, 2);
+      gc.fillStyle = '#ff3a3a'; gc.fillRect(cx + 1 * f, y, 1, 1); gc.fillRect(cx + 3 * f, y, 1, 1);
+      gc.fillStyle = '#c8c0a8'; gc.fillRect(cx - 2 + f, y + 3 + open, 5, 2); gc.fillStyle = '#1a0a10'; for (let i = 0; i < 3; i++) gc.fillRect(cx - 1 + f + i * 2, y + 3 + open, 1, 1);
     },
     crawler(gc, a, cx, cy, f, t) {
       const ph = t * (a.moving ? 18 : 4);
@@ -491,14 +576,19 @@ const Render = (() => {
       drawFigure(gc, { skin: '#b8a0b0', hair: '#4a3a4a', hairStyle: 'messy', outfit: 4, top: '#6a5a6a', pants: '#4a3a4a', acc: 'stitches', eyes: '#f4e86a' }, p, cx, cy, f, 1.05);
       gc.fillStyle = '#8a6a8a'; gc.fillRect(cx - 4 * f, cy - 18, 3, 3); gc.fillRect(cx + 2 * f, cy - 10, 2, 4);
     },
-    fingerbearer(gc, a, cx, cy, f, t) {
+    fingerbearer(gc, a, cx, cy, f, t) { // Relic Glutton: a bloated hulk with a maw in its belly, bone spines down its back and ash relics circling it
       const br = Math.sin(t * 2.5) * 1.5, at = a.atk ? 1 : 0;
-      for (let i = 0; i < 5; i++) { const ang = -2.4 + i * 0.4 + Math.sin(t * 3 + i) * 0.15; pxLine(gc, cx, cy - 24, cx + Math.cos(ang) * 26 * f, cy - 24 + Math.sin(ang) * 22 - at * 6, 3, '#6a3a4a'); }
-      pxLine(gc, cx - 10, cy - 10, cx - 12, cy, 6, '#5a2a3a'); pxLine(gc, cx + 10, cy - 10, cx + 12, cy, 6, '#5a2a3a');
-      pxEllipse(gc, cx, cy - 22 + br, 20, 17, '#3a1a24'); pxEllipse(gc, cx, cy - 22 + br, 19, 16, '#8a4a5a'); pxEllipse(gc, cx - 4 * f, cy - 26 + br, 13, 10, '#a85a6a');
-      for (let i = 0; i < 3; i++) { const mx = cx + (i * 8 - 6) * f, my = cy - 18 + (i % 2) * 6 + br; gc.fillStyle = '#1a0a10'; gc.fillRect(mx - 3, my, 7, 2 + at * 2); gc.fillStyle = '#f4f0e0'; gc.fillRect(mx - 3, my, 1, 1); gc.fillRect(mx, my, 1, 1); gc.fillRect(mx + 3, my, 1, 1); }
-      gc.fillStyle = '#f4e86a'; for (let i = 0; i < 6; i++) gc.fillRect(cx + (hash2(i, 1, 1) * 24 - 12) * f, cy - 34 + hash2(1, i, 2) * 10 + br, 2, 2);
-      gc.fillStyle = '#e8c8b8'; for (let i = 0; i < 5; i++) { const fx = cx + (i * 5 - 10), fy = cy - 38 + br; gc.fillRect(fx, fy - (i % 2 ? 4 : 2), 2, 5); }
+      for (let i = 0; i < 3; i++) { const an = t * 1.4 + i * 2.1; if (Math.sin(an) < 0) relic(gc, cx + Math.cos(an) * 26, cy - 30 + Math.sin(an) * 6 + br, t + i); }
+      pxLine(gc, cx - 10, cy - 10, cx - 12, cy, 6, '#3a1e24'); pxLine(gc, cx + 10, cy - 10, cx + 12, cy, 6, '#3a1e24');
+      for (let i = 0; i < 7; i++) { const an = -2.7 + i * 0.32, bx = cx + Math.cos(an) * 17 * -f * -1, by = cy - 22 + Math.sin(an) * 15 + br, L = 6 + (i % 2) * 5; pxLine(gc, bx, by, bx + Math.cos(an) * L, by + Math.sin(an) * L, 3, '#c8c0b0'); gc.fillStyle = '#f4f0e0'; gc.fillRect(Math.round(bx + Math.cos(an) * L), Math.round(by + Math.sin(an) * L), 1, 1); }
+      pxEllipse(gc, cx, cy - 22 + br, 20, 17, '#1e0c12'); pxEllipse(gc, cx, cy - 22 + br, 19, 16, '#5e3440'); pxEllipse(gc, cx - 4 * f, cy - 26 + br, 13, 10, '#7a4a56');
+      const mh = 3 + at * 4 + Math.abs(Math.sin(t * 2)), my = cy - 15 + br;
+      pxEllipse(gc, cx + 3 * f, my, 11, mh, '#14040a'); pxEllipse(gc, cx + 3 * f, my + mh * 0.4, 6, Math.max(1, mh * 0.4), '#8a1a2a');
+      gc.fillStyle = '#e8e0d0'; for (let i = -9; i <= 9; i += 3) { gc.fillRect(cx + 3 * f + i, my - mh, 2, 2); gc.fillRect(cx + 3 * f + i + 1, my + mh - 2, 2, 2); }
+      pxLine(gc, cx + 15 * f, cy - 26 + br, cx + 24 * f, cy - 12 - at * 8, 4, '#4e2832'); gc.fillStyle = '#e8e0d0'; for (let i = 0; i < 3; i++) gc.fillRect(cx + (24 + i) * f, cy - 11 - at * 8 + i, 1, 2);
+      gc.fillStyle = '#f4e86a'; for (const [ex, ey] of [[-6, -34], [-2, -36], [2, -35], [5, -32], [-9, -31]]) gc.fillRect(cx + ex * f, cy + ey + br, 2, 1);
+      gc.fillStyle = '#1a0a10'; for (const [ex, ey] of [[-6, -34], [-2, -36], [2, -35], [5, -32], [-9, -31]]) gc.fillRect(cx + ex * f + (f > 0 ? 1 : 0), cy + ey + br, 1, 1);
+      for (let i = 0; i < 3; i++) { const an = t * 1.4 + i * 2.1; if (Math.sin(an) >= 0) relic(gc, cx + Math.cos(an) * 26, cy - 30 + Math.sin(an) * 6 + br, t + i); }
     },
     dummy(gc, a, cx, cy, f, t) {
       const wob = a.flash > 0 ? Math.sin(t * 50) * 2 : 0;
@@ -514,14 +604,16 @@ const Render = (() => {
       pxLine(gc, cx - 8 * f, cy - 9, cx - 12 * f, cy - 13, 2, col);
       gc.fillStyle = a.eye || '#f4f0e0'; gc.fillRect(cx + 9 * f, cy - 12, 1, 1);
     },
-    rika(gc, a, cx, cy, f, t) {
-      const br = Math.sin(t * 2) * 1.5;
-      pxEllipse(gc, cx - 4 * f, cy - 22 + br, 14, 16, '#e8e4f0'); pxEllipse(gc, cx - 4 * f, cy - 22 + br, 13, 15, '#c8c0d8');
-      pxEllipse(gc, cx + 3 * f, cy - 34 + br, 8, 7, '#e8e4f0');
-      gc.fillStyle = '#1a1018'; gc.fillRect(cx + 1 * f, cy - 36 + br, 2, 2); gc.fillRect(cx + 5 * f, cy - 36 + br, 2, 2); gc.fillRect(cx, cy - 31 + br, 8 * f || 8, 2);
-      gc.fillStyle = '#f4f0e0'; for (let i = 0; i < 4; i++) gc.fillRect(cx + i * 2 * f, cy - 31 + br, 1, 1);
-      pxLine(gc, cx + 8 * f, cy - 26, cx + 18 * f, cy - 14 + (a.atk ? 8 : 0), 5, '#c8c0d8');
-      gc.fillStyle = '#1a1018'; for (let i = 0; i < 4; i++) gc.fillRect(cx - 14 * f + i * 3 * f, cy - 30 + br + (i % 2) * 3, 1, 1);
+    rika(gc, a, cx, cy, f, t) { // the guardian spirit: a hovering, pale-armoured warden with a glowing visor and ribbon tails
+      const br = Math.sin(t * 2) * 1.5, at = a.atk ? 1 : 0, base = '#b8c0e8', dark = '#6a72a8', glow = '#8ad0ff';
+      for (let k = 0; k < 3; k++) pxLine(gc, cx - 3 + k * 3, cy - 14 + br, cx - 7 * f + k * 3 + Math.sin(t * 4 + k) * 3, cy - 2, 2, dark);
+      pxPoly(gc, [cx - 9, cy - 31 + br, cx + 9, cy - 31 + br, cx + 5, cy - 14 + br, cx - 5, cy - 14 + br], base);
+      pxPoly(gc, [cx - 3, cy - 28 + br, cx + 3, cy - 28 + br, cx, cy - 20 + br], dark); gc.fillStyle = glow; gc.fillRect(cx - 1, cy - 26 + br, 2, 2);
+      pxEllipse(gc, cx - 10, cy - 31 + br, 5, 3, dark); pxEllipse(gc, cx + 10, cy - 31 + br, 5, 3, dark);
+      pxPoly(gc, [cx - 4, cy - 32 + br, cx + 4, cy - 32 + br, cx + 4, cy - 41 + br, cx, cy - 45 + br, cx - 4, cy - 41 + br], '#d8dcf4');
+      gc.fillStyle = Math.sin(t * 6) > -0.5 ? glow : '#fff'; gc.fillRect(cx - 2 + f, cy - 38 + br, 4, 1);
+      pxLine(gc, cx - 9 * f, cy - 30 + br, cx - 12 * f, cy - 18 + br, 3, base);
+      pxLine(gc, cx + 9 * f, cy - 30 + br, cx + (16 + at * 8) * f, cy - 22 + at * 5 + br, 3, base); pxEllipse(gc, cx + (17 + at * 8) * f, cy - 21 + at * 5 + br, 3, 3, '#d8dcf4');
     },
     garuda(gc, a, cx, cy, f, t) { const y = cy - 14 + Math.sin(t * 5) * 2; pxEllipse(gc, cx, y, 6, 6, '#2a2a3a'); pxEllipse(gc, cx - 1, y - 1, 5, 5, '#5a5a7a'); pxLine(gc, cx - 6, y, cx - 12, y + 4, 1, '#5a5a7a'); gc.fillStyle = '#ffd84f'; gc.fillRect(cx + 2 * f, y - 2, 2, 1); },
     crow(gc, a, cx, cy, f, t) { const y = cy - 14 + Math.sin(t * 9) * 2, w = Math.sin(t * 25) > 0; pxEllipse(gc, cx, y, 3, 2, '#141018'); pxPoly(gc, [cx - 2, y, cx - 7, y - (w ? 6 : -2), cx + 2, y], '#1a1420'); gc.fillStyle = '#e8b84a'; gc.fillRect(cx + 3 * f, y, 1, 1); },
@@ -536,27 +628,53 @@ const Render = (() => {
     const SZ = big ? 160 : 72, cx = SZ / 2, cy = SZ - (big ? 12 : 10);
     tg.clearRect(0, 0, SZ, SZ);
     const f = a.facing || 1, t = a.animT || 0;
+    // squash on landing and on being hit, stretch while rising or falling fast
+    let kx = 1, ky = 1; const sq = tune.squash;
+    if (a.landT > 0) { const k = a.landT / 0.12; ky -= sq * k; kx += sq * 0.8 * k; }
+    else if (!a.grounded && a.alive && a.state !== 'dodge') { const v = Math.min(1, Math.abs(a.vz) / 12); ky += sq * 0.55 * v; kx -= sq * 0.3 * v; }
+    if (a.flash > 0.04 && a.alive) { kx += sq * 0.35; ky -= sq * 0.25; }
+    if (a.state === 'attack' && a.phase === 1 && a.move && a.move.hs === 'heavy') { kx += sq * 0.25; ky -= sq * 0.1; }
     let J = null;
-    if (a.draw === 'human') J = drawFigure(tg, a.look, a.pose, cx, cy, f, a.scale || 1, { weapon: a.weaponDraw, glowHand: a.glowHand });
+    if (a.draw === 'human') {
+      const moving = Math.hypot(a.vx, a.vy);
+      let pose = a.pose;
+      if (a.state === 'move' && moving < 0.4 && a.alive) { pose = Object.assign({}, a.pose); pose.crouch += (Math.sin(t * 2.4) * 0.5 + 0.5) * 0.45; pose.sF += Math.sin(t * 2.4) * 2; pose.sB -= Math.sin(t * 2.4) * 2; }
+      // secondary motion: hair, coats and capes trail behind screen-space movement
+      const svx = (a.vx - a.vy) * 0.5;
+      const sway = clamp(-svx * 0.55 + Math.sin(t * 2.1) * 0.5 + (a.grounded ? 0 : -a.vz * 0.05), -4, 4) * tune.sway;
+      const lift = clamp(-a.vz * 0.18, -2, 3) * tune.sway;
+      const blink = a.alive && a.state !== 'hit' && ((t + (a.id || 0) * 0.37) % tune.blinkEvery) < 0.11;
+      J = drawFigure(tg, a.look, pose, cx, cy, f, a.scale || 1, { weapon: a.weaponDraw, glowHand: a.glowHand, sway, lift, blink, t, hurt: a.state === 'hit' || a.state === 'down', speed: moving });
+    }
     else (CURSE_DRAW[a.draw] || CURSE_DRAW.flyhead)(tg, a, cx, cy, f, t);
     // silhouette for outline / flash / ghosts
     sg.clearRect(0, 0, SZ, SZ);
     sg.globalCompositeOperation = 'source-over'; sg.drawImage(tmp, 0, 0, SZ, SZ, 0, 0, SZ, SZ);
     sg.globalCompositeOperation = 'source-in'; sg.fillStyle = a.outline || '#0c0a12'; sg.fillRect(0, 0, SZ, SZ); sg.globalCompositeOperation = 'source-over';
-    const dx = sx - cx, dy = sy - cy;
+    const W2 = Math.round(SZ * kx), H2 = Math.round(SZ * ky), dx = Math.round(sx - cx * kx), dy = Math.round(sy - cy * ky);
     if (a.alpha !== undefined && a.alpha < 1) g.globalAlpha = Math.max(0, a.alpha);
-    g.drawImage(sil, 0, 0, SZ, SZ, dx - 1, dy, SZ, SZ); g.drawImage(sil, 0, 0, SZ, SZ, dx + 1, dy, SZ, SZ);
-    g.drawImage(sil, 0, 0, SZ, SZ, dx, dy - 1, SZ, SZ); g.drawImage(sil, 0, 0, SZ, SZ, dx, dy + 1, SZ, SZ);
-    g.drawImage(tmp, 0, 0, SZ, SZ, dx, dy, SZ, SZ);
+    // a boss burns with a flickering aura just outside its outline
+    if (a.boss && a.alive && tune.bossAura && (a.draw === 'human' || a.draw === 'fingerbearer')) {
+      const [c2, g2] = auraCanvas(SZ); g2.clearRect(0, 0, SZ, SZ); g2.drawImage(sil, 0, 0); g2.globalCompositeOperation = 'source-in'; g2.fillStyle = (a.look && a.look.aura) || '#ff2a3a'; g2.fillRect(0, 0, SZ, SZ); g2.globalCompositeOperation = 'source-over';
+      const fl = Math.floor(t * 14);
+      g.globalAlpha = 0.45 * (a.alpha ?? 1);
+      for (let i = 0; i < 4; i++) { const ox = Math.round((hash2(fl, i, 3) - 0.5) * 5), oy = -1 - Math.round(hash2(fl, i, 4) * 4); g.drawImage(c2, 0, 0, SZ, SZ, dx + ox, dy + oy, W2, H2); }
+      g.globalAlpha = a.alpha ?? 1;
+    }
+    g.drawImage(sil, 0, 0, SZ, SZ, dx - 1, dy, W2, H2); g.drawImage(sil, 0, 0, SZ, SZ, dx + 1, dy, W2, H2);
+    g.drawImage(sil, 0, 0, SZ, SZ, dx, dy - 1, W2, H2); g.drawImage(sil, 0, 0, SZ, SZ, dx, dy + 1, W2, H2);
+    g.drawImage(tmp, 0, 0, SZ, SZ, dx, dy, W2, H2);
     // tints: hit flash, frozen, burning, black flash charge
     const tint = a.flash > 0 ? '#ffffff' : a.status && a.status.frozen > 0 ? '#bfe8ff' : a.status && a.status.burn > 0 && (Math.floor(t * 12) % 2) ? '#ff8a3a' : a.tint || null;
     if (tint) {
       sg.globalCompositeOperation = 'source-in'; sg.fillStyle = tint; sg.fillRect(0, 0, SZ, SZ); sg.globalCompositeOperation = 'source-over';
-      g.globalAlpha = (a.flash > 0 ? 0.85 : 0.45) * (a.alpha ?? 1); g.drawImage(sil, 0, 0, SZ, SZ, dx, dy, SZ, SZ);
+      g.globalAlpha = (a.flash > 0 ? 0.85 : 0.45) * (a.alpha ?? 1); g.drawImage(sil, 0, 0, SZ, SZ, dx, dy, W2, H2);
     }
     g.globalAlpha = 1;
     return { J, sx, sy };
   }
+  let auraC = null;
+  function auraCanvas(SZ) { if (!auraC || auraC[0].width < SZ) auraC = makeCanvas(160, 160); return auraC; }
   /** Afterimages of a dash or dodge, as tinted silhouettes. */
   function drawGhost(a, gh) {
     const [sx, sy] = proj(gh.x, gh.y, gh.z);
@@ -658,5 +776,5 @@ const Render = (() => {
     g.globalCompositeOperation = 'source-over';
   }
 
-  return { buf, g, cam, proj, unproj, shake, zoomPunch, flash, prerenderGround, buildingSprite, propSprite, drawActor, drawGhost, drawFigure, joints, CURSE_DRAW, burst, ring, parts, updateParts, drawParts, sortDraw, drawLighting, isoBox, spriteCache, tmp, tg };
+  return { buf, g, cam, proj, unproj, shake, zoomPunch, flash, prerenderGround, drawGround, buildingSprite, propSprite, drawActor, drawGhost, drawFigure, joints, CURSE_DRAW, burst, ring, parts, updateParts, drawParts, sortDraw, drawLighting, isoBox, spriteCache, tmp, tg };
 })();

@@ -523,13 +523,15 @@ const Tech = (() => {
     a.state = 'cast'; a.cast = { ab, T, t: 0, tgt: t, px: a.x + Math.cos(a.aim) * pd, py: a.y + Math.sin(a.aim) * pd, done: false, slot };
     Combat.setPose(a, ab.pose || 'cast', 25);
     a.glowHand = T.col; a.vx *= 0.3; a.vy *= 0.3;
-    if (ab.ult) { Render.zoomPunch(1.06); Combat.popup(a, ab.name.toUpperCase(), T.col); Sound.play('ceBurst'); }
+    FX.castCircle(a, T.col, (ab.cast || 0.3) + 0.3);
+    if (ab.ult) { Render.zoomPunch(1.06); if (isP || a.boss) FX.cutIn(a, ab.name, T.col); else { Combat.popup(a, ab.name.toUpperCase(), T.col); Sound.play('ceBurst'); } }
     if (isP) { Prog.techUse(id, slot); G.combatT = 4; }
     return true;
   }
   function updateCast(a, dt) {
     const c = a.cast; if (!c) { a.state = 'move'; return; }
     c.t += dt; a.vx *= 0.8; a.vy *= 0.8;
+    if (!c.done) FX.charge(a, c.T.col);
     if (!c.done && rng() < 0.5) Render.burst(a.x + rand(-0.3, 0.3), a.y + rand(-0.3, 0.3), a.z + rand(0.3, 1.3), 1, 'ce', [c.T.col, '#fff'], 0.6, 0.4);
     if (!c.done && c.t >= c.ab.cast) {
       c.done = true;
@@ -538,6 +540,7 @@ const Tech = (() => {
       const strike = POSES[c.ab.pose + ''] && c.ab.pose.endsWith('W') ? c.ab.pose.slice(0, -1) : null;
       if (strike && POSES[strike]) Combat.setPose(a, strike, 40);
       try { c.ab.run(a, c.tgt, c.px, c.py); } catch (e) { console.error(e); }
+      if (c.ab.ult) { FX.impactFrame(); FX.speedLines(a.x, a.y, a.z + 1, c.T.col, 0.5); Render.ring(a.x, a.y, a.z + 0.2, 0.2, 3, c.T.col, 0.45, 2); }
     }
     const recover = c.ab.channel || 0.25;
     if (c.done && c.t >= c.ab.cast + recover) { a.state = 'move'; a.cast = null; a.glowHand = null; Combat.setPose(a, 'fight', 10); }
@@ -566,7 +569,16 @@ const Tech = (() => {
       g().globalAlpha = 1 - k;
       if (kind === 'thrust' || kind === 'fist' || kind === 'kick' || kind === 'dash') { const r0 = 0.3, r1 = reach * (0.5 + k * 0.6); segment(x + Math.cos(aa) * r0, y + Math.sin(aa) * r0, z, x + Math.cos(aa) * r1, y + Math.sin(aa) * r1, z, kind === 'fist' ? 2 : 1, col); if (kind === 'fist') { const [sx, sy] = P(x + Math.cos(aa) * r1, y + Math.sin(aa) * r1, z); pxRing(g(), sx, sy, 3 + k * 5, 2 + k * 3, col); } }
       else if (kind === 'up' || kind === 'down') { const r1 = reach * 0.8; for (let i = 0; i < 6; i++) { const zz = kind === 'up' ? z - 0.6 + i * 0.3 : z + 1 - i * 0.3; const [sx, sy] = P(x + Math.cos(aa) * r1, y + Math.sin(aa) * r1, zz); g().fillStyle = col; g().fillRect(sx - 2 + i % 2, sy, 3, 2); } }
-      else { const a0 = aa - arc / 2, steps = 14; for (let i = 0; i < steps; i++) { const t0 = i / steps; if (t0 > k * 1.6) break; const an = a0 + arc * t0, r = reach * 0.9; const [sx, sy] = P(x + Math.cos(an) * r, y + Math.sin(an) * r, z + Math.sin(t0 * Math.PI) * 0.3); g().fillStyle = col; g().fillRect(sx - 1, sy - 1, 3, kind === 'blade' ? 1 : 2); } }
+      else { // a crescent smear: a filled band that sweeps through the arc, thick at the head, thin at the tail, a white core on the edge
+        const a0 = aa - arc / 2, steps = 16, head = Math.min(1, k * 1.7), tail = Math.max(0, head - 0.6), R1 = reach * 0.95, R0 = reach * 0.45;
+        const pt = (t0, r, dz) => P(x + Math.cos(a0 + arc * t0) * r, y + Math.sin(a0 + arc * t0) * r, z + dz + Math.sin(t0 * Math.PI) * 0.25);
+        for (let i2 = 0; i2 < steps; i2++) {
+          const u0 = tail + (head - tail) * i2 / steps, u1 = tail + (head - tail) * (i2 + 1) / steps, w = (i2 + 1) / steps, rin = R1 - (R1 - R0) * w;
+          const A = pt(u0, R1, 0), B = pt(u1, R1, 0), C = pt(u1, rin, -0.1 * w), D = pt(u0, rin + (R1 - R0) / steps, -0.1 * w);
+          pxPoly(g(), [A[0], A[1], B[0], B[1], C[0], C[1], D[0], D[1]], i2 > steps - 4 ? '#ffffff' : col);
+        }
+        const E = pt(tail, R1, 0), F = pt(head, R1, 0); pxLine(g(), E[0], E[1], F[0], F[1], 1, '#ffffff');
+      }
       g().globalAlpha = 1;
     } };
   }

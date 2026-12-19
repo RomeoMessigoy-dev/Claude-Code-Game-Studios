@@ -216,7 +216,7 @@ const Lore = (() => {
       at: [[0, 5, 'cityShrine']], boss: { hp: 2600, dmg: 18, speed: 3.0, xp: 1200, yen: 8000, drop: 'clockhand', draw: 'grinner', phases: [1, 0.6, 0.3], summons: 'crawler' },
       lines: ['(Every clock in the street has stopped at the same minute.)'] },
     { id: 'choir', name: 'The Ember Choir', title: 'SPECIAL GRADE CURSE - VOLCANO RUINS', role: 'boss', clan: 'none', tech: 'flames', style: 'brawler', grade: 0, temper: 'hostile', voice: 0.7, minLevel: 16,
-      look: L('#f07a2a', 'spiky', '#2a201e', '#ffd84f', 5, 'tattoos', { height: 1.15, build: 1.2, face: 'sharp' }), at: [[0, 30, { x: 104, y: 110 }]],
+      look: L('#f07a2a', 'spiky', '#2a201e', '#ffd84f', 5, 'freckles', { height: 1.15, build: 1.2, face: 'sharp' }), at: [[0, 30, { x: 104, y: 110 }]],
       boss: { hp: 4200, dmg: 22, speed: 4.4, xp: 2600, yen: 15000, drop: 'emberheart', phases: [1, 0.66, 0.33], domain: true },
       lines: ['Sing with us. Everyone sings in the end.'] },
     { id: 'prince', name: 'The Drowned Prince', title: 'GRADE 1 CURSE - RIVERSIDE', role: 'boss', clan: 'none', grade: 1, temper: 'hostile', minLevel: 4,

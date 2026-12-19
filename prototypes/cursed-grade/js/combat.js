@@ -25,7 +25,7 @@ const Combat = (() => {
       poise: 0, poiseDmg: 0, alive: true, alpha: 1, style: null, scale: 1, stun: 0, lastHitBy: null, counterT: 0, bfZone: 0, bfChain: 0,
       wallT: 0, landT: 0, sprintT: 0, moving: false, ai: null, techs: [], buffs: {}, summons: [], hitsTaken: 0,
     }, o);
-    a.maxHp = a.maxHp || a.hp; a.hp = Math.min(a.hp, a.maxHp);
+    a.maxHp = o.maxHp || a.hp; a.hp = Math.min(a.hp, a.maxHp); // o.maxHp, not the default 100: that capped every curse and boss at 100 health
     return a;
   }
   /** Spawn an enemy of a kind at a level near the player's. */
@@ -126,7 +126,7 @@ const Combat = (() => {
     Render.shake(4, 0.25); Render.burst(a.x, a.y, a.z + 0.6, 14, 'debris', ['#8a8680', '#6a6660', '#b8b0a0'], 5, 0.9);
     Sound.play('crumble'); popup(a, 'WALL SPLAT', '#ffd84f');
     // break a destructible prop if that is what we hit
-    for (const p of G.zone.props) if (p.alive && p.hp > 0 && Math.abs(p.x - a.x) < 1.3 + p.w / 2 && Math.abs(p.y - a.y) < 1.3 + p.h / 2) damageProp(p, 999);
+    for (const p of G.zone.props) if (p.alive && p.hp > 0 && Math.abs(p.x - a.x) < 1.3 + p.w / 2 && Math.abs(p.y - a.y) < 1.3 + p.h / 2) damageProp(p, 999, Math.atan2(a.vy, a.vx));
   }
   function separate() {
     const A = G.actors;
@@ -164,6 +164,7 @@ const Combat = (() => {
     const tgt = opts.target || autoTarget(a, (m.reach || 1.2) * (STYLES[a.style || 'brawler'].reach || 1) + 2.2);
     if (tgt) { a.aim = Math.atan2(tgt.y - a.y, tgt.x - a.x); a.atkTarget = tgt; } else a.atkTarget = null;
     faceAim(a);
+    if (a === G.player && tgt && m.hs === 'heavy' && !m.air && FX.tryHeavyInto(a, tgt)) return true;
     if (m.dive) { a.vz = 2; }
     if (m.air) { a.vz = Math.max(a.vz, 2.2); a.vx *= 0.3; a.vy *= 0.3; }
     if (m.hop) { a.vz = m.hop; a.grounded = false; }
@@ -243,6 +244,7 @@ const Combat = (() => {
       if (Math.abs((b.z + (b.fly ? 0.8 : 0)) - a.z) > (m.z || 1.3) + (b.size > 0.7 ? 1 : 0)) continue;
       const ad = Math.abs(angleDiff(a.aim, Math.atan2(b.y - a.y, b.x - a.x)));
       if (m.arc < 360 && ad > (m.arc / 2) * DEG + (d < 0.6 ? 1.5 : 0)) continue;
+      if (FX.tryClash(a, b, m)) return;
       a.hitList.add(b.id);
       const base = a.dmg * (a === G.player ? Player.dmgMul() : 1);
       hit(a, b, {
@@ -251,17 +253,17 @@ const Combat = (() => {
       });
     }
     // props in the swing
-    for (const p of G.zone.props) if (p.alive && p.hp > 0 && !a.hitList.has('p' + p.tx + ',' + p.ty) && dist(a.x, a.y, p.x, p.y) < reach + 0.6) { a.hitList.add('p' + p.tx + ',' + p.ty); damageProp(p, a.dmg * m.dmg); }
+    for (const p of G.zone.props) if (p.alive && p.hp > 0 && !a.hitList.has('p' + p.tx + ',' + p.ty) && dist(a.x, a.y, p.x, p.y) < reach + 0.6) { a.hitList.add('p' + p.tx + ',' + p.ty); damageProp(p, a.dmg * m.dmg * (m.hs === 'heavy' ? 1.6 : 1), Math.atan2(p.y - a.y, p.x - a.x)); }
   }
   function diveImpact(a) {
     const m = a.move;
     a.phase = 1; a.mt = m.t[0] + m.t[1] * 0.95;
     Render.shake(m.shake || 5, 0.3); Sound.play('slam');
     Render.ring(a.x, a.y, 0, 0.3, m.reach, '#f4f0e0', 0.4, 2); Render.burst(a.x, a.y, 0, 18, 'debris', ['#8a8680', '#a89c88', '#6a5e4e'], 6, 0.9);
-    crater(a.x, a.y, m.reach * 0.6);
+    crater(a.x, a.y, m.reach * 0.6); FX.cracks(a.x, a.y, m.reach * 0.8); FX.impact(a.x, a.y, 0.3, '#fff', 1.6);
     meleeHits(a, m);
   }
-  function crater(x, y, r) { G.zone.decals.push({ x, y, r, t: 0, kind: 'crater' }); if (G.zone.decals.length > 60) G.zone.decals.shift(); }
+  function crater(x, y, r) { FX.addDecal({ x, y, r, t: 0, kind: 'crater' }); }
 
   // ---- damage ------------------------------------------------------------------------------
   /**
@@ -347,8 +349,11 @@ const Combat = (() => {
     if (b.draw !== 'human' && !b.dummy) Render.burst(hx, hy, hz, 4, 'blood', ['#3a1a4a', '#6a2a5a'], 3, 0.8);
     else if (!b.dummy) Render.burst(hx, hy, hz, 2, 'blood', ['#a01a2a'], 2, 0.6);
     if (info.slam) { crater(b.x, b.y, 0.9); Render.burst(b.x, b.y, 0, 10, 'debris', ['#8a8680', '#6a5e4e'], 5, 0.8); }
-    if (info.hs === 'heavy') Render.ring(hx, hy, hz, 0.1, 0.9, '#fff', 0.18);
-    if (bf) blackFlashFx(a, b, hx, hy, hz);
+    if (info.hs === 'heavy') { Render.ring(hx, hy, hz, 0.1, 0.9, '#fff', 0.18); FX.impact(hx, hy, hz, sparkCol[0], 1.2); }
+    else if (a === G.player || b === G.player) FX.impact(hx, hy, hz, sparkCol[0], 0.6);
+    if (info.slam) FX.cracks(b.x, b.y, 0.9);
+    if ((info.finisher || crit && info.hs === 'heavy' || info.launch) && (a === G.player || b === G.player)) { FX.impactFrame(); FX.speedLines(hx, hy, hz, sparkCol[0]); }
+    if (bf) { blackFlashFx(a, b, hx, hy, hz); FX.impactFrame(0.1); FX.speedLines(hx, hy, hz, '#ff1a2a', 0.5); FX.impact(hx, hy, hz, '#ff1a2a', 2.4); }
     else Sound.play(info.hs === 'heavy' ? 'hitHeavy' : 'hit', 0.9 + rng() * 0.3);
     if (a === G.player || a.team === 'ally') { comboHit(); if (crit) Render.zoomPunch(1.03); }
     if (b === G.player) { Render.flash('#ff2030', 0.12); }
@@ -427,18 +432,35 @@ const Combat = (() => {
     G.comboN = G.comboT > 0 ? G.comboN + 1 : 1; G.comboT = 2.2;
     if (G.comboN > G.bestCombo) G.bestCombo = G.comboN;
   }
-  function damageProp(p, dmg) {
+  /** Damage a breakable prop; ang is the direction of the blow (it falls that way). */
+  function damageProp(p, dmg, ang) {
     if (!p.alive || p.hp <= 0) return;
+    if (p.maxHp === undefined) { p.maxHp = p.hp * tune.propHp; p.hp = p.maxHp; }
     p.hp -= dmg; p.shakeT = 0.15;
+    if (ang === undefined) ang = rng() * TAU;
+    Render.burst(p.x, p.y, 0.6, 2, 'debris', [p.debris || '#8a8680'], 2, 0.5);
     if (p.hp <= 0) {
       p.alive = false; World.clearProp(G.zone, p);
-      Render.burst(p.x, p.y, 0.5, 16, 'debris', [p.debris || '#8a8680', shade(p.debris || '#8a8680', -0.3), '#ddd'], 5, 1);
-      Render.burst(p.x, p.y, 0.3, 5, 'smoke', ['#d8d0c0'], 2, 0.8);
-      Sound.play(p.kind === 'vending' || p.kind === 'car' ? 'glass' : 'crumble'); Render.shake(2);
-      if (p.kind === 'car') { Sound.play('explode'); Render.burst(p.x, p.y, 0.5, 20, 'ember', ['#ffd24a', '#f07a2a', '#c0392b'], 4, 1); hitArea(null, p.x, p.y, 2, { dmg: 25, kb: 7, lift: 5, knockdown: true, hs: 'heavy', team: 'none' }); }
+      const col = p.debris || '#8a8680';
+      Render.burst(p.x, p.y, 0.5, 16, 'debris', [col, shade(col, -0.3), '#ddd'], 5, 1);
+      Render.burst(p.x, p.y, 0.3, 6, 'smoke', ['#d8d0c0'], 2, 0.8);
+      Sound.play(p.kind === 'vending' || p.kind === 'car' || p.kind === 'lamp' ? 'glass' : 'crumble'); Render.shake(2);
+      if (p.topple) { FX.topple(p, ang, G.player); Render.burst(p.x, p.y, 0.2, 8, 'debris', [col], 3, 0.6); }
+      else FX.rubble(p.x, p.y, col, 6 + p.w * 4, 0.35 + p.w * 0.25);
+      if (p.kind === 'lamp') Render.burst(p.x, p.y, 1.2, 14, 'spark', ['#fff8d0', '#8ad0ff'], 5, 0.4);
+      if (p.kind === 'car' || p.kind === 'carv' || (p.explode && rng() < p.explode)) explodeProp(p);
       if (p.loot && rng() < p.loot) Prog.dropLoot(p.x, p.y, rng() < 0.5 ? 'yen' : 'onigiri');
       Prog.stat('propsBroken');
     }
+  }
+  function explodeProp(p) {
+    Sound.play('explode'); Render.shake(6, 0.4); Render.flash('#ffb060', 0.15);
+    Render.burst(p.x, p.y, 0.5, 26, 'ember', ['#ffd24a', '#f07a2a', '#c0392b', '#fff4c0'], 5, 1);
+    Render.burst(p.x, p.y, 0.8, 10, 'smoke', ['#3a3430', '#5a5048'], 2, 1.6);
+    Render.ring(p.x, p.y, 0.2, 0.3, 2.4, '#ffb060', 0.4, 2);
+    FX.impact(p.x, p.y, 0.8, '#ffb060', 2); FX.cracks(p.x, p.y, 1.4, '#1a1008');
+    G.zone.decals.push({ x: p.x, y: p.y, r: 1.4, kind: 'scorch', t: 0 });
+    hitArea(null, p.x, p.y, 2.2, { dmg: 25, kb: 7, lift: 5, knockdown: true, hs: 'heavy', team: 'none' });
   }
   /** Area damage from a point. info.team: which side it belongs to ('player' hits curses). */
   function hitArea(src, x, y, r, info) {
@@ -452,7 +474,7 @@ const Combat = (() => {
       list.push(b);
     }
     for (const b of list) hit(src || { x, y, team: 'none', dmg: 0, buffs: {}, aim: 0 }, b, Object.assign({ from: { x, y } }, info));
-    if (info.props !== false) for (const p of G.zone.props) if (p.alive && p.hp > 0 && dist(x, y, p.x, p.y) < r + 0.5) damageProp(p, info.dmg * 2);
+    if (info.props !== false) for (const p of G.zone.props) if (p.alive && p.hp > 0 && dist(x, y, p.x, p.y) < r + 0.5) damageProp(p, info.dmg * 2 * (info.tech && r > 3 ? 3 : 1), Math.atan2(p.y - y, p.x - x));
     return list.length;
   }
 
@@ -495,7 +517,7 @@ const Combat = (() => {
     for (const b of G.actors) if (b !== a && b !== a.thrownBy && b.alive && b.team === a.team && dist(a.x, a.y, b.x, b.y) < a.size + b.size + 0.2) {
       hit(a.thrownBy || a, b, { dmg: 14, kb: 8, lift: 4, knockdown: true, hs: 'heavy', shake: 3, from: { x: a.x - a.vx * 0.05, y: a.y - a.vy * 0.05 } });
     }
-    for (const p of G.zone.props) if (p.alive && p.hp > 0 && dist(a.x, a.y, p.x, p.y) < 0.9) damageProp(p, 999);
+    for (const p of G.zone.props) if (p.alive && p.hp > 0 && dist(a.x, a.y, p.x, p.y) < 0.9) damageProp(p, 999, Math.atan2(a.vy, a.vx));
   }
   const timers = [];
   function setTimeoutStep(owner, t, fn) { timers.push({ owner, t, fn }); }
@@ -543,6 +565,7 @@ const Combat = (() => {
         if (a.slideMove) setPose(a, 'dash', 30); else a.pose.rot = -360 * (1 - a.st / tune.dodgeTime) * (a.facing > 0 ? 1 : 1);
         if (a.st <= 0) { a.state = 'move'; a.pose.rot = 0; a.spinning = false; setPose(a, 'fight', 14); a.vx *= 0.4; a.vy *= 0.4; }
         break;
+      case 'clash': a.vx = a.vy = 0; break;
       case 'grab': grabUpdate(a, dt); break;
       case 'grabbed': a.st -= dt; if (a.st <= 0) { a.state = 'move'; } a.vx = a.vy = 0; break;
       case 'cast': Tech.updateCast(a, dt); break;

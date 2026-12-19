@@ -10,33 +10,33 @@ const Domains = (() => {
   const g = () => Render.g, P = (x, y, z) => Render.proj(x, y, z);
   // sure: how the sure-hit lands on every enemy inside. sign: hand-sign shape for the cinematic.
   const DEFS = {
-    void: { name: 'Endless Orbit', owner: 'Sora', sky: ['#000008', '#0a0a30'], floor: '#0c0c24', line: '#3a5aff', music: 'void', sign: 'cross', sure: { every: 0.5, dmg: 0.4, status: { stop: 0.7 } }, stunAll: true, note: 'Infinite information: enemies inside cannot act.' },
-    malevolent: { name: 'Red Abattoir', owner: 'Akuro', sky: ['#1a0004', '#3a0a10'], floor: '#2a0a0e', line: '#8a1a24', music: 'shrine', sign: 'enma', sure: { every: 0.22, dmg: 0.55, slash: true }, destroys: true, note: 'Dismantle and Cleave fall on everything inside, without end.' },
-    chimera: { name: 'Kennel of Shades', owner: 'Noa', sky: ['#04040a', '#14101c'], floor: '#0a0810', line: '#2a2040', music: 'shadowgarden', sign: 'dog', sure: { every: 1.6, dmg: 0.6, summon: 'dog' }, slowEnemies: true, shadowWarp: true, note: 'Shadows flood the ground: enemies slow, shikigami rise, you can step through shadow (Shift).' },
+    void: { name: 'Endless Orbit', owner: 'Sora', sky: ['#000008', '#0a0a30'], floor: '#0c0c24', line: '#3a5aff', music: 'void', sign: 'seal', sure: { every: 0.5, dmg: 0.45, status: { slow: 0.8 }, pull: true }, orbit: true, note: 'Gravity wells turn around you: enemies inside are slowed and dragged into orbit.' },
+    malevolent: { name: 'Red Abattoir', owner: 'Akuro', sky: ['#1a0004', '#3a0a10'], floor: '#2a0a0e', line: '#8a1a24', music: 'shrine', sign: 'hooks', sure: { every: 0.22, dmg: 0.55, slash: true }, destroys: true, note: 'Dismantle and Cleave fall on everything inside, without end.' },
+    chimera: { name: 'Kennel of Shades', owner: 'Noa', sky: ['#04040a', '#14101c'], floor: '#0a0810', line: '#2a2040', music: 'shadowgarden', sign: 'lantern', sure: { every: 1.6, dmg: 0.6, summon: 'dog' }, slowEnemies: true, shadowWarp: true, note: 'Shadows flood the ground: enemies slow, shikigami rise, you can step through shadow (Shift).' },
     coffin: { name: 'Furnace Peak', owner: 'Kazan', sky: ['#2a0a04', '#6a1a08'], floor: '#3a1a10', line: '#ff7a2a', music: 'volcano', sign: 'mudra', sure: { every: 0.4, dmg: 0.5, status: { burn: 2 }, erupt: true }, note: 'Inside a volcano: the heat itself is the sure-hit.' },
     perfection: { name: 'Sculptor\'s Gallery', owner: 'Nuru', sky: ['#0a0a14', '#1a1a30'], floor: '#14141f', line: '#9ad0ff', music: 'soulscape', sign: 'clasp', sure: { every: 0.6, dmg: 0.9, status: { soul: 2 }, pierce: true, hands: true }, note: 'The soul is touched directly: defence means nothing.' },
     crimson: { name: 'Crimson Sanctum', owner: 'Blood', sky: ['#14000a', '#3a0018'], floor: '#24000e', line: '#c0213a', music: 'domain', sign: 'mudra', sure: { every: 0.45, dmg: 0.45, status: { bleed: 3 } }, note: 'Blood boils: everything inside bleeds.' },
     brotherhood: { name: 'Hall of Switches', owner: 'Swap Seal', sky: ['#1a1404', '#3a2a08'], floor: '#2a2008', line: '#e8b84a', music: 'battle', sign: 'clap', sure: { every: 0.8, dmg: 0.4, status: { dizzy: 0.8, marked: 1 }, swap: true }, note: 'Claps echo: enemies are swapped around, dizzy and exposed.' },
-    echoes: { name: 'Hall of Echoes', owner: 'Binding Word', sky: ['#0a0814', '#1e1830'], floor: '#14101f', line: '#d8c8ff', music: 'domain', sign: 'cross', sure: { every: 0.7, dmg: 0.5, status: { stop: 0.4 } }, freeSpeech: true, note: 'Every word is amplified: enemies stagger at each echo, and speech costs nothing.' },
+    echoes: { name: 'Hall of Echoes', owner: 'Binding Word', sky: ['#0a0814', '#1e1830'], floor: '#14101f', line: '#d8c8ff', music: 'domain', sign: 'seal', sure: { every: 0.7, dmg: 0.5, status: { stop: 0.4 } }, freeSpeech: true, note: 'Every word is amplified: enemies stagger at each echo, and speech costs nothing.' },
     nailgarden: { name: 'Garden of Nails', owner: 'Pin Effigy', sky: ['#140a04', '#2a1808'], floor: '#20140a', line: '#e8a84a', music: 'domain', sign: 'mudra', sure: { every: 0.5, dmg: 0.35, status: { nailed: 6 }, resonate: true }, note: 'Nails grow from the ground; every few seconds they all resonate.' },
-    ledger: { name: 'Fault Ledger', owner: 'Fault Line', sky: ['#14140a', '#2a2a14'], floor: '#1e1e10', line: '#e8d84a', music: 'domain', sign: 'cross', sure: { every: 0.6, dmg: 0.35, status: { marked: 1.2 } }, note: 'Every enemy\'s weak point is laid bare: all your hits are critical.' },
+    ledger: { name: 'Fault Ledger', owner: 'Fault Line', sky: ['#14140a', '#2a2a14'], floor: '#1e1e10', line: '#e8d84a', music: 'domain', sign: 'seal', sure: { every: 0.6, dmg: 0.35, status: { marked: 1.2 } }, note: 'Every enemy\'s weak point is laid bare: all your hits are critical.' },
     womb: { name: 'Hive of Curses', owner: 'Spirit Binding', sky: ['#0a0410', '#1e0a28'], floor: '#140818', line: '#7a5aa8', music: 'cursed', sign: 'mudra', sure: { every: 1.2, dmg: 0.5, summon: 'curse' }, note: 'Absorbed curses pour from the walls to fight for you.' },
-    mutuallove: { name: 'Vow Garden', owner: 'Ren', sky: ['#0a0a10', '#202030'], floor: '#14141c', line: '#e8e4f0', music: 'void', sign: 'cross', sure: { every: 0.35, dmg: 0.5, slash: true }, swords: true, note: 'A field of swords, each holding a copied technique.' },
-    timecell: { name: 'Still Frame Hall', owner: 'Frame Step', sky: ['#040a08', '#0a2018'], floor: '#08140e', line: '#7aff9a', music: 'domain', sign: 'cross', sure: { every: 0.9, dmg: 0.4, status: { frozen: 0.6 } }, note: 'Enemies who move break the 24-frame rule and freeze.' },
+    mutuallove: { name: 'Vow Garden', owner: 'Ren', sky: ['#0a0a10', '#202030'], floor: '#14141c', line: '#e8e4f0', music: 'void', sign: 'seal', sure: { every: 0.35, dmg: 0.5, slash: true }, swords: true, note: 'A field of swords, each holding a copied technique.' },
+    timecell: { name: 'Still Frame Hall', owner: 'Frame Step', sky: ['#040a08', '#0a2018'], floor: '#08140e', line: '#7aff9a', music: 'domain', sign: 'seal', sure: { every: 0.9, dmg: 0.4, status: { frozen: 0.6 } }, note: 'Enemies who move break the 24-frame rule and freeze.' },
     workshop: { name: 'Infinite Workshop', owner: 'Matter Forge', sky: ['#0a0a0a', '#24201c'], floor: '#1a1714', line: '#c8b8a8', music: 'domain', sign: 'mudra', sure: { every: 0.3, dmg: 0.35, slash: true }, note: 'Constructed blades form from nothing and cut.' },
-    skyfall: { name: 'Fallen Sky', owner: 'Sky', sky: ['#0a1830', '#3a6a9a'], floor: '#2a4a6a', line: '#bfe8ff', music: 'void', sign: 'cross', sure: { every: 0.6, dmg: 0.5, shards: true }, note: 'The sky itself is the floor, and it keeps breaking.' },
+    skyfall: { name: 'Fallen Sky', owner: 'Sky', sky: ['#0a1830', '#3a6a9a'], floor: '#2a4a6a', line: '#bfe8ff', music: 'void', sign: 'seal', sure: { every: 0.6, dmg: 0.5, shards: true }, note: 'The sky itself is the floor, and it keeps breaking.' },
     rookery: { name: 'Endless Rookery', owner: 'Crow Pact', sky: ['#04040a', '#141020'], floor: '#0a0a12', line: '#5a4a7a', music: 'domain', sign: 'mudra', sure: { every: 0.3, dmg: 0.3, crows: true }, note: 'A sky full of crows, all of them hunting.' },
     requiem: { name: 'Frozen Requiem', owner: 'Ice', sky: ['#0a1420', '#2a4a6a'], floor: '#1a2a3a', line: '#bfe8ff', music: 'void', sign: 'mudra', sure: { every: 0.6, dmg: 0.35, status: { slow: 1, frozen: 0.5 } }, note: 'Everything inside slowly freezes solid. Heavy hits shatter.' },
-    galaxy: { name: 'Galaxy of Mass', owner: 'Heavy Star', sky: ['#04020a', '#1a0a30'], floor: '#0e0818', line: '#ffd84f', music: 'void', sign: 'enma', sure: { every: 0.5, dmg: 0.5, pull: true }, note: 'Gravity pulls every enemy toward you.' },
+    galaxy: { name: 'Galaxy of Mass', owner: 'Heavy Star', sky: ['#04020a', '#1a0a30'], floor: '#0e0818', line: '#ffd84f', music: 'void', sign: 'hooks', sure: { every: 0.5, dmg: 0.5, pull: true }, note: 'Gravity pulls every enemy toward you.' },
     soulembrace: { name: 'Ring of Fists', owner: 'Kenta', sky: ['#0a0a14', '#2a1a2a'], floor: '#1a1420', line: '#ff5a7a', music: 'battle', sign: 'clasp', sure: { every: 0.7, dmg: 0.6, status: { soul: 1.5 } }, bfEasy: true, note: 'Your soul fills the space: Crimson Spark is easier, every soul inside is struck.' },
   };
 
-  /** Start a domain expansion for actor a. */
+  /** Start a domain unfurling for actor a. */
   function expand(a) {
     const isP = a === G.player;
     const T = Tech.TECHS[a.techs[0]];
     if (!T || !T.domain) { if (isP) UI.toast(T && T.noCE ? 'Iron Vow Body has no domain (but sure-hits miss you)' : 'No domain'); return false; }
-    if (isP && !Prog.has('domain')) { UI.toast('Learn DOMAIN EXPANSION in the skill tree (needs Grade 1)'); return false; }
+    if (isP && !Prog.has('domain')) { UI.toast('Learn DOMAIN UNFURLING in the skill tree (needs Grade 1)'); return false; }
     if (a.cds.domain > 0) { if (isP) UI.toast('Domain cooling down: ' + Math.ceil(a.cds.domain) + 's'); return false; }
     if (a.burnout > 0) { if (isP) UI.toast('Technique burnt out'); return false; }
     const cost = tune.domainCost - (isP && Prog.has('domain2') ? 15 : 0);
@@ -99,7 +99,7 @@ const Domains = (() => {
     if (G.clash) { updateClash(dt); return; }
     if (d.state === 'cine') {
       d.t += dt; // the cinematic freezes the world (main loop) — this runs anyway
-      if (d.t >= 2.3) { d.state = 'active'; d.t = 0; G.cinematic = null; d.caster.state = 'move'; d.caster.cast = null; Sound.play('domain'); Sound.music(d.def.music); Render.shake(7, 0.6); Render.flash(d.def.line, 0.4); pullInside(d); }
+      if (d.t >= 2.3) { d.state = 'active'; d.t = 0; G.cinematic = null; d.caster.state = 'move'; d.caster.cast = null; Sound.play('domain'); Sound.music(d.def.music); Render.shake(7, 0.6); Render.flash(d.def.line, 0.4); pullInside(d);  counterUnfurl(d); }
       return;
     }
     if (d.state === 'collapse') { G.domain = null; Sound.music(null); return; }
@@ -142,6 +142,16 @@ const Domains = (() => {
     // ambient domain particles
     if (rng() < 0.6) { const ang = rng() * TAU, r = rng() * d.r; Render.burst(d.x + Math.cos(ang) * r, d.y + Math.sin(ang) * r, rand(0, 3), 1, d.def.music === 'volcano' ? 'ember' : 'ce', [d.def.line, '#fff'], 0.5, 1); }
   }
+  /** A boss caught in your domain may answer with its own: the two clash. */
+  function counterUnfurl(d) {
+    if (d.caster !== G.player || G.clash) return;
+    for (const b of G.actors) {
+      if (!b.alive || !b.boss || !b.def0 || b.def0.noDomain || !b.def0.domain || !d.inside(b) || (b.cds.domain || 0) > 0) continue;
+      if (rng() >= tune.bossCounterDomain) continue;
+      b.state = 'move'; b.move = null; b.ce = Math.max(b.ce, tune.domainCost);
+      if (expand(b)) { Combat.popup(b, 'COUNTER-UNFURL', '#ff5a6a'); return; }
+    }
+  }
   function pullInside(d) { for (const b of G.actors) if (b.alive && dist(b.x, b.y, d.x, d.y) < d.r + 2.5 && dist(b.x, b.y, d.x, d.y) > d.r) { const ang = Math.atan2(b.y - d.y, b.x - d.x); b.x = d.x + Math.cos(ang) * (d.r - 0.5); b.y = d.y + Math.sin(ang) * (d.r - 0.5); } }
   function eruption(d, x, y) { Sound.play('fire'); Render.burst(x, y, 0.2, 18, 'ember', ['#ffd24a', '#ff7a2a', '#c0392b'], 6, 0.9); G.fx.push({ t: 0, update(dt) { this.t += dt; return this.t < 0.5; }, draw() { const [sx, sy] = P(x, y, 0), h = Math.sin(this.t / 0.5 * Math.PI) * 26; pxPoly(g(), [sx - 4, sy, sx + 4, sy, sx + 2, sy - h, sx - 2, sy - h], '#ffd24a'); } }); }
   function slashFx(x, y, z, col) { const an = rng() * Math.PI; return { t: 0, update(dt) { this.t += dt; return this.t < 0.2; }, draw() { g().globalAlpha = 1 - this.t / 0.2; Tech.segment(x - Math.cos(an) * 0.8, y - Math.sin(an) * 0.8, z + 0.4, x + Math.cos(an) * 0.8, y + Math.sin(an) * 0.8, z - 0.4, 1, '#fff'); Tech.segment(x - Math.cos(an + 0.3) * 0.6, y - Math.sin(an + 0.3) * 0.6, z, x + Math.cos(an + 0.3) * 0.6, y + Math.sin(an + 0.3) * 0.6, z, 1, col); g().globalAlpha = 1; } }; }
@@ -164,7 +174,7 @@ const Domains = (() => {
       for (let i = 0; i < 4; i++) { const cx = LW / 2 + Math.cos(t * 0.2 + i * 1.7) * 120, cy = LH / 2 + Math.sin(t * 0.25 + i) * 60; gg.globalAlpha = 0.18; pxEllipse(gg, cx, cy, 50 + i * 10, 20 + i * 5, i % 2 ? def.line : '#7a3aff'); gg.globalAlpha = 1; }
       if (def === DEFS.void) for (let i = 0; i < 24; i++) { const an = i / 24 * TAU + t * 0.1; gg.globalAlpha = 0.25; pxLine(gg, LW / 2, LH / 2, LW / 2 + Math.cos(an) * 300, LH / 2 + Math.sin(an) * 300, 1, '#bfe8ff'); gg.globalAlpha = 1; }
     } else if (m === 'shrine') {
-      gg.fillStyle = '#3a0a10'; for (let i = 0; i < 10; i++) { const h = 30 + hash2(i, 1, 1) * 40; gg.fillRect(x0 + i * 46 % (x1 - x0 || 1), LH * 0.45 - h, 4, h); }
+      for (let i = 0; i < 14; i++) { const hx = x0 + (i * 37 + 11) % Math.max(1, x1 - x0), L = 40 + hash2(i, 1, 1) * 60, sw = Math.sin(t * 0.9 + i) * 4; pxLine(gg, hx, 0, hx + sw, L, 1, '#3a0a10'); gg.fillStyle = '#5a1a20'; gg.fillRect(hx + sw - 1, L, 3, 1); gg.fillRect(hx + sw + 1, L - 3, 1, 3); gg.fillRect(hx + sw - 2, L - 2, 1, 2); }
     } else if (m === 'volcano') {
       for (let i = 0; i < 5; i++) { const cx = (i * 97 + 40) % LW; if (cx < x0 || cx > x1) continue; pxPoly(gg, [cx - 60, LH * 0.5, cx + 60, LH * 0.5, cx + 14, LH * 0.5 - 70 - i * 6, cx - 14, LH * 0.5 - 70 - i * 6], '#2a0a04'); pxPoly(gg, [cx - 10, LH * 0.5 - 70 - i * 6, cx + 10, LH * 0.5 - 70 - i * 6, cx + 4, LH * 0.5 - 76 - i * 6, cx - 4, LH * 0.5 - 76 - i * 6], '#ff7a2a'); }
     } else if (m === 'soulscape') {
@@ -191,19 +201,35 @@ const Domains = (() => {
     if (def.swords) for (let i = 0; i < 18; i++) { const an = hash2(i, 7, 4) * TAU, rr = 0.3 + hash2(i, 8, 4) * 0.6, sx = cx + Math.cos(an) * rx * rr, sy = cy + Math.sin(an) * ry * rr; pxLine(gg, sx, sy, sx + 2, sy - 14, 1, '#e8eef8'); pxLine(gg, sx - 2, sy - 3, sx + 2, sy - 3, 1, '#c9a94b'); }
     pxRing(gg, cx, cy, rx, ry, def.line, 2);
     // the caster's structure at the back of the domain
-    if (def === DEFS.malevolent) drawShrine(d);
+    if (def === DEFS.malevolent) drawAltar(d);
+    drawCentre(d);
     if (def === DEFS.coffin) { const [vx, vy] = P(d.x - 3, d.y - 3, 0); pxPoly(gg, [vx - 30, vy, vx + 30, vy, vx + 8, vy - 40, vx - 8, vy - 40], '#3a1a10'); pxPoly(gg, [vx - 8, vy - 40, vx + 8, vy - 40, vx + 4, vy - 44, vx - 4, vy - 44], '#ffd24a'); }
   }
   function drawSkulls(cx, cy, rx, ry) { const gg = g(); for (let i = 0; i < 10; i++) { const an = hash2(i, 9, 9) * TAU, rr = 0.5 + hash2(i, 10, 9) * 0.45, sx = cx + Math.cos(an) * rx * rr, sy = cy + Math.sin(an) * ry * rr; pxEllipse(gg, sx, sy - 2, 3, 3, '#d8d0c0'); gg.fillStyle = '#1a0a0a'; gg.fillRect(sx - 2, sy - 3, 1, 1); gg.fillRect(sx + 1, sy - 3, 1, 1); } }
-  function drawShrine(d) {
-    const gg = g(), [sx, sy] = P(d.x - 2.5, d.y - 2.5, 0);
-    pxPoly(gg, [sx - 26, sy - 4, sx + 26, sy - 4, sx + 22, sy - 34, sx - 22, sy - 34], '#2a0a0e');
-    pxPoly(gg, [sx - 36, sy - 34, sx + 36, sy - 34, sx + 18, sy - 50, sx - 18, sy - 50], '#1a0406');
-    pxPoly(gg, [sx - 26, sy - 50, sx + 26, sy - 50, sx + 12, sy - 62, sx - 12, sy - 62], '#1a0406');
-    pxLine(gg, sx - 38, sy - 34, sx - 42, sy - 40, 2, '#1a0406'); pxLine(gg, sx + 38, sy - 34, sx + 42, sy - 40, 2, '#1a0406');
-    // the mouth in the shrine wall
-    pxEllipse(gg, sx, sy - 18, 12, 7, '#0a0000'); gg.fillStyle = '#e8e0d0'; for (let i = -10; i <= 10; i += 3) { gg.fillRect(sx + i, sy - 24, 2, 3); gg.fillRect(sx + i, sy - 14, 2, 3); }
-    for (let i = 0; i < 4; i++) { gg.fillStyle = '#8a1a24'; gg.fillRect(sx - 20 + i * 12, sy - 30, 3, 26); }
+  /** The Red Abattoir's altar: a stone slab under a beam of swinging hooks and cleavers, red lanterns either side. */
+  function drawAltar(d) {
+    const gg = g(), [sx, sy] = P(d.x - 2.5, d.y - 2.5, 0), t = G.time;
+    pxPoly(gg, [sx - 22, sy - 2, sx + 22, sy - 2, sx + 18, sy - 12, sx - 18, sy - 12], '#3a2a2a'); pxPoly(gg, [sx - 18, sy - 12, sx + 18, sy - 12, sx + 14, sy - 16, sx - 14, sy - 16], '#5a3a3a');
+    gg.fillStyle = '#8a1a24'; gg.fillRect(sx - 12, sy - 15, 24, 1); gg.fillRect(sx - 6, sy - 12, 3, 8); gg.fillRect(sx + 4, sy - 12, 2, 6); // runnels
+    for (const o of [-30, 30]) { pxLine(gg, sx + o, sy - 2, sx + o, sy - 58, 3, '#1a0406'); }
+    pxLine(gg, sx - 34, sy - 58, sx + 34, sy - 58, 3, '#1a0406'); pxLine(gg, sx - 38, sy - 62, sx + 38, sy - 62, 2, '#2a0a0e');
+    for (let i = 0; i < 6; i++) {
+      const hx = sx - 25 + i * 10, sw = Math.sin(t * 1.6 + i) * 3, L = 10 + (i % 3) * 5;
+      pxLine(gg, hx, sy - 58, hx + sw, sy - 58 + L, 1, '#6a5a5a');
+      if (i % 2) { pxPoly(gg, [hx + sw - 3, sy - 58 + L, hx + sw + 3, sy - 58 + L, hx + sw + 3, sy - 50 + L, hx + sw - 2, sy - 52 + L], '#c8c8d4'); gg.fillStyle = '#8a1a24'; gg.fillRect(hx + sw - 2, sy - 51 + L, 4, 1); }
+      else { gg.fillStyle = '#c8c8d4'; gg.fillRect(hx + sw, sy - 58 + L, 1, 3); gg.fillRect(hx + sw - 2, sy - 55 + L, 3, 1); gg.fillRect(hx + sw - 2, sy - 57 + L, 1, 2); }
+    }
+    for (const o of [-40, 40]) { const ly = sy - 30 + Math.sin(t * 2 + o) * 1; pxEllipse(gg, sx + o, ly, 4, 6, '#c0213a'); gg.fillStyle = '#ffb060'; gg.fillRect(sx + o - 1, ly - 2, 2, 4); pxLine(gg, sx + o, ly - 6, sx + o, sy - 58, 1, '#1a0406'); }
+  }
+  /** Each domain's living centre: orbits, shadow eyes, sculptures, geysers, glyph pillars. */
+  function drawCentre(d) {
+    const gg = g(), def = d.def, t = G.time, [cx, cy] = P(d.x, d.y, 0), rx = d.r * 22.6, ry = d.r * 11.3;
+    if (def.orbit) for (let i = 0; i < 3; i++) { const rr = 0.3 + i * 0.22, an = t * (0.8 - i * 0.2) + i * 2; pxRing(gg, cx, cy - 20, rx * rr, ry * rr * 0.6, '#2a3a8a'); const px = cx + Math.cos(an) * rx * rr, py = cy - 20 + Math.sin(an) * ry * rr * 0.6; pxEllipse(gg, px, py, 4 - i, 4 - i, i === 1 ? '#ff6a4a' : '#8ad0ff'); gg.fillStyle = '#fff'; gg.fillRect(px - 1, py - 1, 1, 1); }
+    if (def === DEFS.malevolent) for (let i = 0; i < 4; i++) { const k = ((t * 1.3 + i * 0.27) % 1), an = hash2(i, Math.floor(t * 1.3 + i * 0.27), 6) * Math.PI, ox = (hash2(i, Math.floor(t * 1.3), 7) - 0.5) * rx * 1.2, oy = (hash2(i, Math.floor(t * 1.3), 8) - 0.5) * ry * 1.2; gg.globalAlpha = 1 - k; pxLine(gg, cx + ox - Math.cos(an) * 30, cy + oy - Math.sin(an) * 12, cx + ox + Math.cos(an) * 30, cy + oy + Math.sin(an) * 12, 1, '#ff5a6a'); gg.globalAlpha = 1; }
+    if (def === DEFS.chimera) for (let i = 0; i < 10; i++) { const an = hash2(i, 2, 2) * TAU, rr = 0.3 + hash2(i, 3, 2) * 0.6, ex = cx + Math.cos(an) * rx * rr, ey = cy + Math.sin(an) * ry * rr, open = Math.sin(t * 1.5 + i * 2) > 0.3; if (open) { gg.fillStyle = '#8a7aff'; gg.fillRect(ex - 2, ey, 1, 1); gg.fillRect(ex + 2, ey, 1, 1); } }
+    if (def === DEFS.coffin) for (let i = 0; i < 3; i++) { const k = (t * 0.7 + i * 0.33) % 1, an = i * 2.1 + 0.5, gx = cx + Math.cos(an) * rx * 0.6, gy = cy + Math.sin(an) * ry * 0.6, h = Math.sin(k * Math.PI) * 34; pxPoly(gg, [gx - 3, gy, gx + 3, gy, gx + 1, gy - h, gx - 1, gy - h], '#ff7a2a'); pxLine(gg, gx, gy, gx, gy - h * 0.8, 1, '#ffe07a'); }
+    if (def === DEFS.perfection) for (let i = 0; i < 5; i++) { const an = i / 5 * TAU + 0.3, px = cx + Math.cos(an) * rx * 0.75, py = cy + Math.sin(an) * ry * 0.75; pxPoly(gg, [px - 5, py, px + 5, py, px + 4, py - 5, px - 4, py - 5], '#3a3a5a'); const w = Math.sin(t * 2 + i) * 2; pxEllipse(gg, px + w * 0.3, py - 11, 3 + Math.abs(w) * 0.3, 6, '#b8704a'); pxEllipse(gg, px + w * 0.5, py - 18, 2, 2, '#c88a5a'); }
+    if (!def.orbit && def !== DEFS.malevolent && def !== DEFS.chimera && def !== DEFS.coffin && def !== DEFS.perfection) for (let i = 0; i < 6; i++) { const an = i / 6 * TAU + t * 0.25, px = cx + Math.cos(an) * rx * 0.85, py = cy + Math.sin(an) * ry * 0.85, h = 14 + Math.sin(t * 2 + i) * 4; gg.globalAlpha = 0.7; pxLine(gg, px, py, px, py - h, 2, def.line); gg.fillStyle = '#fff'; gg.fillRect(px - 1, py - h - 2 - ((t * 20 + i * 7) % 10), 2, 2); gg.globalAlpha = 1; }
   }
   /** The cinematic overlay (drawn on the full-size canvas). */
   function drawCinematic(ctx, W, H) {
@@ -214,8 +240,15 @@ const Domains = (() => {
       // the barrier: a black dome grows from the caster then floods the screen
       if (t > 1.25) {
         const k = clamp((t - 1.25) / 0.55, 0, 1), [sx, sy] = Render.proj(d.caster.x, d.caster.y, 0.8);
+        // jagged spokes of the barrier race out ahead of the dome
+        const k2 = clamp((t - 1.1) / 0.5, 0, 1);
+        ctx.strokeStyle = def.line; ctx.lineWidth = 3;
+        for (let i = 0; i < 28; i++) { const an = i / 28 * TAU + hash2(i, 1, 9) * 0.2, L = k2 * (900 + hash2(i, 2, 9) * 700); ctx.beginPath(); ctx.moveTo(sx * 3, sy * 3); let x = sx * 3, y = sy * 3; for (let j = 1; j <= 4; j++) { const a2 = an + (hash2(i, j, 9) - 0.5) * 0.25; x = sx * 3 + Math.cos(a2) * L * j / 4; y = sy * 3 + Math.sin(a2) * L * j / 4 * 0.7; ctx.lineTo(x, y); } ctx.stroke(); }
         ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(sx * 3, sy * 3, k * 1600, k * 1100, 0, 0, TAU); ctx.fill();
-        ctx.strokeStyle = def.line; ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(sx * 3, sy * 3, k * 1600, k * 1100, 0, 0, TAU); ctx.stroke();
+        // the rim: a thick ring with glyph notches that turn
+        ctx.strokeStyle = def.line; ctx.lineWidth = 8; ctx.beginPath(); ctx.ellipse(sx * 3, sy * 3, k * 1600, k * 1100, 0, 0, TAU); ctx.stroke();
+        ctx.fillStyle = '#fff'; for (let i = 0; i < 36; i++) { const an = i / 36 * TAU + t * 0.8; ctx.fillRect(sx * 3 + Math.cos(an) * k * 1600 - 4, sy * 3 + Math.sin(an) * k * 1100 - 4, 8, 8); }
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(sx * 3, sy * 3, k * 1500, k * 1030, 0, 0, TAU); ctx.stroke();
       }
       ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar);
       if (t > 0.25 && t < 1.6) {
@@ -231,7 +264,7 @@ const Domains = (() => {
       if (t > 0.6) {
         const k = clamp((t - 0.6) / 0.3, 0, 1);
         ctx.globalAlpha = k;
-        ptext(ctx, 'DOMAIN EXPANSION', W - 40, H * 0.8 + 6, 3, '#e8e4f0', 'right');
+        ptext(ctx, 'DOMAIN UNFURLING', W - 40, H * 0.8 + 6, 3, '#e8e4f0', 'right');
         ptext(ctx, def.name, W - 40, H * 0.8 + 40, 5, def.line === '#000' ? '#fff' : mix(def.line, '#ffffff', 0.3), 'right');
         ctx.globalAlpha = 1;
       }
@@ -243,6 +276,8 @@ const Domains = (() => {
       ctx.fillStyle = cl.a.def.line; ctx.fillRect(bx, by, bw * k, 16); ctx.fillStyle = cl.b.def.line; ctx.fillRect(bx + bw * k, by, bw * (1 - k), 16);
       ctx.fillStyle = '#fff'; ctx.fillRect(bx + bw * k - 2, by - 6, 4, 28);
       ptext(ctx, cl.a.def.name, bx, by + 26, 2, '#fff', 'left'); ptext(ctx, cl.b.def.name, bx + bw, by + 26, 2, '#fff', 'right');
+      drawPortrait(ctx, cl.a.caster, bx - 140, by - 50, 3); drawPortrait(ctx, cl.b.caster, bx + bw + 20, by - 50, 3);
+      for (let i = 0; i < 10; i++) { const yy = by + 8 + (hash2(i, Math.floor(G.time * 20), 2) - 0.5) * 30; ctx.fillStyle = i % 2 ? '#fff' : '#ffd84f'; ctx.fillRect(bx + bw * k + (hash2(i, Math.floor(G.time * 20), 3) - 0.5) * 60, yy, 3, 3); }
       ptext(ctx, 'MASH J AND K', W / 2, H - 46, 3, Math.floor(G.time * 6) % 2 ? '#ffd84f' : '#fff', 'center');
     } else if (c.kind === 'finisher' || c.kind === 'boss') {
       const bar = Math.min(1, c.t / 0.15) * 56;
@@ -267,14 +302,18 @@ const Domains = (() => {
     const skin = a.draw === 'human' ? (a.look.skin || '#f6d4b4') : '#9aa6c9', dk = shade(skin, -0.3), sleeve = a.draw === 'human' ? (OUTFITS[a.look.outfit || 0] || OUTFITS[0]).top : '#3a2a4a';
     const [c, gc] = makeCanvas(40, 36);
     pxPoly(gc, [4, 36, 14, 36, 16, 24, 8, 22], sleeve); pxPoly(gc, [36, 36, 26, 36, 24, 24, 32, 22], sleeve);
-    if (kind === 'cross') { // index and middle finger crossed
-      pxPoly(gc, [12, 24, 22, 24, 22, 14, 12, 14], skin); pxLine(gc, 16, 14, 20, 2, 3, skin); pxLine(gc, 20, 14, 15, 3, 3, dk); pxLine(gc, 12, 18, 9, 15, 2, skin); pxRect(gc, 12, 14, 10, 10, dk);
-    } else if (kind === 'enma') { // both hands, fingers arched like a shrine
-      pxPoly(gc, [10, 26, 20, 26, 20, 16, 10, 16], skin); pxPoly(gc, [20, 26, 30, 26, 30, 16, 20, 16], dk);
-      for (let i = 0; i < 4; i++) { pxLine(gc, 11 + i * 2, 16, 14 + i, 6 + i, 1, skin); pxLine(gc, 29 - i * 2, 16, 26 - i, 6 + i, 1, dk); }
-      pxLine(gc, 20, 16, 20, 4, 2, skin);
-    } else if (kind === 'dog') { // the shadow dog: thumbs as ears
-      pxPoly(gc, [10, 26, 30, 26, 28, 14, 12, 14], skin); pxLine(gc, 13, 14, 12, 5, 2, skin); pxLine(gc, 27, 14, 28, 5, 2, dk); pxRect(gc, 10, 14, 20, 12, dk); gc.fillStyle = '#000'; gc.fillRect(17, 18, 2, 2);
+    if (kind === 'seal') { // one palm turned out, a spiral seal drawn on it, the other hand gripping the wrist
+      pxPoly(gc, [11, 26, 25, 26, 26, 8, 12, 8], skin); for (let i = 0; i < 4; i++) pxLine(gc, 13 + i * 3, 8, 13 + i * 3, 3 + (i === 1 || i === 2 ? 0 : 2), 2, skin);
+      const sc = a.techs && Tech.TECHS[a.techs[0]] ? Tech.TECHS[a.techs[0]].col : '#5ab0ff'; for (let i = 0; i < 10; i++) { const an = i * 0.9 + t * 4, r = 1 + i * 0.45; gc.fillStyle = sc; gc.fillRect(Math.round(19 + Math.cos(an) * r), Math.round(17 + Math.sin(an) * r), 1, 1); }
+      pxPoly(gc, [8, 30, 26, 30, 26, 25, 8, 25], dk);
+    } else if (kind === 'hooks') { // both hands hooked like meat hooks, fingers curled down, knuckles touching
+      pxPoly(gc, [8, 24, 19, 24, 19, 14, 8, 14], skin); pxPoly(gc, [21, 24, 32, 24, 32, 14, 21, 14], dk);
+      for (let i = 0; i < 4; i++) { pxLine(gc, 9 + i * 3, 14, 9 + i * 3, 10, 2, skin); pxLine(gc, 9 + i * 3, 10, 11 + i * 3, 9, 1, skin); pxLine(gc, 22 + i * 3, 14, 22 + i * 3, 10, 2, dk); pxLine(gc, 22 + i * 3, 10, 20 + i * 3, 9, 1, dk); }
+      gc.fillStyle = '#8a1a24'; gc.fillRect(19, 16, 2, 6);
+    } else if (kind === 'lantern') { // hands cupped around a small light, shadows thrown up the wrists
+      pxPoly(gc, [9, 26, 19, 26, 19, 12, 12, 14], skin); pxPoly(gc, [31, 26, 21, 26, 21, 12, 28, 14], dk);
+      pxEllipse(gc, 20, 17, 4, 4, '#8a7aff'); gc.fillStyle = '#fff'; gc.fillRect(19, 16, 2, 2);
+      gc.fillStyle = '#000'; gc.globalAlpha = 0.4; gc.fillRect(9, 22, 22, 4); gc.globalAlpha = 1;
     } else if (kind === 'clasp') { // fingers interlocked
       pxPoly(gc, [10, 28, 30, 28, 30, 14, 10, 14], skin); for (let i = 0; i < 5; i++) { gc.fillStyle = i % 2 ? skin : dk; gc.fillRect(10 + i * 4, 10, 3, 6); } pxRect(gc, 10, 14, 20, 14, dk);
     } else if (kind === 'clap') { pxPoly(gc, [14, 28, 26, 28, 24, 6, 16, 6], skin); pxLine(gc, 20, 6, 20, 28, 1, dk); }

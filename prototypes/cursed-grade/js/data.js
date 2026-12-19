@@ -167,7 +167,7 @@ const OUTFITS = [
 ];
 /** The outfits the creator offers: uniforms and casual wear, not the townsfolk ones. */
 const CREATOR_OUTFITS = [0, 1, 2, 3, 4, 5, 10, 11, 12, 13, 14, 15, 16, 17];
-const ACCESSORIES = ['none', 'blindfold', 'glasses', 'scarf', 'mask', 'scar', 'stitches', 'tattoos', 'headband', 'bandage', 'earring', 'eyepatch'];
+const ACCESSORIES = ['none', 'monocle', 'glasses', 'scarf', 'mask', 'scar', 'stitches', 'freckles', 'headband', 'bandage', 'earring', 'eyepatch'];
 const EYE_COLORS = ['#2a2a3a', '#5ad1ff', '#c0392b', '#e8b84a', '#4e9a54', '#b88aff', '#3b2a1c', '#f4f0e0'];
 // body and face: every option is drawn on the figure (render.js drawFigure)
 const FACES = ['plain', 'sharp', 'soft', 'stern', 'smile', 'tired'];
@@ -189,7 +189,7 @@ const ROSTER = [
   { id: 'panda', name: 'Gonta Iwamura', title: 'The Wall', hair: '#5a5a74', hairStyle: 'buzz', skin: '#9a6440', eyes: '#2a2a3a', outfit: 14, acc: 'none', style: 'brawler', tech: 'starrage', traits: { speed: 0.9, jump: 0.9, run: 'heavy', voice: 0.7, height: 1.2 } },
   { id: 'sukuna', name: 'Akuro', title: 'The Ash King', hair: '#2a1a1a', hairStyle: 'long', skin: '#d8c8c0', eyes: '#ffd84f', outfit: 11, acc: 'scar', style: 'brawler', tech: 'shrine', traits: { speed: 1.15, jump: 1.15, voice: 0.75, height: 1.1 } },
   { id: 'toji', name: 'Garo Ibuki', title: 'Sorcerer Hunter', hair: '#6a5a4a', hairStyle: 'buzz', skin: '#f2cfb0', eyes: '#7a2a3a', outfit: 13, acc: 'eyepatch', style: 'blade', tech: 'restriction', weapon: 'katana', traits: { speed: 1.3, jump: 1.25, run: 'ninja', voice: 0.8, height: 1.1 } },
-  { id: 'mahito', name: 'Nuru', title: 'The Patchwork Curse', hair: '#7ad0a0', hairStyle: 'messy', skin: '#c8d8c0', eyes: '#f4e86a', outfit: 14, acc: 'none', style: 'swift', tech: 'idle', traits: { speed: 1.1, voice: 1.15 } },
+  { id: 'mahito', name: 'Nuru', title: 'The Kiln Curse', hair: '#7ad0a0', hairStyle: 'messy', skin: '#c8d8c0', eyes: '#f4e86a', outfit: 14, acc: 'none', style: 'swift', tech: 'idle', traits: { speed: 1.1, voice: 1.15 } },
   { id: 'jogo', name: 'Kazan', title: 'The Cinder Curse', hair: '#f07a2a', hairStyle: 'spiky', skin: '#5a3a30', eyes: '#ffd84f', outfit: 11, acc: 'none', style: 'brawler', tech: 'flames', traits: { speed: 0.95, voice: 0.85, height: 0.95 } },
   { id: 'geto', name: 'Seishu Amano', title: 'Spirit Binder', hair: '#5a3a6a', hairStyle: 'long', skin: '#f6d4b4', eyes: '#4e9a54', outfit: 12, acc: 'glasses', style: 'brawler', tech: 'csm', traits: { voice: 0.85, height: 1.1 } },
   { id: 'kenjaku', name: 'Mukuro', title: 'The Puppeteer', hair: '#c8c8c8', hairStyle: 'slick', skin: '#e8d8d0', eyes: '#c0392b', outfit: 10, acc: 'none', style: 'brawler', tech: 'csm', traits: { voice: 0.8, height: 1.05 } },
@@ -207,6 +207,8 @@ const ROSTER = [
 // ---- Enemies ----------------------------------------------------------------------------
 // Each kind has its own silhouette (render.js draws by `draw`). hp and dmg are at difficulty 1.
 // ai: 'swarm' | 'melee' | 'brute' | 'ranged' | 'skirmisher' | 'sorcerer' | 'boss'.
+/** A boss wears its own original design on top of a roster entry: a feature (crown, hood, kiln mask...), cloth and an aura. */
+function bossLook(id, o) { const r = ROSTER.find(q => q.id === id) || {}; return Object.assign({}, r, o, { traits: Object.assign({}, r.traits, o.traits) }); }
 const ENEMIES = {
   flyhead: { name: 'Gnat Skull', grade: 4, hp: 34, dmg: 5, speed: 3.6, xp: 9, yen: 60, draw: 'flyhead', ai: 'swarm', fly: true, size: 0.35,
     moves: { bite: mv({ pose: [0, 1, 2], t: [0.32, 0.1, 0.5], dmg: 1, reach: 1, lunge: 8, kb: 2.5 }) } },
@@ -229,16 +231,16 @@ const ENEMIES = {
   fingerbearer: { name: 'Relic Glutton', title: 'GRADE 1 CURSE', grade: 1, hp: 1500, dmg: 16, speed: 3.3, xp: 600, yen: 4000, draw: 'fingerbearer', ai: 'boss', size: 0.9, poise: 6, boss: true, music: 'boss',
     moves: { swipe: mv({ t: [0.4, 0.12, 0.45], dmg: 1, reach: 2.3, arc: 140, lunge: 4, kb: 7 }), slam: mv({ t: [0.7, 0.1, 0.7], dmg: 1.5, reach: 3, arc: 360, kb: 8, knockdown: true, slam: true, shake: 6 }), tendril: mv({ t: [0.6, 0.05, 0.5], dmg: 0.9, reach: 9, proj: 'tendril' }), roar: mv({ t: [0.5, 0.2, 0.6], dmg: 0.3, reach: 4, arc: 360, kb: 10, roar: true }) },
     phases: [1, 0.6, 0.3], summons: 'crawler' },
-  mahito: { name: 'Nuru the Patchwork', title: 'SPECIAL GRADE CURSE', grade: 0, hp: 2600, dmg: 18, speed: 4.6, xp: 1400, yen: 9000, draw: 'human', ai: 'boss', size: 0.32, poise: 3, boss: true, music: 'boss',
-    look: ROSTER.find(r => r.id === 'mahito'), style: 'swift', tech: 'idle', domain: 'perfection', phases: [1, 0.65, 0.35] },
+  mahito: { name: 'Nuru the Kiln-Born', title: 'SPECIAL GRADE CURSE', grade: 0, hp: 2600, dmg: 18, speed: 4.6, xp: 1400, yen: 9000, draw: 'human', ai: 'boss', size: 0.32, poise: 3, boss: true, music: 'boss',
+    look: bossLook('mahito', { feature: 'clay', hair: '#3a3440', hairStyle: 'bob', skin: '#c8b8a8', eyes: '#c0213a', top: '#4a3a34', pants: '#2a2420', accent: '#e8d8c0', coat: '#5a4a40', aura: '#e8a878', acc: 'none', traits: { height: 1.2 } }), style: 'swift', tech: 'idle', domain: 'perfection', phases: [1, 0.65, 0.35] },
   jogo: { name: 'Kazan the Cinder', title: 'SPECIAL GRADE CURSE', grade: 0, hp: 3200, dmg: 20, speed: 4.2, xp: 1900, yen: 12000, draw: 'human', ai: 'boss', size: 0.32, poise: 3, boss: true, music: 'boss',
-    look: ROSTER.find(r => r.id === 'jogo'), style: 'brawler', tech: 'flames', domain: 'coffin', phases: [1, 0.6, 0.3] },
+    look: bossLook('jogo', { feature: 'cinder', hair: '#1a1414', hairStyle: 'buzz', skin: '#3a2e2a', eyes: '#ffd24a', top: '#2a2220', pants: '#1a1414', accent: '#ff7a2a', build: 1.35, aura: '#ff7a2a', acc: 'none', traits: { height: 1.3 } }), style: 'brawler', tech: 'flames', domain: 'coffin', phases: [1, 0.6, 0.3] },
   toji: { name: 'Garo Ibuki', title: 'HIDDEN - SORCERER HUNTER', grade: 0, hp: 3000, dmg: 24, speed: 6, xp: 2500, yen: 20000, draw: 'human', ai: 'boss', size: 0.32, poise: 2, boss: true, music: 'boss',
-    look: ROSTER.find(r => r.id === 'toji'), style: 'blade', tech: 'restriction', phases: [1, 0.5], noDomain: true, dodgy: 0.45 },
+    look: bossLook('toji', { feature: 'hunter', coat: '#2a2a30', top: '#1a1a20', pants: '#141418', accent: '#a8a090', glow: '#ff3a3a', aura: '#8a8aa0', acc: 'none', traits: { height: 1.25 } }), style: 'blade', tech: 'restriction', phases: [1, 0.5], noDomain: true, dodgy: 0.45 },
   sukuna: { name: 'Akuro', title: 'THE ASH KING', grade: 0, hp: 6400, dmg: 25, speed: 5, xp: 6000, yen: 50000, draw: 'human', ai: 'boss', size: 0.34, poise: 4, boss: true, music: 'boss',
-    look: ROSTER.find(r => r.id === 'sukuna'), style: 'brawler', tech: 'shrine', domain: 'malevolent', phases: [1, 0.66, 0.33], dodgy: 0.35 },
+    look: bossLook('sukuna', { feature: 'ashking', hair: '#d8d4cc', hairStyle: 'long', skin: '#8a8078', eyes: '#ff5a2a', top: '#2a1418', pants: '#1a0c10', accent: '#d8c070', robe: true, cape: '#4a0a14', build: 1.2, aura: '#ff2a3a', acc: 'none', traits: { height: 1.35 } }), style: 'brawler', tech: 'shrine', domain: 'malevolent', phases: [1, 0.66, 0.33], dodgy: 0.35 },
   todo: { name: 'Goro Tachibana', title: 'ROAMING - GRADE 1', grade: 1, hp: 2200, dmg: 17, speed: 4.6, xp: 900, yen: 6000, draw: 'human', ai: 'boss', size: 0.34, poise: 3, boss: true, music: 'battle', friendlyDuel: true,
-    look: ROSTER.find(r => r.id === 'todo'), style: 'brawler', tech: 'boogie', phases: [1, 0.5], noDomain: true, dodgy: 0.25 },
+    look: bossLook('todo', { feature: 'switch', hairStyle: 'buzz', hair: '#2a2420', top: '#e8e2d0', pants: '#3a3a50', accent: '#e8b84a', acc: 'headband', build: 1.45, aura: '#e8b84a', traits: { height: 1.3 } }), style: 'brawler', tech: 'boogie', phases: [1, 0.5], noDomain: true, dodgy: 0.25 },
 };
 
 // ---- Ranks -------------------------------------------------------------------------------
