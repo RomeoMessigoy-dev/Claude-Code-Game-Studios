@@ -1,177 +1,276 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // Question: does moving and fighting as a sorcerer feel fluid and powerful enough that you want to keep going from Grade 4 toward Special Grade?
 // Date: 2026-12-19
-// Touch controls for phones and tablets. Each button sends the same key the keyboard would
-// (a KeyboardEvent with its event.code), so the game has one input path. The left side of the
-// screen is a floating joystick that holds W/A/S/D. Shown on touch screens, or with ?touch=1.
+// Touch controls for phones and tablets; a desktop keeps the keyboard and shows none of this.
+// Each button sends the key the keyboard would (a KeyboardEvent with its event.code), so the game
+// has one input path. Layout: a floating joystick on the left with USE, CHARGE and LOCK above it;
+// on the right HIT under the thumb, HEAVY / DASH / JUMP / BLOCK around it, the four technique
+// buttons in an arc above, and DOMAIN / ULT / HEAL above those; a thin strip at the top for the
+// menu, map, OK, pause, the phone keyboard and the layout editor. The editor moves and resizes
+// any button, sets opacity, and saves the layout per device kind. Shown on touch screens, or ?touch=1.
 'use strict';
 (function () {
   const qs = new URLSearchParams(location.search);
   const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
   if (!(coarse || qs.get('touch') === '1') || qs.get('touch') === '0') return;
+  const SAVE_KEY = 'cursedGrade.touch.v1';
 
   /** Sends one key event to the game, exactly as the keyboard would. */
   function key(type, code) { window.dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true })); }
-  /** A quick press and release, for one-shot keys (typing, menu steps). */
+  /** A quick press and release, for one-shot keys (typing, pausing). */
   function tap(code) { key('keydown', code); setTimeout(() => key('keyup', code), 60); }
+
+  // ---- the layout: [code, label, group, anchor, x, y, size] ----------------------------------------
+  // anchor br: x, y measured from the right and bottom edges to the button's centre, in units.
+  // bl: from the left and bottom. top: the strip beside the status panel (x is the slot).
+  const arc = (r, deg) => [1.5 + r * Math.cos(deg * Math.PI / 180), 1.45 + r * Math.sin(deg * Math.PI / 180)];
+  const DEFAULT = [
+    ['KeyJ', 'HIT', 'attack', 'br', 1.5, 1.45, 1.75],
+    ['KeyK', 'HEAVY', 'attack', 'br', 3.45, 0.95, 1.15],
+    ['KeyL', 'BLOCK', 'attack', 'br', 5.05, 0.8, 0.95],
+    ['ShiftLeft', 'DASH', 'move', 'br', 3.0, 2.75, 1.1],
+    ['Space', 'JUMP', 'move', 'br', 1.35, 3.4, 1.1],
+    ['Digit1', '1', 'tech', 'br', ...arc(3.6, 25), 0.95], ['Digit2', '2', 'tech', 'br', ...arc(3.6, 50), 0.95],
+    ['Digit3', '3', 'tech', 'br', ...arc(3.6, 75), 0.95], ['Digit4', '4', 'tech', 'br', ...arc(3.6, 100), 0.95],
+    ['KeyR', 'DOMAIN', 'special', 'br', ...arc(5.25, 40), 0.85], ['KeyQ', 'ULT', 'special', 'br', ...arc(5.25, 62), 0.85], ['KeyH', 'HEAL', 'special', 'br', ...arc(5.25, 84), 0.85],
+    ['KeyE', 'USE', 'world', 'bl', 0.8, 4.55, 0.95], ['KeyC', 'CHARGE', 'world', 'bl', 1.95, 4.55, 0.95], ['KeyT', 'LOCK', 'world', 'bl', 3.1, 4.55, 0.95],
+    ['Tab', 'MENU', 'strip', 'top', 0, 0, 1], ['KeyM', 'MAP', 'strip', 'top', 1, 0, 1], ['Enter', 'OK', 'strip', 'top', 2, 0, 1],
+    ['KeyP', 'PAUSE', 'strip', 'top', 3, 0, 1], ['abc', 'ABC', 'strip', 'top', 4, 0, 1], ['edit', 'EDIT', 'strip', 'top', 5, 0, 1],
+  ];
+  const GROUP_EDGE = { attack: '#ffffff', move: '#ffffff', tech: '#8ad0ff', special: '#ffd84f', world: '#c8b8e8', strip: '#c8c4d8' };
+
+  // ---- saved preferences: per device kind, offsets and sizes for each button ------------------------
+  let prefs = {};
+  try { prefs = JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch (e) { prefs = {}; }
+  const autoKind = () => Math.min(innerWidth, innerHeight) >= tune.touchTabletMin ? 'tablet' : 'phone';
+  const kind = () => prefs.force || autoKind();
+  const P = () => { const k = kind(); prefs[k] = prefs[k] || { scale: 1, opacity: null, items: {} }; return prefs[k]; };
+  function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(prefs)); return true; } catch (e) { return false; } }
 
   const css = document.createElement('style');
   css.textContent = `
-    #touch { position: fixed; inset: 0; z-index: 10; touch-action: none; user-select: none;
-      -webkit-user-select: none; -webkit-touch-callout: none; font: bold 12px monospace; }
-    #touch .tb { position: absolute; display: flex; align-items: center; justify-content: center;
-      border-radius: 50%; background: rgba(20, 12, 30, 0.72); color: #fff; border: 2px solid #fff;
-      box-shadow: 0 0 0 2px #000; letter-spacing: 0.5px; text-align: center; line-height: 1; }
+    #touch { position: fixed; inset: 0; z-index: 10; touch-action: none; user-select: none; -webkit-user-select: none;
+      -webkit-touch-callout: none; font: bold 11px monospace; pointer-events: none; }
+    #touch .tb { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 50%;
+      background: rgba(20, 12, 30, 0.7); color: #fff; border: 2px solid #fff; box-shadow: 0 0 0 2px #000;
+      text-align: center; line-height: 1; pointer-events: auto; box-sizing: border-box; }
     #touch .tb.on { background: #c8323c; }
-    #touch .tb.small { border-radius: 10px; }
-    #touch .stick { position: absolute; border-radius: 50%; pointer-events: none; }
-    #touch .base { border: 2px solid rgba(255,255,255,0.8); background: rgba(0,0,0,0.35); box-shadow: 0 0 0 2px #000; }
+    #touch .tb.strip { border-radius: 6px; border-width: 1px; }
+    #touch .tb.sel { outline: 3px dashed #ffd84f; outline-offset: 2px; }
+    #touch .zone { position: absolute; left: 0; top: 0; bottom: 0; pointer-events: auto; }
+    #touch .stick { position: absolute; border-radius: 50%; pointer-events: none; box-sizing: border-box; }
+    #touch .base { border: 2px solid rgba(255,255,255,0.85); background: rgba(0,0,0,0.3); box-shadow: 0 0 0 2px #000; }
     #touch .knob { background: rgba(255,255,255,0.85); border: 2px solid #000; }
-    #touch .turn { position: absolute; left: 0; right: 0; top: 46px; text-align: center; color: #fff;
-      font: bold 14px monospace; display: none; }
+    #touch .turn { position: absolute; left: 0; right: 0; top: 44px; text-align: center; color: #fff; font: bold 13px monospace; display: none; }
     @media (orientation: portrait) { #touch .turn { display: block; } }
-    #touch input { position: fixed; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; font-size: 16px; border: 0; padding: 0; }
+    #touch input { position: fixed; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; font-size: 16px; border: 0; padding: 0; pointer-events: none; }
+    #touch .editor { position: absolute; left: 50%; top: 40px; transform: translateX(-50%); background: rgba(12,10,22,0.95);
+      border: 2px solid #8a7ac8; box-shadow: 0 0 0 2px #000; padding: 8px; color: #f4f0e0; pointer-events: auto; display: none;
+      max-width: 96vw; text-align: center; font: bold 11px monospace; }
+    #touch .editor .row { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-top: 6px; }
+    #touch .editor button { font: bold 11px monospace; color: #f4f0e0; background: #2a2440; border: 1px solid #8a7ac8; padding: 6px 8px; min-width: 44px; min-height: 30px; }
+    #touch .editor button.go { background: #2f6a3a; } #touch .editor button.no { background: #5a2a34; }
   `;
   document.head.appendChild(css);
-
-  const pad = document.createElement('div');
-  pad.id = 'touch';
+  const pad = document.createElement('div'); pad.id = 'touch';
   pad.innerHTML = '<div class="turn">Turn your phone sideways for a bigger screen</div>';
   document.body.appendChild(pad);
+  // the joystick's area: the left part of the screen, under the buttons
+  const zone = document.createElement('div'); zone.className = 'zone'; pad.appendChild(zone);
+  const base = document.createElement('div'), knob = document.createElement('div');
+  base.className = 'stick base'; knob.className = 'stick knob'; pad.appendChild(base); pad.appendChild(knob);
 
-  // Each button: key code, label, then where it sits in units of the button size b:
-  // side ('r' right or 'l' left), distance from that side, distance from the bottom (or top when t), size.
-  const BUTTONS = [
-    ['KeyJ', 'HIT', 'r', 1.45, 0.2, 1.3], ['Space', 'JUMP', 'r', 0.15, 0.2, 1.15],
-    ['KeyK', 'HEAVY', 'r', 1.5, 1.6, 1.15], ['ShiftLeft', 'DASH', 'r', 0.15, 1.45, 1.15],
-    ['KeyL', 'BLOCK', 'r', 2.85, 0.2, 1.0],
-    ['Digit1', '1', 'r', 3.15, 2.85, 0.9], ['Digit2', '2', 'r', 2.15, 2.85, 0.9],
-    ['Digit3', '3', 'r', 1.15, 2.85, 0.9], ['Digit4', '4', 'r', 0.15, 2.85, 0.9],
-    ['KeyH', 'HEAL', 'r', 2.15, 3.85, 0.9], ['KeyQ', 'ULT', 'r', 1.15, 3.85, 0.9], ['KeyR', 'DOMAIN', 'r', 0.15, 3.85, 0.9],
-    ['KeyE', 'USE', 'l', 0.2, 3.3, 1.0], ['Enter', 'OK', 'l', 1.35, 3.3, 1.0],
-    ['Tab', 'MENU', 'c', 0, 0.08, 0.9, true], ['KeyM', 'MAP', 'c', 1, 0.08, 0.9, true],
-    ['KeyP', 'PAUSE', 'c', 2, 0.08, 0.9, true], ['abc', 'ABC', 'c', 3, 0.08, 0.9, true],
-  ];
-  const els = BUTTONS.map(def => {
+  const els = DEFAULT.map(def => {
     const el = document.createElement('div');
-    el.className = 'tb' + (def[6] ? ' small' : '');
-    el.textContent = def[1];
-    el.dataset.code = def[0];
+    el.className = 'tb' + (def[3] === 'top' ? ' strip' : '');
+    el.textContent = def[1]; el.dataset.code = def[0];
+    el.style.borderColor = GROUP_EDGE[def[2]];
     pad.appendChild(el);
     return { el, def };
   });
 
-  // The top row ('c') is a strip of short buttons just right of the game's status panel, so
-  // the panel stays readable.
+  // safe areas (the notch) as pixels
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;visibility:hidden;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top)';
+  document.body.appendChild(probe);
+  const safe = () => { const s = getComputedStyle(probe); return { l: parseFloat(s.paddingLeft) || 0, r: parseFloat(s.paddingRight) || 0, b: parseFloat(s.paddingBottom) || 0, t: parseFloat(s.paddingTop) || 0 }; };
+
+  let editing = false, sel = null, drag = null;
+  const unit = () => (kind() === 'tablet' ? tune.touchUnitTablet : tune.touchUnitPhone) * P().scale;
+  const stickR = () => (kind() === 'tablet' ? tune.touchStickTablet : tune.touchStickPhone) * P().scale * ((P().items.stick || {}).s || 1);
+  const opacity = () => (P().opacity == null ? tune.touchOpacity : P().opacity);
+  /** Where a button's centre sits, and how big it is, in CSS pixels. */
+  function geom(def) {
+    const [code, , , anchor, x, y, size] = def, it = P().items[code] || {}, u = unit(), sf = safe();
+    const s = size * u * (it.s || 1), X = x + (it.dx || 0), Y = y + (it.dy || 0);
+    if (anchor === 'br') return { cx: innerWidth - sf.r - X * u, cy: innerHeight - sf.b - Y * u, w: s, h: s };
+    if (anchor === 'bl') return { cx: sf.l + X * u, cy: innerHeight - sf.b - Y * u, w: s, h: s };
+    // the top strip starts just right of the game's status panel
+    const view = document.getElementById('game').getBoundingClientRect(), w = 1.6 * u * (it.s || 1), h = 0.8 * u * (it.s || 1);
+    // a phone's black side bar, when it is wide enough, holds the strip as a column so the game's top line stays clear
+    if (view.left - sf.l >= 1.6 * u + 8) return { cx: sf.l + (view.left - sf.l) / 2 + (it.dx || 0) * u, cy: sf.t + 6 + h / 2 + X * (0.8 * u + 5) + (it.dy || 0) * u, w, h };
+    const x0 = Math.max(sf.l + 8, view.left + view.width * 0.28);
+    return { cx: x0 + w / 2 + X * (1.6 * u + 5), cy: sf.t + 4 + h / 2 + (it.dy || 0) * u, w, h };
+  }
   function layout() {
-    const b = tune.touchButton, inset = 'env(safe-area-inset-', op = tune.touchOpacity;
-    const view = document.getElementById('game').getBoundingClientRect();
-    const rowX = Math.max(10, view.left + view.width * 0.28);
+    const op = opacity();
     for (const { el, def } of els) {
-      const [, label, side, dx, dy, size, top] = def;
-      const s = size * b;
-      el.style.width = s + 'px'; el.style.height = (top ? s * 0.62 : s) + 'px';
-      el.style.fontSize = Math.max(9, Math.round(s * (label.length > 4 ? 0.2 : 0.26))) + 'px';
-      el.style.opacity = op;
-      el.style.left = el.style.right = el.style.top = el.style.bottom = '';
-      if (side === 'c') el.style.left = rowX + dx * (s + 6) + 'px';
-      else el.style[side === 'r' ? 'right' : 'left'] = `calc(${inset}${side === 'r' ? 'right' : 'left'}) + ${dx * b}px)`;
-      el.style[top ? 'top' : 'bottom'] = `calc(${inset}${top ? 'top' : 'bottom'}) + ${dy * b}px)`;
+      const g = geom(def);
+      el.style.width = g.w + 'px'; el.style.height = g.h + 'px';
+      el.style.left = g.cx - g.w / 2 + 'px'; el.style.top = g.cy - g.h / 2 + 'px';
+      el.style.fontSize = Math.max(8, Math.round(Math.min(g.w, g.h) * (def[1].length > 5 ? 0.18 : def[1].length > 4 ? 0.21 : def[1].length > 2 ? 0.28 : 0.42))) + 'px';
+      el.style.opacity = editing ? 1 : op;
+      el.classList.toggle('sel', editing && sel === def[0]);
     }
-    if (!stick.id) home();
+    zone.style.width = Math.round(innerWidth * 0.45) + 'px';
+    if (stick.id === null) home();
   }
 
-  // ---- Buttons: down on touch, up on release; a held DASH sprints like a held Shift ----------
+  // ---- buttons: down on touch, up on release ------------------------------------------------------
   const held = new Map(); // pointerId -> code
   function press(el, id) {
     const code = el.dataset.code;
-    if (code === 'abc') return; // opened on release below: the phone shows its keyboard only then
+    if (code === 'abc' || code === 'edit') return; // handled on release
     held.set(id, code); el.classList.add('on'); key('keydown', code);
   }
   function release(id) {
-    const code = held.get(id);
-    if (code === undefined) return;
+    const code = held.get(id); if (code === undefined) return;
     held.delete(id); key('keyup', code);
-    for (const { el } of els) if (el.dataset.code === code && ![...held.values()].includes(code)) el.classList.remove('on');
+    if (![...held.values()].includes(code)) for (const { el } of els) if (el.dataset.code === code) el.classList.remove('on');
   }
+  function releaseAll() { for (const id of [...held.keys()]) release(id); if (stick.id !== null) stickEnd(); }
 
-  // ---- The joystick: touch anywhere on the left side, drag to move ----------------------------
-  const base = document.createElement('div'), knob = document.createElement('div');
-  base.className = 'stick base'; knob.className = 'stick knob';
-  pad.appendChild(base); pad.appendChild(knob);
+  // ---- the joystick: touch anywhere in the left zone, drag to move --------------------------------
   const stick = { id: null, x: 0, y: 0, dirs: new Set() };
-  function place(el, x, y, r) {
-    el.style.width = el.style.height = r * 2 + 'px';
-    el.style.left = x - r + 'px'; el.style.top = y - r + 'px';
-  }
-  function home() { // the resting spot, faint, so the player sees where to put a thumb
-    const r = tune.touchStick, x = r + 30, y = innerHeight - r - 30;
-    place(base, x, y, r); place(knob, x, y, r * 0.45);
-    base.style.opacity = knob.style.opacity = tune.touchOpacity * 0.6;
+  function place(el, x, y, r) { el.style.width = el.style.height = r * 2 + 'px'; el.style.left = x - r + 'px'; el.style.top = y - r + 'px'; }
+  function homePos() { const r = stickR(), it = P().items.stick || {}, u = unit(), sf = safe(); return { x: sf.l + r + 18 + (it.dx || 0) * u, y: innerHeight - sf.b - r - 18 - (it.dy || 0) * u }; }
+  function home() {
+    const r = stickR(), h = homePos(); place(base, h.x, h.y, r); place(knob, h.x, h.y, r * 0.45);
+    base.style.opacity = knob.style.opacity = editing ? 1 : opacity() * 0.7;
+    base.style.outline = editing && sel === 'stick' ? '3px dashed #ffd84f' : '';
   }
   function steer(px, py) {
-    const r = tune.touchStick;
-    let vx = (px - stick.x) / r, vy = (py - stick.y) / r;
-    const mag = Math.hypot(vx, vy);
+    const r = stickR();
+    let vx = (px - stick.x) / r, vy = (py - stick.y) / r; const mag = Math.hypot(vx, vy);
     if (mag > 1) { vx /= mag; vy /= mag; }
     place(knob, stick.x + vx * r, stick.y + vy * r, r * 0.45);
     const want = new Set();
     if (mag >= tune.touchDeadzone) {
       const nx = vx / Math.max(mag, 1e-6), ny = vy / Math.max(mag, 1e-6);
-      if (nx > 0.38) want.add('KeyD'); if (nx < -0.38) want.add('KeyA');
-      if (ny > 0.38) want.add('KeyS'); if (ny < -0.38) want.add('KeyW');
+      if (nx > 0.38) want.add('KeyD'); if (nx < -0.38) want.add('KeyA'); if (ny > 0.38) want.add('KeyS'); if (ny < -0.38) want.add('KeyW');
     }
     for (const c of stick.dirs) if (!want.has(c)) key('keyup', c);
     for (const c of want) if (!stick.dirs.has(c)) key('keydown', c);
     stick.dirs = want;
   }
-  function stickEnd() {
-    for (const c of stick.dirs) key('keyup', c);
-    stick.dirs = new Set(); stick.id = null; home();
-  }
+  function stickEnd() { for (const c of stick.dirs) key('keyup', c); stick.dirs = new Set(); stick.id = null; home(); }
 
+  // ---- pointer routing --------------------------------------------------------------------------
   pad.addEventListener('pointerdown', e => {
     const btn = e.target.closest('.tb');
+    if (editing) {
+      if (e.target.closest('.editor')) return;
+      const hp = homePos();
+      const id = btn ? btn.dataset.code : (Math.hypot(e.clientX - hp.x, e.clientY - hp.y) < stickR() * 1.3 ? 'stick' : null);
+      if (id) { sel = id; drag = { id, x: e.clientX, y: e.clientY, pid: e.pointerId }; layout(); setMsg(); }
+      return;
+    }
     if (btn) { press(btn, e.pointerId); return; }
-    if (stick.id === null && e.clientX < innerWidth * 0.5) {
+    if (e.target === zone && stick.id === null) {
       stick.id = e.pointerId; stick.x = e.clientX; stick.y = e.clientY;
-      place(base, stick.x, stick.y, tune.touchStick);
-      base.style.opacity = knob.style.opacity = tune.touchOpacity;
+      place(base, stick.x, stick.y, stickR()); base.style.opacity = knob.style.opacity = opacity();
       steer(e.clientX, e.clientY);
     }
   });
-  pad.addEventListener('pointermove', e => { if (e.pointerId === stick.id) steer(e.clientX, e.clientY); });
-  for (const t of ['pointerup', 'pointercancel']) {
-    pad.addEventListener(t, e => { if (e.pointerId === stick.id) stickEnd(); release(e.pointerId); });
-  }
-  const isAbc = t => t.closest && t.closest('.tb') && t.closest('.tb').dataset.code === 'abc';
-  pad.addEventListener('touchstart', e => { if (!e.target.closest('input') && !isAbc(e.target)) e.preventDefault(); }, { passive: false });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { for (const id of [...held.keys()]) release(id); stickEnd(); } });
+  pad.addEventListener('pointermove', e => {
+    if (editing && drag && drag.pid === e.pointerId) { moveBy(drag.id, e.clientX - drag.x, e.clientY - drag.y); drag.x = e.clientX; drag.y = e.clientY; return; }
+    if (e.pointerId === stick.id) steer(e.clientX, e.clientY);
+  });
+  for (const t of ['pointerup', 'pointercancel']) pad.addEventListener(t, e => {
+    if (editing) { if (drag && drag.pid === e.pointerId) drag = null; return; }
+    if (e.pointerId === stick.id) stickEnd(); release(e.pointerId);
+  });
+  pad.addEventListener('touchstart', e => {
+    const b = e.target.closest && e.target.closest('.tb');
+    if (!e.target.closest('.editor') && !(b && b.dataset.code === 'abc')) e.preventDefault();
+  }, { passive: false });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
 
-  // ---- ABC: the phone's own keyboard, for typing a name in the creator ------------------------
+  // ---- the editor: drag to move, buttons to resize and fade, saved per device kind -------------------
+  function moveBy(id, dx, dy) {
+    const it = P().items[id] = P().items[id] || {}, u = unit();
+    if (id === 'stick') { it.dx = (it.dx || 0) + dx / u; it.dy = (it.dy || 0) - dy / u; layout(); return; }
+    const def = DEFAULT.find(d => d[0] === id); if (!def) return;
+    if (def[3] === 'br') { it.dx = (it.dx || 0) - dx / u; it.dy = (it.dy || 0) - dy / u; }
+    else if (def[3] === 'bl') { it.dx = (it.dx || 0) + dx / u; it.dy = (it.dy || 0) - dy / u; }
+    else if (document.getElementById('game').getBoundingClientRect().left - safe().l >= 1.6 * u + 8) { it.dx = (it.dx || 0) + dx / u; it.dy = (it.dy || 0) + dy / u; }
+    else { it.dx = (it.dx || 0) + dx / (1.6 * u + 5); it.dy = (it.dy || 0) + dy / u; }
+    layout();
+  }
+  const editor = document.createElement('div'); editor.className = 'editor';
+  editor.innerHTML = '<div class="msg"></div><div class="row">' +
+    [['all-', 'ALL -'], ['all+', 'ALL +'], ['one-', 'SIZE -'], ['one+', 'SIZE +'], ['op-', 'FADE -'], ['op+', 'FADE +'], ['reset', 'RESET'], ['save', 'SAVE', 'go'], ['cancel', 'CANCEL', 'no']]
+      .map(([a, t, c]) => `<button data-a="${a}" class="${c || ''}">${t}</button>`).join('') + '</div>';
+  pad.appendChild(editor);
+  const msg = editor.querySelector('.msg');
+  let before = null, pausedByEdit = false;
+  function setMsg() {
+    const name = sel === 'stick' ? 'JOYSTICK' : sel ? DEFAULT.find(d => d[0] === sel)[1] : null;
+    msg.textContent = kind().toUpperCase() + ' LAYOUT - drag any button or the stick. ' + (name ? 'Selected: ' + name + '.' : 'Tap one to select it.') + ' Opacity ' + Math.round(opacity() * 100) + '%.';
+  }
+  editor.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const a = b.dataset.a, p = P();
+    if (a === 'all-' || a === 'all+') p.scale = clamp(+(p.scale + (a === 'all+' ? 0.1 : -0.1)).toFixed(2), 0.6, 1.8);
+    if ((a === 'one-' || a === 'one+') && sel) { const it = p.items[sel] = p.items[sel] || {}; it.s = clamp(+((it.s || 1) + (a === 'one+' ? 0.1 : -0.1)).toFixed(2), 0.5, 2); }
+    if ((a === 'one-' || a === 'one+') && !sel) { msg.textContent = 'Tap a button first, then SIZE changes just that one.'; return; }
+    if (a === 'op-' || a === 'op+') p.opacity = clamp(+(opacity() + (a === 'op+' ? 0.1 : -0.1)).toFixed(2), 0.15, 1);
+    if (a === 'reset') { prefs[kind()] = { scale: 1, opacity: null, items: {} }; sel = null; }
+    if (a === 'save') { endEdit(true); return; }
+    if (a === 'cancel') { prefs = before; endEdit(false); return; }
+    layout(); setMsg();
+  });
+  function startEdit() {
+    if (editing) return;
+    releaseAll(); editing = true; sel = null; before = JSON.parse(JSON.stringify(prefs));
+    pausedByEdit = !!(window.game && window.game.scene === 'play');
+    if (pausedByEdit) tap('KeyP');
+    editor.style.display = 'block'; setMsg(); layout();
+  }
+  function endEdit(save) {
+    editing = false; sel = null; drag = null; editor.style.display = 'none';
+    const ok = save ? persist() : true;
+    if (pausedByEdit && window.game && window.game.scene === 'pause') tap('KeyP');
+    pausedByEdit = false; layout();
+    if (save && window.UI && UI.toast) UI.toast(ok ? 'Touch layout saved' : 'Could not save the layout in this browser');
+  }
+
+  // ---- ABC: the phone's own keyboard, for typing a name in the creator -----------------------------
   const field = document.createElement('input');
-  field.setAttribute('autocapitalize', 'off'); field.setAttribute('autocorrect', 'off');
-  field.setAttribute('autocomplete', 'off'); field.spellcheck = false;
+  field.setAttribute('autocapitalize', 'off'); field.setAttribute('autocorrect', 'off'); field.setAttribute('autocomplete', 'off'); field.spellcheck = false;
   pad.appendChild(field);
   function openKeyboard() { field.value = ''; field.focus(); }
-  const abc = els.find(x => x.def[0] === 'abc').el;
-  abc.addEventListener('click', openKeyboard);
-  abc.addEventListener('touchend', e => { e.preventDefault(); openKeyboard(); });
+  for (const { el, def } of els) {
+    if (def[0] === 'abc') { el.addEventListener('click', () => { if (!editing) openKeyboard(); }); el.addEventListener('touchend', e => { if (editing) return; e.preventDefault(); openKeyboard(); }); }
+    if (def[0] === 'edit') el.addEventListener('pointerup', () => { if (!editing) startEdit(); });
+  }
   field.addEventListener('keydown', e => {
-    e.stopPropagation(); // the letters arrive through 'input' below; only these two keys come here
-    if (e.key === 'Enter') { e.preventDefault(); tap('Enter'); field.blur(); }
-    else if (e.key === 'Backspace') tap('Backspace');
+    e.stopPropagation(); // letters arrive through 'input' below; only these two keys come here
+    if (e.key === 'Enter') { e.preventDefault(); tap('Enter'); field.blur(); } else if (e.key === 'Backspace') tap('Backspace');
   });
   field.addEventListener('keyup', e => e.stopPropagation());
   field.addEventListener('input', () => {
-    for (const ch of field.value) {
-      if (/[a-z]/i.test(ch)) tap('Key' + ch.toUpperCase());
-      else if (ch === ' ') tap('Space');
-      else if (/[0-9]/.test(ch)) tap('Digit' + ch);
-    }
+    for (const ch of field.value) { if (/[a-z]/i.test(ch)) tap('Key' + ch.toUpperCase()); else if (ch === ' ') tap('Space'); else if (/[0-9]/.test(ch)) tap('Digit' + ch); }
     field.value = '';
   });
 
+  /** For the game's settings menu: the device kind, a way to force it, and the editor. */
+  window.TouchPad = {
+    edit: startEdit,
+    kind: () => (prefs.force ? '' : 'auto: ') + kind(),
+    cycleKind(d) { const ks = [null, 'phone', 'tablet'], i = ks.indexOf(prefs.force || null); prefs.force = ks[(i + (d > 0 ? 1 : 2)) % 3]; persist(); layout(); },
+    layoutOf: () => els.map(({ def }) => Object.assign({ code: def[0] }, geom(def))),
+  };
   addEventListener('resize', layout);
   layout();
 })();

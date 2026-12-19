@@ -73,6 +73,12 @@ window.CONFIG = {
   clashTime: { value: 3.2, min: 1, max: 8, step: 0.1 },
   simpleDomainDrain: { value: 14, min: 1, max: 60, step: 1 },        // CE per second
   simpleDomainBlock: { value: 0.85, min: 0, max: 1, step: 0.05 },    // sure-hit share it stops
+  petalWardBlock: { value: 0.7, min: 0, max: 1, step: 0.05 },        // sure-hit share Petal Ward stops, without blocking
+  petalWardCost: { value: 3, min: 0, max: 20, step: 0.5 },           // CE per sure-hit tick it stops
+  stillWaterRange: { value: 1.8, min: 0.8, max: 4, step: 0.1 },      // tiles: Still Water cuts a foe this close while you block
+  stillWaterEvery: { value: 0.6, min: 0.2, max: 2, step: 0.05 },     // seconds between automatic cuts
+  stillWaterCost: { value: 4, min: 0, max: 20, step: 1 },            // CE per cut
+  stillWaterDamage: { value: 1.4, min: 0.2, max: 4, step: 0.1 },     // x base strike damage
 
   // ---- Progression ----------------------------------------------------------------------
   xpBase: { value: 45, min: 10, max: 200, step: 1 },
@@ -96,8 +102,11 @@ window.CONFIG = {
   civilians: { value: 26, min: 0, max: 60, step: 1 },
 
   // ---- Touch controls (phones and tablets) ------------------------------------------------
-  touchStick: { value: 56, min: 30, max: 110, step: 2 },             // joystick radius in CSS px
+  touchStickPhone: { value: 40, min: 26, max: 80, step: 2 },         // joystick radius in CSS px on a phone
+  touchStickTablet: { value: 56, min: 30, max: 110, step: 2 },       // ... and on a tablet
   touchDeadzone: { value: 0.3, min: 0.05, max: 0.7, step: 0.05 },    // fraction of the radius that does nothing
-  touchButton: { value: 46, min: 34, max: 90, step: 2 },             // main button size in CSS px
-  touchOpacity: { value: 0.55, min: 0.2, max: 1, step: 0.05 },
+  touchUnitPhone: { value: 30, min: 20, max: 60, step: 1 },          // button size unit in CSS px on a phone (HIT is 1.55 units)
+  touchUnitTablet: { value: 42, min: 26, max: 80, step: 1 },         // ... and on a tablet
+  touchOpacity: { value: 0.6, min: 0.2, max: 1, step: 0.05 },
+  touchTabletMin: { value: 600, min: 400, max: 900, step: 10 },      // shorter screen side in CSS px from which a screen is a tablet
 };

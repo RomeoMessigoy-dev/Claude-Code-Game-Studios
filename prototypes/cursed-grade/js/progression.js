@@ -17,11 +17,12 @@ const Prog = (() => {
       equip: { weapon: null, outfit: 'uniform', accessory: null }, owned: { uniform: 1 },
       stats: { hits: 0, techHits: 0, parries: 0, perfectDodges: 0, blackFlashes: 0, kills: 0, bossKills: 0, domains: 0, propsBroken: 0, deaths: 0, bestCombo: 0, time: 0 },
       mastery: { combat: 0, tech: {} }, absorbed: [], quests: {}, fingers: [], respawn: null, flags: {}, day: 0,
+      statPts: 0, rel: {}, companion: null, clanRep: 0,
     };
   }
-  api.newGame = function (char) { api.save = fresh(char); };
+  api.newGame = function (char) { if (!char.origin) char.origin = Lore.defaultOrigin(char.canon ? 6 : 2); api.save = fresh(char); };
   api.hasSave = function () { try { return !!localStorage.getItem(KEY); } catch (e) { return false; } };
-  api.load = function () { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.char) { api.save = Object.assign(fresh(s.char), s); return true; } } catch (e) { /* no storage */ } return false; };
+  api.load = function () { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.char) { if (!s.char.origin) s.char.origin = Lore.defaultOrigin(s.char.canon ? 6 : 2); api.save = Object.assign(fresh(s.char), s); return true; } } catch (e) { /* no storage */ } return false; };
   api.write = function () { try { localStorage.setItem(KEY, JSON.stringify(api.save)); return true; } catch (e) { return false; } };
   api.wipe = function () { try { localStorage.removeItem(KEY); } catch (e) { /* none */ } };
 
@@ -38,17 +39,17 @@ const Prog = (() => {
   /** Technique mastery: grows with use; each level is +4% technique damage. */
   api.masteryLevel = id => Math.min(10, Math.floor(Math.sqrt((api.save.mastery.tech[id] || 0) / 4)));
   api.masteryMul = id => 1 + api.masteryLevel(id) * 0.04;
-  api.techUse = function (id, slot) { const m = api.save.mastery.tech; const before = api.masteryLevel(id); m[id] = (m[id] || 0) + 1; if (api.masteryLevel(id) > before) { UI.toast(Tech.TECHS[id].name + ' mastery ' + api.masteryLevel(id) + ': +4% technique damage'); Sound.play('levelUp'); } };
+  api.techUse = function (id, slot) { const m = api.save.mastery.tech; const before = api.masteryLevel(id); m[id] = (m[id] || 0) + Lore.talent().mastery; if (api.masteryLevel(id) > before) { UI.toast(Tech.TECHS[id].name + ' mastery ' + api.masteryLevel(id) + ': +4% technique damage'); Sound.play('levelUp'); } };
   api.stat = k => { api.save.stats[k] = (api.save.stats[k] || 0) + 1; };
 
   api.gainXp = function (n) {
     const s = api.save; if (s.level >= tune.levelCap) return;
-    s.xp += Math.round(n);
+    s.xp += Math.round(n * Lore.talent().xp);
     while (s.level < tune.levelCap && s.xp >= api.xpNeed(s.level)) {
-      s.xp -= api.xpNeed(s.level); s.level++; s.sp += 1 + (s.level % 5 === 0 ? 1 : 0);
+      s.xp -= api.xpNeed(s.level); s.level++; s.sp += 1 + (s.level % 5 === 0 ? 1 : 0); s.statPts = (s.statPts || 0) + Lore.pointsAt(s.level);
       Player.refresh(G.player, true);
       Sound.play('levelUp'); Combat.popup(G.player, 'LEVEL UP!', '#ffd84f'); Render.ring(G.player.x, G.player.y, 0.1, 0.2, 2.2, '#ffd84f', 0.6, 2);
-      UI.toast('Level ' + s.level + '! +1 skill point (TAB to spend)');
+      UI.toast('Level ' + s.level + '! +1 skill point, +' + Lore.pointsAt(s.level) + ' stat point (TAB to spend)');
       Quests.event('level', { level: s.level });
     }
   };
@@ -72,6 +73,7 @@ const Prog = (() => {
     // Cursed Spirit Manipulation: swallow what you exorcise
     if (G.player.techs[0] === 'csm' && !b.boss && b.draw !== 'human' && rng() < 0.5) { s.absorbed.push(b.enemy); if (s.absorbed.length > 6) s.absorbed.shift(); Combat.popup(G.player, 'ABSORBED ' + b.name.toUpperCase(), '#7a5aa8'); }
     if (b.boss) { s.stats.bossKills++; G.boss = null; Sound.music('victory'); G.slowmo = 1.6; Render.flash('#fff', 0.5); G.banner = { t: 0, dur: 3, top: 'EXORCISED', text: b.name.toUpperCase(), col: '#ffd84f' }; }
+    Lore.onKill(b);
     Quests.event('kill', { kind: b.enemy, boss: b.boss, region: World.regionAt(G.zone, b.x, b.y), zone: G.zone.id, enemy: b });
   };
   api.onComboEnd = function (n) {
@@ -91,8 +93,10 @@ const Prog = (() => {
   api.equip = function (id) { const it = ITEMS[id]; if (!it || !api.save.owned[id]) return; const slot = it.slot; api.save.equip[slot] = api.save.equip[slot] === id && slot !== 'outfit' ? null : id; Player.refresh(G.player); Sound.play('equip'); };
   api.canLearn = function (n) {
     const s = api.save; if (s.skills[n.id]) return 'owned';
+    if (n.teach) return 'mentor';
     if ((n.req || []).some(r => !s.skills[r])) return 'locked';
-    if (n.lvl && s.level < n.lvl) return 'level ' + n.lvl;
+    const lvl = n.lvl ? Math.max(1, n.lvl - Lore.talent().early) : 0;
+    if (lvl && s.level < lvl) return 'level ' + lvl;
     if (n.rank && s.rank < n.rank) return RANKS[n.rank].name;
     if (s.sp < n.cost) return 'need ' + n.cost + ' SP';
     return 'ok';
@@ -105,8 +109,8 @@ const Prog = (() => {
 // Quests: each has steps; an event moves the current step's counter. Story missions promote.
 const Quests = (() => {
   const Q = {
-    m1: { name: 'First Day at Jujutsu High', story: true, steps: [
-      { text: 'Talk to Instructor Yaga in the courtyard', ev: 'talk', who: 'yaga' },
+    m1: { name: 'First Day at Hollowpine Academy', story: true, steps: [
+      { text: 'Talk to Instructor Okabe in the courtyard', ev: 'talk', who: 'yaga' },
       { text: 'Light chain: J J J on a training dummy (x6)', ev: 'dummyHit', n: 6, hint: 'The dummies are at the training ground, south-west of the courtyard.' },
       { text: 'Heavy strike: K on a dummy (x2)', ev: 'dummyHit', n: 2, match: () => G.player.move && G.player.move.hs === 'heavy' },
       { text: 'Launcher: W or S + K (or J J K). Then jump (Space) and J in the air near a dummy', ev: 'dummyHit', match: () => !G.player.grounded },
@@ -114,26 +118,26 @@ const Quests = (() => {
       { text: 'Exorcise the curse loose in the courtyard', ev: 'kill', match: d => d.enemy && d.enemy.tutorial, start() { const m = World.zones.overworld.marks.tutorialCurse; if (G.zone.id === 'overworld') { Render.burst(m.x, m.y, 0.3, 24, 'ce', ['#7a2a8a', '#c070ff'], 3, 1); const e = Combat.spawnEnemy('crawler', m.x, m.y, 1, { tutorial: true }); e.ai.aggro = true; } UI.tip('A curse crawled out of the shrine! Exorcise it.', 6); } },
     ], reward: { xp: 60, yen: 1000, sp: 1 }, next: 'm2' },
     m2: { name: 'City Patrol', story: true, steps: [
-      { text: 'Exorcise curses in Tokyo (east of the river)', ev: 'kill', n: 12, match: d => d.zone === 'overworld' && [R.CITY, R.SHOPS, R.STATION, R.HOMES].includes(d.region) },
+      { text: 'Exorcise curses in Kagehara (east of the river)', ev: 'kill', n: 12, match: d => d.zone === 'overworld' && [R.CITY, R.SHOPS, R.STATION, R.HOMES].includes(d.region) },
     ], reward: { xp: 200, yen: 2000, rank: 1 }, next: 'm3' },
     m3: { name: 'Whispers in the Forest', story: true, rec: 6, steps: [
       { text: 'Investigate cursed residue in the western forest (3)', ev: 'clue', n: 3 },
       { text: 'Find the lair in the far south-west of the forest', ev: 'reach', mark: 'lair', r: 6 },
-      { text: 'Exorcise the Finger Bearer', ev: 'kill', match: d => d.kind === 'fingerbearer', boss: ['fingerbearer', 'overworld', 'lair'] },
+      { text: 'Exorcise the Relic Glutton', ev: 'kill', match: d => d.kind === 'fingerbearer', boss: ['fingerbearer', 'overworld', 'lair'] },
     ], reward: { xp: 500, yen: 5000, rank: 2, item: 'finger' }, next: 'm4' },
-    m4: { name: 'Shibuya Underground', story: true, rec: 12, steps: [
+    m4: { name: 'Kagehara Underground', story: true, rec: 12, steps: [
       { text: 'Take the subway entrance in Station Square', ev: 'zone', zone: 'subway' },
-      { text: 'Exorcise transfigured humans (10)', ev: 'kill', n: 10, match: d => d.zone === 'subway' },
-      { text: 'Defeat Mahito at the far platform', ev: 'kill', match: d => d.kind === 'mahito', boss: ['mahito', 'subway', 'boss'] },
+      { text: 'Exorcise molded husks (10)', ev: 'kill', n: 10, match: d => d.zone === 'subway' },
+      { text: 'Defeat Nuru at the far platform', ev: 'kill', match: d => d.kind === 'mahito', boss: ['mahito', 'subway', 'boss'] },
     ], reward: { xp: 1200, yen: 9000, rank: 3 }, next: 'm5' },
     m5: { name: 'Volcano Ruins', story: true, rec: 18, steps: [
       { text: 'Reach the volcano in the far south-east', ev: 'reach', mark: 'volcano', r: 8 },
-      { text: 'Defeat Jogo', ev: 'kill', match: d => d.kind === 'jogo', boss: ['jogo', 'overworld', 'volcano'] },
+      { text: 'Defeat Kazan', ev: 'kill', match: d => d.kind === 'jogo', boss: ['jogo', 'overworld', 'volcano'] },
     ], reward: { xp: 2000, yen: 12000, sp: 2 }, next: 'm6' },
-    m6: { name: 'The King of Curses', story: true, rec: 25, steps: [
-      { text: 'Gather Cursed Fingers (3)', ev: 'finger', n: 3, count: () => Prog.save.fingers.length },
-      { text: "Go to Sukuna's shrine in the south", ev: 'reach', mark: 'sukunaShrine', r: 6 },
-      { text: 'Defeat Ryomen Sukuna', ev: 'kill', match: d => d.kind === 'sukuna', boss: ['sukuna', 'overworld', 'sukunaShrine'] },
+    m6: { name: 'The Ash King', story: true, rec: 25, steps: [
+      { text: 'Gather Ash Relics (3)', ev: 'finger', n: 3, count: () => Prog.save.fingers.length },
+      { text: "Go to the Ash King's altar in the south", ev: 'reach', mark: 'sukunaShrine', r: 6 },
+      { text: 'Defeat Akuro, the Ash King', ev: 'kill', match: d => d.kind === 'sukuna', boss: ['sukuna', 'overworld', 'sukunaShrine'] },
     ], reward: { xp: 6000, yen: 50000, rank: 4, item: 'prisonrealm' }, end: true },
     // side quests
     cat: { name: 'The Lost Cat', steps: [
@@ -144,7 +148,7 @@ const Quests = (() => {
       { text: 'Deliver the ramen to the dormitory before it goes cold', ev: 'talk', who: 'dormkeeper', timer: 150 },
     ], reward: { xp: 60, yen: 400, items: { onigiri: 3 } } },
     dojo: { name: 'Dojo Trial: Rhythm', steps: [
-      { text: 'Land 3 Black Flashes (anywhere)', ev: 'blackFlash', n: 3 },
+      { text: 'Land 3 Crimson Sparkes (anywhere)', ev: 'blackFlash', n: 3 },
       { text: 'Report to the dojo master', ev: 'talk', who: 'trainer' },
     ], reward: { xp: 300, sp: 1, item: 'bead' } },
     dojo2: { name: 'Dojo Trial: Reading', steps: [
@@ -152,14 +156,14 @@ const Quests = (() => {
       { text: 'Perfect-dodge (Shift as a hit lands) 5 times', ev: 'perfectDodge', n: 5 },
       { text: 'Report to the dojo master', ev: 'talk', who: 'trainer' },
     ], reward: { xp: 400, sp: 1, item: 'fang' } },
-    fingers: { name: 'Twenty Fingers', steps: [
-      { text: 'Find all 5 Cursed Fingers hidden at the edges of the map', ev: 'finger', n: 5, count: () => Prog.save.fingers.length },
+    fingers: { name: 'Scattered Relics', steps: [
+      { text: 'Find all 5 Ash Relics hidden at the edges of the map', ev: 'finger', n: 5, count: () => Prog.save.fingers.length },
     ], reward: { xp: 1500, sp: 2, item: 'coat' } },
-    todo: { name: 'What Kind of Woman', steps: [
-      { text: 'Defeat Aoi Todo in a duel', ev: 'kill', match: d => d.kind === 'todo' },
+    todo: { name: 'The Switch', steps: [
+      { text: 'Defeat Goro Tachibana in a duel', ev: 'kill', match: d => d.kind === 'todo' },
     ], reward: { xp: 900, sp: 2, item: 'sandals' } },
-    toji: { name: 'The Sorcerer Killer', hidden: true, steps: [
-      { text: 'Survive Toji Fushiguro', ev: 'kill', match: d => d.kind === 'toji' },
+    toji: { name: 'The Sorcerer Hunter', hidden: true, steps: [
+      { text: 'Survive Garo Ibuki', ev: 'kill', match: d => d.kind === 'toji' },
     ], reward: { xp: 2500, sp: 2, item: 'invspear' } },
   };
   const api = { Q };
@@ -201,6 +205,7 @@ const Quests = (() => {
     if (q.next) Combat.setTimeoutStep(null, 3.4, () => api.start(q.next));
     if (q.end) Combat.setTimeoutStep(null, 4, () => { G.finished = true; });
     if (id === 'm2') Prog.save.flags.todoRoams = true;
+    if (q.onDone) q.onDone();
   }
   /** Something happened in the world; move any quest waiting on it. */
   api.event = function (ev, d = {}) {
@@ -225,8 +230,8 @@ const Quests = (() => {
       if (step.timer) { s.t -= dt; if (s.t <= 0) { UI.toast('The ramen went cold. Quest failed.'); delete Prog.save.quests[id]; Prog.save.items.ramen = 0; } }
       // a boss step: the boss waits at its mark; it appears when you come near
       if (step.boss && !G.boss && !G.domain) { const [k, zid, mk] = step.boss, m = G.zone.marks[mk]; if (G.zone.id === zid && m && dist(G.player.x, G.player.y, m.x, m.y) < 15 && !G.actors.some(a => a.enemy === k && a.alive)) api.bossAt(k, zid, mk); }
-      // the tutorial curse's last hits: the Black Flash prompt
-      if (id === 'm1' && s.step === 5) { const e = G.actors.find(a => a.tutorial && a.alive); if (e && e.hp < e.maxHp * 0.5 && !s.bfTip) { s.bfTip = true; G.slowmo = 1.4; UI.tip('BLACK FLASH! Press K for a heavy, then K AGAIN the instant the white ring closes red. Red sparks = Black Flash.', 10); } }
+      // the tutorial curse's last hits: the Crimson Spark prompt
+      if (id === 'm1' && s.step === 5) { const e = G.actors.find(a => a.tutorial && a.alive); if (e && e.hp < e.maxHp * 0.5 && !s.bfTip) { s.bfTip = true; G.slowmo = 1.4; UI.tip('CRIMSON SPARK! Press K for a heavy, then K AGAIN the instant the white ring closes red. Red sparks = Crimson Spark.', 10); } }
       // the tutorial curse, if a save was loaded mid-step
       if (id === 'm1' && s.step === 5 && G.zone.id === 'overworld' && !G.actors.some(a => a.tutorial && a.alive)) { const m = G.zone.marks.tutorialCurse; const e = Combat.spawnEnemy('crawler', m.x, m.y, 1, { tutorial: true }); e.ai.aggro = true; }
     }
@@ -280,9 +285,9 @@ const Interact = (() => {
       const key = n.p.tx + ',' + n.p.ty; Prog.save.fingers.push(key); Prog.addItem('finger'); n.p.alive = false;
       const li = G.zone.lights.findIndex(l => l.prop === n.p); if (li >= 0) G.zone.lights.splice(li, 1);
       Sound.play('finger'); Render.flash('#ff2040', 0.3); Render.shake(4, 0.4);
-      G.banner = { t: 0, dur: 2.6, top: 'CURSED FINGER ' + Prog.save.fingers.length + ' / 5', text: '+10 MAX CE', col: '#ff4060' };
+      G.banner = { t: 0, dur: 2.6, top: 'ASH RELIC ' + Prog.save.fingers.length + ' / 5', text: '+10 MAX CE', col: '#ff4060' };
       Quests.start('fingers', true); Quests.event('finger');
-      // a finger draws curses
+      // a relic draws curses
       for (let i = 0; i < 3; i++) { const q = World.randomFree(G.zone, null, p.x, p.y, 4, 7); if (q) { const e = Combat.spawnEnemy(pick(['grinner', 'lanky', 'crawler']), q.x, q.y, Prog.save.level); e.ai.aggro = true; } }
       return;
     }
@@ -292,7 +297,7 @@ const Interact = (() => {
       else UI.toast('An empty cardboard box.');
       return;
     }
-    if (n.kind === 'npc') return talk(n.a);
+    if (n.kind === 'npc') return n.a.useCustom ? n.a.useCustom() : talk(n.a);
   };
   function rest(pr) {
     const p = G.player;
@@ -303,6 +308,7 @@ const Interact = (() => {
     Sound.play('rest'); Render.ring(pr.x, pr.y, 0.2, 0.2, 2.5, '#9ad0ff', 0.8, 2);
     UI.toast(ok ? 'Rested. Health and CE restored. Game saved.' : 'Rested. (Saving is not available in this browser.)');
     Quests.event('rest');
+    Lore.onRest();
   }
   // ---- talking ----
   function talk(a) {
@@ -331,7 +337,7 @@ const Sim = (() => {
   api.enterZone = function (id, x, y, silent) {
     const z = World.zones[id]; if (!z) return;
     if (G.domain) { G.domain = null; G.clash = null; G.cinematic = null; }
-    G.zone = z; G.actors = [G.player]; G.fx = []; G.pickups = []; G.boss = null;
+    G.zone = z; G.actors = [G.player]; G.fx = []; G.pickups = []; G.boss = null; Lore.onZone();
     const p = G.player; p.x = x; p.y = y; p.z = 0; p.vx = p.vy = p.vz = 0; p.summons = [];
     Render.parts.length = 0;
     Render.cam.x = (x - y) * TW / 2; Render.cam.y = (x + y) * TH / 2 - 10;
@@ -353,7 +359,7 @@ const Sim = (() => {
     return { hair: HAIR_COLORS[Math.floor(h(1) * 5) === 1 ? 4 : Math.floor(h(1) * HAIR_COLORS.length)], hairStyle: HAIR_STYLES[Math.floor(h(2) * HAIR_STYLES.length)], skin: SKIN_TONES[Math.floor(h(3) * 5)], eyes: '#2a2a3a', outfit: 6 + Math.floor(h(4) * 4), acc: h(5) < 0.15 ? 'glasses' : 'none', civ: true, civCol: ['#c0392b', '#2e6fbf', '#e8b84a', '#6fc28a', '#f4f0e0', '#3a3a44', '#d08ab0', '#7a5aa8'][Math.floor(h(6) * 8)] };
   }
   api.randomLook = randomLook;
-  const LOOK_YAGA = { hair: '#1b1a22', hairStyle: 'buzz', skin: '#c98d63', eyes: '#1b1a22', outfit: 4, acc: 'glasses' };
+  const LOOK_YAGA = { hair: '#8a8a92', hairStyle: 'slick', skin: '#f2cfb0', eyes: '#4e9a54', outfit: 10, acc: 'none', face: 'stern', scar: 'cheek' };
   const LOOK_KEEPER = { hair: '#9aa6c9', hairStyle: 'short', skin: '#e8b88f', eyes: '#2a2a3a', outfit: 7, acc: 'none' };
   /** The people and fixtures that live in a zone. */
   function populate(z) {
@@ -362,13 +368,13 @@ const Sim = (() => {
     for (const pr of z.props) if (pr.kind === 'dummy') { const d = Combat.spawnEnemy('dummy', pr.x, pr.y, 1); d.team = 'curse'; d.ai.aggro = false; }
     if (z.id === 'overworld') {
       const c = m.courtyard;
-      npc({ name: 'Instructor Yaga', who: 'yaga', x: c.x + 1.5, y: c.y - 1, fixed: true, look: LOOK_YAGA, voice: 0.7, talk: talkYaga, idlePose: 'stand' });
+      npc({ name: 'Instructor Okabe', who: 'yaga', x: c.x + 1.5, y: c.y - 1, fixed: true, look: LOOK_YAGA, voice: 0.7, talk: talkYaga, idlePose: 'stand' });
       npc({ name: 'Ramen Chef', who: 'chef', x: m.ramenStall.x, y: m.ramenStall.y + 1.2, fixed: true, look: { hair: '#f4f0e0', hairStyle: 'buzz', skin: '#e8b88f', eyes: '#2a2a3a', outfit: 7, acc: 'none' }, voice: 0.9, talk: talkChef });
       npc({ name: 'Mrs. Hayashi', who: 'catowner', x: m.catOwner.x, y: m.catOwner.y, fixed: true, look: { hair: '#9aa6c9', hairStyle: 'bun', skin: '#f6d4b4', eyes: '#2a2a3a', outfit: 8, acc: 'glasses' }, voice: 1.3, talk: talkCat });
       // students around school
       for (let i = 0; i < 6; i++) { const sp = pick(z.npcSpots.school); npc({ name: 'Student', x: sp[0], y: sp[1], sched: 'student', look: Object.assign(randomLook(i * 13 + 5), { outfit: rng() < 0.5 ? 0 : 2, civ: false }), talk: [pick(['Did you hear? Something big is living in the forest.', 'Yaga-sensei is scary but fair.', 'I heard there is a sorcerer killer on the tower roof at night. Probably a rumour.', 'The konbini sells cursed energy drinks. They taste like batteries.'])] }); }
       civT = 0; fillCivilians(true);
-      if (s.flags.todoRoams && !Quests.state('todo')) { const sp = pick(z.npcSpots.sidewalks); npc({ name: 'Aoi Todo', who: 'todo', x: sp[0], y: sp[1], fixed: true, lingers: true, look: ROSTER.find(r => r.id === 'todo'), voice: 0.7, talk: talkTodo, scale: 1.2, after(a) { a.alive = false; a.state = 'dead'; a.alpha = 0; a.st = 2; Quests.start('todo', true); Quests.bossAt('todo', 'overworld', null, { x: a.x, y: a.y }); } }); }
+      if (s.flags.todoRoams && !Quests.state('todo')) { const sp = pick(z.npcSpots.sidewalks); npc({ name: 'Goro Tachibana', who: 'todo', x: sp[0], y: sp[1], fixed: true, lingers: true, look: ROSTER.find(r => r.id === 'todo'), voice: 0.7, talk: talkTodo, scale: 1.2, after(a) { a.alive = false; a.state = 'dead'; a.alpha = 0; a.st = 2; Quests.start('todo', true); Quests.bossAt('todo', 'overworld', null, { x: a.x, y: a.y }); } }); }
     } else if (z.interior) {
       const k = z.interior;
       if (m.keeper) {
@@ -382,6 +388,7 @@ const Sim = (() => {
     } else if (z.id === 'rooftop') {
       if (api.isNight() && !(Quests.state('toji') && Quests.state('toji').done)) Combat.setTimeoutStep(null, 1.2, () => { if (G.zone.id === 'rooftop') { Quests.start('toji', true); Quests.bossAt('toji', 'rooftop', 'boss'); } });
     }
+    Lore.populate(z);
   }
   // ---- dialogue scripts ----
   function talkYaga() {
@@ -407,8 +414,8 @@ const Sim = (() => {
   }
   function talkTrainer() {
     const q1 = Quests.state('dojo'), q2 = Quests.state('dojo2');
-    if (!q1) { Combat.setTimeoutStep(null, 0.1, () => Quests.start('dojo')); return ['Black Flash. Cursed energy applied within a millionth of a second of the impact.', 'In your body: press K a second time just before a heavy strike lands.', 'Land three, then come back.']; }
-    if (!q1.done) return q1.step === 1 ? ['Good. You felt the rhythm. Here, this bead will help you find it again.'] : ['Three Black Flashes. Feel for the moment right before contact.'];
+    if (!q1) { Combat.setTimeoutStep(null, 0.1, () => Quests.start('dojo')); return ['Crimson Spark. Cursed energy applied within a millionth of a second of the impact.', 'In your body: press K a second time just before a heavy strike lands.', 'Land three, then come back.']; }
+    if (!q1.done) return q1.step === 1 ? ['Good. You felt the rhythm. Here, this bead will help you find it again.'] : ['Three Crimson Sparkes. Feel for the moment right before contact.'];
     if (!q2) { Combat.setTimeoutStep(null, 0.1, () => Quests.start('dojo2')); return ['Next: reading. Tap L the instant a blow arrives to parry.', 'Or tap Shift into it to slip past in slow motion. Five of each.']; }
     if (!q2.done) return q2.step === 2 ? ['You can read a fight now. Take the fang.'] : ['Five parries, five perfect dodges.'];
     return ['Nothing left to teach you here. The rest is out there.'];
@@ -422,7 +429,7 @@ const Sim = (() => {
     };
   }
   function talkTodo(a) {
-    return ['Brother... no. Not yet. First tell me: what kind of woman is your type?', 'Hm! Boring answer. Let us see if your fists are more interesting!'];
+    return ['You. New kid. I hear you hit hard.', 'Let us trade places a few times and see who is left standing. Show me those fists!'];
   }
   // ---- per-step world update ----
   api.update = function (dt) {
@@ -445,6 +452,7 @@ const Sim = (() => {
       if (k.t > 40) G.pickups.splice(i, 1);
     }
     questT -= dt; if (questT <= 0) { questT = 0.25; Quests.update(0.25); }
+    Lore.update(dt);
     if (G.zone.id === 'overworld') { roam(dt); civilians(dt); randomEvents(dt); }
     else if (G.zone.id === 'subway') subwaySpawns(dt);
     api.checkRescue();

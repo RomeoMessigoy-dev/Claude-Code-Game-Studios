@@ -3,7 +3,7 @@
 // Date: 2026-12-19
 // player.js — the player controller: reads input, moves with acceleration and a z axis, jumps
 // (double and wall jumps), dodges, sprints and slides, blocks and parries, charges cursed energy,
-// and turns J / K presses into chains, air combos, counters and Black Flash timing.
+// and turns J / K presses into chains, air combos, counters and Crimson Spark timing.
 'use strict';
 
 const Player = (() => {
@@ -18,7 +18,7 @@ const Player = (() => {
     const s = Prog.save, c = s.char;
     const a = Combat.makeActor({
       kind: 'player', team: 'player', x, y, name: c.name, look: Object.assign({}, c.look), style: c.style, traits: c.traits || {},
-      draw: 'human', size: 0.28, scale: (c.traits && c.traits.height) || 1, techs: [c.tech],
+      draw: 'human', size: 0.28, scale: (c.look && c.look.height) || (c.traits && c.traits.height) || 1, techs: [c.tech],
     });
     api.refresh(a, true);
     return a;
@@ -26,26 +26,39 @@ const Player = (() => {
   /** Recompute stats from level, style, skills and equipment. */
   api.refresh = function (a, full) {
     const s = Prog.save, st = STYLES[a.style];
-    const eq = Prog.equipStats();
-    a.maxHp = Math.round((tune.hpStart + (s.level - 1) * tune.hpPerLevel + Prog.sumSkill('hp') + (eq.hp || 0)) * st.hpMul);
-    a.maxCe = Math.round(tune.ceStart + (s.level - 1) * tune.cePerLevel + Prog.sumSkill('ce') + (eq.ce || 0) + (s.items.finger || 0) * 10);
+    const eq = Prog.equipStats(), fx = Lore.fx();
+    a.maxHp = Math.round((tune.hpStart + (s.level - 1) * tune.hpPerLevel + Prog.sumSkill('hp') + (eq.hp || 0) + fx.hp) * st.hpMul);
+    a.maxCe = Math.max(10, Math.round((tune.ceStart + (s.level - 1) * tune.cePerLevel + Prog.sumSkill('ce') + (eq.ce || 0) + (s.items.finger || 0) * 10 + fx.ce) * fx.ceMul));
     a.dmg = tune.baseDamage + (eq.atk || 0);
     a.def = eq.def || 0;
-    a.speed = tune.walkSpeed * (1 + (eq.speed || 0)) * ((a.traits && a.traits.speed) || 1);
+    a.speed = tune.walkSpeed * (1 + (eq.speed || 0)) * ((a.traits && a.traits.speed) || 1) * fx.speed;
     const w = Prog.weapon();
     a.weaponDraw = (w && w.kind) || (c => c.weapon)(s.char) || st.weapon;
     if (s.char.weapon && (!w || w.id === 'wraps')) a.weaponDraw = s.char.weapon;
     a.weaponKb = w && w.kind === 'hammer' ? 1.1 : 1;
-    const o = Prog.outfit(); if (o && o.outfit !== undefined && !s.char.fixedLook) a.look.outfit = o.outfit;
+    const o = Prog.outfit(); if (o && o.outfit !== undefined && !s.char.fixedLook && o.id !== 'uniform') a.look.outfit = o.outfit; else if (s.char.look && s.char.look.outfit !== undefined) a.look.outfit = s.char.look.outfit;
     a.techGuard = Prog.has('guard') || Prog.has('amplify');
     if (full) { a.hp = a.maxHp; a.ce = a.maxCe; a.stamina = tune.staminaMax; }
     a.hp = Math.min(a.hp, a.maxHp); a.ce = Math.min(a.ce, a.maxCe);
   };
-  api.dmgMul = () => { const s = Prog.save; return (1 + (s.level - 1) * tune.dmgPerLevel) * STYLES[G.player.style].dmgMul * (G.player.buffs.overtime ? 1.5 : 1) * (G.player.buffs.redscale ? 1.3 : 1) * (G.player.buffs.mass ? 1.4 : 1) * (G.player.bfZone > 0 ? 1.15 : 1) * (1 + Prog.save.mastery.combat * 0.01); };
-  api.techMul = () => api.dmgMul() * (1 + Prog.sumSkill('techDmg')) * Prog.masteryMul(G.player.techs[0]);
+  api.dmgMul = () => { const s = Prog.save; return (1 + (s.level - 1) * tune.dmgPerLevel) * STYLES[G.player.style].dmgMul * (G.player.buffs.overtime ? 1.5 : 1) * (G.player.buffs.redscale ? 1.3 : 1) * (G.player.buffs.mass ? 1.4 : 1) * (G.player.bfZone > 0 ? 1.15 : 1) * (1 + Prog.save.mastery.combat * 0.01) * Lore.fx().melee; };
+  api.techMul = () => api.dmgMul() / Lore.fx().melee * Lore.fx().tech * (1 + Prog.sumSkill('techDmg')) * Prog.masteryMul(G.player.techs[0]);
   api.defense = () => 0;
   api.critChance = () => 0.05 + (Prog.equipStats().crit || 0);
-  api.bfWindow = (a) => (a.bfZone > 0 ? tune.bfZoneWindow : tune.bfWindow) + (STYLES[a.style].bfBonus || 0) + Prog.sumSkill('bf') + (Prog.equipStats().bf || 0);
+  api.bfWindow = (a) => (a.bfZone > 0 ? tune.bfZoneWindow : tune.bfWindow) + (STYLES[a.style].bfBonus || 0) + Prog.sumSkill('bf') + (Prog.equipStats().bf || 0) + (a === G.player ? Lore.fx().bf : 0);
+
+  /** Still Water Stance: while you block, a foe that steps into reach is cut automatically. */
+  let stillT = 0;
+  function stillWater(a, dt) {
+    stillT -= dt; if (stillT > 0 || a.ce < tune.stillWaterCost) return;
+    let t = null, bd = tune.stillWaterRange;
+    for (const b of Combat.enemiesOf(a)) { const d = dist(a.x, a.y, b.x, b.y); if (d < bd && !b.dummy) { bd = d; t = b; } }
+    if (!t) return;
+    stillT = tune.stillWaterEvery; a.ce -= tune.stillWaterCost * Lore.fx().cost;
+    a.aim = Math.atan2(t.y - a.y, t.x - a.x); Combat.faceAim(a);
+    Combat.hit(a, t, { dmg: a.dmg * api.dmgMul() * tune.stillWaterDamage, kb: 4, stun: 0.3, hs: 'heavy', shake: 2, color: ['#e8eef8', '#8ad0ff'] });
+    Render.ring(a.x, a.y, a.z + 0.8, 0.3, tune.stillWaterRange, '#e8eef8', 0.2); Combat.popup(a, 'STILL WATER', '#e8eef8');
+  }
 
   /** Screen-space input to a world-space unit vector. */
   function inputDir() {
@@ -60,7 +73,7 @@ const Player = (() => {
     if (a.state === 'dead') return;
     // regen
     a.staminaT -= dt; if (a.staminaT <= 0) a.stamina = Math.min(tune.staminaMax, a.stamina + tune.staminaRegen * dt);
-    const regen = tune.ceRegen * (1 + Prog.sumSkill('ceRegenMul')) + (Prog.equipStats().ceRegen || 0);
+    const regen = (tune.ceRegen * (1 + Prog.sumSkill('ceRegenMul')) + (Prog.equipStats().ceRegen || 0)) * Lore.fx().regen;
     a.ce = Math.min(a.maxCe, a.ce + regen * dt * (a.burnout > 0 ? 0.3 : 1));
     if (a.burnout > 0) a.burnout -= dt;
     const dir = inputDir();
@@ -71,6 +84,7 @@ const Player = (() => {
     // ---- actions available in most states ----
     if (pressed('KeyL')) { a.blockPressT = 0; }
     a.blocking = held('KeyL') && (a.state === 'move') && !a.charging;
+    if (a.blocking && Prog.has('stillwater')) stillWater(a, dt);
     if (G.domain && G.domain.caster !== a && G.domain.state === 'active' && a.blocking && Prog.has('simpledomain') && a.ce > 1) { a.simpleDomain = true; a.ce -= tune.simpleDomainDrain * dt; } else a.simpleDomain = false;
     const shiftDown = held('ShiftLeft') || held('ShiftRight');
     if (pressed('ShiftLeft') || pressed('ShiftRight')) { lastShift = G.time; tryDodge(a, dir); }
@@ -87,7 +101,7 @@ const Player = (() => {
     a.charging = held('KeyC') && a.state === 'move' && a.grounded;
     a.rct = held('KeyH') && Prog.has('rct') && a.state === 'move' && a.ce > 1 && a.hp < a.maxHp;
     if (a.charging) {
-      a.ce = Math.min(a.maxCe, a.ce + tune.ceChargeRate * dt); a.vx *= 0.7; a.vy *= 0.7; Combat.setPose(a, 'charge', 10);
+      a.ce = Math.min(a.maxCe, a.ce + tune.ceChargeRate * Lore.fx().charge * dt); a.vx *= 0.7; a.vy *= 0.7; Combat.setPose(a, 'charge', 10);
       if (rng() < 0.6) Render.burst(a.x + rand(-0.3, 0.3), a.y + rand(-0.3, 0.3), a.z + rand(0, 1.2), 1, 'ce', ['#5ab0ff', '#8ad0ff', '#fff'], 0.6, 0.7);
       a.chargeSnd = (a.chargeSnd || 0) - dt; if (a.chargeSnd <= 0) { a.chargeSnd = 0.25; Sound.play('charge'); }
       if (a.ce >= a.maxCe && !a.fullFx) { a.fullFx = true; Render.ring(a.x, a.y, 0.2, 0.2, 1.6, '#8ad0ff', 0.4); Sound.play('ceBurst'); }
@@ -182,7 +196,7 @@ const Player = (() => {
       Combat.setPose(a, 'roll', 30); a.pose.rot = -200;
     }
   }
-  /** J or K: start, chain, buffer, or time a Black Flash. */
+  /** J or K: start, chain, buffer, or time a Crimson Spark. */
   api.attackInput = function (btn) {
     const a = G.player; if (!a || a.state === 'dead') return;
     G.combatT = 4;

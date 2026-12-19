@@ -3,7 +3,7 @@
 // Date: 2026-12-19
 // combat.js — actors and how they move and fight: physics with a z axis, pose blending, the
 // move state machine (chains, air combos, launchers, slams, dash attacks), dodges and perfect
-// dodges, blocks and parries, grabs and throws, Black Flash, hit reactions and damage.
+// dodges, blocks and parries, grabs and throws, Crimson Spark, hit reactions and damage.
 'use strict';
 
 const G = { // the running game's world state; progression.js keeps what is saved
@@ -149,7 +149,7 @@ const Combat = (() => {
   function hasSkill(a, id) { return a !== G.player || !Prog.save || Prog.has(id); }
   const NOPOSE = ['stand', 'stand', 'stand'];
   function moveSet(a) { return STYLES[a.style || 'brawler'].moves; }
-  const BFX = mv({ name: 'Black Flash Rush', pose: ['hayW', 'hay', 'fight'], t: [0.05, 0.22, 0.32], dmg: 1.1, lunge: 9, kb: 10, lift: 5, multi: 3, knockdown: true, hs: 'heavy', shake: 6, bf: true, sfx: 'swingHeavy', trail: 'fist', crit: true });
+  const BFX = mv({ name: 'Crimson Spark Rush', pose: ['hayW', 'hay', 'fight'], t: [0.05, 0.22, 0.32], dmg: 1.1, lunge: 9, kb: 10, lift: 5, multi: 3, knockdown: true, hs: 'heavy', shake: 6, bf: true, sfx: 'swingHeavy', trail: 'fist', crit: true });
   function getMove(a, id) { if (id === 'BFX') return BFX; if (id === 'ally' && a.moveDef) return a.moveDef; if (a.def0 && a.def0.moves && a.def0.moves[id]) return a.def0.moves[id]; return moveSet(a)[id]; }
   /** Begin a move: pose to its windup, aim at the best target, reset the hit list. */
   function startMove(a, id, opts = {}) {
@@ -303,7 +303,7 @@ const Combat = (() => {
     if (b.status.frozen > 0 && info.hs === 'heavy') { dmg *= 1.8; b.status.frozen = 0; Render.burst(b.x, b.y, b.z + 0.7, 16, 'shard', ['#bfe8ff', '#fff', '#8ad0ff'], 5, 0.8); Sound.play('glass'); popup(b, 'SHATTER', '#bfe8ff'); }
     if (b.buffs.mass) dmg *= 0.5;
     if (b.buffs.soulshape) dmg *= 0.7;
-    // Black Flash
+    // Crimson Spark
     let bf = false;
     if (info.bf && a.bfPrimed && !a.bfFailed && info.move === a.move) { bf = true; a.bfPrimed = false; }
     if (info.bf && a.boss && a.def0 && (a.enemy === 'sukuna' || a.enemy === 'mahito') && rng() < 0.08) bf = true;
@@ -359,6 +359,8 @@ const Combat = (() => {
   function hurt(b, dmg, a, o = {}) {
     if (b.dummy) { b.dummyDmg = (b.dummyDmg || 0) + dmg; dmgNum(b, dmg, o); if (a === G.player) Player.onDummy(b, dmg, o); return; }
     if (b === G.player && Player.godMode) dmg = 0;
+    if (b === G.player) dmg *= Lore.fx().taken;
+    if (G.spar) dmg = Lore.sparGuard(b, dmg);
     b.hp -= dmg; b.hitsTaken++;
     if (b === G.player) { Player.onHurt(dmg); }
     dmgNum(b, dmg, o);
@@ -372,6 +374,7 @@ const Combat = (() => {
   function die(b, a) {
     b.hp = 0; b.alive = false; b.state = 'dead'; b.st = 0; b.move = null;
     if (b.kind === 'player') { Player.onDeath(); return; }
+    if (b.companion) Lore.companionDown(b);
     setPose(b, 'down', 20);
     b.vz = Math.max(b.vz, 3); b.grounded = false;
     if (b.draw !== 'human' || b.kind === 'enemy') {
@@ -406,7 +409,7 @@ const Combat = (() => {
     popup(b, 'PERFECT DODGE', '#8ad0ff');
     if (b === G.player) Player.onPerfectDodge(a);
   }
-  /** The Black Flash itself: inverted frames, black-red lightning, a shockwave and a boom. */
+  /** The Crimson Spark itself: inverted frames, black-red lightning, a shockwave and a boom. */
   function blackFlashFx(a, b, hx, hy, hz) {
     Sound.play('blackFlash');
     Render.cam.invert = 0.16; Render.zoomPunch(1.12); Render.shake(9, 0.55);
@@ -416,9 +419,9 @@ const Combat = (() => {
     crater(b.x, b.y, 1.1);
     if (a === G.player || a.team === 'ally') {
       a.bfZone = tune.bfZoneTime; a.bfChain = (a.bfChain || 0) + 1; a.ce = Math.min(a.maxCe, a.ce + tune.bfCeRestore); a.bfFollow = 0.7;
-      popup(b, a.bfChain > 1 ? 'BLACK FLASH X' + a.bfChain : 'BLACK FLASH', '#ff2a3a');
+      popup(b, a.bfChain > 1 ? 'CRIMSON SPARK X' + a.bfChain : 'CRIMSON SPARK', '#ff2a3a');
       if (a === G.player) Player.onBlackFlash(b);
-    } else popup(b, 'BLACK FLASH', '#ff2a3a');
+    } else popup(b, 'CRIMSON SPARK', '#ff2a3a');
   }
   function comboHit() {
     G.comboN = G.comboT > 0 ? G.comboN + 1 : 1; G.comboT = 2.2;

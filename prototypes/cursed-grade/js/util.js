@@ -91,7 +91,7 @@ function pxRing(g, cx, cy, rx, ry, col, t = 1) {
 }
 /** Pixel rectangle outline. */
 function pxRect(g, x, y, w, h, col) { g.fillStyle = col; g.fillRect(x, y, w, 1); g.fillRect(x, y + h - 1, w, 1); g.fillRect(x, y, 1, h); g.fillRect(x + w - 1, y, 1, h); }
-/** Jagged lightning bolt, used by Black Flash and electric techniques. */
+/** Jagged lightning bolt, used by Crimson Spark and electric techniques. */
 function pxBolt(g, x0, y0, x1, y1, col, w = 1, jag = 4, seed = 0) {
   const n = Math.min(120, Math.max(3, Math.floor(dist(x0, y0, x1, y1) / 5) || 3));
   let px = x0, py = y0;

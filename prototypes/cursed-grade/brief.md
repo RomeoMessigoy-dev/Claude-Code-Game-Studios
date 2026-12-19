@@ -1,14 +1,14 @@
 # Cursed Grade — Game Brief
 
-**Pitch:** Create your own jujutsu sorcerer, start at Grade 4 with almost nothing, and fight, train and explore a pixel-art Tokyo until you reach Special Grade — with Black Flash timing strikes and Domain Expansions that transform every fight.
+**Pitch:** Create your own sorcerer, start at Grade 4 with almost nothing, and fight, train and explore the pixel-art city of Kagehara until you reach Special Grade — with Crimson Spark timing strikes and Domain Unfurlings that transform every fight.
 
 **Genre:** action RPG + beat-'em-up (real-time melee with a z-axis for air combos)
 
-**Controls:** WASD move · Space jump (double jump) · J light · K heavy (W/S+K launcher, air K slam) · L block / parry · Shift dodge / dash · F grab · C charge cursed energy · 1-4 techniques · R Domain Expansion · E talk / interact · Tab menu · M map · P pause
+**Controls:** WASD move · Space jump (double jump) · J light · K heavy (W/S+K launcher, air K slam) · L block / parry · Shift dodge / dash · F grab · C charge cursed energy · 1-4 techniques · R Domain Unfurling · E talk / interact · Tab menu · M map · P pause
 
 **Question:** does moving and fighting as a sorcerer feel fluid and powerful enough that you want to keep going from Grade 4 toward Special Grade?
 
-**Hooks:** Black Flash timing strike; Domain Expansions that change the whole fight (arena, rules, music, sure-hit, clashes); a custom sorcerer who levels into canon-inspired techniques, each with its own moveset.
+**Hooks:** Crimson Spark timing strike; Domain Unfurlings that change the whole fight (arena, rules, music, sure-hit, clashes); a custom sorcerer with a clan, a talent and nine cursed-energy stats, who levels into one of twenty original techniques, each with its own moveset; 38 original people who remember you.
 
 **Intent:** payoff builds (you said: "start as a beginner ... gradually become an incredibly powerful sorcerer")
 
@@ -17,13 +17,15 @@ Make it pixelated like this but don't actually make the map like that [reference
 
 PROJECT: JUJUTSU KAISEN — THE ULTIMATE 2D/3D ACTION RPG — full prompt (sections 1–16 and the final instruction) as typed in the conversation: create your own sorcerer, insane combat system, domain expansions, cursed techniques, Black Flash system, character system, movement and animations, massive open world, boss system, progression (Grade 4 → Special Grade), NPC and world simulation, visual quality, UI and game feel, audio, technical requirements (maintain a BUGS AND FIXES section; document incomplete features honestly), development priorities (phases 1–8). "Your main priority is GAME FEEL."
 
+After play: "it works now on my phone" (touch controls), then "MAJOR UPDATE: COMPLETE JUJUTSU KAISEN CHARACTER ROSTER, CHARACTER CREATION, CLANS, TALENT AND MOBILE UI": a full roster of allies, bosses and neutral NPCs with relationships; massive appearance customization; randomized or custom origins with rerolls; clans with rarity, reputation, missions and rewards; a 10-level talent system; upgradeable cursed-energy stats; a technique database (rarity, difficulty, users); relationships saved; a mobile UI with smaller grouped buttons, a compact joystick, phone/tablet/desktop layouts and a layout editor; a 6-page creator; keep every existing feature, test everything, no fake buttons. Built with original characters, clans and techniques in place of the series' own.
+
 ## Look and references
-- Look: chunky isometric pixel art at a low internal resolution scaled up nearest-neighbour; saturated palette like the reference — deep greens, warm timber, teal shallows, navy water — turned toward a Tokyo/Jujutsu setting: grey asphalt, dark tiled roofs, neon shop signs; cursed zones purple-black. Cursed energy: blue for sorcerers, red-purple for curses. Every figure an outlined pixel sprite, never emoji, never plain circles. Signature detail: Black Flash flips the screen to an inverted black-and-red frame. *(inferred (strong))*
+- Look: chunky isometric pixel art at a low internal resolution scaled up nearest-neighbour; saturated palette like the reference — deep greens, warm timber, teal shallows, navy water — turned toward an original modern-Japan city (Kagehara) and its sorcerer academy: grey asphalt, dark tiled roofs, neon shop signs; cursed zones purple-black. Cursed energy: blue for sorcerers, red-purple for curses. Every figure an outlined pixel sprite, never emoji, never plain circles. Signature detail: Crimson Spark flips the screen to an inverted black-and-red frame. *(inferred (strong))*
 - References: references/pasted-1.jpg (pixel density, outlined iso buildings, colour richness — NOT its map).
 - View: 2.5D isometric · Camera: follows the hero with smoothing; shake, hit-stop zoom, domain camera pulls. *(inferred (strong))*
 
 ## First minute
-You make your sorcerer: name, hair / skin / outfit colours, fighting style (Brawler / Blade / Swift). You arrive in the Jujutsu High courtyard; a teacher NPC teaches by doing: move, jump, J-J-J chain. A training dummy teaches heavy, launcher, air combo and dodge. A Grade 4 curse crawls out of the shrine; your first kill bursts XP. Its last hit opens a Black Flash prompt — landing it is the first payoff. *(guessed)*
+You make your sorcerer over six pages: look, clan, technique, talent, cursed-energy stats and a summary, rolled at random with rerolls or picked by hand. You arrive in the Hollowpine Academy courtyard; a teacher NPC teaches by doing: move, jump, J-J-J chain. A training dummy teaches heavy, launcher, air combo and dodge. A Grade 4 curse crawls out of the shrine; your first kill bursts XP. Its last hit opens a Crimson Spark prompt — landing it is the first payoff. *(guessed)*
 
 ## Challenge
 Real trouble arrives at about minute 3–5 in the city: packs of 3–5 curses around a Grade 3 brute. Death returns you to the last shrine with everything kept and some yen lost. Later: Grade 2/1 zones, roaming special grades, bosses with phases and domains of their own. *(guessed)*
@@ -37,27 +39,35 @@ Real trouble arrives at about minute 3–5 in the city: packs of 3–5 curses ar
 - Reach Special Grade by beating the final special-grade boss in the cursed district. Death returns you to a shrine.
 
 ## Features
-- [x] Character creator (name, colours, fighting style)
+- [x] Six-page character creator: hair, colours, eyes, skin, face, scar, height, build, 14 outfits, shoes, accessories; random origin with per-page rerolls or a custom origin on a point budget; live preview
 - [x] Fluid combat: light chains, heavy, launcher, air combo, slam, dash attack, dodge + perfect dodge, block + parry + counter, grab/throw, finishers, hit-stop, shake, trails, debris
-- [x] Black Flash: timing window, distortion frame, chain bonus
-- [x] Cursed techniques with distinct movesets (Limitless, Shrine, Ten Shadows, Disaster Flames, Blood Manipulation, Boogie Woogie, Cursed Speech, Straw Doll, Idle Transfiguration, Ratio, ...)
-- [x] Domain Expansions: hand-sign cinematic, domain arena, sure-hit, clash, collapse, cooldown
-- [x] Open world: Jujutsu High, Tokyo streets/shops, neighbourhood, forest, subway, cursed district; NPCs, day/night, rain, destructible props
+- [x] Crimson Spark: timing window, distortion frame, chain bonus
+- [x] Twenty original cursed techniques with distinct movesets (Boundless Orbit, Butcher's Altar, Shade Kennel, Cinder Calamity, Crimson Craft, Swap Seal, Binding Word, Pin Effigy, Flesh Sculpting, Fault Line Method, ...), each with rarity, difficulty, specialization and known users
+- [x] Domain Unfurlings: hand-sign cinematic, domain arena, sure-hit, clash, collapse, cooldown
+- [x] Open world: Hollowpine Academy, Kagehara streets/shops, neighbourhood, forest, subway, cursed district; NPCs, day/night, rain, destructible props
 - [x] Bosses with phases and intros; missions, side quests, random events
 - [x] Progression: levels, skill points, Grade 4 → Special Grade, shop gear/accessories, technique mastery
-- [x] Canon-inspired playable presets with their techniques
+- [x] 24 original preset sorcerers with their techniques
+- [x] Seven original clans with rarity, inherited techniques and traits, reputation, standing and a clan mission
+- [x] Ten talent levels (Ordinary to Once-in-a-Generation) changing XP, mastery, stat caps and early unlocks
+- [x] Nine cursed-energy and body stats, raised with points from levels and by training with mentors
+- [x] 38 original people: mentors who train and teach arts, rivals who spar, companions who follow and fight, townsfolk with schedules, roaming bosses with their own rings; relationships remembered in the save
+- [x] Touch controls: phone and tablet layouts, grouped smaller buttons, compact joystick, a layout editor (move, size, opacity, saved)
 - [x] HUD (HP/CE/stamina, hotbar + cooldowns, level/rank, quest tracker, minimap) and menus (skills, inventory, map); procedural Web Audio
 
 ## Your systems
 - combat · in the slice
-- Black Flash · in the slice
+- Crimson Spark · in the slice
 - cursed techniques · in the slice
 - domain expansions · in the slice
 - open world and exploration · in the slice
 - bosses · in the slice
 - missions and progression · in the slice
 - character customization · in the slice
-- NPCs and world simulation · thin stand-in *(guessed)*
+- clans, talent and cursed-energy stats · in the slice
+- people, relationships, companions · in the slice
+- touch controls and layout editor · in the slice
+- NPCs and world simulation · in the slice (people keep daily schedules)
 - equipment, clothing, accessories · thin stand-in *(guessed)*
 - day and night, weather · thin stand-in *(guessed)*
 - building interiors · thin stand-in *(guessed)*
@@ -86,6 +96,6 @@ Real trouble arrives at about minute 3–5 in the city: packs of 3–5 curses ar
 ---
 **Kill condition:** if combat still feels stiff after two tuning rounds.
 
-**Who it's for / what they feel:** JJK fans who want to feel a sorcerer's power grow under their own hands.
+**Who it's for / what they feel:** fans of sorcerer-versus-curse action who want to feel a sorcerer's power grow under their own hands.
 
 **Games you love / don't:** —

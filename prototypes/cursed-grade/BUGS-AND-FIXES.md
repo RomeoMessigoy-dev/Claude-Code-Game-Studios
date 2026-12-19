@@ -20,7 +20,7 @@ Runs were headless browser runs driven by scripted key presses, with a screensho
 | 10 | A thrown NaN position could hang a draw loop | Pixel line and shape helpers looped over non-finite values | `util.js`: shape helpers ignore non-finite or huge values |
 | 11 | Mastery levels did nothing | Technique damage didn't read mastery | `player.js`: technique damage multiplied by `Prog.masteryMul` |
 | 12 | The tutorial "dodge 3 times" step never completed | Dodge didn't report a quest event | Dodge start fires `Quests.event('dodge')` |
-| 13 | Canon summons and allies crashed on their first move | `getMove` didn't look up an ally's own move | `getMove` reads `a.moveDef` for allies and `def0.moves` for enemies |
+| 13 | Preset summons and allies crashed on their first move | `getMove` didn't look up an ally's own move | `getMove` reads `a.moveDef` for allies and `def0.moves` for enemies |
 
 ## Test hooks (left in for testing; they work in any save)
 
@@ -33,21 +33,50 @@ Runs were headless browser runs driven by scripted key presses, with a screensho
 ## Runs done (all ended with no errors)
 
 1. Tutorial keys: the training ground, dummies, the J/K combo.
-2. Gojo canon: Unlimited Void cast, its cinematic and its sure-hit.
-3. Yuji against a pack: a 36-hit combo, the Black Flash zone, and a domain.
-4. Every boss spawned and fought: Finger Bearer and Mahito killed.
+2. Boundless Orbit preset: Endless Orbit domain cast, its cinematic and its sure-hit.
+3. Lagging Fist preset against a pack: a 36-hit combo, the Crimson Spark zone, and a domain.
+4. Every boss spawned and fought: Relic Glutton and Nuru killed.
 5. Level-1 player against a pack: died, lost 10% yen, respawned at school.
 6. All bosses at once, with domains, the menu tabs and pause.
-7. All 19 techniques cycled, each casting all four abilities against packs, for 106 seconds.
+7. All 20 techniques cycled, each casting all four abilities against packs, for 106 seconds.
 
 ## Not done or thin (honest list)
 
 - **No true 3D.** The game is 2D isometric pixel art throughout. No voice acting either: grunts and shouts are synthesised tones.
 - **A domain clash** (both sides expanding at once) is built but no run has triggered one. Neither have the shops, building interiors or the full six-mission story to the end.
 - **NPC schedules are thin**: civilians walk between a few spots by hour and go home at night, and nothing more.
-- **Canon characters are presets**: level 20 with their techniques. They have no unique story of their own.
 - **Some sound names are silent**: any effect without a synth recipe plays nothing rather than erroring.
-- **Bosses look generic**: Jogo is a recoloured human figure, with no volcano head.
+- **Bosses look generic**: most story bosses are recoloured human figures.
 - **Unused**: the "house" interior exists but no door leads to it.
 - **No online play** and no controller support.
-- **Balance is guessed**: XP curve, damage, the Black Flash window and the domain costs have not been tuned by playing.
+- **Balance is guessed**: XP curve, damage, the Crimson Spark window, the domain costs, talent multipliers, clan bonuses and the custom point budget have not been tuned by playing.
+
+## Iteration 1: clans, talent, cursed-energy stats, people, six-page creator, touch layout editor
+
+### Fixed
+
+| # | Bug | Cause | Fix |
+|---|-----|-------|-----|
+| 14 | Touch controls would have thrown on every phone at start | `touch.js` still read `tune.touchStick` and `tune.touchButton`, which the new phone/tablet config keys replaced | `touch.js` rewritten on `touchUnitPhone/Tablet`, `touchStickPhone/Tablet`, `touchTabletMin` |
+| 15 | Relationship tiers showed the wrong name above Friendly | Tier index read past the end of the list | `lore.js`: index clamped with `Math.min(4, ...)` |
+| 16 | Ending a spar stopped the music for good | The spar end called `Sound.music(null)` | The spar end fires `Quests.event('spar', ...)` and leaves the music alone |
+| 17 | On phones the button strip covered the zone name and the tutorial tip | The strip sat on the game's top line | When the black side bar is wide enough the strip becomes a column in it; tablets keep it in the bar above the game |
+| 18 | The CHARGE label was cut off | Label font too big for six letters | Font size steps down for five- and six-letter labels |
+| 19 | One mentor and one boss looked like the series' characters | White hair, blue eyes and a blindfold; a bun with stitches | New hair, eyes and accessories |
+| 20 | The first build used the series' characters, techniques, domains, places and items | Built straight from the request's names | Every one replaced with an original name, and the 24 presets with original people and looks; the mechanics are unchanged |
+
+### Runs done (all ended with no errors)
+
+8. Creator, desktop: all six pages, appearance rows changed, per-page reroll of clan, technique, talent and stats, switch to custom, custom clan and stat spending, summary, start. The origin carried into play.
+9. Play, desktop: talk to a mentor (choice menu), train a stat (+1, then "tomorrow"), spend a stat point in ORIGIN, PEOPLE and TECHNIQUE tabs, spar to the stop (win counted, tier rose to Friendly), recruit a companion (follows you), a roster boss in its ring defeated (unique drop), save, reload: origin, relationships and companion all came back the same.
+10. iPhone 13 landscape emulation: 21 buttons, no overlaps, joystick moved the player, HIT/HEAVY/DASH/JUMP/1/LOCK/CHARGE pressed, editor: HIT dragged, sized up, opacity down, saved, reloaded with the same layout; Cancel kept the saved layout; the creator opened by touch.
+11. iPad Pro 11 landscape: tablet layout chosen by itself. iPhone portrait: the turn-sideways hint. Desktop: no touch overlay.
+12. The one-shot play run through the creator into play, and an 800x450 window.
+
+### Not done or thin (honest list)
+
+- **Clan missions and personal missions** are registered and start from the talk menu, but no run has finished one.
+- **Not every one of the 38 people** has been visited in a run; the checks used one mentor, one sparring partner, one companion and one roster boss.
+- **Learning an art from a mentor** needs a closer bond; the run saw the locked option, not the unlock.
+- **Companions** follow and fight in the city; going into the subway or rooftop with one has not been run.
+- **Touch layout editor**: drag, size, opacity, reset, save and cancel are tested; very small phones (under 640 px wide) have not been tried.

@@ -7,7 +7,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Cursed Grade</title>
-<meta name="claude:search" content="Cursed Grade is an isometric pixel-art action RPG about a young sorcerer fighting curses in an open city. You create a character, chain combos, time Black Flash strikes, cast cursed techniques and Domain Expansions, and rise from Grade 4 to Special Grade through missions and boss fights. Chunky outlined pixel figures, day and night, rain and fog. Plays with a keyboard, or on-screen touch controls on a phone or tablet.">
+<meta name="claude:search" content="Cursed Grade is an isometric pixel-art action RPG about a young sorcerer fighting curses in an open city. You create a character, chain combos, time Crimson Spark strikes, cast cursed techniques and Domain Unfurlings, and rise from Grade 4 to Special Grade through missions and boss fights. Chunky outlined pixel figures, day and night, rain and fog. Plays with a keyboard, or on-screen touch controls on a phone or tablet.">
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
   body { font-variant-numeric: tabular-nums; }
@@ -105,6 +105,7 @@ function tone(freq, dur, type = 'square', vol = 0.3) {
 <script src="js/domains.js"></script>
 <script src="js/ai.js"></script>
 <script src="js/progression.js"></script>
+<script src="js/lore.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/touch.js"></script>
 <script>
@@ -135,7 +136,7 @@ function newGame(char) {
   G.player = Player.create(m.x, m.y);
   Sim.enterZone('overworld', m.x, m.y, true);
   Quests.start('m1');
-  UI.tip('Follow the yellow arrow. E to talk to Instructor Yaga. TAB opens the menu.', 8);
+  UI.tip('Follow the yellow arrow. E to talk to Instructor Okabe. TAB opens the menu.', 8);
   scene = 'play';
 }
 function continueGame() {
@@ -364,9 +365,9 @@ function debugTech() {
 
 // ---- the figures sheet: every enemy kind and unit, named, in play's look --------------------
 const FIG = [
-  ['flyhead', 'Fly Head'], ['crawler', 'Crawler'], ['grinner', 'Grinner'], ['spitter', 'Spitter'], ['lanky', 'Long Arm'], ['transfigured', 'Transfigured'], ['sentry', 'Shrine Sentry'],
-  ['curseuser', 'Curse User'], ['dummy', 'Dummy'], ['fingerbearer', 'Finger Bearer'], ['mahito', 'Mahito'], ['jogo', 'Jogo'], ['toji', 'Toji'], ['sukuna', 'Sukuna'],
-  ['todo', 'Todo'], ['@player', 'You'], ['@civ', 'Townsfolk'], ['@dog', 'Shadow Dog'], ['@rika', 'Rika'], ['@garuda', 'Garuda'], ['@crow', 'Crow'], ['@dragon', 'Ice Dragon'],
+  ['flyhead', 'Gnat Skull'], ['crawler', 'Crawler'], ['grinner', 'Grinner'], ['spitter', 'Spitter'], ['lanky', 'Long Arm'], ['transfigured', 'Molded Husk'], ['sentry', 'Shrine Sentry'],
+  ['curseuser', 'Curse User'], ['dummy', 'Dummy'], ['fingerbearer', 'Relic Glutton'], ['mahito', 'Nuru'], ['jogo', 'Kazan'], ['toji', 'Garo'], ['sukuna', 'Akuro'],
+  ['todo', 'Goro'], ['@player', 'You'], ['@civ', 'Townsfolk'], ['@dog', 'Shade Hound'], ['@rika', 'Guardian Spirit'], ['@garuda', 'Starling'], ['@crow', 'Crow'], ['@dragon', 'Ice Dragon'],
 ];
 let figActors = null;
 function makeFigures() {
@@ -419,11 +420,11 @@ const scenes = {
   },
   play: {
     update(dt) {
-      if (!G.player) newGame({ name: 'Haru Kamo', look: { hair: HAIR_COLORS[0], hairStyle: 'spiky', skin: SKIN_TONES[1], eyes: EYE_COLORS[1], outfit: 0, acc: 'none' }, style: 'brawler', traits: {}, tech: 'divergent', weapon: null });
+      if (!G.player) newGame({ name: 'Haru Kanda', look: { hair: HAIR_COLORS[0], hairStyle: 'spiky', skin: SKIN_TONES[1], eyes: EYE_COLORS[1], outfit: 0, acc: 'none' }, style: 'brawler', traits: {}, tech: 'divergent', weapon: null });
       if (!UI.blocking()) {
         if (pressed('KeyP') || pressed('Escape')) { scene = 'pause'; Sound.play('ui'); return; }
         if (pressed('Tab')) { UI.openMenu(0); hit.delete('Tab'); }
-        else if (pressed('KeyM')) { UI.openMenu(5); hit.delete('KeyM'); }
+        else if (pressed('KeyM')) { UI.openMenu('MAP'); hit.delete('KeyM'); }
         else if (pressed('Backquote')) debugPack(); // test hook: a pack of curses next to you
         else if (pressed('Backslash')) debugBoss(); // test hook: the next boss, next to you
         else if (pressed('Equal')) debugTech(); // test hook: switch to the next technique, CE refilled
@@ -448,7 +449,7 @@ const scenes = {
       const s = Prog.save, st = s.stats;
       ptext(ctx, 'SPECIAL GRADE', W / 2, 90, 8, '#ff5a7a', 'center');
       ptext(ctx, s.char.name + ' stood against the King of Curses and won.', W / 2, 180, 2, '#f4f0e0', 'center');
-      const rows = [['LEVEL', s.level], ['CURSES EXORCISED', st.kills], ['BOSSES', st.bossKills], ['BLACK FLASHES', st.blackFlashes], ['BEST COMBO', st.bestCombo], ['PARRIES', st.parries], ['PERFECT DODGES', st.perfectDodges], ['DOMAINS EXPANDED', st.domains], ['FINGERS', s.fingers.length + ' / 5'], ['DEATHS', st.deaths], ['TIME', Math.floor(st.time / 60) + ' MIN']];
+      const rows = [['LEVEL', s.level], ['CURSES EXORCISED', st.kills], ['BOSSES', st.bossKills], ['CRIMSON SPARKS', st.blackFlashes], ['BEST COMBO', st.bestCombo], ['PARRIES', st.parries], ['PERFECT DODGES', st.perfectDodges], ['DOMAINS EXPANDED', st.domains], ['FINGERS', s.fingers.length + ' / 5'], ['DEATHS', st.deaths], ['TIME', Math.floor(st.time / 60) + ' MIN']];
       rows.forEach(([k, v], i) => { ptext(ctx, k, W / 2 - 220, 240 + i * 30, 2, '#9a94b0'); ptext(ctx, v, W / 2 + 220, 240 + i * 30, 2, '#f4f0e0', 'right'); });
       ptext(ctx, 'ENTER: KEEP PLAYING (THE CITY STILL NEEDS YOU)', W / 2, H - 50, 2, '#ffd84f', 'center');
     },

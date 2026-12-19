@@ -3,21 +3,24 @@
 // Date: 2026-12-19
 // ui.js — everything drawn over the world at full resolution in the pixel font: the compact HUD
 // (bars, hotbar with cooldowns, level and rank, quest tracker, iso minimap, combo counter, boss
-// bar, damage numbers, the Black Flash cue), toasts and tips, dialogue, the TAB menu (status,
+// bar, damage numbers, the Crimson Spark cue), toasts and tips, dialogue, the TAB menu (status,
 // skills, technique, items, quests, map, settings), shops, the title and the sorcerer creator.
 'use strict';
 
 const UI = (() => {
   const api = {};
-  const toasts = []; let tipBox = null, dlg = null, shop = null, menu = null;
+  const toasts = []; let tipBox = null, dlg = null, shop = null, menu = null, choice = null;
   const ink = '#f4f0e0', dim = '#9a94b0', gold = '#ffd84f', panelFill = 'rgba(12,10,22,0.88)';
   api.toast = function (msg) { if (toasts.length && toasts[toasts.length - 1].msg === msg) { toasts[toasts.length - 1].t = 0; return; } toasts.push({ msg, t: 0 }); if (toasts.length > 4) toasts.shift(); };
   api.tip = function (msg, t = 7) { tipBox = { msg, t: 0, dur: t }; };
   api.dialog = function (name, lines, after, actor) { dlg = { name, lines, i: 0, ch: 0, after, actor }; Sound.play('ui'); };
   api.openShop = function (kind) { shop = { kind, i: 0 }; Sound.play('ui'); };
-  api.openMenu = function (tab = 0) { menu = { tab, i: 0, col: 0 }; Sound.play('ui'); };
-  api.blocking = () => !!(dlg || shop || menu);
+  api.openMenu = function (tab = 0) { if (typeof tab === 'string') tab = Math.max(0, TABS.indexOf(tab)); menu = { tab, i: 0, col: 0 }; Sound.play('ui'); };
+  /** A list of things to do, for talking to people. Each option: { label, fn, off }. */
+  api.choice = function (name, opts) { choice = { name, opts, i: 0 }; };
+  api.blocking = () => !!(dlg || shop || menu || choice);
   api.isMenu = () => !!menu;
+  api.choiceState = () => choice; // for checks
   const S = (x, y, z) => { const [sx, sy] = Render.proj(x, y, z); const k = 3 * Render.cam.zoom; return [(sx - LW / 2) * k + W / 2, (sy - LH / 2) * k + H / 2]; };
   api.S = S;
 
@@ -37,6 +40,14 @@ const UI = (() => {
         if (dlg.ch < line.length) dlg.ch = line.length;
         else { dlg.i++; dlg.ch = 0; if (dlg.i >= dlg.lines.length) { const f = dlg.after; dlg = null; if (f) f(); } }
       }
+      return true;
+    }
+    if (choice) {
+      const n = choice.opts.length;
+      if (up()) { choice.i = (choice.i + n - 1) % n; Sound.play('ui'); }
+      if (dn()) { choice.i = (choice.i + 1) % n; Sound.play('ui'); }
+      if (back()) { choice = null; Sound.play('uiBack'); return true; }
+      if (ok() || pressed('KeyE')) { const o = choice.opts[choice.i]; if (o.off) { Sound.play('uiBack'); return true; } choice = null; Sound.play('ui'); o.fn(); }
       return true;
     }
     if (shop) { shopUpdate(); return true; }
@@ -64,7 +75,7 @@ const UI = (() => {
     const need = Prog.xpNeed(s.level); bar(c, 24, 96, 200, 4, s.xp / need, '#b88aff');
     ptext(c, '$' + s.yen.toLocaleString('en-US'), 330, 92, 2, '#a8e8a0', 'right');
     if (s.sp > 0) { ptext(c, s.sp + ' SP  TAB', 24, 120, 2, Math.floor(G.time * 2) % 2 ? gold : ink); }
-    if (p.bfZone > 0) { ptext(c, 'BLACK FLASH ZONE', 24, 140, 2, '#ff3a4a'); bar(c, 24, 158, 200, 4, p.bfZone / tune.bfZoneTime, '#ff3a4a'); }
+    if (p.bfZone > 0) { ptext(c, 'CRIMSON SPARK ZONE', 24, 140, 2, '#ff3a4a'); bar(c, 24, 158, 200, 4, p.bfZone / tune.bfZoneTime, '#ff3a4a'); }
     if (p.burnout > 0) ptext(c, 'BURNOUT ' + Math.ceil(p.burnout) + 'S', 24, p.bfZone > 0 ? 168 : 140, 2, '#9a9ab0');
     hotbar(c, p);
     questTracker(c);
@@ -82,6 +93,7 @@ const UI = (() => {
     if (dlg) drawDialog(c);
     if (shop) drawShop(c);
     if (menu) drawMenu(c);
+    if (choice) drawChoice(c);
   };
   function banner(c) {
     const b = G.banner; if (!b) return;
@@ -207,12 +219,12 @@ const UI = (() => {
     c.fillStyle = gold; c.beginPath(); c.moveTo(11, 0); c.lineTo(-6, -7); c.lineTo(-6, 7); c.fill(); c.restore();
     ptext(c, Math.round(d) + 'M', ax, ay + 14, 1, gold, 'center');
   }
-  // over-the-world marks: enemy health bars, lock-on brackets, the Black Flash cue, numbers
+  // over-the-world marks: enemy health bars, lock-on brackets, the Crimson Spark cue, numbers
   function drawWorldMarks(c) {
     const p = G.player;
     for (const a of G.actors) {
       if (!a.alive || a === p || a.kind === 'npc') continue;
-      if (a.kind === 'enemy' && !a.boss && !a.dummy && (a.hp < a.maxHp || a === p.lockTarget)) {
+      if (a.kind === 'enemy' && !a.boss && !a.dummy && (a.hp < a.maxHp || a === p.lockTarget || Lore.trait() === 'mirroreye')) {
         const [x, y] = S(a.x, a.y, a.z + (a.scale > 1.5 ? 3.4 : 1.9) + (a.fly ? 0.8 : 0)), w = 54;
         bar(c, x - w / 2, y, w, 5, a.hp / a.maxHp, a.marked ? '#ffd84f' : '#e04a5a');
         ptext(c, 'L' + a.level, x - w / 2 - 4, y - 1, 1, a.level > Prog.save.level + 3 ? '#ff6a6a' : dim, 'right');
@@ -221,7 +233,7 @@ const UI = (() => {
     }
     const t = p.lockTarget;
     if (t && t.alive) { const [x, y] = S(t.x, t.y, t.z + 0.8); const r = 26 + Math.sin(G.time * 8) * 3; c.fillStyle = '#ff5a6a'; for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { c.fillRect(x + sx * r - (sx < 0 ? 0 : 8), y + sy * r * 0.8 - (sy < 0 ? 0 : 3), 8, 3); c.fillRect(x + sx * r - (sx < 0 ? 0 : 3), y + sy * r * 0.8 - (sy < 0 ? 0 : 8), 3, 8); } }
-    // the Black Flash cue: a ring that closes on the strike and flashes red in the window
+    // the Crimson Spark cue: a ring that closes on the strike and flashes red in the window
     if (p.state === 'attack' && p.move && p.move.bf && p.phase === 0) {
       const t0 = p.move.t[0] / (STYLES[p.style].speed || 1), left = t0 - p.mt / (STYLES[p.style].speed || 1), win = Player.bfWindow(p);
       const [x, y] = S(p.x, p.y, p.z + 0.9), k = clamp(left / Math.max(0.01, t0), 0, 1), inWin = left <= win;
@@ -241,6 +253,12 @@ const UI = (() => {
   }
 
   // ---- dialogue -----------------------------------------------------------------------------
+  function drawChoice(c) {
+    const n = choice.opts.length, w = 640, rh = 30, h = 54 + n * rh, x = W / 2 - w / 2, y = H - h - 40;
+    panel(c, x, y, w, h, 'rgba(12,10,22,0.94)', '#8a7ac8', 3);
+    ptext(c, choice.name.toUpperCase(), x + 20, y + 14, 2, gold);
+    choice.opts.forEach((o, i) => { const yy = y + 46 + i * rh, sel = i === choice.i; if (sel) { c.fillStyle = 'rgba(138,122,200,0.3)'; c.fillRect(x + 12, yy - 6, w - 24, rh - 2); } ptext(c, (sel ? '> ' : '  ') + o.label, x + 20, yy, 2, o.off ? '#6a6480' : sel ? ink : dim); });
+  }
   function drawDialog(c) {
     const x = 160, y = H - 200, w = W - 320, h = 150;
     panel(c, x, y, w, h, 'rgba(10,8,18,0.95)', '#8a7ac8', 3);
@@ -281,10 +299,13 @@ const UI = (() => {
   }
 
   // ---- the TAB menu -------------------------------------------------------------------------
-  const TABS = ['STATUS', 'SKILLS', 'TECHNIQUE', 'ITEMS', 'QUESTS', 'MAP', 'SETTINGS'];
+  const TABS = ['STATUS', 'ORIGIN', 'SKILLS', 'TECHNIQUE', 'PEOPLE', 'ITEMS', 'QUESTS', 'MAP', 'SETTINGS'];
+  api.TABS = TABS;
+  /** The people you have met, closest first. */
+  function metPeople() { const s = Prog.save; return Lore.PEOPLE.filter(p => s.rel && s.rel[p.id] && s.rel[p.id].met).sort((a, b) => Lore.warmth(b.id) - Lore.warmth(a.id)); }
   function itemList() { const s = Prog.save; return Object.keys(ITEMS).filter(id => (ITEMS[id].slot === 'consumable' || ITEMS[id].slot === 'key') ? s.items[id] > 0 : s.owned[id]); }
   function menuUpdate() {
-    if (back() || (pressed('KeyM') && menu.tab === 5)) { menu = null; Sound.play('uiBack'); return; }
+    if (back() || (pressed('KeyM') && TABS[menu.tab] === 'MAP')) { menu = null; Sound.play('uiBack'); return; }
     if (pressed('KeyQ') || pressed('BracketLeft')) { menu.tab = (menu.tab + TABS.length - 1) % TABS.length; menu.i = 0; menu.col = 0; Sound.play('ui'); }
     if (pressed('KeyE') || pressed('BracketRight')) { menu.tab = (menu.tab + 1) % TABS.length; menu.i = 0; menu.col = 0; Sound.play('ui'); }
     const tab = TABS[menu.tab];
@@ -307,6 +328,13 @@ const UI = (() => {
       if (ok() && r.act) r.act();
     } else if (tab === 'QUESTS') {
       const list = Quests.active(); if (up()) menu.i = Math.max(0, menu.i - 1); if (dn()) menu.i = Math.min(list.length - 1, menu.i + 1);
+    } else if (tab === 'ORIGIN') {
+      const n = Lore.STATS.length;
+      if (up()) menu.i = (menu.i + n - 1) % n; if (dn()) menu.i = (menu.i + 1) % n;
+      if (ok()) Lore.spendStat(Lore.STATS[menu.i].id);
+    } else if (tab === 'PEOPLE') {
+      const n = metPeople().length; if (!n) return;
+      if (up()) menu.i = (menu.i + n - 1) % n; if (dn()) menu.i = (menu.i + 1) % n;
     }
   }
   function setCfg(k, d) { const c = CONFIG[k]; c.value = clamp(Math.round((c.value + d * c.step) * 1000) / 1000, c.min, c.max); dispatchEvent(new Event('tune')); }
@@ -317,6 +345,10 @@ const UI = (() => {
       { name: 'MUSIC VOLUME', val: () => Math.round(tune.musicVolume * 100) + '%', adj: d => setCfg('musicVolume', d) },
       { name: 'SCREEN SHAKE', val: () => Math.round(tune.shakeScale * 100) + '%', adj: d => setCfg('shakeScale', d) },
       { name: 'MUTE (U)', val: () => muted ? 'ON' : 'OFF', act: () => setMuted(!muted), adj: () => setMuted(!muted) },
+      window.TouchPad ? { name: 'TOUCH LAYOUT', val: () => TouchPad.kind().toUpperCase(), adj: d => TouchPad.cycleKind(d) }
+        : { name: 'CONTROLS', val: () => 'KEYBOARD (DESKTOP LAYOUT)' },
+      window.TouchPad ? { name: 'EDIT TOUCH BUTTONS (MOVE, SIZE, OPACITY)', val: () => 'ENTER', act: () => { menu = null; TouchPad.edit(); } }
+        : { name: 'TOUCH BUTTONS', val: () => 'ON TOUCH SCREENS ONLY' },
       { name: 'SAVE NOW (ALSO AT SHRINES)', val: () => '', act: () => { Prog.save.respawn = Prog.save.respawn || { zone: 'overworld', x: World.zones.overworld.marks.schoolSpawn.x, y: World.zones.overworld.marks.schoolSpawn.y }; api.toast(Prog.write() ? 'Saved' : 'Saving is not available'); } },
       { name: 'QUIT TO TITLE', val: () => '', act: () => { menu = null; api.quit = true; } },
     ];
@@ -334,9 +366,9 @@ const UI = (() => {
       panel(c, bx, by, 260, 300, 'rgba(30,24,48,0.6)', '#5a4f86');
       Domains.drawPortrait(c, p, bx + 10, by + 10, 6);
       const R = RANKS[s.rank], T = Tech.TECHS[p.techs[0]];
-      const rows = [['NAME', s.char.name], ['RANK', R.name], ['LEVEL', s.level + '  (' + s.xp + ' / ' + Prog.xpNeed(s.level) + ' XP)'], ['HEALTH', Math.ceil(p.hp) + ' / ' + p.maxHp], ['CURSED ENERGY', Math.ceil(p.ce) + ' / ' + p.maxCe], ['ATTACK', Math.round(p.dmg * Player.dmgMul())], ['DEFENCE', p.def], ['CRIT', Math.round(Player.critChance() * 100) + '%'], ['BLACK FLASH WINDOW', Math.round(Player.bfWindow(p) * 1000) + ' MS'], ['STYLE', STYLES[p.style].name], ['TECHNIQUE', T.name], ['COMBAT MASTERY', s.mastery.combat.toFixed(1) + ' (+' + Math.round(s.mastery.combat) + '% DMG)'], ['FINGERS', s.fingers.length + ' / 5'], ['YEN', '$' + s.yen]];
+      const rows = [['NAME', s.char.name], ['RANK', R.name], ['LEVEL', s.level + '  (' + s.xp + ' / ' + Prog.xpNeed(s.level) + ' XP)'], ['HEALTH', Math.ceil(p.hp) + ' / ' + p.maxHp], ['CURSED ENERGY', Math.ceil(p.ce) + ' / ' + p.maxCe], ['ATTACK', Math.round(p.dmg * Player.dmgMul())], ['DEFENCE', p.def], ['CRIT', Math.round(Player.critChance() * 100) + '%'], ['CRIMSON SPARK WINDOW', Math.round(Player.bfWindow(p) * 1000) + ' MS'], ['STYLE', STYLES[p.style].name], ['TECHNIQUE', T.name], ['COMBAT MASTERY', s.mastery.combat.toFixed(1) + ' (+' + Math.round(s.mastery.combat) + '% DMG)'], ['FINGERS', s.fingers.length + ' / 5'], ['YEN', '$' + s.yen]];
       rows.forEach(([k, v], i) => { ptext(c, k, bx + 290, by + i * 24, 2, dim); ptext(c, v, bx + 620, by + i * 24, 2, ink); });
-      const st = s.stats, rows2 = [['EXORCISED', st.kills], ['BOSSES', st.bossKills], ['BLACK FLASHES', st.blackFlashes], ['PARRIES', st.parries], ['PERFECT DODGES', st.perfectDodges], ['BEST COMBO', st.bestCombo], ['DOMAINS', st.domains], ['PROPS BROKEN', st.propsBroken], ['DEATHS', st.deaths]];
+      const st = s.stats, rows2 = [['EXORCISED', st.kills], ['BOSSES', st.bossKills], ['CRIMSON SPARKS', st.blackFlashes], ['PARRIES', st.parries], ['PERFECT DODGES', st.perfectDodges], ['BEST COMBO', st.bestCombo], ['DOMAINS', st.domains], ['PROPS BROKEN', st.propsBroken], ['DEATHS', st.deaths]];
       rows2.forEach(([k, v], i) => { ptext(c, k, bx, by + 320 + i * 20, 1, dim); ptext(c, v, bx + 200, by + 320 + i * 20, 1, ink); });
       ptext(c, 'EQUIPPED: ' + ['weapon', 'outfit', 'accessory'].map(k => s.equip[k] ? ITEMS[s.equip[k]].name : 'none').join('  /  '), bx + 290, by + 360, 1, ink);
     } else if (tab === 'SKILLS') {
@@ -358,6 +390,7 @@ const UI = (() => {
     } else if (tab === 'TECHNIQUE') {
       const T = Tech.TECHS[p.techs[0]];
       ptext(c, T.name, bx, by, 4, T.col);
+      { const I = Lore.TECH_INFO[p.techs[0]]; if (I) ptext(c, I.rarity.toUpperCase() + '   DIFFICULTY ' + I.diff + '/5   ' + I.spec.toUpperCase() + '   KNOWN USERS: ' + (Lore.usersOf(p.techs[0]).join(', ') || 'none known').toUpperCase(), bx + textWidth(T.name, 4) + 30, by + 10, 1, Lore.RARITY_COL[I.rarity]); }
       ptext(c, 'MASTERY ' + Prog.masteryLevel(p.techs[0]) + ' / 10  (+' + Prog.masteryLevel(p.techs[0]) * 4 + '% TECHNIQUE DAMAGE)', bx, by + 40, 2, dim);
       T.abilities.forEach((ab, i) => {
         const yy = by + 80 + i * 74, lock = !Prog.has(['tech1', 'tech2', 'tech3', 'tech4'][i]);
@@ -400,31 +433,114 @@ const UI = (() => {
       for (const d of z.doors) { c.fillStyle = '#e8b84a'; c.fillRect(mx + d.x * k - 2, my + d.y * k - 2, 5, 5); }
       if (G.zone === z) { const o = api.objective(); if (o) { c.fillStyle = gold; c.beginPath(); c.arc(mx + o.x * k, my + o.y * k, 6, 0, TAU); c.fill(); } c.fillStyle = '#fff'; c.fillRect(mx + p.x * k - 4, my + p.y * k - 4, 9, 9); c.fillStyle = '#ff3a4a'; c.fillRect(mx + p.x * k - 2, my + p.y * k - 2, 5, 5); }
       ptext(c, 'BLUE: SHRINES (REST, SAVE)   GOLD SQUARES: DOORS   YELLOW: OBJECTIVE', mx, my + z.h * k + 8, 1, dim);
+    } else if (tab === 'ORIGIN') {
+      const o = Lore.origin(), C = Lore.CLANS[o.clan], T = Lore.talent(), I = Lore.TECH_INFO[p.techs[0]] || { rarity: 'Common', diff: 2, spec: '' };
+      ptext(c, 'STAT POINTS: ' + (s.statPts || 0) + '    POTENTIAL CAP: ' + T.cap, bx, by, 2, (s.statPts || 0) > 0 ? gold : dim);
+      Lore.STATS.forEach((st, i) => {
+        const yy = by + 34 + i * 34, sel = i === menu.i, v = o.stats[st.id];
+        if (sel) { c.fillStyle = 'rgba(138,122,200,0.25)'; c.fillRect(bx - 6, yy - 6, 560, 30); }
+        ptext(c, st.name.toUpperCase(), bx, yy, 2, sel ? gold : ink);
+        for (let k = 0; k < 10; k++) { c.fillStyle = k < v ? (k >= 6 ? gold : '#8ad0ff') : k < T.cap ? '#3a3450' : '#1a1424'; c.fillRect(bx + 300 + k * 20, yy, 16, 14); }
+        ptext(c, String(v), bx + 510, yy, 2, ink);
+      });
+      const st = Lore.STATS[menu.i];
+      wrap(st.desc + ((s.statPts || 0) > 0 ? '  ENTER: SPEND A POINT.' : '  LEVEL UP OR TRAIN WITH A MENTOR FOR MORE.'), 46).forEach((l, i) => ptext(c, l, bx, by + 352 + i * 18, 1, dim));
+      const rx = bx + 600; let ry = by;
+      const line = (t, col = ink, sz = 2) => { ptext(c, t, rx, ry, sz, col); ry += sz === 2 ? 24 : 17; };
+      line(C.name.toUpperCase(), C.col); line(C.house + ' - ' + C.rarity, dim, 1);
+      if (o.clan !== 'none') line('STANDING: ' + Lore.standing() + '  (REPUTATION ' + Lore.clanRep() + ')', ink, 1);
+      line('TRAIT: ' + Lore.TRAITS[o.trait].name, gold, 2); wrap(Lore.TRAITS[o.trait].desc, 52).forEach(l => line(l, dim, 1));
+      line('TALENT: ' + T.name, gold, 2); line('XP ' + Math.round(T.xp * 100) + '%   MASTERY X' + T.mastery + '   CAP ' + T.cap + (T.early ? '   SKILLS ' + T.early + ' LV EARLY' : ''), dim, 1);
+      line('INNATE TECHNIQUE: ' + Tech.TECHS[p.techs[0]].name, Tech.TECHS[p.techs[0]].col, 2); line(I.rarity.toUpperCase() + '   DIFFICULTY ' + I.diff + '/5   ' + I.spec.toUpperCase(), dim, 1);
+      const has = id => s.skills[id], nm = id => (SKILLS.find(k => k.id === id) || { name: id }).name;
+      line('LEARNABLE ARTS', gold, 2); line(Lore.ARTS.learnable.map(id => (has(id) ? '[X] ' : '[ ] ') + nm(id)).join('  '), ink, 1);
+      line('BARRIERS', gold, 2); line(Lore.ARTS.barriers.map(id => (has(id) ? '[X] ' : '[ ] ') + nm(id)).join('  '), ink, 1);
+      line('MENTOR ARTS (Still Water, Petal Ward, healing, Still Circle) are taught by people: see PEOPLE.', dim, 1);
+    } else if (tab === 'PEOPLE') {
+      const list = metPeople();
+      ptext(c, 'MET ' + list.length + ' OF ' + Lore.PEOPLE.length + (s.companion ? '    COMPANION: ' + Lore.BY_ID[s.companion].name.toUpperCase() : ''), bx, by, 2, gold);
+      if (!list.length) ptext(c, 'NOBODY YET. TALK TO PEOPLE AROUND THE SCHOOL AND THE CITY (E).', bx, by + 40, 2, dim);
+      const first = clamp(menu.i - 6, 0, Math.max(0, list.length - 13));
+      list.slice(first, first + 13).forEach((pp, k) => {
+        const i = first + k, yy = by + 34 + k * 28, sel = i === menu.i, r = Lore.rel(pp.id), tier = Lore.tier(pp.id);
+        if (sel) { c.fillStyle = 'rgba(138,122,200,0.25)'; c.fillRect(bx - 6, yy - 5, w - 40, 26); }
+        ptext(c, pp.name, bx, yy, 2, sel ? gold : ink);
+        ptext(c, pp.role.toUpperCase(), bx + 300, yy + 3, 1, dim);
+        ptext(c, tier[1].toUpperCase(), bx + 420, yy, 2, tier[2]);
+        bar(c, bx + 560, yy + 4, 140, 8, clamp((Lore.warmth(pp.id) + 40) / 160, 0, 1), tier[2]);
+        const tags = [s.companion === pp.id ? 'COMPANION' : '', pp.train ? 'TRAINS ' + Lore.STATS.find(x => x.id === pp.train).short : '', r.wins || r.losses ? 'SPARS ' + r.wins + '-' + r.losses : '', r.beaten ? 'DEFEATED' : ''].filter(Boolean).join('  ');
+        ptext(c, tags, bx + 720, yy + 3, 1, '#8ad0ff');
+        ptext(c, pp.boss ? '' : Lore.whereIs(pp.id).toUpperCase(), bx + w - 60, yy + 3, 1, dim, 'right');
+      });
+      const pp = list[menu.i];
+      if (pp) { const r = Lore.rel(pp.id), notes = [pp.title, pp.clan !== 'none' ? Lore.CLANS[pp.clan].name : 'no clan', pp.tech ? Tech.TECHS[pp.tech].name : 'no technique', r.trained ? 'trained you ' + r.trained + 'x' : '', r.wins ? 'you beat them ' + r.wins + 'x' : '', r.losses ? 'they beat you ' + r.losses + 'x' : '', r.joined ? 'fought at your side' : ''].filter(Boolean).join('  /  ');
+        panel(c, bx, y + h - 92, w - 48, 44, 'rgba(30,24,48,0.6)', '#5a4f86'); ptext(c, notes.toUpperCase(), bx + 12, y + h - 78, 1, ink); }
     } else if (tab === 'SETTINGS') {
       settingRows().forEach((r, i) => { const yy = by + i * 36, sel = i === menu.i; if (sel) { c.fillStyle = 'rgba(138,122,200,0.25)'; c.fillRect(bx - 6, yy - 6, 700, 32); } ptext(c, r.name, bx, yy, 2, sel ? gold : ink); ptext(c, r.val(), bx + 660, yy, 2, ink, 'right'); });
       CONTROLS_FULL.forEach((l, i) => ptext(c, l, bx + 740, by + i * 20, 1, dim));
     }
   }
-  const CONTROLS_FULL = ['WASD / ARROWS  MOVE', 'SPACE  JUMP, DOUBLE JUMP, WALL JUMP', 'J  LIGHT ATTACK (CHAIN J J J J)', 'K  HEAVY / LAUNCHER / BLACK FLASH TIMING', 'L  BLOCK (TAP TO PARRY)', 'SHIFT  DODGE (TAP) / SPRINT (HOLD)', 'SHIFT WHILE SPRINTING  SLIDE', 'F  GRAB / THROW', '1 2 3 4  TECHNIQUE ABILITIES', 'R  DOMAIN EXPANSION', 'C  CHARGE CURSED ENERGY', 'H  REVERSE CURSED TECHNIQUE (HEAL)', 'Q  EAT ONIGIRI', 'E  INTERACT, TALK, DOORS', 'T  LOCK ON', 'TAB  MENU    M  MAP', 'P / ESC  PAUSE    U  MUTE'];
+  const CONTROLS_FULL = ['WASD / ARROWS  MOVE', 'SPACE  JUMP, DOUBLE JUMP, WALL JUMP', 'J  LIGHT ATTACK (CHAIN J J J J)', 'K  HEAVY / LAUNCHER / CRIMSON SPARK TIMING', 'L  BLOCK (TAP TO PARRY)', 'SHIFT  DODGE (TAP) / SPRINT (HOLD)', 'SHIFT WHILE SPRINTING  SLIDE', 'F  GRAB / THROW', '1 2 3 4  TECHNIQUE ABILITIES', 'R  DOMAIN EXPANSION', 'C  CHARGE CURSED ENERGY', 'H  REVERSE CURSED TECHNIQUE (HEAL)', 'Q  EAT ONIGIRI', 'E  INTERACT, TALK, DOORS', 'T  LOCK ON', 'TAB  MENU    M  MAP', 'P / ESC  PAUSE    U  MUTE'];
   api.CONTROLS_FULL = CONTROLS_FULL;
 
-  // ---- title and the sorcerer creator ----------------------------------------------------------
+  // ---- title and the sorcerer creator: six pages ------------------------------------------------
+  // 1 Appearance, 2 Clan and family, 3 Innate technique, 4 Talent, 5 Cursed energy, 6 Summary.
+  // Origins are randomized (reroll any part) or custom (choose everything, stats from a budget).
   const FIRST = ['Haru', 'Ren', 'Sora', 'Aki', 'Kai', 'Mio', 'Yuna', 'Riku', 'Hina', 'Daichi', 'Emi', 'Kaito'];
-  const LAST = ['Kamo', 'Takeda', 'Mori', 'Shiba', 'Arai', 'Kuroda', 'Hoshino', 'Ishida', 'Sakai', 'Fujita'];
+  const LAST = ['Kanda', 'Takeda', 'Mori', 'Shiba', 'Arai', 'Kuroda', 'Hoshino', 'Ishida', 'Sakai', 'Fujita'];
+  const PAGES = ['APPEARANCE', 'CLAN AND FAMILY', 'INNATE TECHNIQUE', 'TALENT AND POTENTIAL', 'CURSED ENERGY', 'SUMMARY'];
+  const PAGE_SHORT = ['1 LOOK', '2 CLAN', '3 TECHNIQUE', '4 TALENT', '5 ENERGY', '6 SUMMARY'];
+  const STYLE_IDS = ['brawler', 'blade', 'swift'];
   let cr = null;
+  function randomLookInto(o) {
+    const r = n => Math.floor(rng() * n);
+    Object.assign(o, { hs: r(HAIR_STYLES.length), hc: r(HAIR_COLORS.length), sk: r(SKIN_TONES.length), ey: r(EYE_COLORS.length), face: r(FACES.length), scar: rng() < 0.3 ? r(SCARS.length) : 0,
+      hgt: r(HEIGHTS.length), bld: r(BUILDS.length), of: r(CREATOR_OUTFITS.length), shoe: r(SHOES.length), ac: rng() < 0.5 ? 0 : r(ACCESSORIES.length) });
+  }
   api.creatorOpen = function () {
-    cr = { row: 0, mode: 0, canon: 0, name: pick(FIRST) + ' ' + pick(LAST), editing: false, hs: 0, hc: 0, sk: 0, ey: 1, of: 0, ac: 0, style: 0, tech: 0, t: 0 };
+    cr = { page: 0, row: 0, mode: 0, canon: 0, name: pick(FIRST) + ' ' + pick(LAST), editing: false, hs: 0, hc: 0, sk: 0, ey: 1, face: 0, scar: 0, hgt: 2, bld: 2, of: 0, shoe: 0, ac: 0, style: 0, t: 0, origin: Lore.rollOrigin() };
   };
-  const TECH_LIST = () => Object.keys(Tech.TECHS).filter(k => k !== 'restriction' || true);
+  api.creatorState = () => cr;
   function crRows() {
     if (cr.mode === 1) return ['mode', 'canon', 'start'];
-    return ['mode', 'name', 'hs', 'hc', 'sk', 'ey', 'of', 'ac', 'style', 'tech', 'start'];
+    const o = cr.origin, rnd = o.method === 'random';
+    switch (cr.page) {
+      case 0: return ['page', 'mode', 'name', 'hs', 'hc', 'sk', 'ey', 'face', 'scar', 'hgt', 'bld', 'of', 'shoe', 'ac', 'looks', 'next'];
+      case 1: return ['page', 'method', 'clan', 'trait'].concat(rnd ? ['reroll'] : [], ['next', 'back']);
+      case 2: return ['page', 'method', 'tech', 'style'].concat(rnd ? ['reroll'] : [], ['next', 'back']);
+      case 3: return ['page', 'method', 'talent'].concat(rnd ? ['reroll'] : [], ['next', 'back']);
+      case 4: return ['page', 'method'].concat(Lore.STAT_IDS.map(k => 's_' + k), rnd ? ['reroll'] : [], ['next', 'back']);
+      default: return ['page', 'name', 'randomall', 'start', 'back'];
+    }
   }
   function crLook() {
     if (cr.mode === 1) return ROSTER[cr.canon];
-    return { hair: HAIR_COLORS[cr.hc], hairStyle: HAIR_STYLES[cr.hs], skin: SKIN_TONES[cr.sk], eyes: EYE_COLORS[cr.ey], outfit: cr.of, acc: ACCESSORIES[cr.ac] };
+    return { hair: HAIR_COLORS[cr.hc], hairStyle: HAIR_STYLES[cr.hs], skin: SKIN_TONES[cr.sk], eyes: EYE_COLORS[cr.ey], outfit: CREATOR_OUTFITS[cr.of], acc: ACCESSORIES[cr.ac],
+      face: FACES[cr.face], scar: SCARS[cr.scar], height: HEIGHTS[cr.hgt].v, build: BUILDS[cr.bld].v, shoes: SHOES[cr.shoe].c };
   }
-  /** The creator's step. Returns the finished character when the player starts. */
+  const budget = () => Lore.CUSTOM_BUDGET + Object.values(Lore.CLANS[cr.origin.clan].bonus).reduce((a, b) => a + b, 0);
+  const spent = () => Lore.STAT_IDS.reduce((n, k) => n + cr.origin.stats[k], 0);
+  /** Keep a custom build inside its rules: stats within the talent cap and the budget. */
+  function fitCustom() {
+    const o = cr.origin, cap = Lore.TALENTS[o.talent].cap;
+    for (const k of Lore.STAT_IDS) o.stats[k] = clamp(o.stats[k], 1, cap);
+    while (spent() > budget()) { let hk = Lore.STAT_IDS[0]; for (const k of Lore.STAT_IDS) if (o.stats[k] > o.stats[hk]) hk = k; o.stats[hk]--; }
+    if (!Lore.traitsFor(o.clan).includes(o.trait)) o.trait = 'none';
+    if (o.trait === 'ironvow') o.tech = 'restriction'; else if (o.tech === 'restriction') o.tech = 'divergent';
+  }
+  function rerollPage() {
+    const part = [null, 'clan', 'tech', 'talent', 'stats'][cr.page];
+    if (!part || cr.origin.method !== 'random') return;
+    Lore.rerollPart(cr.origin, part); Sound.play('learn'); Render.flash('#b88aff', 0.12);
+  }
+  function crFinish() {
+    Sound.play('learn');
+    if (cr.mode === 1) { const c = ROSTER[cr.canon]; return { name: c.name, look: c, style: c.style, traits: c.traits, tech: c.tech, weapon: c.weapon || null, fixedLook: true, canon: c.id }; }
+    const look = crLook(), o = cr.origin;
+    return { name: cr.name, look, style: STYLE_IDS[cr.style], traits: { height: look.height }, tech: o.tech, weapon: null,
+      origin: { method: o.method, clan: o.clan, trait: o.trait, tech: o.tech, talent: o.talent, stats: Object.assign({}, o.stats) } };
+  }
+  /** The creator's step. Returns the finished character when the player confirms. */
   api.creatorUpdate = function (dt) {
     cr.t += dt;
     if (cr.editing) {
@@ -436,65 +552,164 @@ const UI = (() => {
       }
       return null;
     }
-    const rows = crRows();
+    let rows = crRows();
+    cr.row = Math.min(cr.row, rows.length - 1);
     if (up()) { cr.row = (cr.row + rows.length - 1) % rows.length; Sound.play('ui'); }
     if (dn()) { cr.row = (cr.row + 1) % rows.length; Sound.play('ui'); }
-    const r = rows[cr.row], d = (rt() ? 1 : 0) - (lf() ? 1 : 0);
-    const lim = { mode: 2, canon: ROSTER.length, hs: HAIR_STYLES.length, hc: HAIR_COLORS.length, sk: SKIN_TONES.length, ey: EYE_COLORS.length, of: 6, ac: ACCESSORIES.length, style: 3, tech: TECH_LIST().length };
-    if (d && lim[r]) { cr[r] = (cr[r] + d + lim[r]) % lim[r]; Sound.play('ui'); if (r === 'mode') cr.row = 0; }
+    const goPage = p => { cr.page = clamp(p, 0, PAGES.length - 1); cr.row = 0; Sound.play('ui'); };
+    if (cr.mode === 0 && (pressed('KeyQ') || pressed('BracketLeft'))) goPage(cr.page - 1);
+    if (cr.mode === 0 && (pressed('KeyE') || pressed('BracketRight'))) goPage(cr.page + 1);
+    if (pressed('KeyR')) rerollPage();
+    rows = crRows(); const r = rows[cr.row], d = (rt() ? 1 : 0) - (lf() ? 1 : 0), o = cr.origin, custom = o.method === 'custom';
+    const cyc = (k, n) => { cr[k] = (cr[k] + d + n) % n; Sound.play('ui'); };
+    if (d) {
+      if (r === 'page') goPage((cr.page + d + PAGES.length) % PAGES.length);
+      else if (r === 'mode') { cr.mode = 1 - cr.mode; cr.row = 0; cr.page = 0; Sound.play('ui'); }
+      else if (r === 'canon') cyc('canon', ROSTER.length);
+      else if (r === 'method') { if (custom) cr.origin = Lore.rollOrigin(); else { o.method = 'custom'; fitCustom(); } Sound.play('ui'); }
+      else if ({ hs: HAIR_STYLES, hc: HAIR_COLORS, sk: SKIN_TONES, ey: EYE_COLORS, face: FACES, scar: SCARS, hgt: HEIGHTS, bld: BUILDS, of: CREATOR_OUTFITS, shoe: SHOES, ac: ACCESSORIES }[r]) cyc(r, { hs: HAIR_STYLES, hc: HAIR_COLORS, sk: SKIN_TONES, ey: EYE_COLORS, face: FACES, scar: SCARS, hgt: HEIGHTS, bld: BUILDS, of: CREATOR_OUTFITS, shoe: SHOES, ac: ACCESSORIES }[r].length);
+      else if (r === 'style') cyc('style', 3);
+      else if (!custom && ['clan', 'trait', 'tech', 'talent'].includes(r) || !custom && r.startsWith('s_')) { api.toast('Randomized origin: reroll it, or switch the method to CUSTOM to choose.'); Sound.play('uiBack'); }
+      else if (r === 'clan') { const ids = Lore.CLAN_IDS; o.clan = ids[(ids.indexOf(o.clan) + d + ids.length) % ids.length]; fitCustom(); Sound.play('ui'); }
+      else if (r === 'trait') { const ts = Lore.traitsFor(o.clan); o.trait = ts[(ts.indexOf(o.trait) + d + ts.length) % ts.length]; fitCustom(); Sound.play('ui'); }
+      else if (r === 'tech') { if (o.trait === 'ironvow') { api.toast('Iron Vow: your body is your technique.'); Sound.play('uiBack'); } else { const ts = Lore.techIds(); o.tech = ts[(ts.indexOf(o.tech) + d + ts.length) % ts.length]; Sound.play('ui'); } }
+      else if (r === 'talent') { o.talent = clamp(o.talent + d, 0, Lore.TALENTS.length - 1); fitCustom(); Sound.play('ui'); }
+      else if (r.startsWith('s_')) {
+        const k = r.slice(2), cap = Lore.TALENTS[o.talent].cap, v = o.stats[k] + d;
+        if (v < 1 || v > cap) { api.toast(v < 1 ? 'Every stat is at least 1.' : 'Your talent caps stats at ' + cap + '.'); Sound.play('uiBack'); }
+        else if (d > 0 && spent() >= budget()) { api.toast('No points left. Lower another stat first.'); Sound.play('uiBack'); }
+        else { o.stats[k] = v; Sound.play('ui'); }
+      }
+    }
     if (pressed('Enter') || pressed('KeyJ')) {
       if (r === 'name') { cr.editing = true; cr.name = ''; return null; }
-      if (r === 'start' || pressed('Enter') && r !== 'name') {
-        Sound.play('learn');
-        if (cr.mode === 1) { const c = ROSTER[cr.canon]; return { name: c.name, look: c, style: c.style, traits: c.traits, tech: c.tech, weapon: c.weapon || null, fixedLook: true, canon: c.id }; }
-        return { name: cr.name, look: crLook(), style: ['brawler', 'blade', 'swift'][cr.style], traits: {}, tech: TECH_LIST()[cr.tech], weapon: null };
-      }
+      if (r === 'start') return crFinish();
+      if (r === 'back') { goPage(cr.page - 1); return null; }
+      if (r === 'reroll') { rerollPage(); return null; }
+      if (r === 'looks') { randomLookInto(cr); Sound.play('learn'); return null; }
+      if (r === 'randomall') { randomLookInto(cr); cr.style = Math.floor(rng() * 3); cr.origin = Lore.rollOrigin(); cr.name = pick(FIRST) + ' ' + pick(LAST); Sound.play('learn'); Render.flash('#b88aff', 0.15); return null; }
+      if (r === 'mode' || r === 'canon') { if (cr.mode === 1 && r === 'canon') return crFinish(); return null; }
+      if (cr.page < PAGES.length - 1) goPage(cr.page + 1); // Enter on any other row moves on
     }
     return null;
   };
+  const stars = n => '*'.repeat(n) + '-'.repeat(5 - n);
+  function crValue(r) {
+    const o = cr.origin, T = Lore.TALENTS[o.talent];
+    if (r === 'page') return PAGES[cr.page];
+    if (r === 'mode') return cr.mode ? 'PRESET SORCERER (STARTS AT LV 20)' : 'CREATE YOUR OWN SORCERER';
+    if (r === 'canon') return ROSTER[cr.canon].name;
+    if (r === 'name') return cr.name + (cr.editing && Math.floor(cr.t * 3) % 2 ? '_' : '');
+    if (r === 'hs') return HAIR_STYLES[cr.hs];
+    if (r === 'face') return FACES[cr.face];
+    if (r === 'scar') return SCARS[cr.scar];
+    if (r === 'hgt') return HEIGHTS[cr.hgt].name;
+    if (r === 'bld') return BUILDS[cr.bld].name;
+    if (r === 'of') return OUTFITS[CREATOR_OUTFITS[cr.of]].name;
+    if (r === 'shoe') return SHOES[cr.shoe].name;
+    if (r === 'ac') return ACCESSORIES[cr.ac];
+    if (r === 'method') return o.method === 'random' ? 'RANDOMIZED' : 'CUSTOM';
+    if (r === 'clan') return Lore.CLANS[o.clan].name;
+    if (r === 'trait') return Lore.TRAITS[o.trait].name;
+    if (r === 'tech') return Tech.TECHS[o.tech].name + (o.trait === 'ironvow' ? ' (IRON VOW)' : '');
+    if (r === 'style') return STYLES[STYLE_IDS[cr.style]].name;
+    if (r === 'talent') return (o.talent + 1) + '. ' + T.name;
+    if (r.startsWith('s_')) return String(o.stats[r.slice(2)]);
+    return { looks: 'RANDOMIZE LOOK', next: 'NEXT: ' + (PAGES[cr.page + 1] || ''), back: 'BACK', reroll: 'REROLL (R)', randomall: 'RANDOMIZE EVERYTHING', start: 'CREATE SORCERER' }[r] || '';
+  }
+  const LABEL = { page: 'PAGE', mode: 'MODE', canon: 'CHARACTER', name: 'NAME', hs: 'HAIR STYLE', hc: 'HAIR COLOUR', sk: 'SKIN TONE', ey: 'EYE COLOUR', face: 'FACE', scar: 'SCAR', hgt: 'HEIGHT', bld: 'BUILD', of: 'CLOTHING',
+    shoe: 'SHOES', ac: 'ACCESSORY', looks: '', next: '', back: '', reroll: '', randomall: '', start: '', method: 'ORIGIN METHOD', clan: 'CLAN', trait: 'PHYSICAL TRAIT', tech: 'INNATE TECHNIQUE', style: 'FIGHTING STYLE', talent: 'NATURAL TALENT' };
+  /** The right-hand panel: what the selected choice means. */
+  function crInfo(c, r, x, y, w) {
+    const o = cr.origin, lines = [], put = (t, col = ink, s = 2) => lines.push([t, col, s]);
+    const para = (t, col = dim) => wrap(t, Math.floor(w / 12)).forEach(l => put(l, col));
+    if (cr.mode === 1) { const ch = ROSTER[cr.canon]; put(ch.name, gold, 3); put(ch.title, dim); put(STYLES[ch.style].name + ', ' + Tech.TECHS[ch.tech].name); para('A preset from the first build, starting at level 20 with most skills. Its origin is set: no clan, Exceptional talent.'); }
+    else if (cr.page === 0) {
+      put('YOUR SORCERER', gold, 3);
+      para('Every choice here changes the figure you play, in the world and in every cutscene.');
+      put(''); put(HEIGHTS[cr.hgt].name + ' / ' + BUILDS[cr.bld].name, ink); put(OUTFITS[CREATOR_OUTFITS[cr.of]].name + ', ' + SHOES[cr.shoe].name.toLowerCase(), ink);
+      put('Face ' + FACES[cr.face] + (SCARS[cr.scar] !== 'none' ? ', scar: ' + SCARS[cr.scar] : ''), ink);
+      if (r === 'name') para(cr.editing ? 'Type a name, Enter when done. On a phone, tap ABC first.' : 'Enter to type a name.', ink);
+      if (r === 'mode') para('Create your own sorcerer with a random or custom origin, or pick one of the preset characters.', ink);
+    } else if (cr.page === 1) {
+      const C = Lore.CLANS[o.clan];
+      put(C.name.toUpperCase(), C.col, 3); put(C.house, dim); put('RARITY: ' + C.rarity.toUpperCase(), Lore.RARITY_COL[C.rarity]); put('REPUTATION: ' + (C.rep > 0 ? '+' : '') + C.rep, C.rep < 0 ? '#ff8a9a' : '#a8e8a0');
+      para(C.desc); put('"' + C.motto + '"', '#c8b8e8');
+      if (C.pool.length) put('CLAN TECHNIQUES (' + Math.round(C.inherit * 100) + '% INHERIT): ' + C.pool.map(k => Tech.TECHS[k].name).join(', '), ink, 1);
+      else put('NO INHERITED TECHNIQUE: ANY TECHNIQUE BY RARITY', ink, 1);
+      const tr = Object.keys(C.traits); if (tr.length) put('TRAITS: ' + tr.map(k => Lore.TRAITS[k].name + ' ' + (C.traits[k] * 100).toFixed(C.traits[k] < 0.01 ? 1 : 0) + '%').join(', '), ink, 1);
+      const b = Object.keys(C.bonus); if (b.length) put('STARTING BONUS: ' + b.map(k => '+' + C.bonus[k] + ' ' + Lore.STATS.find(s => s.id === k).name).join(', '), '#a8e8a0', 1);
+      const rel = Object.keys(C.rel); if (rel.length) put('ALLIES: ' + (rel.filter(k => C.rel[k] > 0).map(k => Lore.CLANS[k].name).join(', ') || 'none') + '   RIVALS: ' + (rel.filter(k => C.rel[k] < 0).map(k => Lore.CLANS[k].name).join(', ') || 'none'), ink, 1);
+      put(''); put('TRAIT: ' + Lore.TRAITS[o.trait].name, gold); para(Lore.TRAITS[o.trait].desc);
+    } else if (cr.page === 2) {
+      const T = Tech.TECHS[o.tech], I = Lore.TECH_INFO[o.tech] || { rarity: 'Common', diff: 2, spec: '' };
+      put(T.name.toUpperCase(), T.col, 3); put(I.rarity.toUpperCase() + '   DIFFICULTY ' + stars(I.diff), Lore.RARITY_COL[I.rarity]); put(I.spec.toUpperCase(), ink);
+      T.abilities.forEach((ab, i) => put((i + 1) + ' ' + ab.name + (ab.ult ? ' (MAXIMUM)' : ''), ink, 1));
+      put('DOMAIN: ' + (T.domain ? Domains.DEFS[T.domain].name : 'none'), '#c8b8e8', 1);
+      const users = Lore.usersOf(o.tech); put('KNOWN USERS: ' + (users.join(', ') || 'none known'), dim, 1);
+      const clans = Lore.CLAN_IDS.filter(k => Lore.CLANS[k].pool.includes(o.tech)); put(clans.length ? 'INHERITED BY: ' + clans.map(k => Lore.CLANS[k].name).join(', ') : 'NOT A CLAN TECHNIQUE', dim, 1);
+      if (Lore.CLANS[o.clan].pool.includes(o.tech)) put('YOUR CLAN\'S OWN TECHNIQUE', gold, 1);
+      put(''); para(T.abilities[0].desc); put('STYLE: ' + STYLES[STYLE_IDS[cr.style]].name, gold); para(STYLES[STYLE_IDS[cr.style]].desc);
+    } else if (cr.page === 3) {
+      put('TALENT', gold, 3);
+      Lore.TALENTS.forEach((T, i) => put((i === o.talent ? '> ' : '  ') + (i + 1) + '. ' + T.name.toUpperCase() + (i === o.talent ? ' <' : ''), i === o.talent ? gold : dim, 1));
+      const T = Lore.TALENTS[o.talent]; put('');
+      para(T.desc, ink);
+      put('LEARNING SPEED: ' + Math.round(T.xp * 100) + '% XP', ink, 1); put('TECHNIQUE MASTERY: x' + T.mastery, ink, 1);
+      put('STAT POINTS: 1 A LEVEL' + (T.every ? ', +1 EVERY ' + T.every + ' LEVELS' : ''), ink, 1); put('POTENTIAL: STATS UP TO ' + T.cap, ink, 1);
+      if (T.early) put('ADVANCED SKILLS OPEN ' + T.early + ' LEVELS EARLY', '#a8e8a0', 1);
+      para('Talent speeds growth. It does not win fights for you.', dim);
+    } else if (cr.page === 4) {
+      put('CURSED ENERGY', gold, 3);
+      if (o.method === 'custom') put('POINTS LEFT: ' + (budget() - spent()) + '   CAP: ' + Lore.TALENTS[o.talent].cap, budget() - spent() > 0 ? gold : dim);
+      else put('RANDOMIZED. CAP: ' + Lore.TALENTS[o.talent].cap, dim);
+      const st = r && r.startsWith('s_') ? Lore.STATS.find(s => 's_' + s.id === r) : null;
+      if (st) { put(st.name.toUpperCase(), ink); para(st.desc); }
+      else para('Each stat runs 1 to 10; 4 is an ordinary sorcerer. Huge reserves do not mean good control. Raise them later with stat points and mentors.');
+    } else {
+      put(cr.name.toUpperCase(), gold, 3);
+      const C = Lore.CLANS[o.clan], T = Tech.TECHS[o.tech];
+      put(C.name + ' (' + C.rarity + ')', C.col); put('TRAIT: ' + Lore.TRAITS[o.trait].name, ink); put('TECHNIQUE: ' + T.name, T.col); put('TALENT: ' + Lore.TALENTS[o.talent].name, ink); put('STYLE: ' + STYLES[STYLE_IDS[cr.style]].name, ink);
+      put(Lore.STATS.map(s => s.short + ' ' + o.stats[s.id]).slice(0, 5).join('  '), dim, 1); put(Lore.STATS.map(s => s.short + ' ' + o.stats[s.id]).slice(5).join('  '), dim, 1);
+      put('ORIGIN: ' + (o.method === 'random' ? 'RANDOMIZED' : 'CUSTOM'), dim, 1);
+      para('Choose CREATE SORCERER to begin, or go back and change anything.', ink);
+    }
+    let yy = y;
+    for (const [t, col, s] of lines) { ptext(c, t, x, yy, s, col); yy += s === 3 ? 30 : s === 2 ? 22 : 16; }
+  }
   api.creatorDraw = function (c) {
     drawBackdrop(c);
-    ptext(c, 'CREATE YOUR SORCERER', 60, 40, 4, ink);
-    const rows = crRows(), x = 60, y0 = 110;
-    const label = { mode: 'MODE', canon: 'CHARACTER', name: 'NAME', hs: 'HAIR', hc: 'HAIR COLOUR', sk: 'SKIN', ey: 'EYES', of: 'OUTFIT', ac: 'ACCESSORY', style: 'FIGHTING STYLE', tech: 'CURSED TECHNIQUE', start: 'START' };
+    ptext(c, 'CREATE YOUR SORCERER', 40, 18, 3, ink);
+    if (cr.mode === 0) { let tx = 40; PAGE_SHORT.forEach((t, i) => { const tw = textWidth(t, 1) + 16; c.fillStyle = i === cr.page ? '#8a7ac8' : 'rgba(40,32,64,0.8)'; c.fillRect(tx, 52, tw, 20); ptext(c, t, tx + 8, 58, 1, i === cr.page ? '#120e1c' : dim, 'left', null); tx += tw + 4; }); }
+    const rows = crRows(), x = 40, y0 = 86, rh = 35, o = cr.origin;
     rows.forEach((r, i) => {
-      const yy = y0 + i * 44, sel = i === cr.row;
-      if (sel) { c.fillStyle = 'rgba(138,122,200,0.3)'; c.fillRect(x - 10, yy - 8, 600, 36); }
-      ptext(c, label[r], x, yy, 2, sel ? gold : dim);
-      let v = '';
-      if (r === 'mode') v = cr.mode ? 'CANON CHARACTER (STARTS AT LV 20)' : 'CUSTOM SORCERER (LV 1)';
-      else if (r === 'canon') v = ROSTER[cr.canon].name;
-      else if (r === 'name') v = cr.name + (cr.editing && Math.floor(cr.t * 3) % 2 ? '_' : '');
-      else if (r === 'hs') v = HAIR_STYLES[cr.hs];
-      else if (r === 'ac') v = ACCESSORIES[cr.ac];
-      else if (r === 'of') v = OUTFITS[cr.of].name;
-      else if (r === 'style') v = STYLES[['brawler', 'blade', 'swift'][cr.style]].name;
-      else if (r === 'tech') v = Tech.TECHS[TECH_LIST()[cr.tech]].name;
-      else if (r === 'start') v = 'ENTER';
-      if (r === 'hc' || r === 'sk' || r === 'ey') { const col = r === 'hc' ? HAIR_COLORS[cr.hc] : r === 'sk' ? SKIN_TONES[cr.sk] : EYE_COLORS[cr.ey]; c.fillStyle = '#000'; c.fillRect(x + 278, yy - 4, 48, 24); c.fillStyle = col; c.fillRect(x + 280, yy - 2, 44, 20); }
-      else ptext(c, (sel && r !== 'start' && r !== 'name' ? '< ' : '') + v + (sel && r !== 'start' && r !== 'name' ? ' >' : ''), x + 280, yy, 2, ink);
+      const yy = y0 + i * rh, sel = i === cr.row, action = !LABEL[r] && r !== 'page';
+      if (sel) { c.fillStyle = 'rgba(138,122,200,0.3)'; c.fillRect(x - 8, yy - 7, 650, 31); }
+      const locked = o.method === 'random' && (['clan', 'trait', 'tech', 'talent'].includes(r) || r.startsWith('s_')) && cr.mode === 0;
+      if (action) { ptext(c, '> ' + crValue(r), x, yy, 2, sel ? gold : r === 'start' ? '#a8e8a0' : '#c8b8e8'); return; }
+      ptext(c, r.startsWith('s_') ? Lore.STATS.find(s => 's_' + s.id === r).name.toUpperCase() : LABEL[r], x, yy, 2, sel ? gold : dim);
+      if (r === 'hc' || r === 'sk' || r === 'ey') { const col = r === 'hc' ? HAIR_COLORS[cr.hc] : r === 'sk' ? SKIN_TONES[cr.sk] : EYE_COLORS[cr.ey]; c.fillStyle = '#000'; c.fillRect(x + 298, yy - 4, 48, 24); c.fillStyle = col; c.fillRect(x + 300, yy - 2, 44, 20); if (sel) ptext(c, '<        >', x + 274, yy, 2, ink); return; }
+      if (r.startsWith('s_')) { const v = o.stats[r.slice(2)], cap = Lore.TALENTS[o.talent].cap; for (let k = 0; k < 10; k++) { c.fillStyle = k < v ? (k >= 6 ? gold : '#8ad0ff') : k < cap ? '#3a3450' : '#1a1424'; c.fillRect(x + 300 + k * 22, yy, 18, 14); } ptext(c, String(v), x + 530, yy, 2, ink); if (sel && !locked) ptext(c, '<', x + 280, yy, 2, ink); return; }
+      const v = crValue(r), arrows = sel && !locked && !['name'].includes(r);
+      const col = r === 'clan' ? Lore.CLANS[o.clan].col : r === 'tech' ? Tech.TECHS[o.tech].col : r === 'talent' ? (o.talent >= 7 ? gold : o.talent >= 4 ? '#8ad0ff' : ink) : locked ? '#c8c4d8' : ink;
+      ptext(c, (arrows ? '< ' : '') + v + (arrows ? ' >' : '') + (locked && sel ? '  (LOCKED: REROLL OR CUSTOM)' : ''), x + 300, yy, 2, col);
     });
-    // description of the current choice
-    const r = rows[cr.row]; let desc = '';
-    if (r === 'style') desc = STYLES[['brawler', 'blade', 'swift'][cr.style]].desc;
-    else if (r === 'tech') { const T = Tech.TECHS[TECH_LIST()[cr.tech]]; desc = T.abilities.map((a, i) => (i + 1) + ' ' + a.name).join('   ') + '.   DOMAIN: ' + (T.domain ? Domains.DEFS[T.domain].name : 'none'); }
-    else if (r === 'canon') { const ch = ROSTER[cr.canon]; desc = ch.title + '.  ' + STYLES[ch.style].name + ', ' + Tech.TECHS[ch.tech].name + '.'; }
-    else if (r === 'name') desc = cr.editing ? 'TYPE A NAME, ENTER WHEN DONE' : 'ENTER TO TYPE A NAME';
-    wrap(desc, 60).forEach((l, i) => ptext(c, l, x, H - 120 + i * 20, 2, dim));
-    ptext(c, 'W S  CHOOSE ROW    A D  CHANGE    ENTER  START', x, H - 40, 2, dim);
-    // the preview: the sorcerer turning through a few poses
+    // the preview and the info panel
+    const px = 720, py = 18, pw = 540;
+    panel(c, px, py, pw, H - 64, 'rgba(14,10,26,0.86)', '#5a4f86', 3);
     const look = crLook(), poses = ['fight', 'jab', 'cross', 'hay', 'kick', 'sign', 'victory'];
     const pose = POSES[poses[Math.floor(cr.t / 0.9) % poses.length]];
     const [pc, pg] = makeCanvas(80, 80);
-    const style = cr.mode === 1 ? ROSTER[cr.canon].style : ['brawler', 'blade', 'swift'][cr.style];
-    Render.drawFigure(pg, look, pose, 40, 72, Math.floor(cr.t / 2.7) % 2 ? -1 : 1, (cr.mode === 1 && ROSTER[cr.canon].traits.height) || 1, { weapon: (cr.mode === 1 && ROSTER[cr.canon].weapon) || STYLES[style].weapon });
-    const px = 760, py = 120;
-    panel(c, px - 10, py - 10, 440, 480, 'rgba(14,10,26,0.8)', '#5a4f86', 3);
-    c.fillStyle = '#2a2440'; c.beginPath(); c.ellipse(px + 210, py + 420, 120, 30, 0, 0, TAU); c.fill();
+    const style = cr.mode === 1 ? ROSTER[cr.canon].style : STYLE_IDS[cr.style], hgt = cr.mode === 1 ? (ROSTER[cr.canon].traits.height || 1) : look.height;
+    Render.drawFigure(pg, look, pose, 40, 74, Math.floor(cr.t / 2.7) % 2 ? -1 : 1, hgt, { weapon: (cr.mode === 1 && ROSTER[cr.canon].weapon) || STYLES[style].weapon });
     const [oc, og] = makeCanvas(80, 80); og.drawImage(pc, 0, 0); og.globalCompositeOperation = 'source-in'; og.fillStyle = '#0c0a12'; og.fillRect(0, 0, 80, 80);
+    c.fillStyle = '#2a2440'; c.beginPath(); c.ellipse(px + pw / 2, py + 288, 90, 20, 0, 0, TAU); c.fill();
     c.imageSmoothingEnabled = false;
-    for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) c.drawImage(oc, px + 10 + ox * 5, py + 30 + oy * 5, 400, 400);
-    c.drawImage(pc, px + 10, py + 30, 400, 400);
+    const sz = 300, ix = px + pw / 2 - sz / 2, iy = py + 4;
+    for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) c.drawImage(oc, ix + ox * 4, iy + oy * 4, sz, sz);
+    c.drawImage(pc, ix, iy, sz, sz);
+    crInfo(c, rows[cr.row], px + 20, py + 316, pw - 40);
+    ptext(c, cr.mode ? 'W S  ROW    A D  CHANGE    ENTER  START' : 'W S  ROW    A D  CHANGE    Q E  PAGE    R  REROLL    ENTER  NEXT', 40, H - 30, 1, dim);
   };
   function drawBackdrop(c) {
     for (let y = 0; y < H; y += 8) { c.fillStyle = mix('#0a0814', '#2a1030', y / H); c.fillRect(0, y, W, 8); }

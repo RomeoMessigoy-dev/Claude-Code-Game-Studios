@@ -1,7 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // Question: does moving and fighting as a sorcerer feel fluid and powerful enough that you want to keep going from Grade 4 toward Special Grade?
 // Date: 2026-12-19
-// domains.js — Domain Expansion. A domain is a whole-screen event: a hand-sign cinematic with its
+// domains.js — Domain Unfurling. A domain is a whole-screen event: a hand-sign cinematic with its
 // own camera, a barrier that swallows the world, a new arena with its own floor, sky, props, music
 // and sure-hit rule, then a collapse that shatters back to the street. Two domains at once clash.
 'use strict';
@@ -10,32 +10,32 @@ const Domains = (() => {
   const g = () => Render.g, P = (x, y, z) => Render.proj(x, y, z);
   // sure: how the sure-hit lands on every enemy inside. sign: hand-sign shape for the cinematic.
   const DEFS = {
-    void: { name: 'Unlimited Void', owner: 'Gojo', sky: ['#000008', '#0a0a30'], floor: '#0c0c24', line: '#3a5aff', music: 'void', sign: 'cross', sure: { every: 0.5, dmg: 0.4, status: { stop: 0.7 } }, stunAll: true, note: 'Infinite information: enemies inside cannot act.' },
-    malevolent: { name: 'Malevolent Shrine', owner: 'Sukuna', sky: ['#1a0004', '#3a0a10'], floor: '#2a0a0e', line: '#8a1a24', music: 'shrine', sign: 'enma', sure: { every: 0.22, dmg: 0.55, slash: true }, destroys: true, note: 'Dismantle and Cleave fall on everything inside, without end.' },
-    chimera: { name: 'Chimera Shadow Garden', owner: 'Megumi', sky: ['#04040a', '#14101c'], floor: '#0a0810', line: '#2a2040', music: 'shadowgarden', sign: 'dog', sure: { every: 1.6, dmg: 0.6, summon: 'dog' }, slowEnemies: true, shadowWarp: true, note: 'Shadows flood the ground: enemies slow, shikigami rise, you can step through shadow (Shift).' },
-    coffin: { name: 'Coffin of the Iron Mountain', owner: 'Jogo', sky: ['#2a0a04', '#6a1a08'], floor: '#3a1a10', line: '#ff7a2a', music: 'volcano', sign: 'mudra', sure: { every: 0.4, dmg: 0.5, status: { burn: 2 }, erupt: true }, note: 'Inside a volcano: the heat itself is the sure-hit.' },
-    perfection: { name: 'Self-Embodiment of Perfection', owner: 'Mahito', sky: ['#0a0a14', '#1a1a30'], floor: '#14141f', line: '#9ad0ff', music: 'soulscape', sign: 'clasp', sure: { every: 0.6, dmg: 0.9, status: { soul: 2 }, pierce: true, hands: true }, note: 'The soul is touched directly: defence means nothing.' },
+    void: { name: 'Endless Orbit', owner: 'Sora', sky: ['#000008', '#0a0a30'], floor: '#0c0c24', line: '#3a5aff', music: 'void', sign: 'cross', sure: { every: 0.5, dmg: 0.4, status: { stop: 0.7 } }, stunAll: true, note: 'Infinite information: enemies inside cannot act.' },
+    malevolent: { name: 'Red Abattoir', owner: 'Akuro', sky: ['#1a0004', '#3a0a10'], floor: '#2a0a0e', line: '#8a1a24', music: 'shrine', sign: 'enma', sure: { every: 0.22, dmg: 0.55, slash: true }, destroys: true, note: 'Dismantle and Cleave fall on everything inside, without end.' },
+    chimera: { name: 'Kennel of Shades', owner: 'Noa', sky: ['#04040a', '#14101c'], floor: '#0a0810', line: '#2a2040', music: 'shadowgarden', sign: 'dog', sure: { every: 1.6, dmg: 0.6, summon: 'dog' }, slowEnemies: true, shadowWarp: true, note: 'Shadows flood the ground: enemies slow, shikigami rise, you can step through shadow (Shift).' },
+    coffin: { name: 'Furnace Peak', owner: 'Kazan', sky: ['#2a0a04', '#6a1a08'], floor: '#3a1a10', line: '#ff7a2a', music: 'volcano', sign: 'mudra', sure: { every: 0.4, dmg: 0.5, status: { burn: 2 }, erupt: true }, note: 'Inside a volcano: the heat itself is the sure-hit.' },
+    perfection: { name: 'Sculptor\'s Gallery', owner: 'Nuru', sky: ['#0a0a14', '#1a1a30'], floor: '#14141f', line: '#9ad0ff', music: 'soulscape', sign: 'clasp', sure: { every: 0.6, dmg: 0.9, status: { soul: 2 }, pierce: true, hands: true }, note: 'The soul is touched directly: defence means nothing.' },
     crimson: { name: 'Crimson Sanctum', owner: 'Blood', sky: ['#14000a', '#3a0018'], floor: '#24000e', line: '#c0213a', music: 'domain', sign: 'mudra', sure: { every: 0.45, dmg: 0.45, status: { bleed: 3 } }, note: 'Blood boils: everything inside bleeds.' },
-    brotherhood: { name: 'Stage of Brothers', owner: 'Boogie Woogie', sky: ['#1a1404', '#3a2a08'], floor: '#2a2008', line: '#e8b84a', music: 'battle', sign: 'clap', sure: { every: 0.8, dmg: 0.4, status: { dizzy: 0.8, marked: 1 }, swap: true }, note: 'Claps echo: enemies are swapped around, dizzy and exposed.' },
-    echoes: { name: 'Hall of Echoes', owner: 'Cursed Speech', sky: ['#0a0814', '#1e1830'], floor: '#14101f', line: '#d8c8ff', music: 'domain', sign: 'cross', sure: { every: 0.7, dmg: 0.5, status: { stop: 0.4 } }, freeSpeech: true, note: 'Every word is amplified: enemies stagger at each echo, and speech costs nothing.' },
-    nailgarden: { name: 'Garden of Nails', owner: 'Straw Doll', sky: ['#140a04', '#2a1808'], floor: '#20140a', line: '#e8a84a', music: 'domain', sign: 'mudra', sure: { every: 0.5, dmg: 0.35, status: { nailed: 6 }, resonate: true }, note: 'Nails grow from the ground; every few seconds they all resonate.' },
-    ledger: { name: 'Overtime Ledger', owner: 'Ratio', sky: ['#14140a', '#2a2a14'], floor: '#1e1e10', line: '#e8d84a', music: 'domain', sign: 'cross', sure: { every: 0.6, dmg: 0.35, status: { marked: 1.2 } }, note: 'Every enemy\'s weak point is laid bare: all your hits are critical.' },
-    womb: { name: 'Womb of Curses', owner: 'Curse Manipulation', sky: ['#0a0410', '#1e0a28'], floor: '#140818', line: '#7a5aa8', music: 'cursed', sign: 'mudra', sure: { every: 1.2, dmg: 0.5, summon: 'curse' }, note: 'Absorbed curses pour from the walls to fight for you.' },
-    mutuallove: { name: 'Authentic Mutual Love', owner: 'Yuta', sky: ['#0a0a10', '#202030'], floor: '#14141c', line: '#e8e4f0', music: 'void', sign: 'cross', sure: { every: 0.35, dmg: 0.5, slash: true }, swords: true, note: 'A field of swords, each holding a copied technique.' },
-    timecell: { name: 'Time Cell Moon Palace', owner: 'Projection', sky: ['#040a08', '#0a2018'], floor: '#08140e', line: '#7aff9a', music: 'domain', sign: 'cross', sure: { every: 0.9, dmg: 0.4, status: { frozen: 0.6 } }, note: 'Enemies who move break the 24-frame rule and freeze.' },
-    workshop: { name: 'Infinite Workshop', owner: 'Construction', sky: ['#0a0a0a', '#24201c'], floor: '#1a1714', line: '#c8b8a8', music: 'domain', sign: 'mudra', sure: { every: 0.3, dmg: 0.35, slash: true }, note: 'Constructed blades form from nothing and cut.' },
+    brotherhood: { name: 'Hall of Switches', owner: 'Swap Seal', sky: ['#1a1404', '#3a2a08'], floor: '#2a2008', line: '#e8b84a', music: 'battle', sign: 'clap', sure: { every: 0.8, dmg: 0.4, status: { dizzy: 0.8, marked: 1 }, swap: true }, note: 'Claps echo: enemies are swapped around, dizzy and exposed.' },
+    echoes: { name: 'Hall of Echoes', owner: 'Binding Word', sky: ['#0a0814', '#1e1830'], floor: '#14101f', line: '#d8c8ff', music: 'domain', sign: 'cross', sure: { every: 0.7, dmg: 0.5, status: { stop: 0.4 } }, freeSpeech: true, note: 'Every word is amplified: enemies stagger at each echo, and speech costs nothing.' },
+    nailgarden: { name: 'Garden of Nails', owner: 'Pin Effigy', sky: ['#140a04', '#2a1808'], floor: '#20140a', line: '#e8a84a', music: 'domain', sign: 'mudra', sure: { every: 0.5, dmg: 0.35, status: { nailed: 6 }, resonate: true }, note: 'Nails grow from the ground; every few seconds they all resonate.' },
+    ledger: { name: 'Fault Ledger', owner: 'Fault Line', sky: ['#14140a', '#2a2a14'], floor: '#1e1e10', line: '#e8d84a', music: 'domain', sign: 'cross', sure: { every: 0.6, dmg: 0.35, status: { marked: 1.2 } }, note: 'Every enemy\'s weak point is laid bare: all your hits are critical.' },
+    womb: { name: 'Hive of Curses', owner: 'Spirit Binding', sky: ['#0a0410', '#1e0a28'], floor: '#140818', line: '#7a5aa8', music: 'cursed', sign: 'mudra', sure: { every: 1.2, dmg: 0.5, summon: 'curse' }, note: 'Absorbed curses pour from the walls to fight for you.' },
+    mutuallove: { name: 'Vow Garden', owner: 'Ren', sky: ['#0a0a10', '#202030'], floor: '#14141c', line: '#e8e4f0', music: 'void', sign: 'cross', sure: { every: 0.35, dmg: 0.5, slash: true }, swords: true, note: 'A field of swords, each holding a copied technique.' },
+    timecell: { name: 'Still Frame Hall', owner: 'Frame Step', sky: ['#040a08', '#0a2018'], floor: '#08140e', line: '#7aff9a', music: 'domain', sign: 'cross', sure: { every: 0.9, dmg: 0.4, status: { frozen: 0.6 } }, note: 'Enemies who move break the 24-frame rule and freeze.' },
+    workshop: { name: 'Infinite Workshop', owner: 'Matter Forge', sky: ['#0a0a0a', '#24201c'], floor: '#1a1714', line: '#c8b8a8', music: 'domain', sign: 'mudra', sure: { every: 0.3, dmg: 0.35, slash: true }, note: 'Constructed blades form from nothing and cut.' },
     skyfall: { name: 'Fallen Sky', owner: 'Sky', sky: ['#0a1830', '#3a6a9a'], floor: '#2a4a6a', line: '#bfe8ff', music: 'void', sign: 'cross', sure: { every: 0.6, dmg: 0.5, shards: true }, note: 'The sky itself is the floor, and it keeps breaking.' },
-    rookery: { name: 'Endless Rookery', owner: 'Black Bird', sky: ['#04040a', '#141020'], floor: '#0a0a12', line: '#5a4a7a', music: 'domain', sign: 'mudra', sure: { every: 0.3, dmg: 0.3, crows: true }, note: 'A sky full of crows, all of them hunting.' },
+    rookery: { name: 'Endless Rookery', owner: 'Crow Pact', sky: ['#04040a', '#141020'], floor: '#0a0a12', line: '#5a4a7a', music: 'domain', sign: 'mudra', sure: { every: 0.3, dmg: 0.3, crows: true }, note: 'A sky full of crows, all of them hunting.' },
     requiem: { name: 'Frozen Requiem', owner: 'Ice', sky: ['#0a1420', '#2a4a6a'], floor: '#1a2a3a', line: '#bfe8ff', music: 'void', sign: 'mudra', sure: { every: 0.6, dmg: 0.35, status: { slow: 1, frozen: 0.5 } }, note: 'Everything inside slowly freezes solid. Heavy hits shatter.' },
-    galaxy: { name: 'Galaxy of Mass', owner: 'Star Rage', sky: ['#04020a', '#1a0a30'], floor: '#0e0818', line: '#ffd84f', music: 'void', sign: 'enma', sure: { every: 0.5, dmg: 0.5, pull: true }, note: 'Gravity pulls every enemy toward you.' },
-    soulembrace: { name: 'Domain of the Vessel', owner: 'Yuji', sky: ['#0a0a14', '#2a1a2a'], floor: '#1a1420', line: '#ff5a7a', music: 'battle', sign: 'clasp', sure: { every: 0.7, dmg: 0.6, status: { soul: 1.5 } }, bfEasy: true, note: 'Your soul fills the space: Black Flash is easier, every soul inside is struck.' },
+    galaxy: { name: 'Galaxy of Mass', owner: 'Heavy Star', sky: ['#04020a', '#1a0a30'], floor: '#0e0818', line: '#ffd84f', music: 'void', sign: 'enma', sure: { every: 0.5, dmg: 0.5, pull: true }, note: 'Gravity pulls every enemy toward you.' },
+    soulembrace: { name: 'Ring of Fists', owner: 'Kenta', sky: ['#0a0a14', '#2a1a2a'], floor: '#1a1420', line: '#ff5a7a', music: 'battle', sign: 'clasp', sure: { every: 0.7, dmg: 0.6, status: { soul: 1.5 } }, bfEasy: true, note: 'Your soul fills the space: Crimson Spark is easier, every soul inside is struck.' },
   };
 
   /** Start a domain expansion for actor a. */
   function expand(a) {
     const isP = a === G.player;
     const T = Tech.TECHS[a.techs[0]];
-    if (!T || !T.domain) { if (isP) UI.toast(T && T.noCE ? 'Heavenly Restriction has no domain (but sure-hits miss you)' : 'No domain'); return false; }
+    if (!T || !T.domain) { if (isP) UI.toast(T && T.noCE ? 'Iron Vow Body has no domain (but sure-hits miss you)' : 'No domain'); return false; }
     if (isP && !Prog.has('domain')) { UI.toast('Learn DOMAIN EXPANSION in the skill tree (needs Grade 1)'); return false; }
     if (a.cds.domain > 0) { if (isP) UI.toast('Domain cooling down: ' + Math.ceil(a.cds.domain) + 's'); return false; }
     if (a.burnout > 0) { if (isP) UI.toast('Technique burnt out'); return false; }
@@ -71,7 +71,7 @@ const Domains = (() => {
     const p = G.player, mine = c.a.caster === p ? 'a' : c.b.caster === p ? 'b' : null;
     if (pressed('KeyJ') || pressed('KeyK')) { c.mash += 1; Sound.play('clash'); Render.shake(1.5, 0.08); }
     const rate = (mine ? c.mash : 0); c.mash = 0;
-    const pPow = (Prog.has('domain2') ? 1.25 : 1) * (1 + p.ce / Math.max(1, p.maxCe) * 0.3);
+    const pPow = (Prog.has('domain2') ? 1.25 : 1) * (1 + p.ce / Math.max(1, p.maxCe) * 0.3) * Lore.fx().clash;
     if (mine) c.meter += (rate * 0.11 * pPow) * (mine === 'b' ? 1 : -1);
     c.meter += (mine === 'b' ? -1 : 1) * c.enemyRate * 0.016 * dt * 60 * 0.12;
     c.meter = clamp(c.meter, -1, 1);
@@ -117,6 +117,7 @@ const Domains = (() => {
         if (b.techs[0] === 'restriction') continue; // no cursed energy: the sure-hit cannot find them
         let dmg = d.caster.dmg * S.dmg * (d.caster === G.player ? Player.techMul() : 1.1);
         if (b === G.player && b.simpleDomain) { dmg *= 1 - tune.simpleDomainBlock; if (rng() < 0.3) Combat.popup(b, 'SIMPLE DOMAIN', '#8ad0ff'); }
+        else if (b === G.player && Prog.has('petalward') && b.ce > 2) { dmg *= 1 - tune.petalWardBlock; b.ce -= tune.petalWardCost * Lore.fx().cost; if (rng() < 0.3) Combat.popup(b, 'PETAL WARD', '#f39bb6'); Render.burst(b.x, b.y, b.z + 1, 2, 'ce', ['#f39bb6', '#fff'], 1, 0.6); }
         Combat.hit(d.caster, b, { dmg, kb: S.pull ? -4 : 1, stun: d.def.stunAll ? S.every + 0.1 : 0.12, noBlock: true, pierce: !!S.pierce, tech: true, status: b === G.player && b.simpleDomain ? {} : S.status, hs: 'light', color: [d.def.line, '#fff'], from: { x: d.x, y: d.y } });
         if (S.slash) G.fx.push(slashFx(b.x, b.y, b.z + 0.8, d.def.line));
         if (S.erupt && rng() < 0.35) eruption(d, b.x + rand(-1, 1), b.y + rand(-1, 1));

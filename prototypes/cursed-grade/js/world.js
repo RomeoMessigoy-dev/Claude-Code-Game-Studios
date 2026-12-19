@@ -26,7 +26,7 @@ function makeZone(id, w, h, opts = {}) {
     lights: [], npcSpots: [], ground: null, gx: 0, gy: 0, indoor: false, ambient: 'city', music: 'city', name: id,
   }, opts);
 }
-const REGIONS = ['Tokyo', 'Jujutsu High', 'Forest', 'Shopping District', 'Neighbourhood', 'Riverside', 'Abandoned Hospital', 'Cursed District', 'Volcano Ruins', 'Station Square', 'Training Grounds'];
+const REGIONS = ['Kagehara', 'Hollowpine Academy', 'Forest', 'Shopping District', 'Neighbourhood', 'Riverside', 'Abandoned Hospital', 'Cursed District', 'Volcano Ruins', 'Station Square', 'Training Grounds'];
 const R = { CITY: 0, SCHOOL: 1, FOREST: 2, SHOPS: 3, HOMES: 4, RIVER: 5, HOSPITAL: 6, CURSED: 7, VOLCANO: 8, STATION: 9, TRAINING: 10 };
 
 const World = (() => {
@@ -80,17 +80,17 @@ const World = (() => {
   };
 
   // ---------------------------------------------------------------------------------------
-  // The overworld: an original layout. Jujutsu High on the forested hill (north-west), the
+  // The overworld: an original layout. Hollowpine Academy on the forested hill (north-west), the
   // city grid (north-east), a river through the middle, the neighbourhood (south), the
   // forest (west), the abandoned hospital (south-west) and the cursed district (south-east).
   function buildOverworld() {
-    const z = makeZone('overworld', 120, 120, { name: 'Tokyo', ambient: 'city', music: 'city' });
+    const z = makeZone('overworld', 120, 120, { name: 'Kagehara', ambient: 'city', music: 'city' });
     const H = (x, y, s) => hash2(x, y, s);
     fillRect(z, 0, 0, 119, 119, T.GRASS);
     setRegion(z, 0, 0, 119, 119, R.CITY);
     // forest band west and north-west
     fillRect(z, 0, 0, 40, 119, T.FOREST); setRegion(z, 0, 40, 40, 119, R.FOREST);
-    // Jujutsu High plateau
+    // Hollowpine Academy plateau
     fillRect(z, 6, 6, 40, 36, T.GRASS); setRegion(z, 4, 4, 42, 38, R.SCHOOL);
     fillRect(z, 12, 12, 32, 26, T.STONE); // courtyard
     fillRect(z, 21, 27, 23, 52, T.PATH); // path down the hill to the city road
@@ -125,12 +125,12 @@ const World = (() => {
     fillRect(z, 100, 66, 102, 104, T.ROAD);
     fillRect(z, 104, 98, 118, 118, T.ASH); setRegion(z, 103, 97, 119, 119, R.VOLCANO);
     for (let i = 0; i < 26; i++) { const x = 105 + Math.floor(H(i, 1, 5) * 13), y = 99 + Math.floor(H(i, 2, 5) * 18); setT(z, x, y, T.LAVA); }
-    fillRect(z, 70, 108, 84, 118, T.STONE); // Sukuna's ruined shrine plaza
+    fillRect(z, 70, 108, 84, 118, T.STONE); // the Ash King's ruined altar plaza
     // pond in the forest
     for (let y = 58; y < 70; y++) for (let x = 8; x < 22; x++) { const d = ((x - 15) ** 2) / 36 + ((y - 64) ** 2) / 25; if (d < 0.55) setT(z, x, y, T.DEEP); else if (d < 1) setT(z, x, y, T.SHALLOW); else if (d < 1.3) setT(z, x, y, T.SAND); }
-    fillRect(z, 2, 74, 12, 80, T.DIRT); // forest clearing (finger bearer lair)
+    fillRect(z, 2, 74, 12, 80, T.DIRT); // forest clearing (relic glutton lair)
 
-    // ---- Jujutsu High buildings (dark timber, tiled roofs) ----
+    // ---- Hollowpine Academy buildings (dark timber, tiled roofs) ----
     building(z, 14, 6, 14, 5, 3.2, 'temple', { roof: '#2b2f3e', wall: '#6a3b24', trim: '#c9a94b', door: { side: 'front', to: 'hall', tx: 7, ty: 10, label: 'Main Hall' } });
     building(z, 33, 12, 5, 8, 2.4, 'temple', { roof: '#2b2f3e', wall: '#7a4a2a', trim: '#c9a94b', door: { side: 'right', to: 'infirmary', tx: 6, ty: 8, label: 'Infirmary' } });
     building(z, 6, 12, 5, 9, 2.4, 'temple', { roof: '#2b2f3e', wall: '#7a4a2a', trim: '#c9a94b', door: { side: 'right', to: 'dorm', tx: 6, ty: 8, label: 'Dormitory' } });
@@ -228,7 +228,7 @@ const World = (() => {
     building(z, 74, 108, 6, 3, 4, 'shrine', { wall: '#3a1418', roof: '#1a0a0c', trim: '#8a1a24' });
     prop(z, 'shrine', 100, 70); z.marks.cursedShrine = { x: 100.5, y: 71.5 };
     prop(z, 'shrine', 58, 57); z.marks.cityShrine = { x: 58.5, y: 58.5 };
-    // cursed fingers hidden around the map
+    // ash relics hidden around the map
     z.marks.fingers = [[3, 3], [117, 3], [3, 116], [60, 116], [94, 45]];
     for (const [x, y] of z.marks.fingers) {
       z.props = z.props.filter(p => !(p.tx === x && p.ty === y));
@@ -263,7 +263,7 @@ const World = (() => {
 
   // ---- Subway: platforms, tracks, pillars, a parked train, tunnels -----------------------
   function buildSubway() {
-    const z = makeZone('subway', 64, 40, { name: 'Shibuya Underground', ambient: 'underground', music: 'underground', dark: 0.55, indoor: true });
+    const z = makeZone('subway', 64, 40, { name: 'Kagehara Underground', ambient: 'underground', music: 'underground', dark: 0.55, indoor: true });
     fillRect(z, 0, 0, 63, 39, T.CONC);
     fillRect(z, 2, 2, 20, 12, T.TILEF); // concourse
     fillRect(z, 2, 14, 61, 18, T.TILEF); fillRect(z, 2, 19, 61, 22, T.RAIL); fillRect(z, 2, 23, 61, 27, T.TILEF); fillRect(z, 2, 28, 61, 31, T.RAIL); fillRect(z, 2, 32, 61, 37, T.TILEF);

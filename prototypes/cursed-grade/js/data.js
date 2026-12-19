@@ -71,11 +71,11 @@ for (const k in POSES) POSES[k] = Object.assign({}, P0, POSES[k]);
 // ---- Fighting styles: each has its own moves, reach and rhythm ---------------------------
 // t: [startup, active, recovery] seconds. dmg multiplies the attacker's base damage. reach in
 // tiles, arc in degrees. lunge: tiles/s carried through startup+active. kb: knockback speed.
-// lift: upward speed on hit. next: which move a J or K press chains into. bf: Black Flash able.
+// lift: upward speed on hit. next: which move a J or K press chains into. bf: Crimson Spark able.
 function mv(o) { return Object.assign({ t: [0.08, 0.06, 0.18], dmg: 1, reach: 1.2, arc: 80, lunge: 3, kb: 3, lift: 0, stun: 0.35, hs: 'light', shake: 1, sfx: 'swing', trail: null, next: {}, z: 1.3, ce: 0 }, o); }
 const STYLES = {
   brawler: {
-    name: 'Brawler', desc: 'Close fists, heavy hands. Short reach, huge impact, the best Black Flash rhythm.',
+    name: 'Brawler', desc: 'Close fists, heavy hands. Short reach, huge impact, the best Crimson Spark rhythm.',
     moves: {
       L1: mv({ name: 'Jab', pose: ['jabW', 'jab', 'fight'], t: [0.06, 0.06, 0.15], dmg: 1, next: { J: 'L2', K: 'H1' }, trail: 'fist' }),
       L2: mv({ name: 'Cross', pose: ['crossW', 'cross', 'fight'], t: [0.07, 0.06, 0.17], dmg: 1.1, lunge: 4, next: { J: 'L3', K: 'LAUNCH' }, trail: 'fist' }),
@@ -91,7 +91,7 @@ const STYLES = {
       A3: mv({ name: 'Hammer Spike', pose: ['overW', 'over', 'air'], t: [0.09, 0.07, 0.22], dmg: 1.5, air: true, spike: true, knockdown: true, hs: 'heavy', shake: 4, bf: true, trail: 'down', req: 'aircombo' }),
       AK: mv({ name: 'Meteor Drop', pose: ['overW', 'over', 'land'], t: [0.12, 0.5, 0.3], dmg: 2, reach: 2, arc: 360, kb: 6, air: true, dive: true, knockdown: true, slam: true, hs: 'heavy', shake: 7, bf: true, sfx: 'slam', req: 'aircombo' }),
       COUNTER: mv({ name: 'Counter Elbow', pose: ['hookW', 'cross', 'fight'], t: [0.03, 0.08, 0.2], dmg: 2.4, lunge: 7, kb: 8, stun: 0.7, hs: 'heavy', shake: 4, bf: true, crit: true, sfx: 'swingHeavy', trail: 'fist' }),
-      FINISH: mv({ name: 'Divergent Finisher', pose: ['hayW', 'hay', 'victory'], t: [0.22, 0.1, 0.5], dmg: 5, lunge: 4, kb: 12, lift: 7, knockdown: true, hs: 'heavy', shake: 9, sfx: 'hitHeavy', trail: 'fist', finisher: true }),
+      FINISH: mv({ name: 'Lagging Finisher', pose: ['hayW', 'hay', 'victory'], t: [0.22, 0.1, 0.5], dmg: 5, lunge: 4, kb: 12, lift: 7, knockdown: true, hs: 'heavy', shake: 9, sfx: 'hitHeavy', trail: 'fist', finisher: true }),
     },
     reach: 1, speed: 1, hpMul: 1.1, dmgMul: 1.05, bfBonus: 0.02, weapon: null,
   },
@@ -141,10 +141,10 @@ const STYLES = {
 
 // ---- Appearance --------------------------------------------------------------------------
 const HAIR_STYLES = ['spiky', 'short', 'long', 'ponytail', 'bun', 'buzz', 'undercut', 'bob', 'messy', 'slick'];
-const HAIR_COLORS = ['#1b1a22', '#f2f0ff', '#f39bb6', '#e07a2a', '#3b2a1c', '#5c7a3a', '#9aa6c9', '#c8b26a', '#7a2a3a', '#2e3f73'];
+const HAIR_COLORS = ['#1b1a22', '#f2f0ff', '#f39bb6', '#e07a2a', '#3b2a1c', '#5c7a3a', '#9aa6c9', '#c8b26a', '#7a2a3a', '#2e3f73', '#c0392b', '#5ab0ff', '#7a5aa8', '#e8e2a0'];
 const SKIN_TONES = ['#f6d4b4', '#e8b88f', '#c98d63', '#9a6440', '#6b4128', '#d8b8c8'];
 const OUTFITS = [
-  { name: 'Jujutsu Uniform', top: '#1d1f2e', pants: '#1d1f2e', accent: '#c9a94b' },
+  { name: 'Academy Uniform', top: '#1d1f2e', pants: '#1d1f2e', accent: '#c9a94b' },
   { name: 'White Uniform', top: '#e9e7ef', pants: '#e9e7ef', accent: '#5b6a9a' },
   { name: 'Red Hoodie', top: '#1d1f2e', pants: '#1d1f2e', accent: '#c0392b', hood: '#c0392b' },
   { name: 'Monk Robes', top: '#2a2230', pants: '#2a2230', accent: '#b8962e', robe: true },
@@ -155,43 +155,60 @@ const OUTFITS = [
   { name: 'Apron', top: '#f4f0e0', pants: '#3b3b44', accent: '#c0392b' },
   { name: 'Cardigan', top: '#8a6a9a', pants: '#4a3a3a', accent: '#e8d8b0' },
   { name: 'Tracksuit', top: '#2e6fbf', pants: '#2e6fbf', accent: '#f4f0e0' },
+  // more for the creator (10 onward)
+  { name: 'Long Coat', top: '#3a2a24', pants: '#1d1f2e', accent: '#c9a94b', robe: true },
+  { name: 'Business Suit', top: '#2a2a34', pants: '#2a2a34', accent: '#e8e8f0' },
+  { name: 'High Collar Coat', top: '#2a2440', pants: '#1d1f2e', accent: '#b88aff' },
+  { name: 'Kimono', top: '#7a2a3a', pants: '#3a1a22', accent: '#f4e0b0', robe: true },
+  { name: 'Bomber Jacket', top: '#4a5a3a', pants: '#2a2a34', accent: '#e07a2a' },
+  { name: 'Track Jacket', top: '#c0392b', pants: '#1d1f2e', accent: '#f4f0e0' },
+  { name: 'Sailor Uniform', top: '#f4f0e0', pants: '#1d2a4e', accent: '#c0392b' },
+  { name: 'Hakama', top: '#e8e2d0', pants: '#2a2a44', accent: '#2a2a44', robe: true },
 ];
-const ACCESSORIES = ['none', 'blindfold', 'glasses', 'scarf', 'mask', 'scar', 'stitches', 'tattoos'];
-const EYE_COLORS = ['#2a2a3a', '#5ad1ff', '#c0392b', '#e8b84a', '#4e9a54'];
+/** The outfits the creator offers: uniforms and casual wear, not the townsfolk ones. */
+const CREATOR_OUTFITS = [0, 1, 2, 3, 4, 5, 10, 11, 12, 13, 14, 15, 16, 17];
+const ACCESSORIES = ['none', 'blindfold', 'glasses', 'scarf', 'mask', 'scar', 'stitches', 'tattoos', 'headband', 'bandage', 'earring', 'eyepatch'];
+const EYE_COLORS = ['#2a2a3a', '#5ad1ff', '#c0392b', '#e8b84a', '#4e9a54', '#b88aff', '#3b2a1c', '#f4f0e0'];
+// body and face: every option is drawn on the figure (render.js drawFigure)
+const FACES = ['plain', 'sharp', 'soft', 'stern', 'smile', 'tired'];
+const SCARS = ['none', 'left eye', 'cheek', 'nose', 'chin', 'cross'];
+const HEIGHTS = [{ name: 'Short', v: 0.85 }, { name: 'Below average', v: 0.93 }, { name: 'Average', v: 1 }, { name: 'Tall', v: 1.08 }, { name: 'Very tall', v: 1.16 }];
+const BUILDS = [{ name: 'Slim', v: 0.8 }, { name: 'Lean', v: 0.9 }, { name: 'Average', v: 1 }, { name: 'Athletic', v: 1.15 }, { name: 'Broad', v: 1.3 }, { name: 'Heavy', v: 1.5 }];
+const SHOES = [{ name: 'Black boots', c: '#141018' }, { name: 'Brown shoes', c: '#5a3a24' }, { name: 'White sneakers', c: '#e8e8f0' }, { name: 'Red sneakers', c: '#c0392b' }, { name: 'Sandals', c: '#c8a070' }, { name: 'Blue trainers', c: '#2e6fbf' }];
 
 // ---- Characters: the canon roster for Free Play, each with its own kit and movement -----
 // traits: speed/jump multipliers, run: 'normal' | 'ninja' | 'heavy' | 'glide', voice pitch.
 const ROSTER = [
-  { id: 'gojo', name: 'Satoru Gojo', title: 'The Strongest', hair: '#f2f0ff', hairStyle: 'spiky', skin: '#f6d4b4', eyes: '#5ad1ff', outfit: 0, acc: 'blindfold', style: 'swift', tech: 'limitless', traits: { speed: 1.1, jump: 1.1, run: 'glide', voice: 1.0, height: 1.1 } },
-  { id: 'yuji', name: 'Yuji Itadori', title: 'Vessel', hair: '#f39bb6', hairStyle: 'undercut', skin: '#f6d4b4', eyes: '#3b2a1c', outfit: 2, acc: 'none', style: 'brawler', tech: 'divergent', traits: { speed: 1.15, jump: 1.15, run: 'normal', voice: 1.05 } },
-  { id: 'megumi', name: 'Megumi Fushiguro', title: 'Shadow Tamer', hair: '#1b1a22', hairStyle: 'spiky', skin: '#f6d4b4', eyes: '#2e3f73', outfit: 0, acc: 'none', style: 'swift', tech: 'tenshadows', traits: { speed: 1.05, run: 'ninja', voice: 0.95 } },
-  { id: 'nobara', name: 'Nobara Kugisaki', title: 'Hammer and Nails', hair: '#e07a2a', hairStyle: 'bob', skin: '#f6d4b4', eyes: '#3b2a1c', outfit: 0, acc: 'none', style: 'brawler', tech: 'strawdoll', weapon: 'hammer', traits: { voice: 1.4 } },
-  { id: 'yuta', name: 'Yuta Okkotsu', title: 'Special Grade', hair: '#1b1a22', hairStyle: 'messy', skin: '#f6d4b4', eyes: '#2a2a3a', outfit: 1, acc: 'none', style: 'blade', tech: 'copy', traits: { speed: 1.05, voice: 1.0 } },
-  { id: 'maki', name: 'Maki Zenin', title: 'Heavenly Restriction', hair: '#2f4a2c', hairStyle: 'ponytail', skin: '#f6d4b4', eyes: '#3b2a1c', outfit: 0, acc: 'glasses', style: 'blade', tech: 'restriction', weapon: 'staff', traits: { speed: 1.2, jump: 1.2, run: 'ninja', voice: 1.3 } },
-  { id: 'inumaki', name: 'Toge Inumaki', title: 'Cursed Speech', hair: '#e6e2ee', hairStyle: 'short', skin: '#f6d4b4', eyes: '#9aa6c9', outfit: 0, acc: 'mask', style: 'swift', tech: 'speech', traits: { voice: 1.1 } },
-  { id: 'panda', name: 'Panda', title: 'Abrupt Mutated Corpse', hair: '#1b1a22', hairStyle: 'buzz', skin: '#f4f2ee', eyes: '#1b1a22', outfit: 0, acc: 'none', style: 'brawler', tech: 'starrage', body: 'panda', traits: { speed: 0.9, jump: 0.9, run: 'heavy', voice: 0.7, height: 1.2 } },
-  { id: 'sukuna', name: 'Ryomen Sukuna', title: 'King of Curses', hair: '#f39bb6', hairStyle: 'slick', skin: '#f2cfb0', eyes: '#c0392b', outfit: 5, acc: 'tattoos', style: 'brawler', tech: 'shrine', traits: { speed: 1.15, jump: 1.15, voice: 0.75, height: 1.05 } },
-  { id: 'toji', name: 'Toji Fushiguro', title: 'Sorcerer Killer', hair: '#1b1a22', hairStyle: 'short', skin: '#e8b88f', eyes: '#4e9a54', outfit: 4, acc: 'scar', style: 'blade', tech: 'restriction', weapon: 'katana', traits: { speed: 1.3, jump: 1.25, run: 'ninja', voice: 0.8, height: 1.1 } },
-  { id: 'mahito', name: 'Mahito', title: 'Special Grade Curse', hair: '#9aa6c9', hairStyle: 'long', skin: '#d8d4e4', eyes: '#5ad1ff', outfit: 4, acc: 'stitches', style: 'swift', tech: 'idle', traits: { speed: 1.1, voice: 1.15 } },
-  { id: 'jogo', name: 'Jogo', title: 'Disaster Curse', hair: '#1b1a22', hairStyle: 'buzz', skin: '#ece6d6', eyes: '#1b1a22', outfit: 5, acc: 'none', style: 'brawler', tech: 'flames', body: 'jogo', traits: { speed: 0.95, voice: 0.85, height: 0.9 } },
-  { id: 'geto', name: 'Suguru Geto', title: 'Curse Manipulator', hair: '#1b1a22', hairStyle: 'bun', skin: '#f2cfb0', eyes: '#2a2a3a', outfit: 3, acc: 'none', style: 'brawler', tech: 'csm', traits: { voice: 0.85, height: 1.1 } },
-  { id: 'kenjaku', name: 'Kenjaku', title: 'The Brain', hair: '#1b1a22', hairStyle: 'bun', skin: '#f2cfb0', eyes: '#2a2a3a', outfit: 3, acc: 'stitches', style: 'brawler', tech: 'csm', traits: { voice: 0.8, height: 1.1 } },
-  { id: 'nanami', name: 'Kento Nanami', title: 'Grade 1', hair: '#c8b26a', hairStyle: 'slick', skin: '#f6d4b4', eyes: '#3b2a1c', outfit: 4, acc: 'glasses', style: 'blade', tech: 'ratio', weapon: 'cleaver', traits: { voice: 0.8, height: 1.1 } },
-  { id: 'todo', name: 'Aoi Todo', title: 'Best Friend', hair: '#1b1a22', hairStyle: 'bun', skin: '#c98d63', eyes: '#2a2a3a', outfit: 0, acc: 'scar', style: 'brawler', tech: 'boogie', traits: { speed: 1.05, voice: 0.7, height: 1.2 } },
-  { id: 'choso', name: 'Choso', title: 'Death Painting', hair: '#1b1a22', hairStyle: 'bun', skin: '#e8d8d0', eyes: '#7a2a3a', outfit: 4, acc: 'tattoos', style: 'swift', tech: 'blood', traits: { voice: 0.85 } },
-  { id: 'meimei', name: 'Mei Mei', title: 'Grade 1', hair: '#f2f0ff', hairStyle: 'long', skin: '#f6d4b4', eyes: '#2a2a3a', outfit: 5, acc: 'none', style: 'blade', tech: 'blackbird', weapon: 'axe', traits: { voice: 1.2 } },
-  { id: 'uraume', name: 'Uraume', title: 'Ice Servant', hair: '#f2f0ff', hairStyle: 'bob', skin: '#f6e4e4', eyes: '#c0392b', outfit: 1, acc: 'none', style: 'swift', tech: 'ice', traits: { voice: 1.1 } },
-  { id: 'yuki', name: 'Yuki Tsukumo', title: 'Special Grade', hair: '#c8b26a', hairStyle: 'long', skin: '#f6d4b4', eyes: '#3b2a1c', outfit: 4, acc: 'none', style: 'brawler', tech: 'starrage', traits: { speed: 1.05, voice: 1.2 } },
-  { id: 'naoya', name: 'Naoya Zenin', title: 'Fastest Sorcerer', hair: '#c8b26a', hairStyle: 'short', skin: '#f6d4b4', eyes: '#3b2a1c', outfit: 4, acc: 'none', style: 'swift', tech: 'projection', traits: { speed: 1.3, run: 'ninja', voice: 0.95 } },
-  { id: 'mai', name: 'Mai Zenin', title: 'Construction', hair: '#2f4a2c', hairStyle: 'bob', skin: '#f6d4b4', eyes: '#3b2a1c', outfit: 0, acc: 'none', style: 'swift', tech: 'construction', traits: { voice: 1.3 } },
-  { id: 'uro', name: 'Takako Uro', title: 'Sky Manipulator', hair: '#3b2a1c', hairStyle: 'ponytail', skin: '#f6d4b4', eyes: '#3b2a1c', outfit: 4, acc: 'none', style: 'brawler', tech: 'sky', traits: { voice: 1.2 } },
+  { id: 'gojo', name: 'Sora Hoshimiya', title: 'The Untouchable', hair: '#c8a040', hairStyle: 'ponytail', skin: '#e8b88f', eyes: '#e8b84a', outfit: 12, acc: 'earring', style: 'swift', tech: 'limitless', traits: { speed: 1.1, jump: 1.1, run: 'glide', voice: 1.0, height: 1.1 } },
+  { id: 'yuji', name: 'Kenta Arashi', title: 'The Brawler', hair: '#d8a040', hairStyle: 'messy', skin: '#c98d63', eyes: '#4e9a54', outfit: 14, acc: 'headband', style: 'brawler', tech: 'divergent', traits: { speed: 1.15, jump: 1.15, run: 'normal', voice: 1.05 } },
+  { id: 'megumi', name: 'Noa Kirishima', title: 'Hound Keeper', hair: '#4a6a8a', hairStyle: 'bob', skin: '#f6d4b4', eyes: '#b88aff', outfit: 14, acc: 'scarf', style: 'swift', tech: 'tenshadows', traits: { speed: 1.05, run: 'ninja', voice: 1.1 } },
+  { id: 'nobara', name: 'Hina Tsugeno', title: 'Pin and Mallet', hair: '#3a2a4a', hairStyle: 'ponytail', skin: '#e8b88f', eyes: '#c0392b', outfit: 16, acc: 'bandage', style: 'brawler', tech: 'strawdoll', weapon: 'hammer', traits: { voice: 1.35 } },
+  { id: 'yuta', name: 'Ren Yukishiro', title: 'Bound to a Spirit', hair: '#e8e0d0', hairStyle: 'short', skin: '#f6e4e4', eyes: '#4e9a54', outfit: 13, acc: 'none', style: 'blade', tech: 'copy', traits: { speed: 1.05, voice: 1.0 } },
+  { id: 'maki', name: 'Asa Kurotani', title: 'Iron Vow', hair: '#a03030', hairStyle: 'short', skin: '#c98d63', eyes: '#e8b84a', outfit: 17, acc: 'bandage', style: 'blade', tech: 'restriction', weapon: 'staff', traits: { speed: 1.2, jump: 1.2, run: 'ninja', voice: 1.3 } },
+  { id: 'inumaki', name: 'Itsuki Moriya', title: 'Binding Word', hair: '#d06a2a', hairStyle: 'spiky', skin: '#f6d4b4', eyes: '#5ab0ff', outfit: 15, acc: 'earring', style: 'swift', tech: 'speech', traits: { voice: 1.1 } },
+  { id: 'panda', name: 'Gonta Iwamura', title: 'The Wall', hair: '#5a5a74', hairStyle: 'buzz', skin: '#9a6440', eyes: '#2a2a3a', outfit: 14, acc: 'none', style: 'brawler', tech: 'starrage', traits: { speed: 0.9, jump: 0.9, run: 'heavy', voice: 0.7, height: 1.2 } },
+  { id: 'sukuna', name: 'Akuro', title: 'The Ash King', hair: '#2a1a1a', hairStyle: 'long', skin: '#d8c8c0', eyes: '#ffd84f', outfit: 11, acc: 'scar', style: 'brawler', tech: 'shrine', traits: { speed: 1.15, jump: 1.15, voice: 0.75, height: 1.1 } },
+  { id: 'toji', name: 'Garo Ibuki', title: 'Sorcerer Hunter', hair: '#6a5a4a', hairStyle: 'buzz', skin: '#f2cfb0', eyes: '#7a2a3a', outfit: 13, acc: 'eyepatch', style: 'blade', tech: 'restriction', weapon: 'katana', traits: { speed: 1.3, jump: 1.25, run: 'ninja', voice: 0.8, height: 1.1 } },
+  { id: 'mahito', name: 'Nuru', title: 'The Patchwork Curse', hair: '#7ad0a0', hairStyle: 'messy', skin: '#c8d8c0', eyes: '#f4e86a', outfit: 14, acc: 'none', style: 'swift', tech: 'idle', traits: { speed: 1.1, voice: 1.15 } },
+  { id: 'jogo', name: 'Kazan', title: 'The Cinder Curse', hair: '#f07a2a', hairStyle: 'spiky', skin: '#5a3a30', eyes: '#ffd84f', outfit: 11, acc: 'none', style: 'brawler', tech: 'flames', traits: { speed: 0.95, voice: 0.85, height: 0.95 } },
+  { id: 'geto', name: 'Seishu Amano', title: 'Spirit Binder', hair: '#5a3a6a', hairStyle: 'long', skin: '#f6d4b4', eyes: '#4e9a54', outfit: 12, acc: 'glasses', style: 'brawler', tech: 'csm', traits: { voice: 0.85, height: 1.1 } },
+  { id: 'kenjaku', name: 'Mukuro', title: 'The Puppeteer', hair: '#c8c8c8', hairStyle: 'slick', skin: '#e8d8d0', eyes: '#c0392b', outfit: 10, acc: 'none', style: 'brawler', tech: 'csm', traits: { voice: 0.8, height: 1.05 } },
+  { id: 'nanami', name: 'Daisuke Hara', title: 'Grade 1', hair: '#4a3a2a', hairStyle: 'short', skin: '#c98d63', eyes: '#3b2a1c', outfit: 10, acc: 'none', style: 'blade', tech: 'ratio', weapon: 'katana', traits: { voice: 0.8, height: 1.05 } },
+  { id: 'todo', name: 'Goro Tachibana', title: 'The Switch', hair: '#c8a040', hairStyle: 'buzz', skin: '#e8b88f', eyes: '#5ab0ff', outfit: 15, acc: 'bandage', style: 'brawler', tech: 'boogie', traits: { speed: 1.05, voice: 0.7, height: 1.2 } },
+  { id: 'choso', name: 'Akane Chiba', title: 'Red Hand', hair: '#7a1a2a', hairStyle: 'long', skin: '#f6d4b4', eyes: '#c0392b', outfit: 12, acc: 'scarf', style: 'swift', tech: 'blood', traits: { voice: 1.2 } },
+  { id: 'meimei', name: 'Kurou Tamaki', title: 'Crow Broker', hair: '#1b1a22', hairStyle: 'ponytail', skin: '#c98d63', eyes: '#e8b84a', outfit: 10, acc: 'earring', style: 'blade', tech: 'blackbird', weapon: 'staff', traits: { voice: 0.9 } },
+  { id: 'uraume', name: 'Fuyu Shirane', title: 'Frost Herald', hair: '#9ad0ff', hairStyle: 'short', skin: '#e8b88f', eyes: '#2e3f73', outfit: 13, acc: 'scarf', style: 'swift', tech: 'ice', traits: { voice: 1.1 } },
+  { id: 'yuki', name: 'Hoshiko Omura', title: 'Star Weight', hair: '#e07a2a', hairStyle: 'bun', skin: '#9a6440', eyes: '#ffd84f', outfit: 14, acc: 'none', style: 'brawler', tech: 'starrage', traits: { speed: 1.05, voice: 1.2 } },
+  { id: 'naoya', name: 'Shun Takeda', title: 'Frame Runner', hair: '#2e3f73', hairStyle: 'undercut', skin: '#f6d4b4', eyes: '#7aff9a', outfit: 15, acc: 'none', style: 'swift', tech: 'projection', traits: { speed: 1.3, run: 'ninja', voice: 0.95 } },
+  { id: 'mai', name: 'Tsumugi Ono', title: 'The Smith', hair: '#8a5a3a', hairStyle: 'bun', skin: '#e8b88f', eyes: '#3b2a1c', outfit: 17, acc: 'headband', style: 'swift', tech: 'construction', traits: { voice: 1.3 } },
+  { id: 'uro', name: 'Mio Takane', title: 'Sky Folder', hair: '#5ab0ff', hairStyle: 'ponytail', skin: '#f6d4b4', eyes: '#3b2a1c', outfit: 16, acc: 'none', style: 'brawler', tech: 'sky', traits: { voice: 1.2 } },
 ];
 
 // ---- Enemies ----------------------------------------------------------------------------
 // Each kind has its own silhouette (render.js draws by `draw`). hp and dmg are at difficulty 1.
 // ai: 'swarm' | 'melee' | 'brute' | 'ranged' | 'skirmisher' | 'sorcerer' | 'boss'.
 const ENEMIES = {
-  flyhead: { name: 'Fly Head', grade: 4, hp: 34, dmg: 5, speed: 3.6, xp: 9, yen: 60, draw: 'flyhead', ai: 'swarm', fly: true, size: 0.35,
+  flyhead: { name: 'Gnat Skull', grade: 4, hp: 34, dmg: 5, speed: 3.6, xp: 9, yen: 60, draw: 'flyhead', ai: 'swarm', fly: true, size: 0.35,
     moves: { bite: mv({ pose: [0, 1, 2], t: [0.32, 0.1, 0.5], dmg: 1, reach: 1, lunge: 8, kb: 2.5 }) } },
   crawler: { name: 'Crawler', grade: 4, hp: 52, dmg: 7, speed: 4.2, xp: 13, yen: 80, draw: 'crawler', ai: 'melee', size: 0.4,
     moves: { lunge: mv({ t: [0.42, 0.14, 0.6], dmg: 1, reach: 1.2, lunge: 10, kb: 4 }) } },
@@ -203,24 +220,24 @@ const ENEMIES = {
     moves: { rake: mv({ t: [0.3, 0.2, 0.45], dmg: 0.75, reach: 2, arc: 100, lunge: 5, kb: 4, multi: 2 }), stab: mv({ t: [0.45, 0.08, 0.5], dmg: 1.3, reach: 2.6, arc: 30, lunge: 6, kb: 6 }) } },
   curseuser: { name: 'Curse User', grade: 2, hp: 190, dmg: 12, speed: 4.4, xp: 70, yen: 450, draw: 'human', ai: 'sorcerer', size: 0.3,
     look: { hair: '#7a2a3a', hairStyle: 'messy', skin: '#e8b88f', eyes: '#c0392b', outfit: 5, acc: 'mask' }, style: 'blade', techs: ['blood', 'construction', 'ice', 'blackbird'] },
-  transfigured: { name: 'Transfigured Human', grade: 4, hp: 46, dmg: 7, speed: 3.4, xp: 8, yen: 20, draw: 'transfigured', ai: 'melee', size: 0.35,
+  transfigured: { name: 'Molded Husk', grade: 4, hp: 46, dmg: 7, speed: 3.4, xp: 8, yen: 20, draw: 'transfigured', ai: 'melee', size: 0.35,
     moves: { flail: mv({ t: [0.35, 0.12, 0.5], dmg: 1, reach: 1.2, lunge: 5, kb: 4 }) } },
   sentry: { name: 'Shrine Sentry', grade: 3, hp: 120, dmg: 10, speed: 3.2, xp: 30, yen: 200, draw: 'sentry', ai: 'melee', size: 0.45, poise: 1,
     moves: { bash: mv({ t: [0.45, 0.1, 0.5], dmg: 1.1, reach: 1.5, lunge: 4, kb: 6 }) } },
   dummy: { name: 'Training Dummy', grade: 0, hp: 99999, dmg: 0, speed: 0, xp: 0, yen: 0, draw: 'dummy', ai: 'none', size: 0.35, dummy: true, moves: {} },
   // bosses
-  fingerbearer: { name: 'Finger Bearer', title: 'GRADE 1 CURSE', grade: 1, hp: 1500, dmg: 16, speed: 3.3, xp: 600, yen: 4000, draw: 'fingerbearer', ai: 'boss', size: 0.9, poise: 6, boss: true, music: 'boss',
+  fingerbearer: { name: 'Relic Glutton', title: 'GRADE 1 CURSE', grade: 1, hp: 1500, dmg: 16, speed: 3.3, xp: 600, yen: 4000, draw: 'fingerbearer', ai: 'boss', size: 0.9, poise: 6, boss: true, music: 'boss',
     moves: { swipe: mv({ t: [0.4, 0.12, 0.45], dmg: 1, reach: 2.3, arc: 140, lunge: 4, kb: 7 }), slam: mv({ t: [0.7, 0.1, 0.7], dmg: 1.5, reach: 3, arc: 360, kb: 8, knockdown: true, slam: true, shake: 6 }), tendril: mv({ t: [0.6, 0.05, 0.5], dmg: 0.9, reach: 9, proj: 'tendril' }), roar: mv({ t: [0.5, 0.2, 0.6], dmg: 0.3, reach: 4, arc: 360, kb: 10, roar: true }) },
     phases: [1, 0.6, 0.3], summons: 'crawler' },
-  mahito: { name: 'Mahito', title: 'SPECIAL GRADE CURSE', grade: 0, hp: 2600, dmg: 18, speed: 4.6, xp: 1400, yen: 9000, draw: 'human', ai: 'boss', size: 0.32, poise: 3, boss: true, music: 'boss',
+  mahito: { name: 'Nuru the Patchwork', title: 'SPECIAL GRADE CURSE', grade: 0, hp: 2600, dmg: 18, speed: 4.6, xp: 1400, yen: 9000, draw: 'human', ai: 'boss', size: 0.32, poise: 3, boss: true, music: 'boss',
     look: ROSTER.find(r => r.id === 'mahito'), style: 'swift', tech: 'idle', domain: 'perfection', phases: [1, 0.65, 0.35] },
-  jogo: { name: 'Jogo', title: 'SPECIAL GRADE CURSE', grade: 0, hp: 3200, dmg: 20, speed: 4.2, xp: 1900, yen: 12000, draw: 'human', ai: 'boss', size: 0.32, poise: 3, boss: true, music: 'boss',
+  jogo: { name: 'Kazan the Cinder', title: 'SPECIAL GRADE CURSE', grade: 0, hp: 3200, dmg: 20, speed: 4.2, xp: 1900, yen: 12000, draw: 'human', ai: 'boss', size: 0.32, poise: 3, boss: true, music: 'boss',
     look: ROSTER.find(r => r.id === 'jogo'), style: 'brawler', tech: 'flames', domain: 'coffin', phases: [1, 0.6, 0.3] },
-  toji: { name: 'Toji Fushiguro', title: 'HIDDEN - SORCERER KILLER', grade: 0, hp: 3000, dmg: 24, speed: 6, xp: 2500, yen: 20000, draw: 'human', ai: 'boss', size: 0.32, poise: 2, boss: true, music: 'boss',
+  toji: { name: 'Garo Ibuki', title: 'HIDDEN - SORCERER HUNTER', grade: 0, hp: 3000, dmg: 24, speed: 6, xp: 2500, yen: 20000, draw: 'human', ai: 'boss', size: 0.32, poise: 2, boss: true, music: 'boss',
     look: ROSTER.find(r => r.id === 'toji'), style: 'blade', tech: 'restriction', phases: [1, 0.5], noDomain: true, dodgy: 0.45 },
-  sukuna: { name: 'Ryomen Sukuna', title: 'KING OF CURSES', grade: 0, hp: 6400, dmg: 25, speed: 5, xp: 6000, yen: 50000, draw: 'human', ai: 'boss', size: 0.34, poise: 4, boss: true, music: 'boss',
+  sukuna: { name: 'Akuro', title: 'THE ASH KING', grade: 0, hp: 6400, dmg: 25, speed: 5, xp: 6000, yen: 50000, draw: 'human', ai: 'boss', size: 0.34, poise: 4, boss: true, music: 'boss',
     look: ROSTER.find(r => r.id === 'sukuna'), style: 'brawler', tech: 'shrine', domain: 'malevolent', phases: [1, 0.66, 0.33], dodgy: 0.35 },
-  todo: { name: 'Aoi Todo', title: 'ROAMING - GRADE 1', grade: 1, hp: 2200, dmg: 17, speed: 4.6, xp: 900, yen: 6000, draw: 'human', ai: 'boss', size: 0.34, poise: 3, boss: true, music: 'battle', friendlyDuel: true,
+  todo: { name: 'Goro Tachibana', title: 'ROAMING - GRADE 1', grade: 1, hp: 2200, dmg: 17, speed: 4.6, xp: 900, yen: 6000, draw: 'human', ai: 'boss', size: 0.34, poise: 3, boss: true, music: 'battle', friendlyDuel: true,
     look: ROSTER.find(r => r.id === 'todo'), style: 'brawler', tech: 'boogie', phases: [1, 0.5], noDomain: true, dodgy: 0.25 },
 };
 
@@ -239,24 +256,24 @@ const ITEMS = {
   onigiri: { name: 'Onigiri', slot: 'consumable', price: 120, desc: 'Heals a share of max HP. Q to eat.' },
   cedrink: { name: 'Cursed Energy Drink', slot: 'consumable', price: 160, desc: 'Restores 60 cursed energy.' },
   wraps: { name: 'Knuckle Wraps', slot: 'weapon', price: 600, atk: 3, desc: 'Taped fists. +3 attack.' },
-  slaughter: { name: 'Slaughter Demon', slot: 'weapon', price: 1800, atk: 7, kind: 'katana', desc: 'A grade 1 cursed tool blade. +7 attack.' },
+  slaughter: { name: 'Grey Fang Blade', slot: 'weapon', price: 1800, atk: 7, kind: 'katana', desc: 'A grade 1 cursed tool blade. +7 attack.' },
   hammer: { name: 'Hammer and Nails', slot: 'weapon', price: 1500, atk: 6, kind: 'hammer', desc: 'Heavy hammer. +6 attack, +10% knockback.' },
-  playfulcloud: { name: 'Playful Cloud', slot: 'weapon', price: 5200, atk: 13, kind: 'staff', desc: 'Three-section staff of pure force. +13 attack.' },
-  dragonbone: { name: 'Dragon-Bone', slot: 'weapon', price: 6800, atk: 16, kind: 'cleaver', desc: 'Stores impact and releases it. +16 attack.' },
-  splitsoul: { name: 'Split Soul Katana', slot: 'weapon', price: 14000, atk: 22, kind: 'katana', pierce: true, desc: 'Cuts the soul: ignores defence. +22 attack.' },
-  invspear: { name: 'Inverted Spear of Heaven', slot: 'weapon', price: 0, atk: 18, kind: 'spear', nullify: true, desc: 'Hits cancel shields and summons. Toji dropped it.' },
-  uniform: { name: 'Jujutsu Uniform', slot: 'outfit', price: 0, def: 2, outfit: 0, desc: 'Standard issue.' },
+  playfulcloud: { name: 'Three-Knot Staff', slot: 'weapon', price: 5200, atk: 13, kind: 'staff', desc: 'Three-section staff of pure force. +13 attack.' },
+  dragonbone: { name: 'Drake Cleaver', slot: 'weapon', price: 6800, atk: 16, kind: 'cleaver', desc: 'Stores impact and releases it. +16 attack.' },
+  splitsoul: { name: 'Veilcutter', slot: 'weapon', price: 14000, atk: 22, kind: 'katana', pierce: true, desc: 'Cuts the soul: ignores defence. +22 attack.' },
+  invspear: { name: 'Nullpoint Spear', slot: 'weapon', price: 0, atk: 18, kind: 'spear', nullify: true, desc: 'Hits cancel shields and summons. Garo dropped it.' },
+  uniform: { name: 'Academy Uniform', slot: 'outfit', price: 0, def: 2, outfit: 0, desc: 'Standard issue.' },
   whiteuni: { name: 'White Uniform', slot: 'outfit', price: 1200, def: 4, ce: 10, outfit: 1, desc: '+4 defence, +10 CE.' },
   hoodie: { name: 'Hooded Uniform', slot: 'outfit', price: 900, def: 3, speed: 0.05, outfit: 2, desc: '+3 defence, +5% speed.' },
   robes: { name: 'Monk Robes', slot: 'outfit', price: 3000, def: 5, ce: 30, outfit: 3, desc: '+5 defence, +30 CE.' },
   coat: { name: 'Special Grade Coat', slot: 'outfit', price: 9000, def: 12, hp: 60, outfit: 5, desc: '+12 defence, +60 HP.' },
   charm: { name: 'Cursed Charm', slot: 'accessory', price: 800, ceRegen: 1.5, desc: '+1.5 CE regen per second.' },
-  bead: { name: 'Black Flash Bead', slot: 'accessory', price: 2600, bf: 0.025, desc: 'Black Flash window +0.025 s.' },
+  bead: { name: 'Crimson Spark Bead', slot: 'accessory', price: 2600, bf: 0.025, desc: 'Crimson Spark window +0.025 s.' },
   fang: { name: 'Wolf Fang', slot: 'accessory', price: 1600, crit: 0.08, desc: '+8% critical chance.' },
   coin: { name: 'Lucky Coin', slot: 'accessory', price: 1000, yen: 0.3, desc: '+30% yen found.' },
   sandals: { name: 'Swift Sandals', slot: 'accessory', price: 2000, speed: 0.1, desc: '+10% move speed.' },
-  prisonrealm: { name: 'Prison Realm Shard', slot: 'accessory', price: 0, ce: 40, def: 4, desc: 'From the King of Curses. +40 CE, +4 defence.' },
-  finger: { name: 'Cursed Finger', slot: 'key', price: 0, desc: 'A withered finger thick with curse. Each one raises max CE by 10.' },
+  prisonrealm: { name: 'Seal Cube Shard', slot: 'accessory', price: 0, ce: 40, def: 4, desc: 'A piece of the seal that held the Ash King. +40 CE, +4 defence.' },
+  finger: { name: 'Ash Relic', slot: 'key', price: 0, desc: 'A shard of blackened bone humming with curse. Each one raises max CE by 10.' },
   cat: { name: 'Lost Cat', slot: 'key', price: 0, desc: 'A grumpy tabby. Its owner lives in the neighbourhood.' },
   ramen: { name: 'Ramen Delivery', slot: 'key', price: 0, desc: 'Still hot. For the dorm.' },
 };
@@ -283,12 +300,12 @@ const SKILLS = [
   // cursed energy
   { id: 'reserves1', branch: 'energy', name: 'Reserves', cost: 1, desc: '+25 max CE.', ce: 25 },
   { id: 'flow', branch: 'energy', name: 'Flow', cost: 1, req: ['reserves1'], desc: 'CE regenerates 60% faster.', ceRegenMul: 0.6 },
-  { id: 'bfsense', branch: 'energy', name: 'Black Flash Sense', cost: 2, desc: 'Black Flash window +0.02 s.', bf: 0.02 },
-  { id: 'rct', branch: 'energy', name: 'Reverse Cursed Technique', cost: 2, req: ['flow'], lvl: 6, desc: 'Hold H: turn CE into healing.' },
-  { id: 'simpledomain', branch: 'energy', name: 'Simple Domain', cost: 2, req: ['reserves1'], lvl: 8, desc: 'Hold L inside an enemy domain to stop most sure-hits.' },
+  { id: 'bfsense', branch: 'energy', name: 'Crimson Spark Sense', cost: 2, desc: 'Crimson Spark window +0.02 s.', bf: 0.02 },
+  { id: 'rct', branch: 'energy', name: 'Mending Current', cost: 2, req: ['flow'], lvl: 6, desc: 'Hold H: turn CE into healing.' },
+  { id: 'simpledomain', branch: 'energy', name: 'Still Circle', cost: 2, req: ['reserves1'], lvl: 8, desc: 'Hold L inside an enemy domain to stop most sure-hits.' },
   { id: 'reserves2', branch: 'energy', name: 'Deep Reserves', cost: 2, req: ['flow'], lvl: 10, desc: '+50 max CE.', ce: 50 },
   { id: 'amplify', branch: 'energy', name: 'Domain Amplification', cost: 2, req: ['simpledomain'], lvl: 14, desc: 'Blocking with CE also cancels enemy technique hits.' },
-  { id: 'domain', branch: 'energy', name: 'Domain Expansion', cost: 3, req: ['reserves2'], lvl: 15, rank: 3, desc: 'R: expand your innate domain. Needs Grade 1.' },
+  { id: 'domain', branch: 'energy', name: 'Domain Unfurling', cost: 3, req: ['reserves2'], lvl: 15, rank: 3, desc: 'R: expand your innate domain. Needs Grade 1.' },
   { id: 'domain2', branch: 'energy', name: 'Domain Mastery', cost: 2, req: ['domain'], lvl: 22, desc: 'Domain lasts 4 s longer and costs 15 less. Wins clashes more easily.' },
   // technique
   { id: 'tech1', branch: 'technique', name: 'Technique I', cost: 0, desc: 'Your first technique ability (1).' },

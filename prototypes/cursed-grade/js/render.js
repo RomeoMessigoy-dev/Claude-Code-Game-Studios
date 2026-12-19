@@ -341,14 +341,15 @@ const Render = (() => {
     const panda = look.body === 'panda', jogo = look.body === 'jogo';
     const top = panda ? '#f4f2ee' : look.top || out.top, pants = panda ? '#1b1a22' : look.pants || out.pants, skin = look.skin || '#f6d4b4';
     const sleeve = panda ? '#1b1a22' : top, accent = look.accent || out.accent;
-    const lw = Math.max(2, Math.round(2 * s)), tw = Math.max(4, Math.round((panda ? 6 : 4) * s));
+    const build = look.build || 1, lw = Math.max(2, Math.round((build >= 1.3 ? 2.6 : 2) * s)), tw = Math.max(3, Math.round((panda ? 6 : 4) * s * build));
+    const shoe = look.shoes || '#141018';
     const limb = (a, b, w, col) => { const A = T(a), B = T(b); pxLine(gc, A[0], A[1], B[0], B[1], w, col); };
     const dk = c => shade(c, -0.28);
     // back arm and leg
     limb(J.sh, J.armB[0], lw, dk(sleeve)); limb(J.armB[0], J.armB[1], lw, dk(sleeve));
     gc.fillStyle = dk(panda ? '#1b1a22' : skin); const hb = T(J.armB[1]); gc.fillRect(hb[0] - 1, hb[1] - 1, lw, lw);
     limb(J.hip, J.legB[0], lw + 1, dk(pants)); limb(J.legB[0], J.legB[1], lw, dk(pants));
-    const fb = T(J.legB[1]); gc.fillStyle = '#141018'; gc.fillRect(fb[0] - 1 + f, fb[1] - 1, 3, 2);
+    const fb = T(J.legB[1]); gc.fillStyle = shade(shoe, -0.2); gc.fillRect(fb[0] - 1 + f, fb[1] - 1, 3, 2);
     // torso (robes flare at the hips)
     limb(J.hip, J.neck, tw, top);
     if (out.robe || look.robe) { const H = T(J.hip); pxPoly(gc, [H[0] - 3 * s, H[1] - 2, H[0] + 3 * s, H[1] - 2, H[0] + 5 * s, H[1] + 6 * s, H[0] - 5 * s, H[1] + 6 * s], top); }
@@ -356,7 +357,7 @@ const Render = (() => {
     if (panda) { const n = T(J.neck); gc.fillStyle = '#1b1a22'; gc.fillRect(Math.round(n[0]) - 3, Math.round(n[1]), 6, 2); }
     // front leg
     limb(J.hip, J.legF[0], lw + 1, pants); limb(J.legF[0], J.legF[1], lw, pants);
-    const ff = T(J.legF[1]); gc.fillStyle = '#1a141c'; gc.fillRect(ff[0] - 1 + f, ff[1] - 1, 3, 2);
+    const ff = T(J.legF[1]); gc.fillStyle = shoe; gc.fillRect(ff[0] - 1 + f, ff[1] - 1, 3, 2);
     // head
     const hc = T(J.head), hs = Math.round(6 * s), hx = Math.round(hc[0] - hs / 2), hy = Math.round(hc[1] - hs / 2);
     if (jogo) {
@@ -378,6 +379,27 @@ const Render = (() => {
         if (look.acc === 'stitches') { gc.fillStyle = '#4a3a4a'; for (let i = 0; i < hs; i += 2) gc.fillRect(hx + i, hy + 2 + (i % 4 ? 1 : 0), 1, 1); }
         if (look.acc === 'tattoos') { gc.fillStyle = '#1a0a10'; gc.fillRect(ex, ey + 1, 2, 1); gc.fillRect(hx + 1, hy + 1, 1, 1); }
         if (look.acc === 'scarf') { gc.fillStyle = accent; gc.fillRect(hx - 1, hy + hs - 1, hs + 2, 2); }
+        if (look.acc === 'bandage') { gc.fillStyle = '#f4f0e0'; gc.fillRect(ex + (f > 0 ? -1 : 1), ey + 2, 2, 1); }
+        if (look.acc === 'earring') { gc.fillStyle = '#ffd84f'; gc.fillRect(f > 0 ? hx : hx + hs - 1, ey + 2, 1, 1); }
+        if (look.acc === 'eyepatch') { gc.fillStyle = '#141018'; gc.fillRect(ex - (f > 0 ? 0 : 1), ey - 1, 2, 2); gc.fillRect(hx, ey - 2, hs, 1); }
+        // face shape: brows, mouth and shading on the facing side
+        const face = look.face || 'plain', mx = f > 0 ? hx + hs - 3 : hx + 1, my = hy + hs - 2;
+        if (look.acc !== 'mask') {
+          if (face === 'sharp') { gc.fillStyle = '#1a141c'; gc.fillRect(ex - (f > 0 ? 1 : 0), ey - 1, 2, 1); }
+          if (face === 'stern') { gc.fillStyle = '#1a141c'; gc.fillRect(ex - 1, ey - 1, 3, 1); gc.fillStyle = shade(skin, -0.25); gc.fillRect(mx, my, 2, 1); }
+          if (face === 'smile') { gc.fillStyle = '#7a2a2a'; gc.fillRect(mx, my, 2, 1); }
+          if (face === 'soft') { gc.fillStyle = '#e89a9a'; gc.fillRect(ex + (f > 0 ? 0 : 0), ey + 1, 1, 1); }
+          if (face === 'tired') { gc.fillStyle = shade(skin, -0.3); gc.fillRect(ex, ey + 1, 2, 1); }
+        }
+        // scars
+        const sc = look.scar; if (sc && sc !== 'none') {
+          gc.fillStyle = '#b8605a';
+          if (sc === 'left eye') { gc.fillRect(ex + (f > 0 ? 1 : 0), ey - 2, 1, 4); }
+          else if (sc === 'cheek') { gc.fillRect(ex + (f > 0 ? -1 : 1), ey + 2, 2, 1); }
+          else if (sc === 'nose') { gc.fillRect(f > 0 ? hx + hs - 2 : hx + 1, ey + 1, 2, 1); }
+          else if (sc === 'chin') { gc.fillRect(mx + 1, my + 1, 1, 1); gc.fillRect(mx, my + 1, 1, 1); }
+          else if (sc === 'cross') { gc.fillRect(ex - 1, ey + 1, 1, 1); gc.fillRect(ex, ey + 2, 1, 1); gc.fillRect(ex + 1, ey + 3, 1, 1); gc.fillRect(ex + 1, ey + 1, 1, 1); gc.fillRect(ex - 1, ey + 3, 1, 1); }
+        }
       }
       // hair
       if (!panda) {
@@ -387,6 +409,7 @@ const Render = (() => {
           gc.fillStyle = look.hairStyle === 'undercut' && r >= 3 ? '#3b2a1c' : hcl; gc.fillRect(xx, yy, u, u);
         }
         gc.fillStyle = shade(look.hair || '#1b1a22', 0.25); gc.fillRect(hx + 2, hy - 1, 2, 1);
+        if (look.acc === 'headband') { gc.fillStyle = accent; gc.fillRect(hx - 1, hy, hs + 2, 1); }
       }
     }
     // weapon held in the front hand

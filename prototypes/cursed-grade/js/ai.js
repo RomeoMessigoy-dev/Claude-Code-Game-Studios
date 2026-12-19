@@ -26,7 +26,7 @@ const AI = (() => {
   }
   // attack tokens: how many enemies may be in the act of attacking the player at once
   function tokensInUse() { let n = 0; for (const b of G.actors) if (b.ai && b.ai.token && b.alive) n++; return n; }
-  function takeToken(a) { if (a.boss) return true; if (a.ai.token) return true; if (tokensInUse() < tune.attackTokens + (tune.difficulty | 0)) { a.ai.token = true; return true; } return false; }
+  function takeToken(a) { if (a.boss || a.companion) return true; if (a.ai.token) return true; if (tokensInUse() < tune.attackTokens + (tune.difficulty | 0)) { a.ai.token = true; return true; } return false; }
   function dropToken(a) { a.ai.token = false; }
   /** Human run/idle poses; curse kinds animate themselves from animT. */
   function animate(a, dt) {
@@ -71,13 +71,18 @@ const AI = (() => {
     let t = ai.target;
     if (!t || !t.alive || t.state === 'dead' || dist(a.x, a.y, t.x, t.y) > tune.aggroRange * 2.2) t = ai.target = findTarget(a, ai.aggro ? tune.aggroRange * 2 : tune.aggroRange);
     if (a.lastHitBy && a.lastHitBy.alive && a.lastHitBy !== t && rng() < 0.02) t = ai.target = a.lastHitBy;
-    if (!t) { dropToken(a); wander(a, dt); animate(a, dt); return; }
+    if (!t) { dropToken(a); if (a.companion) follow(a, dt); else wander(a, dt); animate(a, dt); return; }
     if (!ai.aggro) { ai.aggro = true; Combat.popup(a, '!', '#ff4a4a'); if (a.draw !== 'human') Sound.play('curseGrowl'); }
     if (ai.cool > 0) ai.cool -= dt;
     const kind = a.def0.ai;
     const fn = BRAINS[kind] || BRAINS.melee;
     fn(a, t, dt);
     animate(a, dt);
+  }
+  /** A companion with nothing to fight walks at your side. */
+  function follow(a, dt) {
+    const p = G.player, d = dist(a.x, a.y, p.x, p.y);
+    if (d > 2.2) steer(a, p.x - Math.cos(p.aim) * 1.4, p.y - Math.sin(p.aim) * 1.4, a.speed * (d > 6 ? 1.2 : 0.8), dt); else stop(a, dt);
   }
   function wander(a, dt) {
     const ai = a.ai;
@@ -174,7 +179,7 @@ const AI = (() => {
     }
     if (d > 1.3) steer(a, t.x, t.y, a.speed, dt); else { stop(a, dt); face(a, t); }
   }
-  /** Big curse bosses (the Finger Bearer): swipes, slams, tendrils, a roar, and summoned crawlers. */
+  /** Big curse bosses (the Relic Glutton): swipes, slams, tendrils, a roar, and summoned crawlers. */
   function curseBoss(a, t, dt) {
     const d = dist(a.x, a.y, t.x, t.y), ai = a.ai;
     if (ai.cool > 0) { if (d > 2.2) steer(a, t.x, t.y, a.speed * 0.8, dt); else { stop(a, dt); face(a, t); } return; }
@@ -195,8 +200,8 @@ const AI = (() => {
       for (const b of Combat.enemiesOf(a)) if (dist(a.x, a.y, b.x, b.y) < 3.5) Combat.hit(a, b, { dmg: 2, kb: 9, lift: 3, knockdown: true, noBlock: true, hs: 'light' });
       a.speed *= 1.12; a.dmg *= 1.1;
       if (a.def0.summons) for (let i = 0; i < 2 + next; i++) { const p = World.randomFree(G.zone, null, a.x, a.y, 2, 4); if (p) Combat.spawnEnemy(a.def0.summons, p.x, p.y, a.level, { ai: { mode: 'idle', t: 0, think: 0, home: { x: p.x, y: p.y }, aggro: true } }); }
-      if (a.enemy === 'mahito' && next === 2) { Combat.popup(a, 'INSTANT SPIRIT BODY', '#9ad0ff'); a.dmg *= 1.2; a.buffs.speed = 999; }
-      if (a.enemy === 'sukuna' && next === 1) Combat.popup(a, 'STAND PROUD', '#ff5a6a');
+      if (a.enemy === 'mahito' && next === 2) { Combat.popup(a, 'MOLTEN SHAPE', '#9ad0ff'); a.dmg *= 1.2; a.buffs.speed = 999; }
+      if (a.enemy === 'sukuna' && next === 1) Combat.popup(a, 'ASH RISES', '#ff5a6a');
       return true;
     }
     // domain: phase 2+, enough CE, not on cooldown, the player is near
@@ -215,7 +220,7 @@ const AI = (() => {
     else a.ai.chain = 0;
   }
 
-  // ---- summons (shikigami, absorbed curses, Rika...) ------------------------------------------
+  // ---- summons (shikigami, absorbed curses, guardian spirits...) ------------------------------------------
   function summonAI(a, dt) {
     a.life -= dt;
     if (a.life <= 0 || !a.summonOf || !a.summonOf.alive) { if (a.alive) { a.alive = false; a.state = 'dead'; a.st = 1; Render.burst(a.x, a.y, a.z + 0.5, 12, 'smoke', ['#1a1424', '#3a2a4a'], 2, 0.5); } return; }
