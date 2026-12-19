@@ -43,7 +43,7 @@ const Combat = (() => {
     if (d.tech) a.techs = [d.tech];
     if (d.techs) a.techs = [pick(d.techs)];
     if (d.look && d.look.weapon) a.weaponDraw = d.look.weapon;
-    if (kind === 'curseuser') a.team = 'curse';
+    if (kind === 'curseuser' || kind === 'sorchunter') a.team = 'curse';
     if (d.look && d.look.traits && d.look.traits.height) a.scale = d.look.traits.height;
     if (d.boss) { a.ce = a.maxCe = 300; }
     a.z = a.fly ? 0 : 0;

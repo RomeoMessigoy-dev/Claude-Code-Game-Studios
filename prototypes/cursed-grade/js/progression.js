@@ -66,7 +66,8 @@ const Prog = (() => {
     s.stats.kills++;
     const gap = clamp((b.level - s.level) * 0.08, -0.6, 0.6);
     api.gainXp(b.xp * (1 + gap)); Combat.popup(G.player, '+' + Math.round(b.xp * (1 + gap)) + ' XP', '#b88aff');
-    const yen = b.yen * rand(0.8, 1.2);
+    const yen = b.yen * rand(0.8, 1.2) * Lore.fx().yen;
+    const kce = Lore.fx().killCe; if (kce && G.player.maxCe > 0) { G.player.ce = Math.min(G.player.maxCe, G.player.ce + kce); if (rng() < 0.3) Combat.popup(G.player, '+' + kce + ' CE', '#ff5a6a'); }
     if (b.boss) { api.gainYen(yen); UI.toast('+$' + Math.round(yen)); } else api.dropLoot(b.x, b.y, 'yen', Math.round(yen));
     if (!b.boss && rng() < 0.12) api.dropLoot(b.x + 0.3, b.y, 'onigiri');
     if (!b.boss && rng() < 0.05) api.dropLoot(b.x - 0.3, b.y, 'cedrink');
@@ -522,14 +523,18 @@ const Sim = (() => {
       for (let i = 0; i < 3; i++) { const q = World.randomFree(G.zone, null, at.x, at.y, 1, 2.5) || at; const e = Combat.spawnEnemy(pick(['crawler', 'lanky', 'grinner']), q.x, q.y, lv); e.eventMob = true; }
       G.rescue = { v, t: 0 };
     } else {
-      UI.toast('EVENT: a curse user ambush!');
-      for (let i = 0; i < 2; i++) { const q = World.randomFree(G.zone, null, at.x, at.y, 0, 2) || at; const e = Combat.spawnEnemy('curseuser', q.x, q.y, lv + 1); e.ai.aggro = true; }
+      // the ambush depends on your path: curse users hunt the good, sorcerer hunters hunt the evil, freelancers are often left alone
+      const path = Lore.path();
+      if (path === 'neutral' && rng() < 0.5) return;
+      const evil = path === 'evil' || (path === 'neutral' && rng() < 0.5);
+      UI.toast(evil ? 'EVENT: sorcerer hunters have found you!' : 'EVENT: a curse user ambush!');
+      for (let i = 0; i < 2; i++) { const q = World.randomFree(G.zone, null, at.x, at.y, 0, 2) || at; const e = Combat.spawnEnemy(evil ? 'sorchunter' : 'curseuser', q.x, q.y, lv + 1); e.ai.aggro = true; }
     }
   }
   api.checkRescue = function () {
     const r = G.rescue; if (!r) return;
     if (!r.v.alive) { G.rescue = null; return; }
-    if (!G.actors.some(a => a.eventMob && a.alive)) { G.rescue = null; G.eventMark = null; r.v.ai.panic = 0; Combat.popup(r.v, 'THANK YOU!', '#fff'); Prog.gainXp(40 + Prog.save.level * 5); Prog.gainYen(300); UI.toast('Civilian saved: +XP, +$300'); }
+    if (!G.actors.some(a => a.eventMob && a.alive)) { G.rescue = null; G.eventMark = null; r.v.ai.panic = 0; const good = Lore.path() === 'good', k = good ? 1.5 : 1; Combat.popup(r.v, Lore.path() === 'evil' ? 'S-STAY AWAY!' : 'THANK YOU!', '#fff'); Prog.gainXp((40 + Prog.save.level * 5) * k); Prog.gainYen(300 * k); if (good) { G.player.hp = Math.min(G.player.maxHp, G.player.hp + G.player.maxHp * 0.3); Render.ring(G.player.x, G.player.y, 0.3, 0.2, 1.4, '#7aff9a', 0.4); } UI.toast('Civilian saved: +XP, +$' + Math.round(300 * k) + (good ? ', healed' : '')); }
   };
   /** Music: zone base, battle when curses are on you, boss for bosses, domain overrides. */
   let lastTrack = null;

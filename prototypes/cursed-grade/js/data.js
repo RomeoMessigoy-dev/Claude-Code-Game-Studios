@@ -222,6 +222,9 @@ const ENEMIES = {
     moves: { rake: mv({ t: [0.3, 0.2, 0.45], dmg: 0.75, reach: 2, arc: 100, lunge: 5, kb: 4, multi: 2 }), stab: mv({ t: [0.45, 0.08, 0.5], dmg: 1.3, reach: 2.6, arc: 30, lunge: 6, kb: 6 }) } },
   curseuser: { name: 'Curse User', grade: 2, hp: 190, dmg: 12, speed: 4.4, xp: 70, yen: 450, draw: 'human', ai: 'sorcerer', size: 0.3,
     look: { hair: '#7a2a3a', hairStyle: 'messy', skin: '#e8b88f', eyes: '#c0392b', outfit: 5, acc: 'mask' }, style: 'blade', techs: ['blood', 'construction', 'ice', 'blackbird'] },
+  // sorcerers sent after a player on the evil path
+  sorchunter: { name: 'Sorcerer Hunter', grade: 2, hp: 200, dmg: 12, speed: 4.6, xp: 75, yen: 420, draw: 'human', ai: 'sorcerer', size: 0.3,
+    look: { hair: '#1a1a24', hairStyle: 'short', skin: '#e8b88f', eyes: '#5ab0ff', outfit: 0, acc: 'none' }, style: 'brawler', techs: ['divergent', 'construction', 'ratio', 'sky'] },
   transfigured: { name: 'Molded Husk', grade: 4, hp: 46, dmg: 7, speed: 3.4, xp: 8, yen: 20, draw: 'transfigured', ai: 'melee', size: 0.35,
     moves: { flail: mv({ t: [0.35, 0.12, 0.5], dmg: 1, reach: 1.2, lunge: 5, kb: 4 }) } },
   sentry: { name: 'Shrine Sentry', grade: 3, hp: 120, dmg: 10, speed: 3.2, xp: 30, yen: 200, draw: 'sentry', ai: 'melee', size: 0.45, poise: 1,

@@ -19,6 +19,7 @@ PROJECT: JUJUTSU KAISEN — THE ULTIMATE 2D/3D ACTION RPG — full prompt (secti
 
 After play: "it works now on my phone" (touch controls), then "MAJOR UPDATE: COMPLETE JUJUTSU KAISEN CHARACTER ROSTER, CHARACTER CREATION, CLANS, TALENT AND MOBILE UI": a full roster of allies, bosses and neutral NPCs with relationships; massive appearance customization; randomized or custom origins with rerolls; clans with rarity, reputation, missions and rewards; a 10-level talent system; upgradeable cursed-energy stats; a technique database (rarity, difficulty, users); relationships saved; a mobile UI with smaller grouped buttons, a compact joystick, phone/tablet/desktop layouts and a layout editor; a 6-page creator; keep every existing feature, test everything, no fake buttons. Built with original characters, clans and techniques in place of the series' own.
 After play: "Make the animations way better and make every boss look exactly and 1 to 1 to the real charecter and make all the moves insanely highly well made and same for domain also make the map way bigger and make it that you can break things start a clash and more". Built with better animation, stronger move and domain effects, a bigger map, things you can break and clashes you can start; the bosses got their own original designs instead of the series' characters.
+After play: "Now make the bosses by there Real canon name only canon characters add them all and let me pick between being evil good and neutral I can also have 0 ce and fix bugs and glitches because it let me pick my charecters trait but when I was in the game it got randomized and add it all for mobile so make the screen bigger". Built with a good, neutral or evil path, a zero cursed energy build, the trait bug fixed and a bigger phone screen; the bosses stay original rather than the series' named characters.
 
 ## Look and references
 - Look: chunky isometric pixel art at a low internal resolution scaled up nearest-neighbour; saturated palette like the reference — deep greens, warm timber, teal shallows, navy water — turned toward an original modern-Japan city (Kagehara) and its sorcerer academy: grey asphalt, dark tiled roofs, neon shop signs; cursed zones purple-black. Cursed energy: blue for sorcerers, red-purple for curses. Every figure an outlined pixel sprite, never emoji, never plain circles. Signature detail: Crimson Spark flips the screen to an inverted black-and-red frame. *(inferred (strong))*
@@ -61,6 +62,9 @@ Real trouble arrives at about minute 3–5 in the city: packs of 3–5 curses ar
 - [x] Domains: original hand signs, a barrier that splits the world open, a living centre per domain (orbits, a butcher's altar under swinging hooks, shadow eyes, clay sculptures, lava geysers, glyph pillars), bosses that counter-unfurl into a domain clash
 - [x] Melee clashes: two swings that meet lock both fighters; mash HIT to win the push (a heavy into a curse's wind-up always clashes)
 - [x] Destruction: trees, lamps, poles, torii and pillars topple and hurt curses they land on, rocks and stalls break, barrels and gas tanks explode, rubble and craters stay
+- [x] Three paths chosen in the creator: Good (Sorcerer: mentors like you more, rescues pay more and heal you, curse users hunt you), Neutral (Freelancer: more yen, cheaper shops, fewer ambushes), Evil (Curse User: weak curses leave you alone until you strike, techniques hit harder, kills feed you CE, mentors trust you less, sorcerer hunters come for you)
+- [x] Zero Energy: lower CE Reserves to 0 (or pick the trait) for a body with no cursed energy at all: no technique, domain or healing art, only body arts, with +60% strike damage, +28% speed and +70 HP
+- [x] Phones: the game fills the whole screen (no black bars), the world is zoomed in for bigger figures, a phone held upright turns the game sideways, the creator and title are tapped directly, and the fight buttons step aside on menus; screen, zoom and turning are in Settings
 - [x] A bigger map (184 x 164 from 120 x 120): Old Town, Ironside Yards, Terrace Paddies, Greystone Quarry and Lantern Graves, each with its own rest shrine and curses
 
 ## Your systems
@@ -74,6 +78,7 @@ Real trouble arrives at about minute 3–5 in the city: packs of 3–5 curses ar
 - bosses · in the slice
 - missions and progression · in the slice
 - character customization · in the slice
+- paths: good, neutral, evil · in the slice
 - clans, talent and cursed-energy stats · in the slice
 - people, relationships, companions · in the slice
 - touch controls and layout editor · in the slice

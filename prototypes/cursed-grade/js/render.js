@@ -6,7 +6,7 @@
 // weather, and the depth sort that keeps them in the right order.
 'use strict';
 
-const LW = 427, LH = 240; // the low-resolution world buffer, scaled x3 to the screen
+let LW = 427, LH = 240; // the low-resolution world buffer, scaled by PXS (3, more when zoomed) to the screen; fit() sizes it
 const Render = (() => {
   const [buf, g] = makeCanvas(LW, LH);
   const [tmp, tg] = makeCanvas(160, 160);
@@ -776,5 +776,11 @@ const Render = (() => {
     g.globalCompositeOperation = 'source-over';
   }
 
-  return { buf, g, cam, proj, unproj, shake, zoomPunch, flash, prerenderGround, drawGround, buildingSprite, propSprite, drawActor, drawGhost, drawFigure, joints, CURSE_DRAW, burst, ring, parts, updateParts, drawParts, sortDraw, drawLighting, isoBox, spriteCache, tmp, tg };
+  /** Resize the world buffer and the light map (the screen's shape or zoom changed). */
+  function resize(w, h) {
+    if (w === LW && h === LH) return;
+    LW = w; LH = h; buf.width = lightC.width = w; buf.height = lightC.height = h;
+    g.imageSmoothingEnabled = false; lg.imageSmoothingEnabled = false;
+  }
+  return { resize, buf, g, cam, proj, unproj, shake, zoomPunch, flash, prerenderGround, drawGround, buildingSprite, propSprite, drawActor, drawGhost, drawFigure, joints, CURSE_DRAW, burst, ring, parts, updateParts, drawParts, sortDraw, drawLighting, isoBox, spriteCache, tmp, tg };
 })();

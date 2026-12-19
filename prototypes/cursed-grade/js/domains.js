@@ -35,7 +35,7 @@ const Domains = (() => {
   function expand(a) {
     const isP = a === G.player;
     const T = Tech.TECHS[a.techs[0]];
-    if (!T || !T.domain) { if (isP) UI.toast(T && T.noCE ? 'Iron Vow Body has no domain (but sure-hits miss you)' : 'No domain'); return false; }
+    if (!T || !T.domain) { if (isP) UI.toast(T && T.noCE ? (Lore.trait() === 'zeroce' ? 'Zero Energy has no domain, and no sure-hit can find you' : 'Iron Vow Body has no domain (but sure-hits miss you)') : 'No domain'); return false; }
     if (isP && !Prog.has('domain')) { UI.toast('Learn DOMAIN UNFURLING in the skill tree (needs Grade 1)'); return false; }
     if (a.cds.domain > 0) { if (isP) UI.toast('Domain cooling down: ' + Math.ceil(a.cds.domain) + 's'); return false; }
     if (a.burnout > 0) { if (isP) UI.toast('Technique burnt out'); return false; }

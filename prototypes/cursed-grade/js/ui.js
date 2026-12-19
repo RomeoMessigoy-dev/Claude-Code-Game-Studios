@@ -19,9 +19,12 @@ const UI = (() => {
   /** A list of things to do, for talking to people. Each option: { label, fn, off }. */
   api.choice = function (name, opts) { choice = { name, opts, i: 0 }; };
   api.blocking = () => !!(dlg || shop || menu || choice);
+  api.menuOpen = () => !!(menu || shop);
   api.isMenu = () => !!menu;
   api.choiceState = () => choice; // for checks
-  const S = (x, y, z) => { const [sx, sy] = Render.proj(x, y, z); const k = 3 * Render.cam.zoom; return [(sx - LW / 2) * k + W / 2, (sy - LH / 2) * k + H / 2]; };
+  /** A shop price after your path's discount. */
+  const priceOf = it => Math.round(it.price * Lore.fx().price);
+  const S = (x, y, z) => { const [sx, sy] = Render.proj(x, y, z); const k = PXS * Render.cam.zoom; return [(sx - LW / 2) * k + W / 2, (sy - LH / 2) * k + H / 2]; };
   api.S = S;
 
   // ---- input for overlays (returns true when an overlay took the step) ---------------------
@@ -277,8 +280,9 @@ const UI = (() => {
     if (ok()) {
       const id = list[shop.i], it = ITEMS[id], s = Prog.save;
       if (it.slot !== 'consumable' && s.owned[id]) { Prog.equip(id); return; }
-      if (s.yen < it.price) { api.toast('Not enough yen'); Sound.play('uiBack'); return; }
-      s.yen -= it.price; Prog.addItem(id); Sound.play('coin'); api.toast('Bought ' + it.name + (it.slot !== 'consumable' ? ' (equipped)' : ''));
+      const price = priceOf(it);
+      if (s.yen < price) { api.toast('Not enough yen'); Sound.play('uiBack'); return; }
+      s.yen -= price; Prog.addItem(id); Sound.play('coin'); api.toast('Bought ' + it.name + (it.slot !== 'consumable' ? ' (equipped)' : ''));
       if (it.slot !== 'consumable') Prog.equip(id);
     }
   }
@@ -293,7 +297,7 @@ const UI = (() => {
       const owned = it.slot !== 'consumable' && s.owned[id], eq = Object.values(s.equip).includes(id);
       ptext(c, it.name, x + 30, yy, 2, sel ? gold : ink);
       ptext(c, it.desc, x + 30, yy + 18, 1, dim);
-      ptext(c, eq ? 'EQUIPPED' : owned ? 'OWNED' : it.slot === 'consumable' ? '$' + it.price + '  (HAVE ' + (s.items[id] || 0) + ')' : '$' + it.price, x + w - 30, yy + 4, 2, eq ? '#6fe08a' : owned ? dim : s.yen >= it.price ? '#a8e8a0' : '#ff6a6a', 'right');
+      ptext(c, eq ? 'EQUIPPED' : owned ? 'OWNED' : it.slot === 'consumable' ? '$' + priceOf(it) + '  (HAVE ' + (s.items[id] || 0) + ')' : '$' + priceOf(it), x + w - 30, yy + 4, 2, eq ? '#6fe08a' : owned ? dim : s.yen >= priceOf(it) ? '#a8e8a0' : '#ff6a6a', 'right');
     });
     ptext(c, 'W S  CHOOSE    ENTER  BUY OR EQUIP    ESC  LEAVE', x + w / 2, y + h - 34, 2, dim, 'center');
   }
@@ -349,9 +353,12 @@ const UI = (() => {
         : { name: 'CONTROLS', val: () => 'KEYBOARD (DESKTOP LAYOUT)' },
       window.TouchPad ? { name: 'EDIT TOUCH BUTTONS (MOVE, SIZE, OPACITY)', val: () => 'ENTER', act: () => { menu = null; TouchPad.edit(); } }
         : { name: 'TOUCH BUTTONS', val: () => 'ON TOUCH SCREENS ONLY' },
+      { name: 'SCREEN', val: () => View.fill ? 'FILL THE SCREEN' : 'CLASSIC 16:9', act: () => { View.fill = !View.fill; View.save(); fit(); }, adj: () => { View.fill = !View.fill; View.save(); fit(); } },
+      { name: 'VIEW ZOOM (BIGGER FIGURES)', val: () => Math.round(View.zoomNow() * 100) + '%' + (View.zoom ? '' : ' (AUTO)'), adj: d => { const zs = [0, 1, 1.15, 1.3, 1.5, 1.75]; View.zoom = zs[(zs.indexOf(View.zoom) + d + zs.length) % zs.length]; View.save(); fit(); } },
+      window.TouchPad ? { name: 'TURN SIDEWAYS WHEN HELD UPRIGHT', val: () => View.rotate ? 'ON' : 'OFF', act: () => { View.rotate = !View.rotate; View.save(); fit(); }, adj: () => { View.rotate = !View.rotate; View.save(); fit(); } } : null,
       { name: 'SAVE NOW (ALSO AT SHRINES)', val: () => '', act: () => { Prog.save.respawn = Prog.save.respawn || { zone: 'overworld', x: World.zones.overworld.marks.schoolSpawn.x, y: World.zones.overworld.marks.schoolSpawn.y }; api.toast(Prog.write() ? 'Saved' : 'Saving is not available'); } },
       { name: 'QUIT TO TITLE', val: () => '', act: () => { menu = null; api.quit = true; } },
-    ];
+    ].filter(Boolean);
   }
   function drawMenu(c) {
     c.fillStyle = 'rgba(6,4,12,0.82)'; c.fillRect(0, 0, W, H);
@@ -447,6 +454,7 @@ const UI = (() => {
       wrap(st.desc + ((s.statPts || 0) > 0 ? '  ENTER: SPEND A POINT.' : '  LEVEL UP OR TRAIN WITH A MENTOR FOR MORE.'), 46).forEach((l, i) => ptext(c, l, bx, by + 352 + i * 18, 1, dim));
       const rx = bx + 600; let ry = by;
       const line = (t, col = ink, sz = 2) => { ptext(c, t, rx, ry, sz, col); ry += sz === 2 ? 24 : 17; };
+      const PA = Lore.PATHS[Lore.path()]; line('PATH: ' + PA.tag + ' - ' + PA.name.toUpperCase(), PA.col, 2);
       line(C.name.toUpperCase(), C.col); line(C.house + ' - ' + C.rarity, dim, 1);
       if (o.clan !== 'none') line('STANDING: ' + Lore.standing() + '  (REPUTATION ' + Lore.clanRep() + ')', ink, 1);
       line('TRAIT: ' + Lore.TRAITS[o.trait].name, gold, 2); wrap(Lore.TRAITS[o.trait].desc, 52).forEach(l => line(l, dim, 1));
@@ -498,11 +506,12 @@ const UI = (() => {
       hgt: r(HEIGHTS.length), bld: r(BUILDS.length), of: r(CREATOR_OUTFITS.length), shoe: r(SHOES.length), ac: rng() < 0.5 ? 0 : r(ACCESSORIES.length) });
   }
   api.creatorOpen = function () {
-    cr = { page: 0, row: 0, mode: 0, canon: 0, name: pick(FIRST) + ' ' + pick(LAST), editing: false, hs: 0, hc: 0, sk: 0, ey: 1, face: 0, scar: 0, hgt: 2, bld: 2, of: 0, shoe: 0, ac: 0, style: 0, t: 0, origin: Lore.rollOrigin() };
+    cr = { page: 0, row: 0, mode: 0, canon: 0, name: pick(FIRST) + ' ' + pick(LAST), editing: false, hs: 0, hc: 0, sk: 0, ey: 1, face: 0, scar: 0, hgt: 2, bld: 2, of: 0, shoe: 0, ac: 0, style: 0, t: 0, origin: Lore.rollOrigin(),
+      path: 1, keep: {}, confirmAll: 0 };
   };
   api.creatorState = () => cr;
   function crRows() {
-    if (cr.mode === 1) return ['mode', 'canon', 'start'];
+    if (cr.mode === 1) return ['mode', 'canon', 'path', 'start'];
     const o = cr.origin, rnd = o.method === 'random';
     switch (cr.page) {
       case 0: return ['page', 'mode', 'name', 'hs', 'hc', 'sk', 'ey', 'face', 'scar', 'hgt', 'bld', 'of', 'shoe', 'ac', 'looks', 'next'];
@@ -510,7 +519,7 @@ const UI = (() => {
       case 2: return ['page', 'method', 'tech', 'style'].concat(rnd ? ['reroll'] : [], ['next', 'back']);
       case 3: return ['page', 'method', 'talent'].concat(rnd ? ['reroll'] : [], ['next', 'back']);
       case 4: return ['page', 'method'].concat(Lore.STAT_IDS.map(k => 's_' + k), rnd ? ['reroll'] : [], ['next', 'back']);
-      default: return ['page', 'name', 'randomall', 'start', 'back'];
+      default: return ['page', 'name', 'path', 'start', 'randomall', 'back'];
     }
   }
   function crLook() {
@@ -523,10 +532,11 @@ const UI = (() => {
   /** Keep a custom build inside its rules: stats within the talent cap and the budget. */
   function fitCustom() {
     const o = cr.origin, cap = Lore.TALENTS[o.talent].cap;
-    for (const k of Lore.STAT_IDS) o.stats[k] = clamp(o.stats[k], 1, cap);
-    while (spent() > budget()) { let hk = Lore.STAT_IDS[0]; for (const k of Lore.STAT_IDS) if (o.stats[k] > o.stats[hk]) hk = k; o.stats[hk]--; }
     if (!Lore.traitsFor(o.clan).includes(o.trait)) o.trait = 'none';
-    if (o.trait === 'ironvow') o.tech = 'restriction'; else if (o.tech === 'restriction') o.tech = 'divergent';
+    for (const k of Lore.STAT_IDS) o.stats[k] = clamp(o.stats[k], k === 'reserves' && o.trait === 'zeroce' ? 0 : 1, cap);
+    if (o.trait === 'zeroce') o.stats.reserves = 0; // Zero Energy: no reserves at all
+    while (spent() > budget()) { let hk = Lore.STAT_IDS[0]; for (const k of Lore.STAT_IDS) if (o.stats[k] > o.stats[hk]) hk = k; o.stats[hk]--; }
+    if (Lore.BODY_TRAITS.includes(o.trait)) o.tech = 'restriction'; else if (o.tech === 'restriction') o.tech = 'divergent';
   }
   function rerollPage() {
     const part = [null, 'clan', 'tech', 'talent', 'stats'][cr.page];
@@ -535,9 +545,9 @@ const UI = (() => {
   }
   function crFinish() {
     Sound.play('learn');
-    if (cr.mode === 1) { const c = ROSTER[cr.canon]; return { name: c.name, look: c, style: c.style, traits: c.traits, tech: c.tech, weapon: c.weapon || null, fixedLook: true, canon: c.id }; }
+    if (cr.mode === 1) { const c = ROSTER[cr.canon]; return { name: c.name, look: c, style: c.style, traits: c.traits, tech: c.tech, weapon: c.weapon || null, fixedLook: true, canon: c.id, path: Lore.PATH_IDS[cr.path] }; }
     const look = crLook(), o = cr.origin;
-    return { name: cr.name, look, style: STYLE_IDS[cr.style], traits: { height: look.height }, tech: o.tech, weapon: null,
+    return { name: cr.name, look, style: STYLE_IDS[cr.style], traits: { height: look.height }, tech: o.tech, weapon: null, path: Lore.PATH_IDS[cr.path],
       origin: { method: o.method, clan: o.clan, trait: o.trait, tech: o.tech, talent: o.talent, stats: Object.assign({}, o.stats) } };
   }
   /** The creator's step. Returns the finished character when the player confirms. */
@@ -554,51 +564,83 @@ const UI = (() => {
     }
     let rows = crRows();
     cr.row = Math.min(cr.row, rows.length - 1);
+    cr.confirmAll = Math.max(0, cr.confirmAll - dt);
+    const moved = up() || dn(); // one axis a step: a joystick drifting sideways while scrolling must not change the row it lands on
     if (up()) { cr.row = (cr.row + rows.length - 1) % rows.length; Sound.play('ui'); }
     if (dn()) { cr.row = (cr.row + 1) % rows.length; Sound.play('ui'); }
-    const goPage = p => { cr.page = clamp(p, 0, PAGES.length - 1); cr.row = 0; Sound.play('ui'); };
+    if (tapAct) { const t = tapAct; tapAct = null; if (t.page != null) { goPage(t.page); return null; } if (t.row != null) { cr.row = clamp(t.row, 0, rows.length - 1); if (t.d) applyDir(t.d); else if (t.enter) return enterRow(); } return null; }
     if (cr.mode === 0 && (pressed('KeyQ') || pressed('BracketLeft'))) goPage(cr.page - 1);
     if (cr.mode === 0 && (pressed('KeyE') || pressed('BracketRight'))) goPage(cr.page + 1);
     if (pressed('KeyR')) rerollPage();
-    rows = crRows(); const r = rows[cr.row], d = (rt() ? 1 : 0) - (lf() ? 1 : 0), o = cr.origin, custom = o.method === 'custom';
+    const d = moved ? 0 : (rt() ? 1 : 0) - (lf() ? 1 : 0);
+    if (d) applyDir(d);
+    if (pressed('Enter') || pressed('KeyJ')) return enterRow();
+    return null;
+  };
+  let tapAct = null;
+  /** Switch the origin method without losing anything: each method keeps its own origin. */
+  function switchMethod() {
+    const o = cr.origin;
+    cr.keep[o.method] = o;
+    if (o.method === 'custom') cr.origin = cr.keep.random || Lore.rollOrigin();
+    else { cr.origin = cr.keep.custom || Object.assign(JSON.parse(JSON.stringify(o)), { method: 'custom' }); fitCustom(); }
+    Sound.play('ui');
+  }
+  /** Left or right on the selected row. */
+  function applyDir(d) {
+    const rows = crRows(), r = rows[cr.row], o = cr.origin, custom = o.method === 'custom';
     const cyc = (k, n) => { cr[k] = (cr[k] + d + n) % n; Sound.play('ui'); };
-    if (d) {
+    {
       if (r === 'page') goPage((cr.page + d + PAGES.length) % PAGES.length);
       else if (r === 'mode') { cr.mode = 1 - cr.mode; cr.row = 0; cr.page = 0; Sound.play('ui'); }
       else if (r === 'canon') cyc('canon', ROSTER.length);
-      else if (r === 'method') { if (custom) cr.origin = Lore.rollOrigin(); else { o.method = 'custom'; fitCustom(); } Sound.play('ui'); }
+      else if (r === 'method') switchMethod();
+      else if (r === 'path') cyc('path', 3);
       else if ({ hs: HAIR_STYLES, hc: HAIR_COLORS, sk: SKIN_TONES, ey: EYE_COLORS, face: FACES, scar: SCARS, hgt: HEIGHTS, bld: BUILDS, of: CREATOR_OUTFITS, shoe: SHOES, ac: ACCESSORIES }[r]) cyc(r, { hs: HAIR_STYLES, hc: HAIR_COLORS, sk: SKIN_TONES, ey: EYE_COLORS, face: FACES, scar: SCARS, hgt: HEIGHTS, bld: BUILDS, of: CREATOR_OUTFITS, shoe: SHOES, ac: ACCESSORIES }[r].length);
       else if (r === 'style') cyc('style', 3);
       else if (!custom && ['clan', 'trait', 'tech', 'talent'].includes(r) || !custom && r.startsWith('s_')) { api.toast('Randomized origin: reroll it, or switch the method to CUSTOM to choose.'); Sound.play('uiBack'); }
       else if (r === 'clan') { const ids = Lore.CLAN_IDS; o.clan = ids[(ids.indexOf(o.clan) + d + ids.length) % ids.length]; fitCustom(); Sound.play('ui'); }
-      else if (r === 'trait') { const ts = Lore.traitsFor(o.clan); o.trait = ts[(ts.indexOf(o.trait) + d + ts.length) % ts.length]; fitCustom(); Sound.play('ui'); }
-      else if (r === 'tech') { if (o.trait === 'ironvow') { api.toast('Iron Vow: your body is your technique.'); Sound.play('uiBack'); } else { const ts = Lore.techIds(); o.tech = ts[(ts.indexOf(o.tech) + d + ts.length) % ts.length]; Sound.play('ui'); } }
+      else if (r === 'trait') { const ts = Lore.traitsFor(o.clan), was = o.trait; o.trait = ts[(ts.indexOf(o.trait) + d + ts.length) % ts.length]; if (was === 'zeroce' && o.trait !== 'zeroce') o.stats.reserves = 1; fitCustom(); Sound.play('ui'); }
+      else if (r === 'tech') { if (Lore.BODY_TRAITS.includes(o.trait)) { api.toast(Lore.TRAITS[o.trait].name + ': your body is your technique.'); Sound.play('uiBack'); } else { const ts = Lore.techIds(); o.tech = ts[(ts.indexOf(o.tech) + d + ts.length) % ts.length]; Sound.play('ui'); } }
       else if (r === 'talent') { o.talent = clamp(o.talent + d, 0, Lore.TALENTS.length - 1); fitCustom(); Sound.play('ui'); }
       else if (r.startsWith('s_')) {
-        const k = r.slice(2), cap = Lore.TALENTS[o.talent].cap, v = o.stats[k] + d;
-        if (v < 1 || v > cap) { api.toast(v < 1 ? 'Every stat is at least 1.' : 'Your talent caps stats at ' + cap + '.'); Sound.play('uiBack'); }
+        const k = r.slice(2), cap = Lore.TALENTS[o.talent].cap, v = o.stats[k] + d, lo = k === 'reserves' ? 0 : 1;
+        if (v < lo || v > cap) { api.toast(v < lo ? 'Every stat but reserves is at least 1. Reserves can go to 0.' : 'Your talent caps stats at ' + cap + '.'); Sound.play('uiBack'); }
         else if (d > 0 && spent() >= budget()) { api.toast('No points left. Lower another stat first.'); Sound.play('uiBack'); }
-        else { o.stats[k] = v; Sound.play('ui'); }
+        else {
+          o.stats[k] = v; Sound.play('ui');
+          if (k === 'reserves' && v === 0) { o.trait = 'zeroce'; fitCustom(); api.toast('Zero cursed energy: your body becomes the weapon.'); }
+          else if (k === 'reserves' && o.trait === 'zeroce') { o.trait = 'none'; fitCustom(); }
+        }
       }
     }
-    if (pressed('Enter') || pressed('KeyJ')) {
+  }
+  /** Enter, J or a tap on the selected row. */
+  function enterRow() {
+    const rows = crRows(), r = rows[cr.row];
+    {
       if (r === 'name') { cr.editing = true; cr.name = ''; return null; }
       if (r === 'start') return crFinish();
       if (r === 'back') { goPage(cr.page - 1); return null; }
       if (r === 'reroll') { rerollPage(); return null; }
       if (r === 'looks') { randomLookInto(cr); Sound.play('learn'); return null; }
-      if (r === 'randomall') { randomLookInto(cr); cr.style = Math.floor(rng() * 3); cr.origin = Lore.rollOrigin(); cr.name = pick(FIRST) + ' ' + pick(LAST); Sound.play('learn'); Render.flash('#b88aff', 0.15); return null; }
-      if (r === 'mode' || r === 'canon') { if (cr.mode === 1 && r === 'canon') return crFinish(); return null; }
+      if (r === 'randomall') { // twice, so a stray press cannot throw away a build
+        if (cr.confirmAll <= 0) { cr.confirmAll = 2.5; api.toast('Press again to randomize everything'); Sound.play('ui'); return null; }
+        cr.confirmAll = 0; randomLookInto(cr); cr.style = Math.floor(rng() * 3); cr.origin = Lore.rollOrigin(); cr.keep = {}; cr.name = pick(FIRST) + ' ' + pick(LAST); Sound.play('learn'); Render.flash('#b88aff', 0.15); return null;
+      }
+      if (r === 'mode' || r === 'canon' || r === 'path') return null;
       if (cr.page < PAGES.length - 1) goPage(cr.page + 1); // Enter on any other row moves on
     }
     return null;
-  };
+  }
+  const goPage = p => { cr.page = clamp(p, 0, PAGES.length - 1); cr.row = 0; Sound.play('ui'); };
   const stars = n => '*'.repeat(n) + '-'.repeat(5 - n);
   function crValue(r) {
     const o = cr.origin, T = Lore.TALENTS[o.talent];
     if (r === 'page') return PAGES[cr.page];
     if (r === 'mode') return cr.mode ? 'PRESET SORCERER (STARTS AT LV 20)' : 'CREATE YOUR OWN SORCERER';
     if (r === 'canon') return ROSTER[cr.canon].name;
+    if (r === 'path') { const P = Lore.PATHS[Lore.PATH_IDS[cr.path]]; return P.tag + ': ' + P.name.toUpperCase(); }
     if (r === 'name') return cr.name + (cr.editing && Math.floor(cr.t * 3) % 2 ? '_' : '');
     if (r === 'hs') return HAIR_STYLES[cr.hs];
     if (r === 'face') return FACES[cr.face];
@@ -617,13 +659,14 @@ const UI = (() => {
     if (r.startsWith('s_')) return String(o.stats[r.slice(2)]);
     return { looks: 'RANDOMIZE LOOK', next: 'NEXT: ' + (PAGES[cr.page + 1] || ''), back: 'BACK', reroll: 'REROLL (R)', randomall: 'RANDOMIZE EVERYTHING', start: 'CREATE SORCERER' }[r] || '';
   }
-  const LABEL = { page: 'PAGE', mode: 'MODE', canon: 'CHARACTER', name: 'NAME', hs: 'HAIR STYLE', hc: 'HAIR COLOUR', sk: 'SKIN TONE', ey: 'EYE COLOUR', face: 'FACE', scar: 'SCAR', hgt: 'HEIGHT', bld: 'BUILD', of: 'CLOTHING',
+  const LABEL = { page: 'PAGE', mode: 'MODE', canon: 'CHARACTER', path: 'PATH', name: 'NAME', hs: 'HAIR STYLE', hc: 'HAIR COLOUR', sk: 'SKIN TONE', ey: 'EYE COLOUR', face: 'FACE', scar: 'SCAR', hgt: 'HEIGHT', bld: 'BUILD', of: 'CLOTHING',
     shoe: 'SHOES', ac: 'ACCESSORY', looks: '', next: '', back: '', reroll: '', randomall: '', start: '', method: 'ORIGIN METHOD', clan: 'CLAN', trait: 'PHYSICAL TRAIT', tech: 'INNATE TECHNIQUE', style: 'FIGHTING STYLE', talent: 'NATURAL TALENT' };
   /** The right-hand panel: what the selected choice means. */
   function crInfo(c, r, x, y, w) {
     const o = cr.origin, lines = [], put = (t, col = ink, s = 2) => lines.push([t, col, s]);
     const para = (t, col = dim) => wrap(t, Math.floor(w / 12)).forEach(l => put(l, col));
-    if (cr.mode === 1) { const ch = ROSTER[cr.canon]; put(ch.name, gold, 3); put(ch.title, dim); put(STYLES[ch.style].name + ', ' + Tech.TECHS[ch.tech].name); para('A preset from the first build, starting at level 20 with most skills. Its origin is set: no clan, Exceptional talent.'); }
+    if (r === 'path') { const P = Lore.PATHS[Lore.PATH_IDS[cr.path]]; put(P.tag + ': ' + P.name.toUpperCase(), P.col, 3); put('"' + P.motto + '"', '#c8b8e8'); para(P.desc, ink); put(''); para('GOOD, NEUTRAL OR EVIL. Your path decides who hunts you, who trusts you and what you are paid.'); }
+    else if (cr.mode === 1) { const ch = ROSTER[cr.canon]; put(ch.name, gold, 3); put(ch.title, dim); put(STYLES[ch.style].name + ', ' + Tech.TECHS[ch.tech].name); para('A preset from the first build, starting at level 20 with most skills. Its origin is set: no clan, Exceptional talent.'); }
     else if (cr.page === 0) {
       put('YOUR SORCERER', gold, 3);
       para('Every choice here changes the figure you play, in the world and in every cutscene.');
@@ -664,12 +707,15 @@ const UI = (() => {
       if (o.method === 'custom') put('POINTS LEFT: ' + (budget() - spent()) + '   CAP: ' + Lore.TALENTS[o.talent].cap, budget() - spent() > 0 ? gold : dim);
       else put('RANDOMIZED. CAP: ' + Lore.TALENTS[o.talent].cap, dim);
       const st = r && r.startsWith('s_') ? Lore.STATS.find(s => 's_' + s.id === r) : null;
-      if (st) { put(st.name.toUpperCase(), ink); para(st.desc); }
+      if (o.trait === 'zeroce') { put('ZERO ENERGY', gold); para(Lore.TRAITS.zeroce.desc, ink); }
+      else if (st) { put(st.name.toUpperCase(), ink); para(st.desc + (st.id === 'reserves' && o.method === 'custom' ? ' Lower it to 0 for a body with no cursed energy at all.' : '')); }
       else para('Each stat runs 1 to 10; 4 is an ordinary sorcerer. Huge reserves do not mean good control. Raise them later with stat points and mentors.');
     } else {
       put(cr.name.toUpperCase(), gold, 3);
       const C = Lore.CLANS[o.clan], T = Tech.TECHS[o.tech];
-      put(C.name + ' (' + C.rarity + ')', C.col); put('TRAIT: ' + Lore.TRAITS[o.trait].name, ink); put('TECHNIQUE: ' + T.name, T.col); put('TALENT: ' + Lore.TALENTS[o.talent].name, ink); put('STYLE: ' + STYLES[STYLE_IDS[cr.style]].name, ink);
+      const PA = Lore.PATHS[Lore.PATH_IDS[cr.path]];
+      put('PATH: ' + PA.tag + ' (' + PA.name + ')', PA.col);
+      put(C.name + ' (' + C.rarity + ')', C.col); put('TRAIT: ' + Lore.TRAITS[o.trait].name, o.trait === 'none' ? ink : gold); put('TECHNIQUE: ' + T.name, T.col); put('TALENT: ' + Lore.TALENTS[o.talent].name, ink); put('STYLE: ' + STYLES[STYLE_IDS[cr.style]].name, ink);
       put(Lore.STATS.map(s => s.short + ' ' + o.stats[s.id]).slice(0, 5).join('  '), dim, 1); put(Lore.STATS.map(s => s.short + ' ' + o.stats[s.id]).slice(5).join('  '), dim, 1);
       put('ORIGIN: ' + (o.method === 'random' ? 'RANDOMIZED' : 'CUSTOM'), dim, 1);
       para('Choose CREATE SORCERER to begin, or go back and change anything.', ink);
@@ -677,25 +723,41 @@ const UI = (() => {
     let yy = y;
     for (const [t, col, s] of lines) { ptext(c, t, x, yy, s, col); yy += s === 3 ? 30 : s === 2 ? 22 : 16; }
   }
+  const touchUI = () => !!window.TouchPad;
+  const TAP_L = 290, TAP_R = 640, TAP_W = 40, ROW_Y0 = 86, ROW_H = 35;
+  /** A tap on the creator, in logical pixels: a page tab, a row, or a row's < > buttons. */
+  api.creatorTap = function (x, y) {
+    if (!cr || cr.editing) return;
+    if (cr.mode === 0 && y >= 48 && y <= 76) { let tx = 40; PAGE_SHORT.forEach((t, i) => { const tw = textWidth(t, 1) + 16; if (x >= tx && x < tx + tw) tapAct = { page: i }; tx += tw + 4; }); return; }
+    const rows = crRows(), i = Math.floor((y - ROW_Y0 + 8) / ROW_H);
+    if (i < 0 || i >= rows.length || x > 700) return;
+    const r = rows[i], action = !LABEL[r] && r !== 'page' && !r.startsWith('s_');
+    if (x >= TAP_L - 6 && x < TAP_L + TAP_W + 6 && !action) tapAct = { row: i, d: -1 };
+    else if (x >= TAP_R - 6 && x < TAP_R + TAP_W + 6 && !action) tapAct = { row: i, d: 1 };
+    else if (action) tapAct = { row: i, enter: true };
+    else if (r === 'name') { tapAct = { row: i, enter: true }; if (window.TouchPad && TouchPad.keyboard) TouchPad.keyboard(); }
+    else tapAct = { row: i };
+  };
   api.creatorDraw = function (c) {
     drawBackdrop(c);
     ptext(c, 'CREATE YOUR SORCERER', 40, 18, 3, ink);
     if (cr.mode === 0) { let tx = 40; PAGE_SHORT.forEach((t, i) => { const tw = textWidth(t, 1) + 16; c.fillStyle = i === cr.page ? '#8a7ac8' : 'rgba(40,32,64,0.8)'; c.fillRect(tx, 52, tw, 20); ptext(c, t, tx + 8, 58, 1, i === cr.page ? '#120e1c' : dim, 'left', null); tx += tw + 4; }); }
-    const rows = crRows(), x = 40, y0 = 86, rh = 35, o = cr.origin;
+    const rows = crRows(), x = 40, y0 = ROW_Y0, rh = ROW_H, o = cr.origin;
     rows.forEach((r, i) => {
-      const yy = y0 + i * rh, sel = i === cr.row, action = !LABEL[r] && r !== 'page';
+      const yy = y0 + i * rh, sel = i === cr.row, action = !LABEL[r] && r !== 'page' && !r.startsWith('s_');
       if (sel) { c.fillStyle = 'rgba(138,122,200,0.3)'; c.fillRect(x - 8, yy - 7, 650, 31); }
       const locked = o.method === 'random' && (['clan', 'trait', 'tech', 'talent'].includes(r) || r.startsWith('s_')) && cr.mode === 0;
       if (action) { ptext(c, '> ' + crValue(r), x, yy, 2, sel ? gold : r === 'start' ? '#a8e8a0' : '#c8b8e8'); return; }
       ptext(c, r.startsWith('s_') ? Lore.STATS.find(s => 's_' + s.id === r).name.toUpperCase() : LABEL[r], x, yy, 2, sel ? gold : dim);
-      if (r === 'hc' || r === 'sk' || r === 'ey') { const col = r === 'hc' ? HAIR_COLORS[cr.hc] : r === 'sk' ? SKIN_TONES[cr.sk] : EYE_COLORS[cr.ey]; c.fillStyle = '#000'; c.fillRect(x + 298, yy - 4, 48, 24); c.fillStyle = col; c.fillRect(x + 300, yy - 2, 44, 20); if (sel) ptext(c, '<        >', x + 274, yy, 2, ink); return; }
-      if (r.startsWith('s_')) { const v = o.stats[r.slice(2)], cap = Lore.TALENTS[o.talent].cap; for (let k = 0; k < 10; k++) { c.fillStyle = k < v ? (k >= 6 ? gold : '#8ad0ff') : k < cap ? '#3a3450' : '#1a1424'; c.fillRect(x + 300 + k * 22, yy, 18, 14); } ptext(c, String(v), x + 530, yy, 2, ink); if (sel && !locked) ptext(c, '<', x + 280, yy, 2, ink); return; }
-      const v = crValue(r), arrows = sel && !locked && !['name'].includes(r);
+      if (touchUI() && !locked && r !== 'name') { for (const [bx, t] of [[TAP_L, '<'], [TAP_R, '>']]) { c.fillStyle = sel ? 'rgba(138,122,200,0.9)' : 'rgba(60,50,96,0.75)'; c.fillRect(bx, yy - 6, TAP_W, 29); ptext(c, t, bx + TAP_W / 2, yy, 2, sel ? '#120e1c' : ink, 'center', null); } }
+      if (r === 'hc' || r === 'sk' || r === 'ey') { const col = r === 'hc' ? HAIR_COLORS[cr.hc] : r === 'sk' ? SKIN_TONES[cr.sk] : EYE_COLORS[cr.ey]; c.fillStyle = '#000'; c.fillRect(x + 298, yy - 4, 48, 24); c.fillStyle = col; c.fillRect(x + 300, yy - 2, 44, 20); if (sel && !touchUI()) ptext(c, '<        >', x + 274, yy, 2, ink); return; }
+      if (r.startsWith('s_')) { const v = o.stats[r.slice(2)], cap = Lore.TALENTS[o.talent].cap; for (let k = 0; k < 10; k++) { c.fillStyle = k < v ? (k >= 6 ? gold : '#8ad0ff') : k < cap ? '#3a3450' : '#1a1424'; c.fillRect(x + 300 + k * 22, yy, 18, 14); } ptext(c, String(v), x + 530, yy, 2, ink); if (sel && !locked && !touchUI()) ptext(c, '<', x + 280, yy, 2, ink); return; }
+      const v = crValue(r), arrows = sel && !locked && !['name'].includes(r) && !touchUI();
       const col = r === 'clan' ? Lore.CLANS[o.clan].col : r === 'tech' ? Tech.TECHS[o.tech].col : r === 'talent' ? (o.talent >= 7 ? gold : o.talent >= 4 ? '#8ad0ff' : ink) : locked ? '#c8c4d8' : ink;
       ptext(c, (arrows ? '< ' : '') + v + (arrows ? ' >' : '') + (locked && sel ? '  (LOCKED: REROLL OR CUSTOM)' : ''), x + 300, yy, 2, col);
     });
     // the preview and the info panel
-    const px = 720, py = 18, pw = 540;
+    const pw = clamp(540 + (W - 1280), 540, 760), px = W - pw - 20, py = 18; // a wider screen gives the info panel the room
     panel(c, px, py, pw, H - 64, 'rgba(14,10,26,0.86)', '#5a4f86', 3);
     const look = crLook(), poses = ['fight', 'jab', 'cross', 'hay', 'kick', 'sign', 'victory'];
     const pose = POSES[poses[Math.floor(cr.t / 0.9) % poses.length]];
@@ -709,7 +771,7 @@ const UI = (() => {
     for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) c.drawImage(oc, ix + ox * 4, iy + oy * 4, sz, sz);
     c.drawImage(pc, ix, iy, sz, sz);
     crInfo(c, rows[cr.row], px + 20, py + 316, pw - 40);
-    ptext(c, cr.mode ? 'W S  ROW    A D  CHANGE    ENTER  START' : 'W S  ROW    A D  CHANGE    Q E  PAGE    R  REROLL    ENTER  NEXT', 40, H - 30, 1, dim);
+    ptext(c, touchUI() ? 'TAP A ROW TO PICK IT    TAP < > TO CHANGE IT    TAP A TAB FOR ITS PAGE' : cr.mode ? 'W S  ROW    A D  CHANGE    ENTER  START' : 'W S  ROW    A D  CHANGE    Q E  PAGE    R  REROLL    ENTER  NEXT', 40, H - 30, 1, dim);
   };
   function drawBackdrop(c) {
     for (let y = 0; y < H; y += 8) { c.fillStyle = mix('#0a0814', '#2a1030', y / H); c.fillRect(0, y, W, 8); }
@@ -728,15 +790,17 @@ const UI = (() => {
     // a sorcerer on a rooftop edge
     Render.drawFigure(sg, ROSTER[0], POSES.fight, 120, 222, 1, 1, {});
     Render.CURSE_DRAW.grinner(sg, { animT: G.time, look: null }, 330, 224, -1, G.time);
-    c.imageSmoothingEnabled = false; c.drawImage(sk, 0, 0, 1281, 720);
+    c.imageSmoothingEnabled = false; c.drawImage(sk, 0, 0, W + 1, H);
     c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(0, 0, W, H);
     ptext(c, 'CURSED GRADE', W / 2, 120, 10, '#f4f0e0', 'center');
     ptext(c, 'A SORCERER ACTION RPG', W / 2, 210, 3, '#ff5a7a', 'center');
     const opts = hasSave ? ['CONTINUE', 'NEW GAME'] : ['NEW GAME'];
     opts.forEach((o, i) => ptext(c, (i === sel ? '> ' : '  ') + o + (i === sel ? ' <' : '  '), W / 2, 300 + i * 40, 3, i === sel ? gold : ink, 'center'));
     const cl = CONTROLS_FULL;
-    panel(c, 300, 400, 680, 290, 'rgba(10,8,18,0.82)', '#5a4f86');
-    cl.forEach((l, i) => ptext(c, l, i < 9 ? 320 : 650, 414 + (i % 9) * 28, 1, i < 9 ? ink : ink));
+    const px = Math.round(W / 2 - 340);
+    panel(c, px, 400, 680, 290, 'rgba(10,8,18,0.82)', '#5a4f86');
+    if (window.TouchPad) { ptext(c, 'TAP NEW GAME OR CONTINUE TO START', W / 2, 440, 2, ink, 'center'); ptext(c, 'PLAY WITH THE ON-SCREEN BUTTONS. EDIT THEM IN SETTINGS.', W / 2, 480, 1, dim, 'center'); }
+    else cl.forEach((l, i) => ptext(c, l, i < 9 ? px + 20 : px + 350, 414 + (i % 9) * 28, 1, ink));
   };
   return api;
 })();

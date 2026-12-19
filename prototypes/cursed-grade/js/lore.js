@@ -49,17 +49,35 @@ const Lore = (() => {
     ironvow: { name: 'Iron Vow', rarity: 'Rare', desc: 'Born almost without cursed energy, the body pays instead: +35% strike damage, +20% speed, +40 HP, CE at 30%. Your innate technique becomes pure body arts, and sure-hits cannot find you.' },
     quickblood: { name: 'Quick Blood', rarity: 'Uncommon', desc: 'Wounds close on their own: out of combat you heal 1.5% of max HP a second.' },
     stonehide: { name: 'Stone Hide', rarity: 'Uncommon', desc: 'Dense, heavy flesh: you take 12% less damage.' },
+    zeroce: { name: 'Zero Energy', rarity: 'Legendary', desc: 'Not one drop of cursed energy. No cursed technique, no domain, no healing art: only body arts (Flash Step, Weapon Barrage, Chain Throw, Severing Strike). +60% strike damage, +28% speed, +70 HP, 10% less damage taken, and curses\' sure-hits cannot find you.' },
   };
+  /** Traits that take away cursed energy: the innate technique becomes pure body arts. */
+  const BODY_TRAITS = ['ironvow', 'zeroce'];
+  api.BODY_TRAITS = BODY_TRAITS;
+
+  // ---- the path you walk: good, neutral or evil. Chosen in the creator ---------------------------
+  const PATHS = {
+    good: { name: 'Sorcerer', tag: 'GOOD', col: '#8ad0ff', motto: 'Protect people. Exorcise curses.',
+      desc: 'The school\'s side. Mentors like you more (+10), saving civilians pays 50% more and heals you, and curse users hunt you.' },
+    neutral: { name: 'Freelancer', tag: 'NEUTRAL', col: '#c8c4d8', motto: 'Work for whoever pays.',
+      desc: 'Nobody\'s side. Curses drop 30% more yen, shops sell for 15% less, and both curse users and sorcerer hunters leave you alone more often.' },
+    evil: { name: 'Curse User', tag: 'EVIL', col: '#ff5a6a', motto: 'Power at any price.',
+      desc: 'The other side. Weak curses ignore you until you strike, techniques hit 12% harder and every kill feeds you 4 CE. Mentors trust you less (-20), and sorcerer hunters come for you instead of curse users.' },
+  };
+  const PATH_IDS = ['good', 'neutral', 'evil'];
+  api.PATHS = PATHS; api.PATH_IDS = PATH_IDS;
+  /** The path of the current save; old saves are good. */
+  api.path = () => (Prog.save && Prog.save.char.path) || 'good';
 
   // ---- clans: original houses. Inheritance and talent are separate rolls ---------------------
   // w: how often a random origin is born into it. inherit: the chance of a clan technique.
   // traits: chance of each physical trait. bonus: starting stat points. rel: -2 enemies to +2 allies.
   const CLANS = {
-    none: { name: 'No Clan', house: 'Independent', rarity: 'Common', w: 46, col: '#9aa6c9', rep: 0, inherit: 0, pool: [], traits: { ironvow: 0.004, mirroreye: 0.002, quickblood: 0.02, stonehide: 0.02 }, bonus: {}, rel: {},
+    none: { name: 'No Clan', house: 'Independent', rarity: 'Common', w: 46, col: '#9aa6c9', rep: 0, inherit: 0, pool: [], traits: { ironvow: 0.004, zeroce: 0.002, mirroreye: 0.002, quickblood: 0.02, stonehide: 0.02 }, bonus: {}, rel: {},
       motto: 'Nobody expects anything of you.', desc: 'Born outside the old houses. No family name to live up to, no elders watching, no inheritance. Any technique is possible.' },
     tsukishiro: { name: 'Tsukishiro Clan', house: 'House of the White Moon', rarity: 'Legendary', w: 4, col: '#d8e8ff', rep: 40, inherit: 0.35, pool: ['sky', 'speech', 'ice'], traits: { mirroreye: 0.08 }, bonus: { control: 1, efficiency: 1 }, rel: { kurobane: -1, mikage: -2, ishigaki: 1, hanazono: 1 },
       motto: 'The moon sees every shadow.', desc: 'An ancient house of seers and barrier weavers, rich and proud. The rare Mirror Eye reads cursed energy like water. Most of the family inherits nothing at all.' },
-    kurobane: { name: 'Kurobane Clan', house: 'House of the Black Feather', rarity: 'Rare', w: 9, col: '#5a5a74', rep: 25, inherit: 0.4, pool: ['blackbird', 'starrage', 'construction'], traits: { ironvow: 0.1 }, bonus: { strength: 1, agility: 1 }, rel: { tsukishiro: -1, akagane: -1, mikage: -1 },
+    kurobane: { name: 'Kurobane Clan', house: 'House of the Black Feather', rarity: 'Rare', w: 9, col: '#5a5a74', rep: 25, inherit: 0.4, pool: ['blackbird', 'starrage', 'construction'], traits: { ironvow: 0.1, zeroce: 0.02 }, bonus: { strength: 1, agility: 1 }, rel: { tsukishiro: -1, akagane: -1, mikage: -1 },
       motto: 'Feathers fall. Blades do not.', desc: 'A martial house that values strength above everything. A few are born almost without cursed energy and forge the body instead (Iron Vow). The rest are judged harshly.' },
     akagane: { name: 'Akagane Clan', house: 'House of Red Copper', rarity: 'Rare', w: 9, col: '#c0213a', rep: 20, inherit: 0.4, pool: ['blood', 'idle', 'strawdoll'], traits: { quickblood: 0.15 }, bonus: { recovery: 1, reinforce: 1 }, rel: { kurobane: -1, hanazono: 1, mikage: -2 },
       motto: 'What flows in us answers us.', desc: 'Keepers of the body arts: blood, flesh and binding. Traditional, proud and quick to judge outsiders. Heirs are chosen, not born.' },
@@ -282,7 +300,7 @@ const Lore = (() => {
   api.techIds = techIds;
   /** Roll an innate technique for a clan: maybe the clan's own, else any by rarity. */
   function rollTech(clan, trait) {
-    if (trait === 'ironvow') return 'restriction';
+    if (BODY_TRAITS.includes(trait)) return 'restriction';
     const C = CLANS[clan];
     if (C.pool.length && rng() < C.inherit) return C.pool[Math.floor(rng() * C.pool.length)];
     return weighted(techIds(), k => RARITY_W[(TECH_INFO[k] || {}).rarity || 'Common']);
@@ -303,7 +321,7 @@ const Lore = (() => {
   /** A whole random origin: clan, trait, technique, talent and stats. */
   api.rollOrigin = function () {
     const clan = weighted(CLAN_IDS, k => CLANS[k].w), trait = rollTrait(clan), talent = rollTalent();
-    return { method: 'random', clan, trait, tech: rollTech(clan, trait), talent, stats: rollStats(clan, talent) };
+    return zeroFix({ method: 'random', clan, trait, tech: rollTech(clan, trait), talent, stats: rollStats(clan, talent) });
   };
   api.rerollPart = function (o, part) {
     if (part === 'clan') { o.clan = weighted(CLAN_IDS, k => CLANS[k].w); o.trait = rollTrait(o.clan); o.tech = rollTech(o.clan, o.trait); }
@@ -311,35 +329,40 @@ const Lore = (() => {
     else if (part === 'talent') o.talent = rollTalent();
     else if (part === 'stats') o.stats = rollStats(o.clan, o.talent);
     if (part === 'clan' || part === 'talent') o.stats = rollStats(o.clan, o.talent);
+    zeroFix(o);
   };
+  /** Zero Energy means zero reserves; anything else has at least 1. */
+  function zeroFix(o) { if (o.trait === 'zeroce') o.stats.reserves = 0; else if (o.stats.reserves < 1) o.stats.reserves = 1; return o; }
   /** Custom builds share a point budget, so maxing one stat costs another. */
   api.CUSTOM_BUDGET = 32;
   api.customOrigin = function () { const stats = {}; for (const k of STAT_IDS) stats[k] = 3; return { method: 'custom', clan: 'none', trait: 'none', tech: 'divergent', talent: 2, stats }; };
   api.defaultOrigin = function (talent = 2) { const stats = {}; for (const k of STAT_IDS) stats[k] = talent >= 6 ? 5 : 4; return { method: 'preset', clan: 'none', trait: 'none', tech: null, talent, stats }; };
-  api.traitsFor = clan => ['none'].concat(Object.keys(CLANS[clan].traits));
+  /** The traits a clan can carry. Zero Energy can be chosen by anyone in a custom build. */
+  api.traitsFor = clan => { const t = ['none'].concat(Object.keys(CLANS[clan].traits)); if (!t.includes('zeroce')) t.push('zeroce'); return t; };
 
   // ---- what the stats do: every other system reads these ---------------------------------------
   const O = () => (Prog.save && Prog.save.char.origin) || api.defaultOrigin();
   api.origin = O;
   api.talent = () => TALENTS[O().talent] || TALENTS[2];
-  api.stat = k => (O().stats[k] || 4);
+  api.stat = k => { const v = O().stats[k]; return v == null ? 4 : v; }; // 0 is a real value (Zero Energy)
   api.trait = () => O().trait || 'none';
   const d = k => api.stat(k) - 4;
   api.fx = function () {
-    const tr = api.trait();
+    const tr = api.trait(), zero = tr === 'zeroce', path = api.path();
     return {
-      hp: d('strength') * 8 + (tr === 'ironvow' ? 40 : 0),
-      ce: d('reserves') * 15, ceMul: tr === 'ironvow' ? 0.3 : 1,
-      melee: (1 + d('strength') * 0.05 + d('reinforce') * 0.03) * (tr === 'ironvow' ? 1.35 : 1),
-      tech: 1 + d('output') * 0.06,
+      hp: d('strength') * 8 + (tr === 'ironvow' ? 40 : 0) + (zero ? 70 : 0),
+      ce: d('reserves') * 15, ceMul: zero ? 0 : tr === 'ironvow' ? 0.3 : 1, zero,
+      melee: (1 + d('strength') * 0.05 + d('reinforce') * 0.03) * (tr === 'ironvow' ? 1.35 : zero ? 1.6 : 1),
+      tech: (1 + d('output') * 0.06) * (path === 'evil' ? 1.12 : 1),
       cost: Math.max(0.4, (1 - d('efficiency') * 0.05) * (tr === 'mirroreye' ? 0.8 : 1)),
       cd: Math.max(0.5, 1 - d('techEff') * 0.04),
       regen: Math.max(0.3, 1 + d('recovery') * 0.12),
       bf: d('control') * 0.004 + (tr === 'mirroreye' ? 0.02 : 0),
       charge: Math.max(0.4, 1 + d('control') * 0.1),
       clash: Math.max(0.6, 1 + d('control') * 0.05),
-      taken: Math.max(0.5, (1 - d('reinforce') * 0.03) * (tr === 'stonehide' ? 0.88 : 1)),
-      speed: (1 + d('agility') * 0.025) * (tr === 'ironvow' ? 1.2 : 1),
+      taken: Math.max(0.5, (1 - d('reinforce') * 0.03) * (tr === 'stonehide' ? 0.88 : 1) * (zero ? 0.9 : 1)),
+      speed: (1 + d('agility') * 0.025) * (tr === 'ironvow' ? 1.2 : zero ? 1.28 : 1),
+      yen: path === 'neutral' ? 1.3 : 1, price: path === 'neutral' ? 0.85 : 1, killCe: path === 'evil' ? 4 : 0,
     };
   };
   /** Stat points earned on reaching a level. */
@@ -348,6 +371,7 @@ const Lore = (() => {
   api.spendStat = function (k) {
     const s = Prog.save, o = O();
     if (!s.statPts) { UI.toast('No stat points. Level up or train with a mentor.'); Sound.play('uiBack'); return false; }
+    if (k === 'reserves' && o.trait === 'zeroce') { UI.toast('Zero Energy: there are no reserves to grow.'); Sound.play('uiBack'); return false; }
     if (o.stats[k] >= api.statCap()) { UI.toast('That is the limit of your talent (' + api.statCap() + ').'); Sound.play('uiBack'); return false; }
     o.stats[k]++; s.statPts--; Player.refresh(G.player); Sound.play('learn'); return true;
   };
@@ -360,6 +384,7 @@ const Lore = (() => {
       let aff = p.att || 0;
       if (p.clan !== 'none' && mine === p.clan) aff += 15;
       else if (p.clan !== 'none') aff += ((CLANS[p.clan].rel || {})[mine] || 0) * 12;
+      if (p.role === 'mentor') aff += { good: 10, neutral: 0, evil: -20 }[api.path()] || 0;
       s.rel[id] = { aff, met: false, day: -1, trainDay: -1, sparDay: -1, wins: 0, losses: 0, trained: 0, beaten: 0 };
     }
     return s.rel[id];
@@ -438,7 +463,8 @@ const Lore = (() => {
     r.trainDay = Math.floor(G.day); r.trained++;
     G.day += 2 / 24; G.fade = 0.8; Sound.play('learn');
     addAff(p.id, 4, true);
-    if (o.stats[st.id] < api.statCap()) { o.stats[st.id]++; Player.refresh(G.player); UI.dialog(p.name, [pick(['Again. Again. Good.', 'Two hours of that and you are still standing. Fine.', 'Better. Come back tomorrow.']), st.name.toUpperCase() + ' RISES TO ' + o.stats[st.id] + '.'], null, a); }
+    if (st.id === 'reserves' && o.trait === 'zeroce') { Prog.gainXp(80 + s.level * 10); UI.dialog(p.name, ['There is nothing in you to deepen. Strange. I have never seen it.', 'We trained your body instead. Experience gained.'], null, a); }
+    else if (o.stats[st.id] < api.statCap()) { o.stats[st.id]++; Player.refresh(G.player); UI.dialog(p.name, [pick(['Again. Again. Good.', 'Two hours of that and you are still standing. Fine.', 'Better. Come back tomorrow.']), st.name.toUpperCase() + ' RISES TO ' + o.stats[st.id] + '.'], null, a); }
     else { Prog.gainXp(80 + s.level * 10); UI.dialog(p.name, ['You have reached the limit your talent allows in this.', 'The work still counts. Experience gained.'], null, a); }
     Prog.stat('trained');
   }

@@ -112,3 +112,32 @@ Runs were headless browser runs driven by scripted key presses, with a screensho
 - **Balance** with real enemy health has only been measured (hits to kill), not played through to Akuro.
 - **The impact frame** needs canvas filters; Safari before 18 gets a plain grey frame instead.
 
+
+## Iteration 3: good, neutral or evil paths, Zero Energy, the trait bug, a bigger phone screen
+
+### Fixed
+
+| # | Bug | Cause | Fix |
+|---|---|---|---|
+| 25 | On a phone, a trait picked in the creator came out randomized in the game | The joystick sends up or down and sideways in the same moment. Scrolling past ORIGIN METHOD with a little sideways drift switched it back to random, which rolled a whole new origin. Drifting over CLAN or TRAIT changed them too | The creator reads one direction a step: a scroll never changes the row it lands on. On menus the joystick sends only its strongest direction. Switching the method keeps each method's own origin, so going back to CUSTOM restores your picks. RANDOMIZE EVERYTHING needs a second press |
+| 26 | The Cursed Energy page showed only numbers ("> 4"), with no stat names or bars | The stat rows had no label, so they were drawn as buttons | Stat rows are drawn as stats: name, bar and value |
+| 27 | A stat of 0 counted as 4 | `Lore.stat` used `value \|\| 4` | Only a missing value falls back to 4 |
+| 28 | On a phone the game sat between two black bars, small | The screen was fixed at 16:9 | The logical screen widens to the phone's shape (up to 1760 x 720) and the world is zoomed 130% on phones. A phone held upright turns the game sideways. All three are in Settings |
+| 29 | On a phone the creator could only be worked with the joystick, and the fight buttons covered it | Touch input was keys only | The creator's rows, < > buttons and tabs are tapped, as are the title's options. The fight buttons hide on the title, the creator, the pause screen and the TAB menu |
+| 30 | The top button strip covered the area name once the game filled the screen | It sat at the top centre | In play it sits under the status panel; on menus it returns to the top edge |
+
+### Runs done (all ended with no errors)
+
+21. Creator on a desktop: a custom trait picked, a down-and-sideways press in one step (only the row moved), CUSTOM to RANDOMIZED and back (the trait kept), reserves lowered to 0 (Zero Energy and body arts), the Evil path, CREATE: in the game the trait, path, 0 CE and body arts held.
+22. Creator on an iPhone 13 held sideways, by taps only: NEW GAME tapped, the CLAN tab, CUSTOM, Zero Energy, then into the game: the trait held. The joystick moved the sorcerer.
+23. An iPhone 13 held upright: the game turned sideways and filled the screen, the joystick steered in the turned frame.
+24. The three paths: a weak curse targets a Good or Neutral sorcerer and ignores an Evil one; yen, shop prices, technique damage, CE on kills and mentor warmth differ as written; a sorcerer hunter attacks an Evil sorcerer.
+25. A desktop window 1600 wide: the game fills it.
+26. The iteration 1 and 2 runs again (mentor, spar, companion, roster boss, save and reload; iPhone and iPad layouts and the editor): same results.
+
+### Not done or thin (honest list)
+
+- **The bosses keep their original names and designs, not the series' named characters.** That part of the request was not built.
+- **Your path is chosen once, in the creator.** Deeds do not move you between good and evil yet.
+- **Sorcerer hunters** use the curse user's fighting AI with sorcerer techniques; they have no story of their own.
+- **Turning the game sideways** is tested in a phone-sized browser, not on a real iPhone; if it misbehaves, Settings turns it off.

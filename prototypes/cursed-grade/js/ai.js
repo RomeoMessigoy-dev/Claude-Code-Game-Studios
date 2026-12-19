@@ -18,10 +18,12 @@ const AI = (() => {
   }
   function stop(a, dt) { const k = Math.min(1, dt * 10); a.vx *= 1 - k; a.vy *= 1 - k; a.moving = false; }
   function face(a, t) { a.aim = Math.atan2(t.y - a.y, t.x - a.x); Combat.faceAim(a); }
+  /** On the evil path, weak curses leave you alone until you strike them. */
+  function ignoresYou(a) { return a.team === 'curse' && a.draw !== 'human' && !a.boss && a.def0 && a.def0.grade >= 4 && a.lastHitBy !== G.player && Lore.path() === 'evil'; }
   /** Nearest opponent the actor can see. */
   function findTarget(a, range) {
     let best = null, bd = range;
-    for (const b of G.actors) { if (!Combat.opp(a, b) || b.state === 'dead' || b.dummy) continue; const d = dist(a.x, a.y, b.x, b.y); if (d < bd) { bd = d; best = b; } }
+    for (const b of G.actors) { if (!Combat.opp(a, b) || b.state === 'dead' || b.dummy) continue; if (b === G.player && ignoresYou(a)) continue; const d = dist(a.x, a.y, b.x, b.y); if (d < bd) { bd = d; best = b; } }
     return best;
   }
   // attack tokens: how many enemies may be in the act of attacking the player at once

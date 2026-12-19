@@ -14,6 +14,8 @@
   const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
   if (!(coarse || qs.get('touch') === '1') || qs.get('touch') === '0') return;
   const SAVE_KEY = 'cursedGrade.touch.v1';
+  // the page's View and UI are top-level consts, not window properties
+  const V = typeof View !== 'undefined' ? View : null, GUI = () => (typeof UI !== 'undefined' ? UI : null);
 
   /** Sends one key event to the game, exactly as the keyboard would. */
   function key(type, code) { window.dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true })); }
@@ -49,7 +51,7 @@
 
   const css = document.createElement('style');
   css.textContent = `
-    #touch { position: fixed; inset: 0; z-index: 10; touch-action: none; user-select: none; -webkit-user-select: none;
+    #touch { position: absolute; inset: 0; z-index: 10; touch-action: none; user-select: none; -webkit-user-select: none;
       -webkit-touch-callout: none; font: bold 11px monospace; pointer-events: none; }
     #touch .tb { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 50%;
       background: rgba(20, 12, 30, 0.7); color: #fff; border: 2px solid #fff; box-shadow: 0 0 0 2px #000;
@@ -62,7 +64,6 @@
     #touch .base { border: 2px solid rgba(255,255,255,0.85); background: rgba(0,0,0,0.3); box-shadow: 0 0 0 2px #000; }
     #touch .knob { background: rgba(255,255,255,0.85); border: 2px solid #000; }
     #touch .turn { position: absolute; left: 0; right: 0; top: 44px; text-align: center; color: #fff; font: bold 13px monospace; display: none; }
-    @media (orientation: portrait) { #touch .turn { display: block; } }
     #touch input { position: fixed; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; font-size: 16px; border: 0; padding: 0; pointer-events: none; }
     #touch .editor { position: absolute; left: 50%; top: 40px; transform: translateX(-50%); background: rgba(12,10,22,0.95);
       border: 2px solid #8a7ac8; box-shadow: 0 0 0 2px #000; padding: 8px; color: #f4f0e0; pointer-events: auto; display: none;
@@ -74,7 +75,8 @@
   document.head.appendChild(css);
   const pad = document.createElement('div'); pad.id = 'touch';
   pad.innerHTML = '<div class="turn">Turn your phone sideways for a bigger screen</div>';
-  document.body.appendChild(pad);
+  const turn = pad.querySelector('.turn');
+  (document.getElementById('stage') || document.body).appendChild(pad); // inside the stage, so it turns with the game
   // the joystick's area: the left part of the screen, under the buttons
   const zone = document.createElement('div'); zone.className = 'zone'; pad.appendChild(zone);
   const base = document.createElement('div'), knob = document.createElement('div');
@@ -89,11 +91,17 @@
     return { el, def };
   });
 
+  // the stage's size (the game may be turned sideways on a phone held upright), and pointer points in it
+  const VW = () => (V ? V.port().w : innerWidth), VH = () => (V ? V.port().h : innerHeight);
+  const pt = e => (window.toStage ? toStage(e.clientX, e.clientY) : [e.clientX, e.clientY]);
   // safe areas (the notch) as pixels
   const probe = document.createElement('div');
   probe.style.cssText = 'position:fixed;visibility:hidden;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top)';
   document.body.appendChild(probe);
-  const safe = () => { const s = getComputedStyle(probe); return { l: parseFloat(s.paddingLeft) || 0, r: parseFloat(s.paddingRight) || 0, b: parseFloat(s.paddingBottom) || 0, t: parseFloat(s.paddingTop) || 0 }; };
+  const safe = () => {
+    const s = getComputedStyle(probe), l = parseFloat(s.paddingLeft) || 0, r = parseFloat(s.paddingRight) || 0, b = parseFloat(s.paddingBottom) || 0, t = parseFloat(s.paddingTop) || 0;
+    return V && V.port().rot ? { l: t, r: b, t: r, b: l } : { l, r, b, t }; // turned: the screen's top is the stage's left
+  };
 
   let editing = false, sel = null, drag = null;
   const unit = () => (kind() === 'tablet' ? tune.touchUnitTablet : tune.touchUnitPhone) * P().scale;
@@ -103,18 +111,25 @@
   function geom(def) {
     const [code, , , anchor, x, y, size] = def, it = P().items[code] || {}, u = unit(), sf = safe();
     const s = size * u * (it.s || 1), X = x + (it.dx || 0), Y = y + (it.dy || 0);
-    if (anchor === 'br') return { cx: innerWidth - sf.r - X * u, cy: innerHeight - sf.b - Y * u, w: s, h: s };
-    if (anchor === 'bl') return { cx: sf.l + X * u, cy: innerHeight - sf.b - Y * u, w: s, h: s };
+    if (anchor === 'br') return { cx: VW() - sf.r - X * u, cy: VH() - sf.b - Y * u, w: s, h: s };
+    if (anchor === 'bl') return { cx: sf.l + X * u, cy: VH() - sf.b - Y * u, w: s, h: s };
     // the top strip starts just right of the game's status panel
-    const view = document.getElementById('game').getBoundingClientRect(), w = 1.6 * u * (it.s || 1), h = 0.8 * u * (it.s || 1);
+    const cv = document.getElementById('game'), view = { left: cv.offsetLeft, width: cv.offsetWidth }, w = 1.6 * u * (it.s || 1), h = 0.8 * u * (it.s || 1);
     // a phone's black side bar, when it is wide enough, holds the strip as a column so the game's top line stays clear
     if (view.left - sf.l >= 1.6 * u + 8) return { cx: sf.l + (view.left - sf.l) / 2 + (it.dx || 0) * u, cy: sf.t + 6 + h / 2 + X * (0.8 * u + 5) + (it.dy || 0) * u, w, h };
-    const x0 = Math.max(sf.l + 8, view.left + view.width * 0.28);
-    return { cx: x0 + w / 2 + X * (1.6 * u + 5), cy: sf.t + 4 + h / 2 + (it.dy || 0) * u, w, h };
+    // no side bar (the game fills the screen): a row just under the status panel, clear of the area name and the minimap
+    const top = cv.offsetTop + cv.offsetHeight * 124 / 720, x0 = Math.max(sf.l + 8, view.left + view.width * 18 / W);
+    return { cx: x0 + w / 2 + X * (1.6 * u + 5), cy: (openPlay() ? Math.max(sf.t + 4, top) : sf.t + 4) + h / 2 + (it.dy || 0) * u, w, h };
   }
+  /** Title and creator: only the strip shows; the fight buttons would cover the screen's own buttons. */
+  const menuScene = () => { const sc = window.game && window.game.scene; return sc === 'title' || sc === 'create' || sc === 'pause' || !!(GUI() && GUI().menuOpen()); };
+  /** In open play the strip sits under the status panel; on menus it goes back to the top edge. */
+  const openPlay = () => window.game && window.game.scene === 'play' && !(GUI() && GUI().blocking());
   function layout() {
-    const op = opacity();
+    const op = opacity(), ms = menuScene() && !editing;
+    const g = window.game && window.game.scene; base.style.display = knob.style.display = (g === 'title' || g === 'create') && !editing ? 'none' : ''; // the stick still steers the TAB menu
     for (const { el, def } of els) {
+      el.style.display = ms && def[2] !== 'strip' ? 'none' : '';
       const g = geom(def);
       el.style.width = g.w + 'px'; el.style.height = g.h + 'px';
       el.style.left = g.cx - g.w / 2 + 'px'; el.style.top = g.cy - g.h / 2 + 'px';
@@ -122,7 +137,8 @@
       el.style.opacity = editing ? 1 : op;
       el.classList.toggle('sel', editing && sel === def[0]);
     }
-    zone.style.width = Math.round(innerWidth * 0.45) + 'px';
+    zone.style.width = Math.round(VW() * 0.45) + 'px';
+    turn.style.display = innerHeight > innerWidth && !(V && V.port().rot) ? 'block' : 'none';
     if (stick.id === null) home();
   }
 
@@ -143,7 +159,7 @@
   // ---- the joystick: touch anywhere in the left zone, drag to move --------------------------------
   const stick = { id: null, x: 0, y: 0, dirs: new Set() };
   function place(el, x, y, r) { el.style.width = el.style.height = r * 2 + 'px'; el.style.left = x - r + 'px'; el.style.top = y - r + 'px'; }
-  function homePos() { const r = stickR(), it = P().items.stick || {}, u = unit(), sf = safe(); return { x: sf.l + r + 18 + (it.dx || 0) * u, y: innerHeight - sf.b - r - 18 - (it.dy || 0) * u }; }
+  function homePos() { const r = stickR(), it = P().items.stick || {}, u = unit(), sf = safe(); return { x: sf.l + r + 18 + (it.dx || 0) * u, y: VH() - sf.b - r - 18 - (it.dy || 0) * u }; }
   function home() {
     const r = stickR(), h = homePos(); place(base, h.x, h.y, r); place(knob, h.x, h.y, r * 0.45);
     base.style.opacity = knob.style.opacity = editing ? 1 : opacity() * 0.7;
@@ -157,7 +173,9 @@
     const want = new Set();
     if (mag >= tune.touchDeadzone) {
       const nx = vx / Math.max(mag, 1e-6), ny = vy / Math.max(mag, 1e-6);
-      if (nx > 0.38) want.add('KeyD'); if (nx < -0.38) want.add('KeyA'); if (ny > 0.38) want.add('KeyS'); if (ny < -0.38) want.add('KeyW');
+      const menus = window.game && (window.game.scene !== 'play' || (GUI() && GUI().blocking()));
+      if (menus) { if (Math.abs(nx) > Math.abs(ny)) want.add(nx > 0 ? 'KeyD' : 'KeyA'); else want.add(ny > 0 ? 'KeyS' : 'KeyW'); } // menus: the strongest direction only
+      else { if (nx > 0.38) want.add('KeyD'); if (nx < -0.38) want.add('KeyA'); if (ny > 0.38) want.add('KeyS'); if (ny < -0.38) want.add('KeyW'); }
     }
     for (const c of stick.dirs) if (!want.has(c)) key('keyup', c);
     for (const c of want) if (!stick.dirs.has(c)) key('keydown', c);
@@ -170,21 +188,23 @@
     const btn = e.target.closest('.tb');
     if (editing) {
       if (e.target.closest('.editor')) return;
-      const hp = homePos();
-      const id = btn ? btn.dataset.code : (Math.hypot(e.clientX - hp.x, e.clientY - hp.y) < stickR() * 1.3 ? 'stick' : null);
-      if (id) { sel = id; drag = { id, x: e.clientX, y: e.clientY, pid: e.pointerId }; layout(); setMsg(); }
+      const hp = homePos(), [ex, ey] = pt(e);
+      const id = btn ? btn.dataset.code : (Math.hypot(ex - hp.x, ey - hp.y) < stickR() * 1.3 ? 'stick' : null);
+      if (id) { sel = id; drag = { id, x: ex, y: ey, pid: e.pointerId }; layout(); setMsg(); }
       return;
     }
     if (btn) { press(btn, e.pointerId); return; }
     if (e.target === zone && stick.id === null) {
-      stick.id = e.pointerId; stick.x = e.clientX; stick.y = e.clientY;
+      const [ex, ey] = pt(e);
+      stick.id = e.pointerId; stick.x = ex; stick.y = ey;
       place(base, stick.x, stick.y, stickR()); base.style.opacity = knob.style.opacity = opacity();
-      steer(e.clientX, e.clientY);
+      steer(ex, ey);
     }
   });
   pad.addEventListener('pointermove', e => {
-    if (editing && drag && drag.pid === e.pointerId) { moveBy(drag.id, e.clientX - drag.x, e.clientY - drag.y); drag.x = e.clientX; drag.y = e.clientY; return; }
-    if (e.pointerId === stick.id) steer(e.clientX, e.clientY);
+    const [ex, ey] = pt(e);
+    if (editing && drag && drag.pid === e.pointerId) { moveBy(drag.id, ex - drag.x, ey - drag.y); drag.x = ex; drag.y = ey; return; }
+    if (e.pointerId === stick.id) steer(ex, ey);
   });
   for (const t of ['pointerup', 'pointercancel']) pad.addEventListener(t, e => {
     if (editing) { if (drag && drag.pid === e.pointerId) drag = null; return; }
@@ -203,7 +223,7 @@
     const def = DEFAULT.find(d => d[0] === id); if (!def) return;
     if (def[3] === 'br') { it.dx = (it.dx || 0) - dx / u; it.dy = (it.dy || 0) - dy / u; }
     else if (def[3] === 'bl') { it.dx = (it.dx || 0) + dx / u; it.dy = (it.dy || 0) - dy / u; }
-    else if (document.getElementById('game').getBoundingClientRect().left - safe().l >= 1.6 * u + 8) { it.dx = (it.dx || 0) + dx / u; it.dy = (it.dy || 0) + dy / u; }
+    else if (document.getElementById('game').offsetLeft - safe().l >= 1.6 * u + 8) { it.dx = (it.dx || 0) + dx / u; it.dy = (it.dy || 0) + dy / u; }
     else { it.dx = (it.dx || 0) + dx / (1.6 * u + 5); it.dy = (it.dy || 0) + dy / u; }
     layout();
   }
@@ -242,7 +262,7 @@
     const ok = save ? persist() : true;
     if (pausedByEdit && window.game && window.game.scene === 'pause') tap('KeyP');
     pausedByEdit = false; layout();
-    if (save && window.UI && UI.toast) UI.toast(ok ? 'Touch layout saved' : 'Could not save the layout in this browser');
+    if (save && GUI()) GUI().toast(ok ? 'Touch layout saved' : 'Could not save the layout in this browser');
   }
 
   // ---- ABC: the phone's own keyboard, for typing a name in the creator -----------------------------
@@ -267,10 +287,14 @@
   /** For the game's settings menu: the device kind, a way to force it, and the editor. */
   window.TouchPad = {
     edit: startEdit,
+    keyboard: openKeyboard,
     kind: () => (prefs.force ? '' : 'auto: ') + kind(),
     cycleKind(d) { const ks = [null, 'phone', 'tablet'], i = ks.indexOf(prefs.force || null); prefs.force = ks[(i + (d > 0 ? 1 : 2)) % 3]; persist(); layout(); },
     layoutOf: () => els.map(({ def }) => Object.assign({ code: def[0] }, geom(def))),
   };
-  addEventListener('resize', layout);
+  addEventListener('resize', layout); addEventListener('viewfit', layout);
+  // in the creator the screen itself is tapped, so the stick's area steps aside
+  let lastScene = null;
+  setInterval(() => { const sc = (window.game && window.game.scene) + (openPlay() ? '' : '+menu') + (menuScene() ? '+m' : ''); if (sc === lastScene) return; lastScene = sc; const g = window.game && window.game.scene; zone.style.display = g === 'create' || g === 'title' ? 'none' : ''; if (!editing) layout(); }, 150);
   layout();
 })();

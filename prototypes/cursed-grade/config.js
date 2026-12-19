@@ -131,4 +131,8 @@ window.CONFIG = {
   meleeClashEnemy: { value: 0.42, min: 0.1, max: 1.5, step: 0.02 },  // meter per second the enemy pushes back (bosses x1.5)
   meleeClashWin: { value: 2.2, min: 1, max: 5, step: 0.1 },          // damage multiplier of the winning blow
   bossCounterDomain: { value: 0.8, min: 0, max: 1, step: 0.05 },     // chance a boss answers your domain with its own (a domain clash)
+  // ---- iteration 3: the screen on phones ----
+  viewMaxWide: { value: 1760, min: 1280, max: 2200, step: 20 },      // widest logical screen in FILL mode (720 tall): a wide phone shows more world, not black bars
+  viewZoomPhone: { value: 1.3, min: 1, max: 2, step: 0.05 },         // default world zoom on a phone (the setting overrides it): bigger figures on a small screen
+  viewZoomTablet: { value: 1.1, min: 1, max: 2, step: 0.05 },        // default world zoom on a tablet
 };

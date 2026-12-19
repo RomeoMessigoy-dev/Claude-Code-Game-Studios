@@ -28,7 +28,7 @@ const Player = (() => {
     const s = Prog.save, st = STYLES[a.style];
     const eq = Prog.equipStats(), fx = Lore.fx();
     a.maxHp = Math.round((tune.hpStart + (s.level - 1) * tune.hpPerLevel + Prog.sumSkill('hp') + (eq.hp || 0) + fx.hp) * st.hpMul);
-    a.maxCe = Math.max(10, Math.round((tune.ceStart + (s.level - 1) * tune.cePerLevel + Prog.sumSkill('ce') + (eq.ce || 0) + (s.items.finger || 0) * 10 + fx.ce) * fx.ceMul));
+    a.maxCe = fx.zero ? 0 : Math.max(10, Math.round((tune.ceStart + (s.level - 1) * tune.cePerLevel + Prog.sumSkill('ce') + (eq.ce || 0) + (s.items.finger || 0) * 10 + fx.ce) * fx.ceMul));
     a.dmg = tune.baseDamage + (eq.atk || 0);
     a.def = eq.def || 0;
     a.speed = tune.walkSpeed * (1 + (eq.speed || 0)) * ((a.traits && a.traits.speed) || 1) * fx.speed;
@@ -98,7 +98,8 @@ const Player = (() => {
     if (pressed('KeyE')) Interact.use(a);
 
     // charge cursed energy / reverse cursed technique
-    a.charging = held('KeyC') && a.state === 'move' && a.grounded;
+    if (pressed('KeyC') && a.maxCe <= 0) UI.toast('Zero Energy: there is nothing to charge. Your body is the weapon.');
+    a.charging = held('KeyC') && a.state === 'move' && a.grounded && a.maxCe > 0;
     a.rct = held('KeyH') && Prog.has('rct') && a.state === 'move' && a.ce > 1 && a.hp < a.maxHp;
     if (a.charging) {
       a.ce = Math.min(a.maxCe, a.ce + tune.ceChargeRate * Lore.fx().charge * dt); a.vx *= 0.7; a.vy *= 0.7; Combat.setPose(a, 'charge', 10);
