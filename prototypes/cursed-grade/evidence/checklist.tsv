@@ -1,0 +1,35 @@
+L1	pass	evidence/play.png	chunky isometric pixel art drawn at 427x240 and scaled x3 nearest-neighbour; greens, timber, navy water, tiled roofs; figures outlined (figures.png); Black Flash inverts the frame (index.html:321 present, combat.js:410)
+L2	pass	evidence/play.png	the reference informs pixel density, outlined iso buildings and colour; the map is original
+L3	pass	index.html:192	2.5D isometric; camera follows with smoothing and look-ahead, shake, zoom punch on hit-stop, boss intro pull and domain cinematic
+F1	pass	js/ui.js	creator: name (typed), hair style and colour, skin, eyes, outfit, accessory, Brawler/Blade/Swift, technique, live posed preview (see js/ui.js:455)
+F2	pass	js/combat.js	light chains, heavy, launcher (W/S+K or J J K), air combo, slam, dash strike, dodge and perfect dodge (combat.js:403), block, parry, counter (combat.js:392), grab and throw (combat.js:457), finishers, hit-stop, shake, trails, debris; seen in evidence/combat-domain.png (36-hit combo) (see js/combat.js:155)
+F3	pass	js/combat.js	K during the last bfWindow of a heavy startup: inverted black-red frame, lightning, crater, Black Flash zone with wider window and chain count; seen as BLACK FLASH ZONE in evidence/combat-domain.png (see js/combat.js:410)
+F4	pass	js/techniques.js	19 techniques with 4 abilities each, an ultimate, a guard and a domain id; the listed ones and more (see js/techniques.js:121)
+F5	pass	evidence/domain-void.png	hand-sign cinematic and name card (domains.js:35), arena with its own sky and floor, sure-hit ticks, clash with a mash meter (domains.js:61), collapse with burnout (domains.js:88), cooldown and CE cost
+F6	pass	js/world.js	120x120 overworld: Jujutsu High, city grid and shops, station and subway, neighbourhood, forest, hospital ruins, cursed district, volcano; townsfolk, day/night, rain/fog, destructible props (see js/world.js:86)
+F7	pass	evidence/boss.png	six bosses with phases (ai.js:187), intro cinematics, domains; six story missions and seven side quests (progression.js:108), random events (progression.js:493)
+F8	pass	js/progression.js	XP and levels, skill points and a 27-node tree, Grade 4 to Special Grade promotions (progression.js:56), shops with gear and accessories, technique mastery (progression.js:39) (see js/progression.js:44)
+F9	pass	js/ui.js	creator Canon mode: 23 canon-inspired presets with their look, style and technique, starting at level 20 (see js/ui.js:420)
+F10	pass	evidence/play.png	HP/CE/stamina, hotbar with cooldowns and CE costs, level and rank, quest tracker, iso minimap (ui.js:49); TAB menu with status, skills, technique, items, quests, map, settings; procedural Web Audio SFX and 15 music tracks (audio.js:133)
+S1	pass	js/combat.js	built for real: move state machine, chains, juggles, hit reactions (see js/combat.js:155)
+S2	pass	js/combat.js	built for real (see js/combat.js:410)
+S3	pass	js/techniques.js	built for real: 19 techniques (see js/techniques.js:121)
+S4	pass	js/domains.js	built for real: 19 domains, 5 detailed (see js/domains.js:35)
+S5	pass	js/world.js	built for real: overworld, subway, rooftop, 8 interiors (see js/world.js:86)
+S6	pass	js/ai.js	built for real: phases, intros, techniques, domains, summons, dodges (see js/ai.js:187)
+S7	pass	js/progression.js	built for real: story missions, side quests, events, ranks (see js/progression.js:108)
+S8	pass	js/ui.js	built for real (see js/ui.js:455)
+S9	pass	js/ai.js	stand-in: townsfolk keep hour schedules (school, shops, sidewalks, home), flee curses, talk; named NPCs give quests (see js/ai.js:239)
+S10	pass	js/progression.js	stand-in: weapon, outfit and accessory slots with stats, bought in shops, outfit changes the look (see js/progression.js:91)
+S11	pass	js/progression.js	stand-in: a day clock with night lighting and lamps, clear/rain/fog weather, cursed fog in the south-east, more curses at night (see js/progression.js:327)
+S12	pass	js/world.js	stand-in: 8 interiors (hall, infirmary, dorm, dojo, konbini, cursed tools, back room, rooftop) through doors (see js/world.js:293)
+M1	pass	js/ui.js	the creator comes first after the title (see js/ui.js:455)
+M2	pass	js/progression.js	you spawn in the courtyard; Instructor Yaga explains, then the mission steps teach by doing: J J J chain, jump in the launcher step (see js/progression.js:108)
+M3	pass	js/progression.js	dummy steps: J J J chain, heavy K, launcher then a jump and an air hit, three dodges (see js/progression.js:108)
+M4	pass	js/progression.js	a crawler bursts out of the courtyard shrine with a puff of cursed energy; killing it pops +XP over you (see js/progression.js:114)
+M5	pass	js/progression.js	at half health the tutorial curse triggers slow motion and the Black Flash prompt; the cue ring around you turns red in the window (ui.js drawWorldMarks) (see js/progression.js:229)
+M6	not_assessed	-	this item is only the brief's (guessed) marker: there is no sentence to check
+C1	pass	js/progression.js	in the city, packs of 2-4 small curses, 65% of the time around a stronger leader (a Grade 3 Grinner in the city tables), every ~6 s near you, more at night (see js/progression.js:454)
+C2	pass	index.html:150	death fades out, returns you to the last shrine you rested at with everything kept and 10% of your yen lost
+C3	pass	js/progression.js	region levels rise to the south (hospital 9, cursed 14, volcano 18); roaming special grades at night in the cursed district; bosses with phases and domains (see js/progression.js:493)
+C4	not_assessed	-	this item is only the brief's (guessed) marker: there is no sentence to check

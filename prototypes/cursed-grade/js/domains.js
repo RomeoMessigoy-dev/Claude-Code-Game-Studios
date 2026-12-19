@@ -1,0 +1,296 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Question: does moving and fighting as a sorcerer feel fluid and powerful enough that you want to keep going from Grade 4 toward Special Grade?
+// Date: 2026-12-19
+// domains.js — Domain Expansion. A domain is a whole-screen event: a hand-sign cinematic with its
+// own camera, a barrier that swallows the world, a new arena with its own floor, sky, props, music
+// and sure-hit rule, then a collapse that shatters back to the street. Two domains at once clash.
+'use strict';
+
+const Domains = (() => {
+  const g = () => Render.g, P = (x, y, z) => Render.proj(x, y, z);
+  // sure: how the sure-hit lands on every enemy inside. sign: hand-sign shape for the cinematic.
+  const DEFS = {
+    void: { name: 'Unlimited Void', owner: 'Gojo', sky: ['#000008', '#0a0a30'], floor: '#0c0c24', line: '#3a5aff', music: 'void', sign: 'cross', sure: { every: 0.5, dmg: 0.4, status: { stop: 0.7 } }, stunAll: true, note: 'Infinite information: enemies inside cannot act.' },
+    malevolent: { name: 'Malevolent Shrine', owner: 'Sukuna', sky: ['#1a0004', '#3a0a10'], floor: '#2a0a0e', line: '#8a1a24', music: 'shrine', sign: 'enma', sure: { every: 0.22, dmg: 0.55, slash: true }, destroys: true, note: 'Dismantle and Cleave fall on everything inside, without end.' },
+    chimera: { name: 'Chimera Shadow Garden', owner: 'Megumi', sky: ['#04040a', '#14101c'], floor: '#0a0810', line: '#2a2040', music: 'shadowgarden', sign: 'dog', sure: { every: 1.6, dmg: 0.6, summon: 'dog' }, slowEnemies: true, shadowWarp: true, note: 'Shadows flood the ground: enemies slow, shikigami rise, you can step through shadow (Shift).' },
+    coffin: { name: 'Coffin of the Iron Mountain', owner: 'Jogo', sky: ['#2a0a04', '#6a1a08'], floor: '#3a1a10', line: '#ff7a2a', music: 'volcano', sign: 'mudra', sure: { every: 0.4, dmg: 0.5, status: { burn: 2 }, erupt: true }, note: 'Inside a volcano: the heat itself is the sure-hit.' },
+    perfection: { name: 'Self-Embodiment of Perfection', owner: 'Mahito', sky: ['#0a0a14', '#1a1a30'], floor: '#14141f', line: '#9ad0ff', music: 'soulscape', sign: 'clasp', sure: { every: 0.6, dmg: 0.9, status: { soul: 2 }, pierce: true, hands: true }, note: 'The soul is touched directly: defence means nothing.' },
+    crimson: { name: 'Crimson Sanctum', owner: 'Blood', sky: ['#14000a', '#3a0018'], floor: '#24000e', line: '#c0213a', music: 'domain', sign: 'mudra', sure: { every: 0.45, dmg: 0.45, status: { bleed: 3 } }, note: 'Blood boils: everything inside bleeds.' },
+    brotherhood: { name: 'Stage of Brothers', owner: 'Boogie Woogie', sky: ['#1a1404', '#3a2a08'], floor: '#2a2008', line: '#e8b84a', music: 'battle', sign: 'clap', sure: { every: 0.8, dmg: 0.4, status: { dizzy: 0.8, marked: 1 }, swap: true }, note: 'Claps echo: enemies are swapped around, dizzy and exposed.' },
+    echoes: { name: 'Hall of Echoes', owner: 'Cursed Speech', sky: ['#0a0814', '#1e1830'], floor: '#14101f', line: '#d8c8ff', music: 'domain', sign: 'cross', sure: { every: 0.7, dmg: 0.5, status: { stop: 0.4 } }, freeSpeech: true, note: 'Every word is amplified: enemies stagger at each echo, and speech costs nothing.' },
+    nailgarden: { name: 'Garden of Nails', owner: 'Straw Doll', sky: ['#140a04', '#2a1808'], floor: '#20140a', line: '#e8a84a', music: 'domain', sign: 'mudra', sure: { every: 0.5, dmg: 0.35, status: { nailed: 6 }, resonate: true }, note: 'Nails grow from the ground; every few seconds they all resonate.' },
+    ledger: { name: 'Overtime Ledger', owner: 'Ratio', sky: ['#14140a', '#2a2a14'], floor: '#1e1e10', line: '#e8d84a', music: 'domain', sign: 'cross', sure: { every: 0.6, dmg: 0.35, status: { marked: 1.2 } }, note: 'Every enemy\'s weak point is laid bare: all your hits are critical.' },
+    womb: { name: 'Womb of Curses', owner: 'Curse Manipulation', sky: ['#0a0410', '#1e0a28'], floor: '#140818', line: '#7a5aa8', music: 'cursed', sign: 'mudra', sure: { every: 1.2, dmg: 0.5, summon: 'curse' }, note: 'Absorbed curses pour from the walls to fight for you.' },
+    mutuallove: { name: 'Authentic Mutual Love', owner: 'Yuta', sky: ['#0a0a10', '#202030'], floor: '#14141c', line: '#e8e4f0', music: 'void', sign: 'cross', sure: { every: 0.35, dmg: 0.5, slash: true }, swords: true, note: 'A field of swords, each holding a copied technique.' },
+    timecell: { name: 'Time Cell Moon Palace', owner: 'Projection', sky: ['#040a08', '#0a2018'], floor: '#08140e', line: '#7aff9a', music: 'domain', sign: 'cross', sure: { every: 0.9, dmg: 0.4, status: { frozen: 0.6 } }, note: 'Enemies who move break the 24-frame rule and freeze.' },
+    workshop: { name: 'Infinite Workshop', owner: 'Construction', sky: ['#0a0a0a', '#24201c'], floor: '#1a1714', line: '#c8b8a8', music: 'domain', sign: 'mudra', sure: { every: 0.3, dmg: 0.35, slash: true }, note: 'Constructed blades form from nothing and cut.' },
+    skyfall: { name: 'Fallen Sky', owner: 'Sky', sky: ['#0a1830', '#3a6a9a'], floor: '#2a4a6a', line: '#bfe8ff', music: 'void', sign: 'cross', sure: { every: 0.6, dmg: 0.5, shards: true }, note: 'The sky itself is the floor, and it keeps breaking.' },
+    rookery: { name: 'Endless Rookery', owner: 'Black Bird', sky: ['#04040a', '#141020'], floor: '#0a0a12', line: '#5a4a7a', music: 'domain', sign: 'mudra', sure: { every: 0.3, dmg: 0.3, crows: true }, note: 'A sky full of crows, all of them hunting.' },
+    requiem: { name: 'Frozen Requiem', owner: 'Ice', sky: ['#0a1420', '#2a4a6a'], floor: '#1a2a3a', line: '#bfe8ff', music: 'void', sign: 'mudra', sure: { every: 0.6, dmg: 0.35, status: { slow: 1, frozen: 0.5 } }, note: 'Everything inside slowly freezes solid. Heavy hits shatter.' },
+    galaxy: { name: 'Galaxy of Mass', owner: 'Star Rage', sky: ['#04020a', '#1a0a30'], floor: '#0e0818', line: '#ffd84f', music: 'void', sign: 'enma', sure: { every: 0.5, dmg: 0.5, pull: true }, note: 'Gravity pulls every enemy toward you.' },
+    soulembrace: { name: 'Domain of the Vessel', owner: 'Yuji', sky: ['#0a0a14', '#2a1a2a'], floor: '#1a1420', line: '#ff5a7a', music: 'battle', sign: 'clasp', sure: { every: 0.7, dmg: 0.6, status: { soul: 1.5 } }, bfEasy: true, note: 'Your soul fills the space: Black Flash is easier, every soul inside is struck.' },
+  };
+
+  /** Start a domain expansion for actor a. */
+  function expand(a) {
+    const isP = a === G.player;
+    const T = Tech.TECHS[a.techs[0]];
+    if (!T || !T.domain) { if (isP) UI.toast(T && T.noCE ? 'Heavenly Restriction has no domain (but sure-hits miss you)' : 'No domain'); return false; }
+    if (isP && !Prog.has('domain')) { UI.toast('Learn DOMAIN EXPANSION in the skill tree (needs Grade 1)'); return false; }
+    if (a.cds.domain > 0) { if (isP) UI.toast('Domain cooling down: ' + Math.ceil(a.cds.domain) + 's'); return false; }
+    if (a.burnout > 0) { if (isP) UI.toast('Technique burnt out'); return false; }
+    const cost = tune.domainCost - (isP && Prog.has('domain2') ? 15 : 0);
+    if (a.ce < cost) { if (isP) UI.toast('A domain needs ' + cost + ' CE (hold C)'); return false; }
+    if (a.state !== 'move' && !(a.state === 'attack' && a.phase === 2)) return false;
+    if (G.domain && G.domain.caster === a) return false;
+    a.ce -= cost; a.cds.domain = tune.domainCooldown;
+    const def = DEFS[T.domain];
+    const d = {
+      def, caster: a, x: a.x, y: a.y, r: tune.domainRadius, t: 0, state: 'cine', dur: tune.domainTime + (isP && Prog.has('domain2') ? 4 : 0), tick: 0, extra: [],
+      inside(b) { return dist(b.x, b.y, this.x, this.y) < this.r + 0.5; }, slowEnemies: !!def.slowEnemies,
+    };
+    // a second domain while one is up: a clash
+    if (G.domain && G.domain.state !== 'collapse' && G.domain.caster.team !== a.team) { startClash(G.domain, d); return true; }
+    G.domain = d;
+    G.cinematic = { kind: 'domain', t: 0, dur: 2.3, d };
+    a.state = 'cast'; a.cast = { ab: { cast: 99, pose: 'sign' }, T, t: 0, done: true }; Combat.setPose(a, 'signHigh', 20);
+    Sound.play('handSign'); Sound.music(null);
+    if (isP) { Prog.save.stats.domains++; Quests.event('domain'); }
+    return true;
+  }
+  function startClash(d1, d2) {
+    G.clash = { a: d1, b: d2, t: 0, meter: 0, mash: 0, enemyRate: 5.5 + (d1.caster.boss ? 2 : 0) };
+    G.cinematic = { kind: 'clash', t: 0, dur: tune.clashTime + 0.6 };
+    d2.state = 'clash'; d2.caster.state = 'cast'; d2.caster.cast = { ab: { cast: 99, pose: 'signHigh' }, T: Tech.TECHS[d2.caster.techs[0]], t: 0, done: true };
+    Sound.play('domain'); Sound.play('clash'); Render.shake(6, 1);
+    UI.toast('DOMAIN CLASH! Mash J and K!');
+  }
+  /** Called every step during a clash; the player mashes J/K to push the meter. */
+  function updateClash(dt) {
+    const c = G.clash; c.t += dt;
+    const p = G.player, mine = c.a.caster === p ? 'a' : c.b.caster === p ? 'b' : null;
+    if (pressed('KeyJ') || pressed('KeyK')) { c.mash += 1; Sound.play('clash'); Render.shake(1.5, 0.08); }
+    const rate = (mine ? c.mash : 0); c.mash = 0;
+    const pPow = (Prog.has('domain2') ? 1.25 : 1) * (1 + p.ce / Math.max(1, p.maxCe) * 0.3);
+    if (mine) c.meter += (rate * 0.11 * pPow) * (mine === 'b' ? 1 : -1);
+    c.meter += (mine === 'b' ? -1 : 1) * c.enemyRate * 0.016 * dt * 60 * 0.12;
+    c.meter = clamp(c.meter, -1, 1);
+    if (c.t >= tune.clashTime || Math.abs(c.meter) >= 1) {
+      const winner = c.meter > 0 ? c.b : c.a, loser = winner === c.a ? c.b : c.a;
+      G.clash = null; G.cinematic = null;
+      collapse(loser, true);
+      G.domain = winner; winner.state = 'active'; winner.t = 0; winner.caster.state = 'move'; winner.caster.cast = null;
+      loser.caster.state = 'move'; loser.caster.cast = null;
+      Sound.music(winner.def.music); Combat.popup(winner.caster, 'DOMAIN WINS', winner.def.line);
+      Render.shake(8, 0.6); Render.flash('#fff', 0.4);
+    }
+  }
+  function collapse(d, lost) {
+    d.state = 'collapse';
+    G.collapseFx = { t: 0, def: d.def, x: d.x, y: d.y };
+    Sound.play('domainCollapse'); Render.shake(5, 0.4);
+    d.caster.burnout = tune.burnoutTime * (lost ? 1.5 : 1);
+    if (lost) { Combat.hurt(d.caster, Math.round(d.caster.maxHp * 0.1), null, {}); Combat.stagger(d.caster, 1.2); }
+    if (d.caster === G.player) UI.toast('Domain collapsed: techniques burnt out for ' + Math.round(d.caster.burnout) + 's');
+  }
+  function update(dt) {
+    if (G.collapseFx) { G.collapseFx.t += dt; if (G.collapseFx.t > 0.9) G.collapseFx = null; }
+    const d = G.domain; if (!d) return;
+    if (G.clash) { updateClash(dt); return; }
+    if (d.state === 'cine') {
+      d.t += dt; // the cinematic freezes the world (main loop) — this runs anyway
+      if (d.t >= 2.3) { d.state = 'active'; d.t = 0; G.cinematic = null; d.caster.state = 'move'; d.caster.cast = null; Sound.play('domain'); Sound.music(d.def.music); Render.shake(7, 0.6); Render.flash(d.def.line, 0.4); pullInside(d); }
+      return;
+    }
+    if (d.state === 'collapse') { G.domain = null; Sound.music(null); return; }
+    d.t += dt;
+    if (!d.caster.alive || d.t >= d.dur) { collapse(d, false); return; }
+    // keep everyone inside the barrier
+    for (const b of G.actors) { if (!b.alive) continue; const dd = dist(b.x, b.y, d.x, d.y); if (dd > d.r && dd < d.r + 3) { const ang = Math.atan2(b.y - d.y, b.x - d.x); b.x = d.x + Math.cos(ang) * d.r; b.y = d.y + Math.sin(ang) * d.r; } }
+    // sure-hit
+    d.tick -= dt;
+    const S = d.def.sure;
+    if (d.tick <= 0) {
+      d.tick = S.every;
+      for (const b of G.actors) {
+        if (!b.alive || b.state === 'dead' || !Combat.opp(d.caster, b) || !d.inside(b)) continue;
+        if (b.techs[0] === 'restriction') continue; // no cursed energy: the sure-hit cannot find them
+        let dmg = d.caster.dmg * S.dmg * (d.caster === G.player ? Player.techMul() : 1.1);
+        if (b === G.player && b.simpleDomain) { dmg *= 1 - tune.simpleDomainBlock; if (rng() < 0.3) Combat.popup(b, 'SIMPLE DOMAIN', '#8ad0ff'); }
+        Combat.hit(d.caster, b, { dmg, kb: S.pull ? -4 : 1, stun: d.def.stunAll ? S.every + 0.1 : 0.12, noBlock: true, pierce: !!S.pierce, tech: true, status: b === G.player && b.simpleDomain ? {} : S.status, hs: 'light', color: [d.def.line, '#fff'], from: { x: d.x, y: d.y } });
+        if (S.slash) G.fx.push(slashFx(b.x, b.y, b.z + 0.8, d.def.line));
+        if (S.erupt && rng() < 0.35) eruption(d, b.x + rand(-1, 1), b.y + rand(-1, 1));
+        if (S.swap && rng() < 0.4) { const o = G.actors.find(o2 => o2 !== b && o2.alive && Combat.opp(d.caster, o2) && d.inside(o2)); if (o) { const tx = b.x, ty = b.y; b.x = o.x; b.y = o.y; o.x = tx; o.y = ty; Sound.play('clap'); } }
+        if (S.crows) Render.burst(b.x, b.y, b.z + 1, 3, 'spark', ['#141018', '#e8b84a'], 3, 0.3);
+        if (S.shards) Render.burst(b.x, b.y, b.z + 1.4, 6, 'shard', ['#bfe8ff', '#fff'], 3, 0.5);
+        if (S.pull) { const ang = Math.atan2(d.caster.y - b.y, d.caster.x - b.x); b.vx += Math.cos(ang) * 5; b.vy += Math.sin(ang) * 5; }
+      }
+      if (S.summon && Combat.enemiesOf(d.caster).some(b => d.inside(b))) {
+        const ang = rng() * TAU, x = d.x + Math.cos(ang) * d.r * 0.6, y = d.y + Math.sin(ang) * d.r * 0.6;
+        if (S.summon === 'dog') Tech.summon(d.caster, null, x, y, { draw: 'dog', col: '#14101c', eye: '#8a7aff', life: 6, speed: 7, dmgK: 0.8, hp: 60 });
+        else Tech.summon(d.caster, 'grinner', x, y, { draw: pick(['grinner', 'crawler', 'flyhead']), life: 6, dmgK: 0.7, hp: 80 });
+      }
+      if (S.resonate && Math.floor(d.t) % 3 === 0 && d.t % 1 < S.every) for (const b of Combat.enemiesOf(d.caster)) if (d.inside(b) && b.status.nailed > 0) { Sound.play('resonance'); Combat.hit(d.caster, b, { dmg: d.caster.dmg * 2, kb: 2, stun: 0.5, noBlock: true, tech: true }); }
+      if (d.def.destroys) for (const p of G.zone.props) if (p.alive && p.hp > 0 && dist(p.x, p.y, d.x, d.y) < d.r) Combat.damageProp(p, 30);
+    }
+    if (d.def.bfEasy && d.caster.bfZone < 1) d.caster.bfZone = 1;
+    if (d.def.freeSpeech) for (const k in d.caster.cds) if (k.startsWith('speech')) d.caster.cds[k] = Math.min(d.caster.cds[k], 0.5);
+    if (d.def.shadowWarp && d.caster === G.player && (pressed('ShiftLeft') || pressed('ShiftRight'))) {
+      const t = Combat.autoTarget(d.caster, d.r * 2); if (t) { const ang = Math.atan2(t.y - d.caster.y, t.x - d.caster.x); Tech.teleport(d.caster, t.x - Math.cos(ang) * 0.8, t.y - Math.sin(ang) * 0.8); d.caster.aim = ang; Combat.faceAim(d.caster); }
+    }
+    // ambient domain particles
+    if (rng() < 0.6) { const ang = rng() * TAU, r = rng() * d.r; Render.burst(d.x + Math.cos(ang) * r, d.y + Math.sin(ang) * r, rand(0, 3), 1, d.def.music === 'volcano' ? 'ember' : 'ce', [d.def.line, '#fff'], 0.5, 1); }
+  }
+  function pullInside(d) { for (const b of G.actors) if (b.alive && dist(b.x, b.y, d.x, d.y) < d.r + 2.5 && dist(b.x, b.y, d.x, d.y) > d.r) { const ang = Math.atan2(b.y - d.y, b.x - d.x); b.x = d.x + Math.cos(ang) * (d.r - 0.5); b.y = d.y + Math.sin(ang) * (d.r - 0.5); } }
+  function eruption(d, x, y) { Sound.play('fire'); Render.burst(x, y, 0.2, 18, 'ember', ['#ffd24a', '#ff7a2a', '#c0392b'], 6, 0.9); G.fx.push({ t: 0, update(dt) { this.t += dt; return this.t < 0.5; }, draw() { const [sx, sy] = P(x, y, 0), h = Math.sin(this.t / 0.5 * Math.PI) * 26; pxPoly(g(), [sx - 4, sy, sx + 4, sy, sx + 2, sy - h, sx - 2, sy - h], '#ffd24a'); } }); }
+  function slashFx(x, y, z, col) { const an = rng() * Math.PI; return { t: 0, update(dt) { this.t += dt; return this.t < 0.2; }, draw() { g().globalAlpha = 1 - this.t / 0.2; Tech.segment(x - Math.cos(an) * 0.8, y - Math.sin(an) * 0.8, z + 0.4, x + Math.cos(an) * 0.8, y + Math.sin(an) * 0.8, z - 0.4, 1, '#fff'); Tech.segment(x - Math.cos(an + 0.3) * 0.6, y - Math.sin(an + 0.3) * 0.6, z, x + Math.cos(an + 0.3) * 0.6, y + Math.sin(an + 0.3) * 0.6, z, 1, col); g().globalAlpha = 1; } }; }
+
+  // ---- drawing ----------------------------------------------------------------------------
+  /** True while the domain has replaced the world (the barrier is closed). */
+  function covering() { const d = G.domain; return d && (d.state === 'active' || d.state === 'clash' || (d.state === 'cine' && d.t > 1.75)) || !!G.clash; }
+  function drawBackdrop() {
+    const d = G.clash ? null : G.domain, gg = g();
+    if (G.clash) { drawSky(G.clash.a.def, 0, LW / 2 + G.clash.meter * LW / 2); drawSky(G.clash.b.def, LW / 2 + G.clash.meter * LW / 2, LW); return; }
+    drawSky(d.def, 0, LW);
+  }
+  function drawSky(def, x0, x1) {
+    const gg = g(), t = G.time;
+    x0 = Math.max(0, Math.floor(x0)); x1 = Math.min(LW, Math.ceil(x1)); if (x1 <= x0) return;
+    for (let y = 0; y < LH; y += 4) { gg.fillStyle = mix(def.sky[0], def.sky[1], y / LH); gg.fillRect(x0, y, x1 - x0, 4); }
+    const m = def.music;
+    if (def === DEFS.void || def === DEFS.mutuallove || def === DEFS.galaxy || def === DEFS.skyfall) {
+      for (let i = 0; i < 140; i++) { const sx = (hash2(i, 1, 3) * LW + t * (2 + hash2(i, 2, 3) * 8)) % LW, sy = hash2(i, 3, 3) * LH; if (sx < x0 || sx > x1) continue; gg.fillStyle = i % 7 === 0 ? '#bfe8ff' : '#ffffff'; gg.fillRect(sx | 0, sy | 0, 1 + (i % 11 === 0), 1); }
+      for (let i = 0; i < 4; i++) { const cx = LW / 2 + Math.cos(t * 0.2 + i * 1.7) * 120, cy = LH / 2 + Math.sin(t * 0.25 + i) * 60; gg.globalAlpha = 0.18; pxEllipse(gg, cx, cy, 50 + i * 10, 20 + i * 5, i % 2 ? def.line : '#7a3aff'); gg.globalAlpha = 1; }
+      if (def === DEFS.void) for (let i = 0; i < 24; i++) { const an = i / 24 * TAU + t * 0.1; gg.globalAlpha = 0.25; pxLine(gg, LW / 2, LH / 2, LW / 2 + Math.cos(an) * 300, LH / 2 + Math.sin(an) * 300, 1, '#bfe8ff'); gg.globalAlpha = 1; }
+    } else if (m === 'shrine') {
+      gg.fillStyle = '#3a0a10'; for (let i = 0; i < 10; i++) { const h = 30 + hash2(i, 1, 1) * 40; gg.fillRect(x0 + i * 46 % (x1 - x0 || 1), LH * 0.45 - h, 4, h); }
+    } else if (m === 'volcano') {
+      for (let i = 0; i < 5; i++) { const cx = (i * 97 + 40) % LW; if (cx < x0 || cx > x1) continue; pxPoly(gg, [cx - 60, LH * 0.5, cx + 60, LH * 0.5, cx + 14, LH * 0.5 - 70 - i * 6, cx - 14, LH * 0.5 - 70 - i * 6], '#2a0a04'); pxPoly(gg, [cx - 10, LH * 0.5 - 70 - i * 6, cx + 10, LH * 0.5 - 70 - i * 6, cx + 4, LH * 0.5 - 76 - i * 6, cx - 4, LH * 0.5 - 76 - i * 6], '#ff7a2a'); }
+    } else if (m === 'soulscape') {
+      for (let i = 0; i < 30; i++) { const hx = (hash2(i, 5, 5) * LW + Math.sin(t + i) * 6), hy = hash2(i, 6, 5) * LH * 0.6; if (hx < x0 || hx > x1) continue; pxEllipse(gg, hx, hy, 4, 6, '#2a2a40'); for (let f = 0; f < 4; f++) pxLine(gg, hx - 3 + f * 2, hy - 5, hx - 3 + f * 2, hy - 10 - Math.sin(t * 3 + i + f) * 2, 1, '#2a2a40'); }
+    } else if (m === 'shadowgarden') {
+      for (let i = 0; i < 20; i++) { const sx = hash2(i, 7, 1) * LW; if (sx < x0 || sx > x1) continue; gg.globalAlpha = 0.4; pxLine(gg, sx, LH, sx + Math.sin(t + i) * 10, LH * 0.3, 3, '#000'); gg.globalAlpha = 1; }
+    } else {
+      for (let i = 0; i < 40; i++) { const sx = hash2(i, 8, 2) * LW, sy = (hash2(i, 9, 2) * LH - t * 10 * (1 + i % 3)) % LH; if (sx < x0 || sx > x1) continue; gg.fillStyle = def.line; gg.globalAlpha = 0.5; gg.fillRect(sx | 0, (sy + LH) % LH | 0, 1, 2); gg.globalAlpha = 1; }
+    }
+  }
+  /** The domain floor, an iso disc with its own pattern. */
+  function drawFloor() {
+    const d = G.clash ? G.clash.b : G.domain, def = d.def, gg = g(), r = d.r;
+    const [cx, cy] = P(d.x, d.y, 0), rx = r * 22.6, ry = r * 11.3;
+    pxEllipse(gg, cx, cy + 3, rx + 2, ry + 2, '#000');
+    pxEllipse(gg, cx, cy, rx, ry, def.floor);
+    const t = G.time;
+    if (def === DEFS.void) { for (let i = 0; i < 4; i++) pxRing(gg, cx, cy, rx * (0.25 + i * 0.25), ry * (0.25 + i * 0.25), '#1a2a6a'); }
+    else if (def === DEFS.malevolent) { gg.fillStyle = '#4a0a10'; for (let i = 0; i < 30; i++) { const an = hash2(i, 1, 1) * TAU, rr = hash2(i, 2, 1); gg.fillRect(cx + Math.cos(an) * rx * rr, cy + Math.sin(an) * ry * rr, 3, 1); } drawSkulls(cx, cy, rx, ry); }
+    else if (def === DEFS.coffin) { for (let i = 0; i < 18; i++) { const an = hash2(i, 3, 2) * TAU, rr = hash2(i, 4, 2) * 0.9; pxEllipse(gg, cx + Math.cos(an) * rx * rr, cy + Math.sin(an) * ry * rr, 6, 3, Math.sin(t * 3 + i) > 0 ? '#ff7a2a' : '#ffd24a'); } }
+    else if (def === DEFS.chimera) { for (let i = 0; i < 12; i++) { const an = i / 12 * TAU + t * 0.3; gg.globalAlpha = 0.6; pxEllipse(gg, cx + Math.cos(an) * rx * 0.6, cy + Math.sin(an) * ry * 0.6, 12, 5, '#000'); gg.globalAlpha = 1; } }
+    else if (def === DEFS.perfection) { for (let i = 0; i < 24; i++) { const an = hash2(i, 5, 3) * TAU, rr = hash2(i, 6, 3) * 0.9, hx = cx + Math.cos(an) * rx * rr, hy = cy + Math.sin(an) * ry * rr; for (let f = 0; f < 4; f++) pxLine(gg, hx - 2 + f, hy, hx - 2 + f, hy - 5 - Math.sin(t * 4 + i + f) * 2, 1, '#3a3a5a'); } }
+    else { pxRing(gg, cx, cy, rx * 0.7, ry * 0.7, def.line); for (let i = 0; i < 16; i++) { const an = i / 16 * TAU + t * 0.2; pxLine(gg, cx, cy, cx + Math.cos(an) * rx, cy + Math.sin(an) * ry, 1, shade(def.floor, 0.15)); } }
+    if (def.swords) for (let i = 0; i < 18; i++) { const an = hash2(i, 7, 4) * TAU, rr = 0.3 + hash2(i, 8, 4) * 0.6, sx = cx + Math.cos(an) * rx * rr, sy = cy + Math.sin(an) * ry * rr; pxLine(gg, sx, sy, sx + 2, sy - 14, 1, '#e8eef8'); pxLine(gg, sx - 2, sy - 3, sx + 2, sy - 3, 1, '#c9a94b'); }
+    pxRing(gg, cx, cy, rx, ry, def.line, 2);
+    // the caster's structure at the back of the domain
+    if (def === DEFS.malevolent) drawShrine(d);
+    if (def === DEFS.coffin) { const [vx, vy] = P(d.x - 3, d.y - 3, 0); pxPoly(gg, [vx - 30, vy, vx + 30, vy, vx + 8, vy - 40, vx - 8, vy - 40], '#3a1a10'); pxPoly(gg, [vx - 8, vy - 40, vx + 8, vy - 40, vx + 4, vy - 44, vx - 4, vy - 44], '#ffd24a'); }
+  }
+  function drawSkulls(cx, cy, rx, ry) { const gg = g(); for (let i = 0; i < 10; i++) { const an = hash2(i, 9, 9) * TAU, rr = 0.5 + hash2(i, 10, 9) * 0.45, sx = cx + Math.cos(an) * rx * rr, sy = cy + Math.sin(an) * ry * rr; pxEllipse(gg, sx, sy - 2, 3, 3, '#d8d0c0'); gg.fillStyle = '#1a0a0a'; gg.fillRect(sx - 2, sy - 3, 1, 1); gg.fillRect(sx + 1, sy - 3, 1, 1); } }
+  function drawShrine(d) {
+    const gg = g(), [sx, sy] = P(d.x - 2.5, d.y - 2.5, 0);
+    pxPoly(gg, [sx - 26, sy - 4, sx + 26, sy - 4, sx + 22, sy - 34, sx - 22, sy - 34], '#2a0a0e');
+    pxPoly(gg, [sx - 36, sy - 34, sx + 36, sy - 34, sx + 18, sy - 50, sx - 18, sy - 50], '#1a0406');
+    pxPoly(gg, [sx - 26, sy - 50, sx + 26, sy - 50, sx + 12, sy - 62, sx - 12, sy - 62], '#1a0406');
+    pxLine(gg, sx - 38, sy - 34, sx - 42, sy - 40, 2, '#1a0406'); pxLine(gg, sx + 38, sy - 34, sx + 42, sy - 40, 2, '#1a0406');
+    // the mouth in the shrine wall
+    pxEllipse(gg, sx, sy - 18, 12, 7, '#0a0000'); gg.fillStyle = '#e8e0d0'; for (let i = -10; i <= 10; i += 3) { gg.fillRect(sx + i, sy - 24, 2, 3); gg.fillRect(sx + i, sy - 14, 2, 3); }
+    for (let i = 0; i < 4; i++) { gg.fillStyle = '#8a1a24'; gg.fillRect(sx - 20 + i * 12, sy - 30, 3, 26); }
+  }
+  /** The cinematic overlay (drawn on the full-size canvas). */
+  function drawCinematic(ctx, W, H) {
+    const c = G.cinematic; if (!c) return;
+    if (c.kind === 'domain') {
+      const d = c.d, t = c.t, def = d.def;
+      const bar = Math.min(1, t / 0.25) * 72;
+      // the barrier: a black dome grows from the caster then floods the screen
+      if (t > 1.25) {
+        const k = clamp((t - 1.25) / 0.55, 0, 1), [sx, sy] = Render.proj(d.caster.x, d.caster.y, 0.8);
+        ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(sx * 3, sy * 3, k * 1600, k * 1100, 0, 0, TAU); ctx.fill();
+        ctx.strokeStyle = def.line; ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(sx * 3, sy * 3, k * 1600, k * 1100, 0, 0, TAU); ctx.stroke();
+      }
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar);
+      if (t > 0.25 && t < 1.6) {
+        const k = clamp((t - 0.25) / 0.2, 0, 1), px = lerp(-W * 0.6, 0, k);
+        // panel: the caster's face close up and the hand sign
+        ctx.save(); ctx.translate(px, 0);
+        ctx.fillStyle = 'rgba(0,0,0,0.9)'; ctx.fillRect(0, H * 0.22, W * 0.62, H * 0.56);
+        ctx.fillStyle = def.line; ctx.fillRect(0, H * 0.22, W * 0.62, 4); ctx.fillRect(0, H * 0.78 - 4, W * 0.62, 4);
+        drawPortrait(ctx, d.caster, 60, H * 0.27, 7);
+        drawHandSign(ctx, def.sign, 380, H * 0.3, 7, d.caster, t);
+        ctx.restore();
+      }
+      if (t > 0.6) {
+        const k = clamp((t - 0.6) / 0.3, 0, 1);
+        ctx.globalAlpha = k;
+        ptext(ctx, 'DOMAIN EXPANSION', W - 40, H * 0.8 + 6, 3, '#e8e4f0', 'right');
+        ptext(ctx, def.name, W - 40, H * 0.8 + 40, 5, def.line === '#000' ? '#fff' : mix(def.line, '#ffffff', 0.3), 'right');
+        ctx.globalAlpha = 1;
+      }
+    } else if (c.kind === 'clash') {
+      const cl = G.clash; if (!cl) return;
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, 60); ctx.fillRect(0, H - 60, W, 60);
+      ptext(ctx, 'DOMAIN CLASH', W / 2, 74, 4, '#fff', 'center');
+      const bw = 520, bx = W / 2 - bw / 2, by = 120, k = (cl.meter + 1) / 2;
+      ctx.fillStyle = cl.a.def.line; ctx.fillRect(bx, by, bw * k, 16); ctx.fillStyle = cl.b.def.line; ctx.fillRect(bx + bw * k, by, bw * (1 - k), 16);
+      ctx.fillStyle = '#fff'; ctx.fillRect(bx + bw * k - 2, by - 6, 4, 28);
+      ptext(ctx, cl.a.def.name, bx, by + 26, 2, '#fff', 'left'); ptext(ctx, cl.b.def.name, bx + bw, by + 26, 2, '#fff', 'right');
+      ptext(ctx, 'MASH J AND K', W / 2, H - 46, 3, Math.floor(G.time * 6) % 2 ? '#ffd84f' : '#fff', 'center');
+    } else if (c.kind === 'finisher' || c.kind === 'boss') {
+      const bar = Math.min(1, c.t / 0.15) * 56;
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar);
+      if (c.kind === 'boss' && c.t > 0.4) {
+        const k = clamp((c.t - 0.4) / 0.3, 0, 1); ctx.globalAlpha = k;
+        ptext(ctx, c.title, W / 2, H * 0.62, 3, '#c8c0d8', 'center');
+        ptext(ctx, c.name, W / 2, H * 0.62 + 34, 6, '#ff5a6a', 'center');
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+  /** A big pixel portrait of an actor's head, for cinematics and the HUD. */
+  function drawPortrait(ctx, a, x, y, s) {
+    const [c, gc] = makeCanvas(40, 40);
+    if (a.draw === 'human') Render.drawFigure(gc, a.look, Object.assign({}, POSES.stand, { head: 0 }), 20, 52, 1, 2, {});
+    else Render.CURSE_DRAW[a.draw](gc, a, 20, 38, 1, G.time);
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(c, 0, 0, 40, 40, x, y, 40 * s, 40 * s);
+  }
+  /** Stylised hand signs, drawn big for the domain cinematic. */
+  function drawHandSign(ctx, kind, x, y, s, a, t) {
+    const skin = a.draw === 'human' ? (a.look.skin || '#f6d4b4') : '#9aa6c9', dk = shade(skin, -0.3), sleeve = a.draw === 'human' ? (OUTFITS[a.look.outfit || 0] || OUTFITS[0]).top : '#3a2a4a';
+    const [c, gc] = makeCanvas(40, 36);
+    pxPoly(gc, [4, 36, 14, 36, 16, 24, 8, 22], sleeve); pxPoly(gc, [36, 36, 26, 36, 24, 24, 32, 22], sleeve);
+    if (kind === 'cross') { // index and middle finger crossed
+      pxPoly(gc, [12, 24, 22, 24, 22, 14, 12, 14], skin); pxLine(gc, 16, 14, 20, 2, 3, skin); pxLine(gc, 20, 14, 15, 3, 3, dk); pxLine(gc, 12, 18, 9, 15, 2, skin); pxRect(gc, 12, 14, 10, 10, dk);
+    } else if (kind === 'enma') { // both hands, fingers arched like a shrine
+      pxPoly(gc, [10, 26, 20, 26, 20, 16, 10, 16], skin); pxPoly(gc, [20, 26, 30, 26, 30, 16, 20, 16], dk);
+      for (let i = 0; i < 4; i++) { pxLine(gc, 11 + i * 2, 16, 14 + i, 6 + i, 1, skin); pxLine(gc, 29 - i * 2, 16, 26 - i, 6 + i, 1, dk); }
+      pxLine(gc, 20, 16, 20, 4, 2, skin);
+    } else if (kind === 'dog') { // the shadow dog: thumbs as ears
+      pxPoly(gc, [10, 26, 30, 26, 28, 14, 12, 14], skin); pxLine(gc, 13, 14, 12, 5, 2, skin); pxLine(gc, 27, 14, 28, 5, 2, dk); pxRect(gc, 10, 14, 20, 12, dk); gc.fillStyle = '#000'; gc.fillRect(17, 18, 2, 2);
+    } else if (kind === 'clasp') { // fingers interlocked
+      pxPoly(gc, [10, 28, 30, 28, 30, 14, 10, 14], skin); for (let i = 0; i < 5; i++) { gc.fillStyle = i % 2 ? skin : dk; gc.fillRect(10 + i * 4, 10, 3, 6); } pxRect(gc, 10, 14, 20, 14, dk);
+    } else if (kind === 'clap') { pxPoly(gc, [14, 28, 26, 28, 24, 6, 16, 6], skin); pxLine(gc, 20, 6, 20, 28, 1, dk); }
+    else { // mudra: palms together, fingers up
+      pxPoly(gc, [14, 28, 26, 28, 24, 10, 16, 10], skin); pxLine(gc, 20, 10, 20, 28, 1, dk); pxLine(gc, 16, 10, 17, 4, 2, skin); pxLine(gc, 24, 10, 23, 4, 2, dk);
+    }
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(c, 0, 0, 40, 36, x, y, 40 * s, 36 * s);
+  }
+  function drawCollapse(ctx, W, H) {
+    const c = G.collapseFx; if (!c) return;
+    const k = c.t / 0.9;
+    for (let i = 0; i < 26; i++) {
+      const sx = hash2(i, 1, 4) * W, sy = hash2(i, 2, 4) * H, fall = k * k * 900 * (0.5 + hash2(i, 3, 4));
+      ctx.fillStyle = i % 3 ? c.def.floor : c.def.line; ctx.globalAlpha = 1 - k;
+      ctx.beginPath(); ctx.moveTo(sx, sy + fall); ctx.lineTo(sx + 50 + hash2(i, 5, 4) * 60, sy + 20 + fall); ctx.lineTo(sx + 20, sy + 70 + fall); ctx.closePath(); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  return { DEFS, expand, update, covering, drawBackdrop, drawFloor, drawCinematic, drawCollapse, drawPortrait, collapse };
+})();

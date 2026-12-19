@@ -1,0 +1,51 @@
+time	2026-12-19 07:56:28
+keep	lines	0	pinned	0
+briefword	this but don't	unlisted
+briefword	that	unlisted
+briefword	2D	unlisted
+briefword	3D	unlisted
+checklist	L1	unlisted	-	Look: chunky isometric pixel art at a low internal resolution scaled up nearest-neighbour; saturated palette like the reference — deep greens, warm timber, teal shallows, navy water — turned toward a Tokyo/Jujutsu setting: grey asphalt, dark tiled roofs, neon shop signs; cursed zones purple-black. Cursed energy: blue for sorcerers, red-purple for curses. Every figure an outlined pixel sprite, never emoji, never plain circles. Signature detail: Black Flash flips the screen to an inverted black-and-red frame. *(inferred (strong))*	
+checklist	L2	unlisted	-	References: references/pasted-1.jpg (pixel density, outlined iso buildings, colour richness — NOT its map).	
+checklist	L3	unlisted	-	View: 2.5D isometric · Camera: follows the hero with smoothing; shake, hit-stop zoom, domain camera pulls. *(inferred (strong))*	
+checklist	F1	unlisted	-	Character creator (name, colours, fighting style)	
+checklist	F2	unlisted	-	Fluid combat: light chains, heavy, launcher, air combo, slam, dash attack, dodge + perfect dodge, block + parry + counter, grab/throw, finishers, hit-stop, shake, trails, debris	
+checklist	F3	unlisted	-	Black Flash: timing window, distortion frame, chain bonus	
+checklist	F4	unlisted	-	Cursed techniques with distinct movesets (Limitless, Shrine, Ten Shadows, Disaster Flames, Blood Manipulation, Boogie Woogie, Cursed Speech, Straw Doll, Idle Transfiguration, Ratio, ...)	
+checklist	F5	unlisted	-	Domain Expansions: hand-sign cinematic, domain arena, sure-hit, clash, collapse, cooldown	
+checklist	F6	unlisted	-	Open world: Jujutsu High, Tokyo streets/shops, neighbourhood, forest, subway, cursed district; NPCs, day/night, rain, destructible props	
+checklist	F7	unlisted	-	Bosses with phases and intros; missions, side quests, random events	
+checklist	F8	unlisted	-	Progression: levels, skill points, Grade 4 → Special Grade, shop gear/accessories, technique mastery	
+checklist	F9	unlisted	-	Canon-inspired playable presets with their techniques	
+checklist	F10	unlisted	-	HUD (HP/CE/stamina, hotbar + cooldowns, level/rank, quest tracker, minimap) and menus (skills, inventory, map); procedural Web Audio	
+checklist	S1	unlisted	-	combat · in the slice	
+checklist	S2	unlisted	-	Black Flash · in the slice	
+checklist	S3	unlisted	-	cursed techniques · in the slice	
+checklist	S4	unlisted	-	domain expansions · in the slice	
+checklist	S5	unlisted	-	open world and exploration · in the slice	
+checklist	S6	unlisted	-	bosses · in the slice	
+checklist	S7	unlisted	-	missions and progression · in the slice	
+checklist	S8	unlisted	-	character customization · in the slice	
+checklist	S9	unlisted	-	NPCs and world simulation · thin stand-in *(guessed)*	
+checklist	S10	unlisted	-	equipment, clothing, accessories · thin stand-in *(guessed)*	
+checklist	S11	unlisted	-	day and night, weather · thin stand-in *(guessed)*	
+checklist	S12	unlisted	-	building interiors · thin stand-in *(guessed)*	
+checklist	M1	unlisted	-	You make your sorcerer: name, hair / skin / outfit colours, fighting style (Brawler / Blade / Swift).	
+checklist	M2	unlisted	-	You arrive in the Jujutsu High courtyard; a teacher NPC teaches by doing: move, jump, J-J-J chain.	
+checklist	M3	unlisted	-	A training dummy teaches heavy, launcher, air combo and dodge.	
+checklist	M4	unlisted	-	A Grade 4 curse crawls out of the shrine; your first kill bursts XP.	
+checklist	M5	unlisted	-	Its last hit opens a Black Flash prompt — landing it is the first payoff.	
+checklist	M6	unlisted	-	*(guessed)*	
+checklist	C1	unlisted	-	Real trouble arrives at about minute 3–5 in the city: packs of 3–5 curses around a Grade 3 brute.	
+checklist	C2	unlisted	-	Death returns you to the last shrine with everything kept and some yen lost.	
+checklist	C3	unlisted	-	Later: Grade 2/1 zones, roaming special grades, bosses with phases and domains of their own.	
+checklist	C4	unlisted	-	*(guessed)*	
+browser	HeadlessChrome/158.0.0.0
+scene	play	0	title
+scene	play	1	create
+scene	play	35	play
+measure	step-time	play	1.108	293.400	300
+lane	play	stop	5.0	606
+uncaught	play	0
+screen	play	drawn
+shot	play	prototypes/cursed-grade/evidence/play.png
+responds	changed	98

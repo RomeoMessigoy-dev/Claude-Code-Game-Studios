@@ -1,0 +1,53 @@
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+# Cursed Grade — Bugs and Fixes Log
+
+Every bug found while building and running the game, what caused it, and the fix.
+Runs were headless browser runs driven by scripted key presses, with a screenshot looked at after each.
+
+## Fixed
+
+| # | Bug | Cause | Fix |
+|---|-----|-------|-----|
+| 1 | Game froze with a blank screen ~5 s into a boss fight | Curse moves had no `pose`, so `Combat.startMove` read `m.pose[0]` of undefined and threw inside the step | `combat.js`: every pose read goes through a fallback `NOPOSE`; `step()` now catches any exception, logs it and keeps running |
+| 2 | Enemies walked up to you and never attacked | `ai.cool` started `undefined`, so the attack timer never counted down | `ai.js`: `ai.cool` starts at a random 0.3–1 s |
+| 3 | Banners (rank-up, zone name) never went away in some runs | Their timers advanced per draw frame, not per game step | `ui.js`: timers advance in `UI.update` on the fixed step |
+| 4 | Quest tracker text ran outside its panel | Wrap width 30 too wide for the panel | Wrap at 25 characters |
+| 5 | Tutorial tip covered the zone banner | Both drawn at the top centre | Zone banner at y 24, tip at y 64 |
+| 6 | "LV 20" overlapped the HP label; the HP number overlapped the rank badge | HUD columns too close | Labels at x 88, bars at x 104, HP number drawn inside the bar |
+| 7 | Far-away actors (a training dummy across the map) drawn inside a domain | Domain view drew every actor | Domain view draws only actors inside the barrier, plus the caster |
+| 8 | Boss shadows huge and square | Shadow radius scaled with size without a cap | Radius capped (`min(1.3, scale)`) |
+| 9 | Music stalled after the tab was in the background | The scheduler tried to catch up on every missed beat at once | `audio.js`: if behind by more than 0.25 s, skip ahead to now |
+| 10 | A thrown NaN position could hang a draw loop | Pixel line and shape helpers looped over non-finite values | `util.js`: shape helpers ignore non-finite or huge values |
+| 11 | Mastery levels did nothing | Technique damage didn't read mastery | `player.js`: technique damage multiplied by `Prog.masteryMul` |
+| 12 | The tutorial "dodge 3 times" step never completed | Dodge didn't report a quest event | Dodge start fires `Quests.event('dodge')` |
+| 13 | Canon summons and allies crashed on their first move | `getMove` didn't look up an ally's own move | `getMove` reads `a.moveDef` for allies and `def0.moves` for enemies |
+
+## Test hooks (left in for testing; they work in any save)
+
+| Key | What it does |
+|---|---|
+| ` (backquote) | Spawns a curse pack next to you |
+| \ (backslash) | Spawns the next boss next to you |
+| = (equals) | Switches to the next cursed technique, refills CE and clears burnout |
+
+## Runs done (all ended with no errors)
+
+1. Tutorial keys: the training ground, dummies, the J/K combo.
+2. Gojo canon: Unlimited Void cast, its cinematic and its sure-hit.
+3. Yuji against a pack: a 36-hit combo, the Black Flash zone, and a domain.
+4. Every boss spawned and fought: Finger Bearer and Mahito killed.
+5. Level-1 player against a pack: died, lost 10% yen, respawned at school.
+6. All bosses at once, with domains, the menu tabs and pause.
+7. All 19 techniques cycled, each casting all four abilities against packs, for 106 seconds.
+
+## Not done or thin (honest list)
+
+- **No true 3D.** The game is 2D isometric pixel art throughout. No voice acting either: grunts and shouts are synthesised tones.
+- **A domain clash** (both sides expanding at once) is built but no run has triggered one. Neither have the shops, building interiors or the full six-mission story to the end.
+- **NPC schedules are thin**: civilians walk between a few spots by hour and go home at night, and nothing more.
+- **Canon characters are presets**: level 20 with their techniques. They have no unique story of their own.
+- **Some sound names are silent**: any effect without a synth recipe plays nothing rather than erroring.
+- **Bosses look generic**: Jogo is a recoloured human figure, with no volcano head.
+- **Unused**: the "house" interior exists but no door leads to it.
+- **No online play** and no controller support.
+- **Balance is guessed**: XP curve, damage, the Black Flash window and the domain costs have not been tuned by playing.

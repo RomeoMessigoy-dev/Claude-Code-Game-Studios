@@ -1,0 +1,97 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Question: does moving and fighting as a sorcerer feel fluid and powerful enough that you want to keep going from Grade 4 toward Special Grade?
+// Date: 2026-12-19
+// Every tuning value lives here, each with value, min, max and step. The game reads them live
+// through tune.<name> (index.html); the tweak panel, an add-on, writes them back here.
+// Units: distances in tiles, speeds in tiles/second, times in seconds, angles in degrees.
+window.CONFIG = {
+  seed: 1, // every gameplay random call reads rng(), seeded from this (or ?seed= in the address)
+  volume: { value: 0.5, min: 0, max: 1, step: 0.05 },
+  musicVolume: { value: 0.35, min: 0, max: 1, step: 0.05 },
+
+  // ---- Movement -------------------------------------------------------------------------
+  walkSpeed: { value: 4.4, min: 2, max: 8, step: 0.1 },        // tiles/s
+  sprintSpeed: { value: 7.0, min: 4, max: 12, step: 0.1 },     // tiles/s after holding Shift
+  accel: { value: 55, min: 10, max: 120, step: 1 },            // tiles/s^2 toward target speed
+  friction: { value: 38, min: 5, max: 100, step: 1 },          // tiles/s^2 when no input
+  airControl: { value: 0.6, min: 0, max: 1, step: 0.05 },      // fraction of ground accel in air
+  gravity: { value: 34, min: 10, max: 80, step: 1 },           // tiles/s^2 (z axis)
+  jumpVel: { value: 10.4, min: 5, max: 18, step: 0.1 },        // z speed of the first jump
+  doubleJumpVel: { value: 9.2, min: 4, max: 16, step: 0.1 },   // z speed of the double jump
+  sprintDelay: { value: 0.22, min: 0, max: 1, step: 0.01 },    // Shift held this long = sprint, shorter tap = dodge
+
+  // ---- Defence --------------------------------------------------------------------------
+  dodgeSpeed: { value: 12, min: 5, max: 25, step: 0.5 },
+  dodgeTime: { value: 0.3, min: 0.1, max: 0.8, step: 0.01 },
+  dodgeIframes: { value: 0.22, min: 0, max: 0.6, step: 0.01 },
+  dodgeStamina: { value: 16, min: 0, max: 50, step: 1 },
+  perfectDodgeWindow: { value: 0.16, min: 0, max: 0.4, step: 0.01 }, // dodge this soon before a hit lands = perfect
+  slowmoScale: { value: 0.22, min: 0.05, max: 1, step: 0.01 },       // enemy time during a perfect dodge
+  slowmoTime: { value: 1.2, min: 0, max: 3, step: 0.05 },
+  blockReduction: { value: 0.8, min: 0, max: 1, step: 0.05 },        // share of damage a block stops
+  blockStamina: { value: 12, min: 0, max: 50, step: 1 },             // stamina per blocked hit
+  parryWindow: { value: 0.15, min: 0, max: 0.4, step: 0.01 },        // block pressed this soon before a hit = parry
+  staminaMax: { value: 100, min: 20, max: 300, step: 5 },
+  staminaRegen: { value: 30, min: 0, max: 100, step: 1 },            // per second, after a short pause
+
+  // ---- Offence and game feel --------------------------------------------------------------
+  comboBuffer: { value: 0.3, min: 0.05, max: 0.8, step: 0.01 },      // an input this early in a move is kept for the next
+  baseDamage: { value: 9, min: 1, max: 40, step: 0.5 },              // a level-1 jab
+  dmgPerLevel: { value: 0.07, min: 0, max: 0.3, step: 0.005 },       // +7% damage a level
+  launchVel: { value: 11.5, min: 5, max: 20, step: 0.5 },
+  juggleGravity: { value: 0.5, min: 0.1, max: 1, step: 0.05 },       // gravity share on a juggled enemy
+  hitstopLight: { value: 0.05, min: 0, max: 0.2, step: 0.005 },
+  hitstopHeavy: { value: 0.11, min: 0, max: 0.3, step: 0.005 },
+  shakeScale: { value: 1, min: 0, max: 3, step: 0.1 },
+  wallSplatSpeed: { value: 7, min: 2, max: 20, step: 0.5 },          // knockback speed that splats on walls
+  finisherHp: { value: 0.18, min: 0, max: 0.5, step: 0.01 },         // enemy HP share where K becomes a finisher on a stunned foe
+
+  // ---- Black Flash ----------------------------------------------------------------------
+  bfWindow: { value: 0.09, min: 0.02, max: 0.3, step: 0.005 },       // seconds before impact the press must land in
+  bfZoneWindow: { value: 0.15, min: 0.02, max: 0.4, step: 0.005 },   // the window while "in the zone"
+  bfMult: { value: 2.5, min: 1, max: 5, step: 0.1 },                 // damage multiplier (2.5, as the source)
+  bfZoneTime: { value: 9, min: 0, max: 30, step: 0.5 },
+  bfHitstop: { value: 0.3, min: 0, max: 0.8, step: 0.01 },
+  bfCeRestore: { value: 25, min: 0, max: 100, step: 1 },
+
+  // ---- Cursed energy ----------------------------------------------------------------------
+  ceRegen: { value: 3, min: 0, max: 30, step: 0.5 },                 // per second
+  ceChargeRate: { value: 38, min: 5, max: 120, step: 1 },            // per second while holding C
+  ceStart: { value: 60, min: 20, max: 200, step: 5 },                // max CE at level 1
+  cePerLevel: { value: 7, min: 0, max: 30, step: 1 },
+  hpStart: { value: 110, min: 30, max: 400, step: 5 },
+  hpPerLevel: { value: 13, min: 0, max: 50, step: 1 },
+  rctCost: { value: 22, min: 5, max: 100, step: 1 },                 // CE per second of reverse cursed technique
+  rctHeal: { value: 28, min: 5, max: 100, step: 1 },                 // HP per second while healing
+
+  // ---- Domains --------------------------------------------------------------------------
+  domainCost: { value: 75, min: 10, max: 200, step: 5 },
+  domainTime: { value: 11, min: 3, max: 30, step: 0.5 },
+  domainRadius: { value: 7.5, min: 3, max: 14, step: 0.5 },
+  domainCooldown: { value: 50, min: 5, max: 200, step: 1 },
+  burnoutTime: { value: 7, min: 0, max: 30, step: 0.5 },             // techniques locked after a domain ends
+  clashTime: { value: 3.2, min: 1, max: 8, step: 0.1 },
+  simpleDomainDrain: { value: 14, min: 1, max: 60, step: 1 },        // CE per second
+  simpleDomainBlock: { value: 0.85, min: 0, max: 1, step: 0.05 },    // sure-hit share it stops
+
+  // ---- Progression ----------------------------------------------------------------------
+  xpBase: { value: 45, min: 10, max: 200, step: 1 },
+  xpExp: { value: 1.5, min: 1, max: 2.5, step: 0.05 },
+  levelCap: { value: 50, min: 10, max: 99, step: 1 },
+  yenLossOnDeath: { value: 0.1, min: 0, max: 0.5, step: 0.01 },
+  potionHeal: { value: 0.4, min: 0.1, max: 1, step: 0.05 },          // share of max HP an onigiri heals
+
+  // ---- Enemies and world ----------------------------------------------------------------
+  difficulty: { value: 1, min: 0, max: 2, step: 1 },                 // 0 easy, 1 normal, 2 hard
+  enemyDmg: { value: 1, min: 0.2, max: 3, step: 0.05 },
+  enemyHp: { value: 1, min: 0.2, max: 3, step: 0.05 },
+  aggroRange: { value: 7, min: 2, max: 16, step: 0.5 },
+  attackTokens: { value: 2, min: 1, max: 6, step: 1 },               // enemies allowed to swing at once
+  maxEnemies: { value: 12, min: 2, max: 30, step: 1 },               // roaming curses near the player
+  spawnInterval: { value: 6, min: 1, max: 30, step: 0.5 },           // seconds between roaming spawns (day)
+  nightSpawnMult: { value: 0.55, min: 0.1, max: 1, step: 0.05 },     // interval multiplier at night
+  dayLength: { value: 420, min: 60, max: 1800, step: 10 },           // seconds per full day
+  weatherChange: { value: 90, min: 20, max: 600, step: 5 },          // seconds between weather rolls
+  eventInterval: { value: 70, min: 15, max: 400, step: 5 },          // seconds between random events
+  civilians: { value: 26, min: 0, max: 60, step: 1 },
+};

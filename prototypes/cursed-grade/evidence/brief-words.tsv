@@ -1,0 +1,6 @@
+this but don't	the build keeps the reference's pixel look (pixelated, isometric, outlined) but not its map: an original city instead of an island port	evidence/play.png
+that	'that' is the reference image's map (an island port); the overworld is an original layout of school, river, city grid, station, neighbourhood, forest, hospital, cursed district and volcano	evidence/play.png
+pixelated	the world is drawn at 427x240 and scaled x3 with no smoothing; every sprite is pixel art drawn in code	evidence/play.png
+2D	the world is a 2D isometric pixel buffer (2.5D)	evidence/play.png
+3D	a real height axis: jumps, launchers, air combos and slams have height and ground shadows; buildings are iso boxes with roofs (no true 3D renderer, which the brief put out of scope)	evidence/play.png
+visual quality	outlined animated figures with pose blending, hit flashes, afterimages, particles, screen shake, zoom punches and the inverted Black Flash frame	evidence/figures.png

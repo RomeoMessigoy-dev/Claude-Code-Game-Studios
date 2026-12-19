@@ -1,0 +1,181 @@
+# The one-shot's small check (check-run/1).
+# Written by one-shot-check.sh --record: the results are /prototype's reading of
+# evidence/self-check.tsv; never edited by hand.
+kind: check-run/1
+engine: web
+browser: "HeadlessChrome/158.0.0.0"
+time: "2026-12-19 07:56:28"
+checks:
+  - id: boots
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: shot
+    result: pass
+    evidence:
+      - "evidence/play.png"
+  - id: outlines
+    result: pass
+    evidence:
+      - "evidence/figures.png"
+  - id: brief-words
+    result: pass
+    evidence:
+      - "evidence/brief-words.tsv"
+  - id: emoji
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: nearest-game
+    result: pass
+    evidence:
+      - "evidence/nearest-game.txt"
+brief_checklist:
+  - id: L1
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Look: chunky isometric pixel art at a low internal resolution scaled up nearest-neighbour; saturated palette like the reference — deep greens, warm timber, teal shallows, navy water — turned toward a Tokyo/Jujutsu setting: grey asphalt, dark tiled roofs, neon shop signs; cursed zones purple-black. Cursed energy: blue for sorcerers, red-purple for curses. Every figure an outlined pixel sprite, never emoji, never plain circles. Signature detail: Black Flash flips the screen to an inverted black-and-red frame. *(inferred (strong))*"
+  - id: L2
+    result: pass
+    evidence: "evidence/play.png"
+    item: "References: references/pasted-1.jpg (pixel density, outlined iso buildings, colour richness — NOT its map)."
+  - id: L3
+    result: pass
+    evidence: "index.html:192"
+    item: "View: 2.5D isometric · Camera: follows the hero with smoothing; shake, hit-stop zoom, domain camera pulls. *(inferred (strong))*"
+  - id: F1
+    result: pass
+    evidence: "js/ui.js"
+    item: "Character creator (name, colours, fighting style)"
+  - id: F2
+    result: pass
+    evidence: "js/combat.js"
+    item: "Fluid combat: light chains, heavy, launcher, air combo, slam, dash attack, dodge + perfect dodge, block + parry + counter, grab/throw, finishers, hit-stop, shake, trails, debris"
+  - id: F3
+    result: pass
+    evidence: "js/combat.js"
+    item: "Black Flash: timing window, distortion frame, chain bonus"
+  - id: F4
+    result: pass
+    evidence: "js/techniques.js"
+    item: "Cursed techniques with distinct movesets (Limitless, Shrine, Ten Shadows, Disaster Flames, Blood Manipulation, Boogie Woogie, Cursed Speech, Straw Doll, Idle Transfiguration, Ratio, ...)"
+  - id: F5
+    result: pass
+    evidence: "evidence/domain-void.png"
+    item: "Domain Expansions: hand-sign cinematic, domain arena, sure-hit, clash, collapse, cooldown"
+  - id: F6
+    result: pass
+    evidence: "js/world.js"
+    item: "Open world: Jujutsu High, Tokyo streets/shops, neighbourhood, forest, subway, cursed district; NPCs, day/night, rain, destructible props"
+  - id: F7
+    result: pass
+    evidence: "evidence/boss.png"
+    item: "Bosses with phases and intros; missions, side quests, random events"
+  - id: F8
+    result: pass
+    evidence: "js/progression.js"
+    item: "Progression: levels, skill points, Grade 4 → Special Grade, shop gear/accessories, technique mastery"
+  - id: F9
+    result: pass
+    evidence: "js/ui.js"
+    item: "Canon-inspired playable presets with their techniques"
+  - id: F10
+    result: pass
+    evidence: "evidence/play.png"
+    item: "HUD (HP/CE/stamina, hotbar + cooldowns, level/rank, quest tracker, minimap) and menus (skills, inventory, map); procedural Web Audio"
+  - id: S1
+    result: pass
+    evidence: "js/combat.js"
+    item: "combat · in the slice"
+  - id: S2
+    result: pass
+    evidence: "js/combat.js"
+    item: "Black Flash · in the slice"
+  - id: S3
+    result: pass
+    evidence: "js/techniques.js"
+    item: "cursed techniques · in the slice"
+  - id: S4
+    result: pass
+    evidence: "js/domains.js"
+    item: "domain expansions · in the slice"
+  - id: S5
+    result: pass
+    evidence: "js/world.js"
+    item: "open world and exploration · in the slice"
+  - id: S6
+    result: pass
+    evidence: "js/ai.js"
+    item: "bosses · in the slice"
+  - id: S7
+    result: pass
+    evidence: "js/progression.js"
+    item: "missions and progression · in the slice"
+  - id: S8
+    result: pass
+    evidence: "js/ui.js"
+    item: "character customization · in the slice"
+  - id: S9
+    result: pass
+    evidence: "js/ai.js"
+    item: "NPCs and world simulation · thin stand-in *(guessed)*"
+  - id: S10
+    result: pass
+    evidence: "js/progression.js"
+    item: "equipment, clothing, accessories · thin stand-in *(guessed)*"
+  - id: S11
+    result: pass
+    evidence: "js/progression.js"
+    item: "day and night, weather · thin stand-in *(guessed)*"
+  - id: S12
+    result: pass
+    evidence: "js/world.js"
+    item: "building interiors · thin stand-in *(guessed)*"
+  - id: M1
+    result: pass
+    evidence: "js/ui.js"
+    item: "You make your sorcerer: name, hair / skin / outfit colours, fighting style (Brawler / Blade / Swift)."
+  - id: M2
+    result: pass
+    evidence: "js/progression.js"
+    item: "You arrive in the Jujutsu High courtyard; a teacher NPC teaches by doing: move, jump, J-J-J chain."
+  - id: M3
+    result: pass
+    evidence: "js/progression.js"
+    item: "A training dummy teaches heavy, launcher, air combo and dodge."
+  - id: M4
+    result: pass
+    evidence: "js/progression.js"
+    item: "A Grade 4 curse crawls out of the shrine; your first kill bursts XP."
+  - id: M5
+    result: pass
+    evidence: "js/progression.js"
+    item: "Its last hit opens a Black Flash prompt — landing it is the first payoff."
+  - id: M6
+    result: not_run
+    mark: not assessed
+    why: "this item is only the brief's (guessed) marker: there is no sentence to check"
+    item: "*(guessed)*"
+  - id: C1
+    result: pass
+    evidence: "js/progression.js"
+    item: "Real trouble arrives at about minute 3–5 in the city: packs of 3–5 curses around a Grade 3 brute."
+  - id: C2
+    result: pass
+    evidence: "index.html:150"
+    item: "Death returns you to the last shrine with everything kept and some yen lost."
+  - id: C3
+    result: pass
+    evidence: "js/progression.js"
+    item: "Later: Grade 2/1 zones, roaming special grades, bosses with phases and domains of their own."
+  - id: C4
+    result: not_run
+    mark: not assessed
+    why: "this item is only the brief's (guessed) marker: there is no sentence to check"
+    item: "*(guessed)*"
+measures:
+  - id: step-time
+    value: 293.400
+    unit: ms
+    by: browser
+    detail: "mean 1.108 ms, slowest 293.400 ms, 300 steps"

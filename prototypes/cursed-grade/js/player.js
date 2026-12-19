@@ -1,0 +1,228 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Question: does moving and fighting as a sorcerer feel fluid and powerful enough that you want to keep going from Grade 4 toward Special Grade?
+// Date: 2026-12-19
+// player.js — the player controller: reads input, moves with acceleration and a z axis, jumps
+// (double and wall jumps), dodges, sprints and slides, blocks and parries, charges cursed energy,
+// and turns J / K presses into chains, air combos, counters and Black Flash timing.
+'use strict';
+
+const Player = (() => {
+  const held = c => down.has(c);
+  const K = { up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'] };
+  const any = arr => arr.some(held);
+  let lastShift = -9, footT = 0;
+  const api = { godMode: false };
+
+  /** Make the player actor from the save's character. */
+  api.create = function (x, y) {
+    const s = Prog.save, c = s.char;
+    const a = Combat.makeActor({
+      kind: 'player', team: 'player', x, y, name: c.name, look: Object.assign({}, c.look), style: c.style, traits: c.traits || {},
+      draw: 'human', size: 0.28, scale: (c.traits && c.traits.height) || 1, techs: [c.tech],
+    });
+    api.refresh(a, true);
+    return a;
+  };
+  /** Recompute stats from level, style, skills and equipment. */
+  api.refresh = function (a, full) {
+    const s = Prog.save, st = STYLES[a.style];
+    const eq = Prog.equipStats();
+    a.maxHp = Math.round((tune.hpStart + (s.level - 1) * tune.hpPerLevel + Prog.sumSkill('hp') + (eq.hp || 0)) * st.hpMul);
+    a.maxCe = Math.round(tune.ceStart + (s.level - 1) * tune.cePerLevel + Prog.sumSkill('ce') + (eq.ce || 0) + (s.items.finger || 0) * 10);
+    a.dmg = tune.baseDamage + (eq.atk || 0);
+    a.def = eq.def || 0;
+    a.speed = tune.walkSpeed * (1 + (eq.speed || 0)) * ((a.traits && a.traits.speed) || 1);
+    const w = Prog.weapon();
+    a.weaponDraw = (w && w.kind) || (c => c.weapon)(s.char) || st.weapon;
+    if (s.char.weapon && (!w || w.id === 'wraps')) a.weaponDraw = s.char.weapon;
+    a.weaponKb = w && w.kind === 'hammer' ? 1.1 : 1;
+    const o = Prog.outfit(); if (o && o.outfit !== undefined && !s.char.fixedLook) a.look.outfit = o.outfit;
+    a.techGuard = Prog.has('guard') || Prog.has('amplify');
+    if (full) { a.hp = a.maxHp; a.ce = a.maxCe; a.stamina = tune.staminaMax; }
+    a.hp = Math.min(a.hp, a.maxHp); a.ce = Math.min(a.ce, a.maxCe);
+  };
+  api.dmgMul = () => { const s = Prog.save; return (1 + (s.level - 1) * tune.dmgPerLevel) * STYLES[G.player.style].dmgMul * (G.player.buffs.overtime ? 1.5 : 1) * (G.player.buffs.redscale ? 1.3 : 1) * (G.player.buffs.mass ? 1.4 : 1) * (G.player.bfZone > 0 ? 1.15 : 1) * (1 + Prog.save.mastery.combat * 0.01); };
+  api.techMul = () => api.dmgMul() * (1 + Prog.sumSkill('techDmg')) * Prog.masteryMul(G.player.techs[0]);
+  api.defense = () => 0;
+  api.critChance = () => 0.05 + (Prog.equipStats().crit || 0);
+  api.bfWindow = (a) => (a.bfZone > 0 ? tune.bfZoneWindow : tune.bfWindow) + (STYLES[a.style].bfBonus || 0) + Prog.sumSkill('bf') + (Prog.equipStats().bf || 0);
+
+  /** Screen-space input to a world-space unit vector. */
+  function inputDir() {
+    const sx = (any(K.right) ? 1 : 0) - (any(K.left) ? 1 : 0), sy = (any(K.down) ? 1 : 0) - (any(K.up) ? 1 : 0);
+    if (!sx && !sy) return null;
+    let wx = sx / 16 + sy / 8, wy = sy / 8 - sx / 16; const l = Math.hypot(wx, wy); wx /= l; wy /= l;
+    return [wx, wy];
+  }
+  api.inputDir = inputDir;
+
+  api.update = function (a, dt) {
+    if (a.state === 'dead') return;
+    // regen
+    a.staminaT -= dt; if (a.staminaT <= 0) a.stamina = Math.min(tune.staminaMax, a.stamina + tune.staminaRegen * dt);
+    const regen = tune.ceRegen * (1 + Prog.sumSkill('ceRegenMul')) + (Prog.equipStats().ceRegen || 0);
+    a.ce = Math.min(a.maxCe, a.ce + regen * dt * (a.burnout > 0 ? 0.3 : 1));
+    if (a.burnout > 0) a.burnout -= dt;
+    const dir = inputDir();
+    a.inputA = dir ? Math.atan2(dir[1], dir[0]) : null;
+    if (pressed('KeyT')) lockOn(a);
+    if (a.lockTarget && (!a.lockTarget.alive || dist(a.x, a.y, a.lockTarget.x, a.lockTarget.y) > 14)) a.lockTarget = null;
+
+    // ---- actions available in most states ----
+    if (pressed('KeyL')) { a.blockPressT = 0; }
+    a.blocking = held('KeyL') && (a.state === 'move') && !a.charging;
+    if (G.domain && G.domain.caster !== a && G.domain.state === 'active' && a.blocking && Prog.has('simpledomain') && a.ce > 1) { a.simpleDomain = true; a.ce -= tune.simpleDomainDrain * dt; } else a.simpleDomain = false;
+    const shiftDown = held('ShiftLeft') || held('ShiftRight');
+    if (pressed('ShiftLeft') || pressed('ShiftRight')) { lastShift = G.time; tryDodge(a, dir); }
+    if (pressed('Space')) jumpInput(a, dir);
+    if (pressed('KeyJ')) api.attackInput('J');
+    if (pressed('KeyK')) api.attackInput('K');
+    if (pressed('KeyF')) { if (a.state === 'grab') Combat.throwGrab(a, dir ? Math.atan2(dir[1], dir[0]) : a.aim); else if (a.state === 'move' && a.grounded && Prog.has('grapple')) Combat.tryGrab(a); else if (!Prog.has('grapple')) UI.toast('Learn GRAPPLE in the skill tree (TAB)'); }
+    for (let i = 1; i <= 4; i++) if (pressed('Digit' + i)) Tech.cast(a, i - 1);
+    if (pressed('KeyR')) Domains.expand(a);
+    if (pressed('KeyQ')) Prog.useItem('onigiri');
+    if (pressed('KeyE')) Interact.use(a);
+
+    // charge cursed energy / reverse cursed technique
+    a.charging = held('KeyC') && a.state === 'move' && a.grounded;
+    a.rct = held('KeyH') && Prog.has('rct') && a.state === 'move' && a.ce > 1 && a.hp < a.maxHp;
+    if (a.charging) {
+      a.ce = Math.min(a.maxCe, a.ce + tune.ceChargeRate * dt); a.vx *= 0.7; a.vy *= 0.7; Combat.setPose(a, 'charge', 10);
+      if (rng() < 0.6) Render.burst(a.x + rand(-0.3, 0.3), a.y + rand(-0.3, 0.3), a.z + rand(0, 1.2), 1, 'ce', ['#5ab0ff', '#8ad0ff', '#fff'], 0.6, 0.7);
+      a.chargeSnd = (a.chargeSnd || 0) - dt; if (a.chargeSnd <= 0) { a.chargeSnd = 0.25; Sound.play('charge'); }
+      if (a.ce >= a.maxCe && !a.fullFx) { a.fullFx = true; Render.ring(a.x, a.y, 0.2, 0.2, 1.6, '#8ad0ff', 0.4); Sound.play('ceBurst'); }
+      return;
+    }
+    a.fullFx = false;
+    if (a.rct) { a.ce -= tune.rctCost * dt; a.hp = Math.min(a.maxHp, a.hp + tune.rctHeal * dt); a.vx *= 0.7; a.vy *= 0.7; Combat.setPose(a, 'sign', 10); if (rng() < 0.5) Render.burst(a.x, a.y, a.z + rand(0.2, 1.4), 1, 'ce', ['#7aff9a', '#d0ffd8'], 0.5, 0.7); return; }
+
+    if (a.state === 'move') {
+      const sprint = shiftDown && G.time - lastShift > tune.sprintDelay && dir && a.grounded;
+      a.sprinting = sprint;
+      let target = a.blocking ? a.speed * 0.35 : sprint ? tune.sprintSpeed * ((a.traits && a.traits.speed) || 1) * (1 + (Prog.equipStats().speed || 0)) : a.speed;
+      if (a.buffs.speed) target *= 1.5;
+      const acc = tune.accel * (a.grounded ? 1 : tune.airControl);
+      if (dir) {
+        a.vx = approach(a.vx, dir[0] * target, acc * dt * Math.max(1, Math.abs(a.vx - dir[0] * target) / target)); a.vy = approach(a.vy, dir[1] * target, acc * dt * Math.max(1, Math.abs(a.vy - dir[1] * target) / target));
+        if (!a.lockTarget) a.aim = Math.atan2(dir[1], dir[0]);
+      } else if (a.grounded) { a.vx = approach(a.vx, 0, tune.friction * dt); a.vy = approach(a.vy, 0, tune.friction * dt); }
+      if (a.lockTarget) a.aim = Math.atan2(a.lockTarget.y - a.y, a.lockTarget.x - a.x);
+      Combat.faceAim(a);
+      const sp = Math.hypot(a.vx, a.vy);
+      a.moving = sp > 0.4;
+      a.sprintGhost = sprint && sp > tune.sprintSpeed * 0.8 && ((a.traits && a.traits.run) === 'glide' || (a.traits && a.traits.speed > 1.15));
+      // pose: blocking > air > landing > running > idle
+      if (a.blocking) Combat.setPose(a, 'block', 25);
+      else if (!a.grounded) Combat.setPose(a, a.vz > 0 ? 'air' : 'fall', 10);
+      else if (a.landT > 0) Combat.setPose(a, 'land', 30);
+      else if (sp > 0.4) {
+        a.runPh += dt * (5 + sp * 1.7);
+        Combat.setPose(a, Combat.runPose(a, clamp(sp / tune.sprintSpeed, 0, 1)), 22);
+        footT -= dt * sp; if (footT <= 0) { footT = 1.6; Sound.play('step'); if (sprint) Combat.dust(a, 1); }
+      } else {
+        const br = Math.sin(a.animT * 2.2);
+        const idle = Object.assign({}, POSES[G.combatT > 0 ? 'fight' : 'stand']); idle.crouch += br * 0.4; idle.sF += br * 3; idle.sB -= br * 3;
+        Combat.setPose(a, idle, 8);
+      }
+    }
+    if (a.state === 'grab' && pressed('KeyJ')) Combat.grabStrike(a);
+    G.combatT = Math.max(0, (G.combatT || 0) - dt);
+  };
+  function lockOn(a) {
+    if (a.lockTarget) { a.lockTarget = null; return; }
+    let best = null, bd = 12;
+    for (const b of Combat.enemiesOf(a)) { if (b.state === 'dead') continue; const d = dist(a.x, a.y, b.x, b.y); if (d < bd) { bd = d; best = b; } }
+    a.lockTarget = best; if (best) Sound.play('ui');
+  }
+  function tryDodge(a, dir) {
+    if (!(a.state === 'move' || (a.state === 'attack' && a.move && a.phase === 2) || (a.state === 'attack' && a.move && a.phase === 0 && a.mt < 0.05))) {
+      // air recovery: a juggled player flips out of a combo
+      if (a.state === 'hit' && a.st < 0.25) { airRecover(a, dir); }
+      return;
+    }
+    if (a.stamina < tune.dodgeStamina * 0.5) { UI.toast('Out of stamina'); return; }
+    if (a.state === 'attack') Combat.endMove(a);
+    a.stamina -= tune.dodgeStamina; a.staminaT = 0.6;
+    const ang = dir ? Math.atan2(dir[1], dir[0]) : a.aim + Math.PI;
+    const shadowStep = Prog.has('guard') && a.techs[0] === 'tenshadows';
+    a.state = 'dodge'; a.st = tune.dodgeTime * (shadowStep ? 1.25 : 1); a.iframes = tune.dodgeIframes + (STYLES[a.style].dodgeBonus || 0) + (shadowStep ? 0.15 : 0);
+    a.dodgeStart = G.time; a.perfectUsed = false; a.slideMove = a.sprinting;
+    const sp = tune.dodgeSpeed * (a.slideMove ? 1.2 : 1);
+    a.vx = Math.cos(ang) * sp; a.vy = Math.sin(ang) * sp; a.aim = ang; Combat.faceAim(a);
+    a.ghostCol = shadowStep ? '#2a2040' : '#5ab0ff';
+    Combat.setPose(a, a.slideMove ? 'dash' : 'roll', 40); a.spinning = !a.slideMove;
+    Sound.play('dodge'); Quests.event('dodge');
+    if (!a.grounded) a.vz = Math.max(a.vz, 2);
+  }
+  function airRecover(a, dir) {
+    a.state = 'move'; a.juggle = 0; a.knockdown = false; a.vz = 5; a.iframes = 0.3;
+    if (dir) { a.vx = dir[0] * 4; a.vy = dir[1] * 4; }
+    Sound.play('dodge'); Combat.popup(a, 'RECOVER', '#8ad0ff'); Combat.setPose(a, 'air', 30);
+  }
+  function jumpInput(a, dir) {
+    if (a.state === 'hit' && a.st < 0.25) { airRecover(a, dir); return; }
+    if (a.state === 'down') { a.state = 'getup'; a.st = 0.15; a.invuln = 0.4; Combat.setPose(a, 'roll', 30); if (dir) { a.vx = dir[0] * 7; a.vy = dir[1] * 7; } Sound.play('dodge'); return; }
+    if (a.state !== 'move' && !(a.state === 'attack' && a.phase === 2)) return;
+    if (a.state === 'attack') Combat.endMove(a);
+    const jm = (a.traits && a.traits.jump) || 1;
+    if (a.grounded) {
+      a.vz = tune.jumpVel * jm; a.grounded = false; a.jumps = 1; Sound.play('jump'); Combat.dust(a, 3);
+      // chase a launched enemy up into the air
+      if (a.launchedT > 0) {
+        const t = G.actors.find(b => b.juggle && b.alive && b.team !== a.team && dist(a.x, a.y, b.x, b.y) < 3);
+        if (t) { a.vz = Math.max(a.vz, t.vz * 0.92 + 3); a.vx = (t.x - a.x) * 2.5; a.vy = (t.y - a.y) * 2.5; a.aim = Math.atan2(t.y - a.y, t.x - a.x); Combat.faceAim(a); a.ghostT = 0; }
+      }
+    } else if (a.wallT > 0 && a.wallN) {
+      a.vz = tune.jumpVel * 0.9 * jm; a.vx = a.wallN[0] * 6; a.vy = a.wallN[1] * 6; a.wallT = 0; a.jumps = 1;
+      Sound.play('jump'); Combat.popup(a, 'WALL KICK', '#ffffff'); Render.burst(a.x, a.y, a.z, 6, 'smoke', '#d8d0c0', 2, 0.4);
+    } else if (a.jumps < 2) {
+      a.vz = tune.doubleJumpVel * jm; a.jumps = 2; Sound.play('jump');
+      Render.ring(a.x, a.y, a.z, 0.1, 0.7, '#ffffff', 0.25);
+      if (a.traits && a.traits.run === 'glide') a.glide = true;
+      Combat.setPose(a, 'roll', 30); a.pose.rot = -200;
+    }
+  }
+  /** J or K: start, chain, buffer, or time a Black Flash. */
+  api.attackInput = function (btn) {
+    const a = G.player; if (!a || a.state === 'dead') return;
+    G.combatT = 4;
+    if (a.state === 'grab') { if (btn === 'J') Combat.grabStrike(a); else Combat.throwGrab(a, a.aim); return; }
+    if (a.state === 'attack') {
+      const m = a.move;
+      if (a.phase === 0 && m.bf && btn === 'K' && !a.bfPrimed && !a.bfFailed) {
+        const left = m.t[0] - a.mt, win = api.bfWindow(a);
+        if (left <= win && left >= -0.02) { a.bfPrimed = true; Sound.play('bfReady'); }
+        else if (left > win) a.bfFailed = true;
+        return;
+      }
+      if (a.phase >= 1 || a.mt > m.t[0] * 0.5) a.buffered = btn;
+      return;
+    }
+    if (a.state === 'dodge' && a.st < 0.12 && btn === 'J' && Prog.has('dashstrike')) { a.state = 'move'; a.pose.rot = 0; Combat.startMove(a, 'DASH'); return; }
+    if (a.state !== 'move' || a.charging) return;
+    if (a.counterT > 0 && btn === 'J' && Prog.has('counter')) { a.counterT = 0; Combat.startMove(a, 'COUNTER'); return; }
+    if (a.bfFollow > 0 && btn === 'K') { a.bfFollow = 0; Combat.startMove(a, 'BFX'); return; }
+    if (!a.grounded) { if (btn === 'K' && Prog.has('aircombo')) Combat.startMove(a, 'AK'); else Combat.startMove(a, 'A1'); return; }
+    if (a.sprinting && btn === 'J' && Prog.has('dashstrike')) { Combat.startMove(a, 'DASH'); return; }
+    if (btn === 'K') {
+      const t = Combat.autoTarget(a, 2.2);
+      if (t && Prog.has('finisher') && !t.boss && !t.dummy && t.hp < t.maxHp * tune.finisherHp && (t.state === 'stun' || t.state === 'down' || t.state === 'hit')) { Combat.startMove(a, 'FINISH', { target: t }); return; }
+      if ((held('KeyW') || held('KeyS') || held('ArrowUp') || held('ArrowDown')) && Prog.has('launcher')) { Combat.startMove(a, 'LAUNCH'); return; } // W/S + K: the launcher
+      Combat.startMove(a, 'H'); return;
+    }
+    Combat.startMove(a, 'L1');
+  };
+
+  // ---- events from combat -------------------------------------------------------------------
+  api.onHit = function (b, info, dmg, bf) { G.combatT = 4; Prog.save.stats.hits++; if (info.tech) Prog.save.stats.techHits++; };
+  api.onDummy = function (b, dmg, o) { G.combatT = 4; Prog.save.stats.hits++; Quests.event('dummyHit', { bf: o.bf, dmg }); };
+  api.onHurt = function (dmg) { Sound.play('hurt'); Render.shake(2, 0.15); G.combatT = 4; };
+  api.onParry = function (a) { Prog.save.stats.parries++; Quests.event('parry'); };
+  api.onPerfectDodge = function (a) { Prog.save.stats.perfectDodges++; Quests.event('perfectDodge'); };
+  api.onBlackFlash = function (b) { Prog.save.stats.blackFlashes++; Prog.save.mastery.combat = Math.min(50, Prog.save.mastery.combat + 0.5); Quests.event('blackFlash', { chain: G.player.bfChain }); };
+  api.onDeath = function () {
+    const a = G.player; Sound.play('die'); Combat.setPose(a, 'down', 10); a.vz = 4; a.grounded = false;
+    G.deathT = 2.4; Render.flash('#000', 0.6);
+  };
+  return api;
+})();
