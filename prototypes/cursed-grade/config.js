@@ -94,4 +94,10 @@ window.CONFIG = {
   weatherChange: { value: 90, min: 20, max: 600, step: 5 },          // seconds between weather rolls
   eventInterval: { value: 70, min: 15, max: 400, step: 5 },          // seconds between random events
   civilians: { value: 26, min: 0, max: 60, step: 1 },
+
+  // ---- Touch controls (phones and tablets) ------------------------------------------------
+  touchStick: { value: 56, min: 30, max: 110, step: 2 },             // joystick radius in CSS px
+  touchDeadzone: { value: 0.3, min: 0.05, max: 0.7, step: 0.05 },    // fraction of the radius that does nothing
+  touchButton: { value: 46, min: 34, max: 90, step: 2 },             // main button size in CSS px
+  touchOpacity: { value: 0.55, min: 0.2, max: 1, step: 0.05 },
 };
