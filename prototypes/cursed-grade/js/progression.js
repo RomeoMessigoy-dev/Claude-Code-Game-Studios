@@ -100,7 +100,10 @@ const Prog = (() => {
   /** Technique mastery: grows with use; each level is +4% technique damage. */
   api.masteryLevel = id => Math.min(10, Math.floor(Math.sqrt((api.save.mastery.tech[id] || 0) / 4)));
   api.masteryMul = id => 1 + api.masteryLevel(id) * 0.04;
-  api.techUse = function (id, slot) { const m = api.save.mastery.tech; const before = api.masteryLevel(id); m[id] = (m[id] || 0) + Lore.talent().mastery; if (api.masteryLevel(id) > before) { UI.toast(Tech.TECHS[id].name + ' mastery ' + api.masteryLevel(id) + ': +4% technique damage'); Sound.play('levelUp'); Codex.onLevel(id, before, api.masteryLevel(id)); } };
+  /** Mastery points from skilled use (identity.js): hits, feats. Talent multiplies them. */
+  api.masteryGain = function (id, n) { const m = api.save.mastery.tech; const before = api.masteryLevel(id); m[id] = (m[id] || 0) + n * Lore.talent().mastery; if (api.masteryLevel(id) > before) { UI.toast(Tech.TECHS[id].name + ' mastery ' + api.masteryLevel(id) + ': +4% technique damage'); Sound.play('levelUp'); Codex.onLevel(id, before, api.masteryLevel(id)); } };
+  /** A cast on its own is worth little: mastery comes from using it well. */
+  api.techUse = function (id, slot) { const m = api.save.mastery.tech; const before = api.masteryLevel(id); m[id] = (m[id] || 0) + Lore.talent().mastery * tune.masteryCast; if (api.masteryLevel(id) > before) { UI.toast(Tech.TECHS[id].name + ' mastery ' + api.masteryLevel(id) + ': +4% technique damage'); Sound.play('levelUp'); Codex.onLevel(id, before, api.masteryLevel(id)); } };
   api.stat = k => { api.save.stats[k] = (api.save.stats[k] || 0) + 1; };
 
   api.gainXp = function (n) {
@@ -319,7 +322,9 @@ const Quests = (() => {
     const b = Combat.spawnEnemy(kind, p.x, p.y, 1);
     b.ai.aggro = true; b.ai.home = { x: p.x, y: p.y };
     for (const a of G.actors) if (a.kind === 'enemy' && !a.boss && dist(a.x, a.y, p.x, p.y) < 9 && kind !== 'fingerbearer') { a.alive = false; a.state = 'dead'; a.st = 1.5; }
-    G.boss = b;
+    G.boss = b; Tactics.resetHabits(); Tactics.persona(b);
+    if (!G.arena) G.arena = { x: p.x, y: p.y, r: tune.arenaRadius, foe: b, t: 0, zone: G.zone.id, col: (Tech.TECHS[b.techs[0]] || {}).col || '#c070ff' };
+    if (b.persona.intro) Combat.setTimeoutStep(null, 2.6, () => { if (b.alive) Combat.popup(b, b.persona.intro, '#ffb0c0'); });
     G.cinematic = { kind: 'boss', t: 0, dur: 2.4, title: b.def0.title, name: b.name.toUpperCase(), actor: b };
     Render.cam.focus = b; Sound.music(b.def0.music || 'boss'); Sound.play('bossIntro');
     return b;
@@ -412,7 +417,7 @@ const Sim = (() => {
   api.enterZone = function (id, x, y, silent) {
     const z = World.zones[id]; if (!z) return;
     if (G.domain) { G.domain = null; G.clash = null; G.cinematic = null; }
-    G.zone = z; G.actors = [G.player]; G.fx = []; G.pickups = []; G.boss = null; Lore.onZone();
+    G.zone = z; G.actors = [G.player]; G.fx = []; G.pickups = []; G.boss = null; Lore.onZone(); Tactics.onZone();
     const p = G.player; p.x = x; p.y = y; p.z = 0; p.vx = p.vy = p.vz = 0; p.summons = [];
     Render.parts.length = 0;
     Render.cam.x = (x - y) * TW / 2; Render.cam.y = (x + y) * TH / 2 - 10;
@@ -600,7 +605,7 @@ const Sim = (() => {
       if (path === 'neutral' && rng() < 0.5) return;
       const evil = path === 'evil' || (path === 'neutral' && rng() < 0.5);
       UI.toast(evil ? 'EVENT: sorcerer hunters have found you!' : 'EVENT: a curse user ambush!');
-      for (let i = 0; i < 2; i++) { const q = World.randomFree(G.zone, null, at.x, at.y, 0, 2) || at; const e = Combat.spawnEnemy(evil ? 'sorchunter' : 'curseuser', q.x, q.y, lv + 1); e.ai.aggro = true; }
+      for (let i = 0; i < 3; i++) { const q = World.randomFree(G.zone, null, at.x, at.y, 0, 2) || at; const e = Combat.spawnEnemy(i === 2 ? 'warden' : evil ? 'sorchunter' : 'curseuser', q.x, q.y, lv + 1); e.ai.aggro = true; } // iteration 7: a Hex Warden backs the pair up
     }
   }
   api.checkRescue = function () {

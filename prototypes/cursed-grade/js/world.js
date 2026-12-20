@@ -263,14 +263,14 @@ const World = (() => {
       { region: R.HOMES, kinds: ['flyhead', 'crawler', 'crawler', 'grinner'] },
       { region: R.RIVER, kinds: ['flyhead', 'spitter'] },
       { region: R.FOREST, kinds: ['crawler', 'crawler', 'grinner', 'spitter', 'lanky'] },
-      { region: R.HOSPITAL, kinds: ['grinner', 'lanky', 'spitter', 'curseuser'] },
-      { region: R.CURSED, kinds: ['lanky', 'grinner', 'curseuser', 'lanky', 'spitter'] },
+      { region: R.HOSPITAL, kinds: ['grinner', 'lanky', 'spitter', 'curseuser', 'warden'] },
+      { region: R.CURSED, kinds: ['lanky', 'grinner', 'curseuser', 'lanky', 'spitter', 'warden'] },
       { region: R.VOLCANO, kinds: ['sentry', 'lanky', 'curseuser'] },
       { region: R.OLDTOWN, kinds: ['flyhead', 'crawler', 'grinner', 'lanky', 'sentry'] },
-      { region: R.YARDS, kinds: ['grinner', 'spitter', 'curseuser', 'lanky', 'crawler'] },
+      { region: R.YARDS, kinds: ['grinner', 'spitter', 'curseuser', 'lanky', 'crawler', 'warden'] },
       { region: R.FIELDS, kinds: ['crawler', 'flyhead', 'spitter', 'grinner'] },
       { region: R.QUARRY, kinds: ['grinner', 'sentry', 'lanky', 'spitter'] },
-      { region: R.GRAVES, kinds: ['lanky', 'curseuser', 'transfigured', 'grinner', 'flyhead'] },
+      { region: R.GRAVES, kinds: ['lanky', 'curseuser', 'transfigured', 'grinner', 'flyhead', 'warden'] },
     ];
     z.npcSpots = { sidewalks: collect(z, t => t === T.WALK, 400), school: collectRegion(z, R.SCHOOL, T.STONE, 80), homes: collect(z, t => t === T.ROAD, 200, R.HOMES) };
     return z;

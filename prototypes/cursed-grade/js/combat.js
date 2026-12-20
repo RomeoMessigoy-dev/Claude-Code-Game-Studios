@@ -30,14 +30,14 @@ const Combat = (() => {
   }
   /** Spawn an enemy of a kind at a level near the player's. */
   function spawnEnemy(kind, x, y, lvl = 1, extra = {}) {
-    const d = ENEMIES[kind], diff = [0.7, 1, 1.35][tune.difficulty | 0];
+    const d = ENEMIES[kind], diff = Tactics.diff().hp;
     const lv = d.boss ? 1 : lvl, k = 1 + (lv - 1) * 0.11;
     const a = makeActor(Object.assign({
       kind: 'enemy', team: 'curse', enemy: kind, def0: d, name: d.name, grade: d.grade, x, y,
       hp: Math.round(d.hp * k * tune.enemyHp * diff), dmg: d.dmg * (1 + (lv - 1) * 0.08) * tune.enemyDmg * diff, speed: d.speed,
       size: d.size, draw: d.draw, look: d.look ? Object.assign({}, d.look) : null, level: lv, poise: d.poise || 0, boss: !!d.boss,
       xp: Math.round(d.xp * (1 + (lv - 1) * 0.12)), yen: Math.round(d.yen * (1 + (lv - 1) * 0.1)), fly: !!d.fly, dummy: !!d.dummy,
-      ai: { mode: 'idle', t: rng() * 2, think: 0, home: { x, y } }, scale: d.size > 0.7 ? 2 : 1,
+      ai: { mode: 'idle', state: 'idle', t: rng() * 2, think: 0, home: { x, y } }, scale: d.size > 0.7 ? 2 : 1,
     }, extra));
     if (d.style) { a.style = d.style; a.weaponDraw = STYLES[d.style].weapon || (d.look && d.look.weapon) || null; }
     if (d.tech) a.techs = [d.tech];
@@ -46,6 +46,7 @@ const Combat = (() => {
     if (kind === 'curseuser' || kind === 'sorchunter') a.team = 'curse';
     if (d.look && d.look.traits && d.look.traits.height) a.scale = d.look.traits.height;
     if (d.boss) { a.ce = a.maxCe = 300; }
+    else if (a.techs.length) { a.ce = a.maxCe = tune.enemyCe; } // curse users and sorcerers can afford their techniques (they had none before)
     a.z = a.fly ? 0 : 0;
     G.actors.push(a);
     return a;
@@ -120,7 +121,7 @@ const Combat = (() => {
   }
   function dust(a, n) { Render.burst(a.x, a.y, a.z, n, 'smoke', ['#d8d0c0', '#b8b0a0'], 2, 0.5); }
   function wallSplat(a, sp) {
-    const dmg = Math.round(sp * 1.6);
+    const dmg = Math.round(sp * 1.6 * Identity.wallSplat(a));
     hurt(a, dmg, a.lastHitBy, { noReact: true });
     a.vx = -a.vx * 0.3; a.vy = -a.vy * 0.3; a.vz = 3; a.knockdown = true; a.thrown = false;
     Render.shake(4, 0.25); Render.burst(a.x, a.y, a.z + 0.6, 14, 'debris', ['#8a8680', '#6a6660', '#b8b0a0'], 5, 0.9);
@@ -156,6 +157,7 @@ const Combat = (() => {
     let m = getMove(a, id);
     if (!m) return false;
     if (m.req && !hasSkill(a, m.req)) return false;
+    if (a === G.player) Tactics.onPlayerMove(id);
     a.state = 'attack'; a.move = m; a.moveId = id; a.mt = 0; a.phase = 0; a.hitList = new Set(); a.buffered = null; a.multiI = 0;
     a.bfPrimed = false; a.bfFailed = false; a.spinning = !!m.spin;
     a.infused = false;
@@ -291,6 +293,7 @@ const Combat = (() => {
     if (b.techGuard && Tech.guard && !guardPass && Tech.guard(b, a, info)) return false;
     // blocking and parrying
     const facingHit = Math.abs(angleDiff(b.aim, dirA + Math.PI)) < 1.9 || info.tech;
+    if (b.blocking && facingHit && a.ai && a.ai.crush && info.hs === 'heavy' && b.state === 'move') { a.ai.crush = false; guardBreak(b); }
     if (b.blocking && facingHit && !info.noBlock && b.state === 'move') {
       if (b.blockPressT < tune.parryWindow && !info.tech) { parry(b, a); return false; }
       let cost = tune.blockStamina * (info.hs === 'heavy' ? 1.8 : 1) * (b === G.player && Prog.has && Prog.has('tough2') ? 0.6 : 1);
@@ -305,13 +308,15 @@ const Combat = (() => {
       return true;
     }
     // damage
-    let dmg = info.dmg, crit = !!info.crit;
+    const idk = a === G.player ? Identity.deal(a, b, info) : 1;
+    let dmg = info.dmg * idk, crit = !!info.crit;
     if (a === G.player && !crit && rng() < Player.critChance() + (a.buffs.streak ? tune.streakCrit : 0)) crit = true;
     if (b.marked && a === G.player) { crit = true; }
     if (crit) dmg *= 1.5;
-    if (b.status.frozen > 0 && info.hs === 'heavy') { dmg *= 1.8; b.status.frozen = 0; Render.burst(b.x, b.y, b.z + 0.7, 16, 'shard', ['#bfe8ff', '#fff', '#8ad0ff'], 5, 0.8); Sound.play('glass'); popup(b, 'SHATTER', '#bfe8ff'); }
+    if (b.status.frozen > 0 && info.hs === 'heavy') { dmg *= 1.8; b.status.frozen = 0; if (a === G.player) Identity.shatter(a, b); Render.burst(b.x, b.y, b.z + 0.7, 16, 'shard', ['#bfe8ff', '#fff', '#8ad0ff'], 5, 0.8); Sound.play('glass'); popup(b, 'SHATTER', '#bfe8ff'); }
     if (b.buffs.mass) dmg *= 0.5;
     if (b.buffs.soulshape) dmg *= 0.7;
+    if (b.buffs.ward) { dmg *= 1 - tune.wardBlock; if (rng() < 0.3) Render.ring(b.x, b.y, b.z + 0.8, 0.3, 0.9, '#8affc0', 0.25); }
     if (b.status.echo > 0 && a.team !== b.team) { dmg *= 1 + tune.echoBonus; if (rng() < 0.5) Render.ring(b.x, b.y, b.z + 0.8, 0.2, 0.9, '#e8a8ff', 0.25); }
     // Crimson Spark
     let bf = false;
@@ -331,13 +336,15 @@ const Combat = (() => {
     b.lastHitBy = a;
     if (a === G.player && a.techs[0] === 'luck' && a.team !== b.team) a.odds = Math.min(0.95, (a.odds || 0) + tune.luckPerHit);
     hurt(b, dmg, a, { crit, bf });
+    if (a === G.player) { Identity.after(a, b, info, dmg); a.lastFoe = b; a.lastFoeT = G.time; }
+    if (b === G.player && react) Tactics.onTeamHit(a, b);
     if (!b.alive) react = true;
     // reaction
     if (react && !b.dummy) {
       b.state = 'hit'; b.move = null; b.spinning = false; b.pose.rot = 0;
       b.st = (info.stun || 0.35) * (b.boss ? 0.5 : 1) * (bf ? 1.6 : 1);
       b.knockdown = !!info.knockdown || bf;
-      const kb = (info.kb || 2) * (bf ? 1.8 : 1) * (b.boss ? 0.45 : 1) * (a.weaponKb || 1);
+      const kb = (info.kb || 2) * (bf ? 1.8 : 1) * (b.boss ? 0.45 : 1) * (a.weaponKb || 1) * Identity.kbMul(a, b);
       b.vx = Math.cos(dirA) * kb; b.vy = Math.sin(dirA) * kb;
       if (info.launch) { b.vz = tune.launchVel * (b.boss ? 0.6 : 1); b.juggle = 1; b.knockdown = false; b.st = 1.1; b.z += 0.05; b.grounded = false; if (a === G.player) a.launchedT = 0.6; }
       else if (info.spike && !b.grounded) { b.vz = -16; b.knockdown = true; }
@@ -373,7 +380,7 @@ const Combat = (() => {
   function hurt(b, dmg, a, o = {}) {
     if (b.dummy) { b.dummyDmg = (b.dummyDmg || 0) + dmg; dmgNum(b, dmg, o); if (a === G.player) Player.onDummy(b, dmg, o); return; }
     if (b === G.player && Player.godMode) dmg = 0;
-    if (b === G.player) dmg *= Lore.fx().taken;
+    if (b === G.player) { dmg *= Lore.fx().taken; dmg = Identity.taken(b, a, o, dmg); }
     if (G.spar) dmg = Lore.sparGuard(b, dmg);
     b.hp -= dmg; b.hitsTaken++;
     if (b === G.player) { Player.onHurt(dmg); }
@@ -396,7 +403,10 @@ const Combat = (() => {
       Render.burst(b.x, b.y, b.z + 0.6, b.boss ? 60 : 18, 'ce', ['#3a1a4a', '#7a2a8a', '#1a0a1a', '#c070ff'], b.boss ? 5 : 3, 1.2);
     }
     if (b.kind === 'enemy') Prog.onKill(b, a);
-    if (b.summonOf) { const o = b.summonOf; o.summons = o.summons.filter(s => s !== b); }
+    if (b.kind === 'enemy') Identity.kill(b, a);
+    if (b.ai) b.ai.state = 'defeated';
+    if (b.boss && b.persona && b.persona.lose) popup(b, b.persona.lose, '#ffd84f');
+    if (b.summonOf) { Identity.summonLost(b); const o = b.summonOf; o.summons = o.summons.filter(s => s !== b); }
     // grabbed?
     for (const o of G.actors) if (o.grabbing === b) { o.grabbing = null; o.state = 'move'; }
   }
@@ -417,7 +427,8 @@ const Combat = (() => {
     Render.ring(b.x, b.y, b.z + 0.8, 0.1, 1.4, '#ffe9a0', 0.3, 2);
     stagger(a, a.boss ? 0.9 : 1.6);
     b.counterT = 0.9; popup(b, 'PARRY', '#ffe9a0');
-    if (b === G.player) Player.onParry(a);
+    if (b === G.player) { Player.onParry(a); Identity.perfect(b); }
+    else if (b.ai) b.ai.punish = 0.8;
   }
   function stagger(a, t) { if (!a.alive) return; a.state = 'stun'; a.st = t; a.move = null; a.spinning = false; a.pose.rot = 0; setPose(a, 'dizzy', 15); a.vx *= 0.2; a.vy *= 0.2; }
   function guardBreak(b) { Sound.play('glass'); popup(b, 'GUARD BREAK', '#ff6a6a'); stagger(b, 1.3); b.blocking = false; }
@@ -425,7 +436,7 @@ const Combat = (() => {
     b.perfectUsed = true; b.counterT = 1.0;
     G.slowmo = tune.slowmoTime; Sound.play('perfect'); Render.flash('#8ad0ff', 0.25); Render.zoomPunch(1.05);
     popup(b, 'PERFECT DODGE', '#8ad0ff');
-    if (b === G.player) Player.onPerfectDodge(a);
+    if (b === G.player) { Player.onPerfectDodge(a); Identity.perfect(b); }
   }
   /** The Crimson Spark itself: inverted frames, black-red lightning, a shockwave and a boom. */
   function blackFlashFx(a, b, hx, hy, hz) {

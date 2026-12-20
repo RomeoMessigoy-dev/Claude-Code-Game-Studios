@@ -206,7 +206,8 @@ const ROSTER = [
 
 // ---- Enemies ----------------------------------------------------------------------------
 // Each kind has its own silhouette (render.js draws by `draw`). hp and dmg are at difficulty 1.
-// ai: 'swarm' | 'melee' | 'brute' | 'ranged' | 'skirmisher' | 'sorcerer' | 'boss'.
+// ai: 'swarm' | 'melee' | 'brute' | 'ranged' | 'skirmisher' | 'sorcerer' | 'support' | 'boss'. Iteration 7: each brain
+// also gets a personality (tactics.js persona) and a squad role; bosses fight in behaviour phases.
 /** A boss wears its own original design on top of a roster entry: a feature (crown, hood, kiln mask...), cloth and an aura. */
 function bossLook(id, o) { const r = ROSTER.find(q => q.id === id) || {}; return Object.assign({}, r, o, { traits: Object.assign({}, r.traits, o.traits) }); }
 const ENEMIES = {
@@ -222,6 +223,10 @@ const ENEMIES = {
     moves: { rake: mv({ t: [0.3, 0.2, 0.45], dmg: 0.75, reach: 2, arc: 100, lunge: 5, kb: 4, multi: 2 }), stab: mv({ t: [0.45, 0.08, 0.5], dmg: 1.3, reach: 2.6, arc: 30, lunge: 6, kb: 6 }) } },
   curseuser: { name: 'Curse User', grade: 2, hp: 190, dmg: 12, speed: 4.4, xp: 70, yen: 450, draw: 'human', ai: 'sorcerer', size: 0.3,
     look: { hair: '#7a2a3a', hairStyle: 'messy', skin: '#e8b88f', eyes: '#c0392b', outfit: 5, acc: 'mask' }, style: 'blade', techs: ['blood', 'construction', 'ice', 'blackbird'] },
+  // iteration 7: a support curse user who stays behind the line, wards the front fighter and mends the hurt
+  warden: { name: 'Hex Warden', grade: 2, hp: 150, dmg: 10, speed: 4, xp: 80, yen: 500, draw: 'human', ai: 'support', size: 0.3, style: 'swift',
+    look: { hair: '#d8d0e8', hairStyle: 'long', skin: '#c89878', eyes: '#8affc0', outfit: 3, acc: 'mask' },
+    moves: { hex: mv({ t: [0.35, 0.1, 0.4], dmg: 0.9, reach: 8, proj: 'acid' }) } },
   // sorcerers sent after a player on the evil path
   sorchunter: { name: 'Sorcerer Hunter', grade: 2, hp: 200, dmg: 12, speed: 4.6, xp: 75, yen: 420, draw: 'human', ai: 'sorcerer', size: 0.3,
     look: { hair: '#1a1a24', hairStyle: 'short', skin: '#e8b88f', eyes: '#5ab0ff', outfit: 0, acc: 'none' }, style: 'brawler', techs: ['divergent', 'construction', 'ratio', 'sky'] },
@@ -234,13 +239,13 @@ const ENEMIES = {
   fingerbearer: { name: 'Relic Glutton', title: 'GRADE 1 CURSE', grade: 1, hp: 1500, dmg: 16, speed: 3.3, xp: 600, yen: 4000, draw: 'fingerbearer', ai: 'boss', size: 0.9, poise: 6, boss: true, music: 'boss',
     moves: { swipe: mv({ t: [0.4, 0.12, 0.45], dmg: 1, reach: 2.3, arc: 140, lunge: 4, kb: 7 }), slam: mv({ t: [0.7, 0.1, 0.7], dmg: 1.5, reach: 3, arc: 360, kb: 8, knockdown: true, slam: true, shake: 6 }), tendril: mv({ t: [0.6, 0.05, 0.5], dmg: 0.9, reach: 9, proj: 'tendril' }), roar: mv({ t: [0.5, 0.2, 0.6], dmg: 0.3, reach: 4, arc: 360, kb: 10, roar: true }) },
     phases: [1, 0.6, 0.3], summons: 'crawler' },
-  mahito: { name: 'Nuru the Kiln-Born', title: 'SPECIAL GRADE CURSE', grade: 0, hp: 2600, dmg: 18, speed: 4.6, xp: 1400, yen: 9000, draw: 'human', ai: 'boss', size: 0.32, poise: 3, boss: true, music: 'boss',
+  mahito: { name: 'Nuru the Kiln-Born', title: 'SPECIAL GRADE CURSE', grade: 0, hp: 2600, dmg: 18, speed: 4.6, xp: 1400, yen: 9000, draw: 'human', ai: 'boss', size: 0.32, poise: 3, boss: true, music: 'bossKiln',
     look: bossLook('mahito', { feature: 'clay', hair: '#3a3440', hairStyle: 'bob', skin: '#c8b8a8', eyes: '#c0213a', top: '#4a3a34', pants: '#2a2420', accent: '#e8d8c0', coat: '#5a4a40', aura: '#e8a878', acc: 'none', traits: { height: 1.2 } }), style: 'swift', tech: 'idle', domain: 'perfection', phases: [1, 0.65, 0.35] },
-  jogo: { name: 'Kazan the Cinder', title: 'SPECIAL GRADE CURSE', grade: 0, hp: 3200, dmg: 20, speed: 4.2, xp: 1900, yen: 12000, draw: 'human', ai: 'boss', size: 0.32, poise: 3, boss: true, music: 'boss',
+  jogo: { name: 'Kazan the Cinder', title: 'SPECIAL GRADE CURSE', grade: 0, hp: 3200, dmg: 20, speed: 4.2, xp: 1900, yen: 12000, draw: 'human', ai: 'boss', size: 0.32, poise: 3, boss: true, music: 'bossCinder',
     look: bossLook('jogo', { feature: 'cinder', hair: '#1a1414', hairStyle: 'buzz', skin: '#3a2e2a', eyes: '#ffd24a', top: '#2a2220', pants: '#1a1414', accent: '#ff7a2a', build: 1.35, aura: '#ff7a2a', acc: 'none', traits: { height: 1.3 } }), style: 'brawler', tech: 'flames', domain: 'coffin', phases: [1, 0.6, 0.3] },
-  toji: { name: 'Garo Ibuki', title: 'HIDDEN - SORCERER HUNTER', grade: 0, hp: 3000, dmg: 24, speed: 6, xp: 2500, yen: 20000, draw: 'human', ai: 'boss', size: 0.32, poise: 2, boss: true, music: 'boss',
+  toji: { name: 'Garo Ibuki', title: 'HIDDEN - SORCERER HUNTER', grade: 0, hp: 3000, dmg: 24, speed: 6, xp: 2500, yen: 20000, draw: 'human', ai: 'boss', size: 0.32, poise: 2, boss: true, music: 'bossHunter',
     look: bossLook('toji', { feature: 'hunter', coat: '#2a2a30', top: '#1a1a20', pants: '#141418', accent: '#a8a090', glow: '#ff3a3a', aura: '#8a8aa0', acc: 'none', traits: { height: 1.25 } }), style: 'blade', tech: 'restriction', phases: [1, 0.5], noDomain: true, dodgy: 0.45 },
-  sukuna: { name: 'Akuro', title: 'THE ASH KING', grade: 0, hp: 6400, dmg: 25, speed: 5, xp: 6000, yen: 50000, draw: 'human', ai: 'boss', size: 0.34, poise: 4, boss: true, music: 'boss',
+  sukuna: { name: 'Akuro', title: 'THE ASH KING', grade: 0, hp: 6400, dmg: 25, speed: 5, xp: 6000, yen: 50000, draw: 'human', ai: 'boss', size: 0.34, poise: 4, boss: true, music: 'bossAsh',
     look: bossLook('sukuna', { feature: 'ashking', hair: '#d8d4cc', hairStyle: 'long', skin: '#8a8078', eyes: '#ff5a2a', top: '#2a1418', pants: '#1a0c10', accent: '#d8c070', robe: true, cape: '#4a0a14', build: 1.2, aura: '#ff2a3a', acc: 'none', traits: { height: 1.35 } }), style: 'brawler', tech: 'shrine', domain: 'malevolent', phases: [1, 0.66, 0.33], dodgy: 0.35 },
   todo: { name: 'Goro Tachibana', title: 'ROAMING - GRADE 1', grade: 1, hp: 2200, dmg: 17, speed: 4.6, xp: 900, yen: 6000, draw: 'human', ai: 'boss', size: 0.34, poise: 3, boss: true, music: 'battle', friendlyDuel: true,
     look: bossLook('todo', { feature: 'switch', hairStyle: 'buzz', hair: '#2a2420', top: '#e8e2d0', pants: '#3a3a50', accent: '#e8b84a', acc: 'headband', build: 1.45, aura: '#e8b84a', traits: { height: 1.3 } }), style: 'brawler', tech: 'boogie', phases: [1, 0.5], noDomain: true, dodgy: 0.25 },

@@ -42,8 +42,8 @@ const Player = (() => {
     if (full) { a.hp = a.maxHp; a.ce = a.maxCe; a.stamina = tune.staminaMax; }
     a.hp = Math.min(a.hp, a.maxHp); a.ce = Math.min(a.ce, a.maxCe);
   };
-  api.dmgMul = () => { const s = Prog.save; return (1 + (s.level - 1) * tune.dmgPerLevel) * STYLES[G.player.style].dmgMul * (G.player.buffs.overtime ? 1.5 : 1) * (G.player.buffs.redscale ? 1.3 : 1) * (G.player.buffs.mass ? 1.4 : 1) * (G.player.bfZone > 0 ? 1.15 : 1) * (1 + Prog.save.mastery.combat * 0.01) * Lore.fx().melee; };
-  api.techMul = () => api.dmgMul() / Lore.fx().melee * Lore.fx().tech * (1 + Prog.sumSkill('techDmg')) * Prog.masteryMul(G.player.techs[0]);
+  api.dmgMul = () => { const s = Prog.save; return (1 + (s.level - 1) * tune.dmgPerLevel) * STYLES[G.player.style].dmgMul * (G.player.buffs.overtime ? 1.5 : 1) * (G.player.buffs.redscale ? 1.3 : 1) * (G.player.buffs.mass ? 1.4 : 1) * (G.player.bfZone > 0 ? 1.15 : 1) * (1 + Prog.save.mastery.combat * 0.01) * Lore.fx().melee * Identity.meleeMul(G.player); };
+  api.techMul = () => api.dmgMul() / Lore.fx().melee * Lore.fx().tech * (1 + Prog.sumSkill('techDmg')) * Prog.masteryMul(G.player.techs[0]) * Identity.techMul(G.player);
   api.defense = () => 0;
   api.critChance = () => 0.05 + (Prog.equipStats().crit || 0) + (Lore.trait() === 'keensense' ? tune.keenCrit : 0);
   api.bfWindow = (a) => (a.bfZone > 0 ? tune.bfZoneWindow : tune.bfWindow) + (STYLES[a.style].bfBonus || 0) + Prog.sumSkill('bf') + (Prog.equipStats().bf || 0) + (a === G.player ? Lore.fx().bf : 0);
@@ -112,6 +112,7 @@ const Player = (() => {
 
   api.update = function (a, dt) {
     if (a.state === 'dead') return;
+    Identity.tick(a, dt);
     // regen
     a.staminaT -= dt; if (a.staminaT <= 0) a.stamina = Math.min(tune.staminaMax, a.stamina + tune.staminaRegen * dt);
     const regen = (tune.ceRegen * (1 + Prog.sumSkill('ceRegenMul')) + (Prog.equipStats().ceRegen || 0)) * Lore.fx().regen;
@@ -212,7 +213,7 @@ const Player = (() => {
     a.vx = Math.cos(ang) * sp; a.vy = Math.sin(ang) * sp; a.aim = ang; Combat.faceAim(a);
     a.ghostCol = shadowStep ? '#2a2040' : '#5ab0ff';
     Combat.setPose(a, a.slideMove ? 'dash' : 'roll', 40); a.spinning = !a.slideMove;
-    Sound.play('dodge'); Quests.event('dodge');
+    Sound.play('dodge'); Quests.event('dodge'); Identity.dodge(a); Tactics.onPlayerDodge(a, ang);
     if (!a.grounded) a.vz = Math.max(a.vz, 2);
   }
   function airRecover(a, dir) {

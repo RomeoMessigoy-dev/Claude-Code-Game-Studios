@@ -97,6 +97,8 @@ const UI = (() => {
     if (p.bfZone > 0) { ptext(c, 'CRIMSON SPARK ZONE', 24, 140, 2, '#ff3a4a'); bar(c, 24, 158, 200, 4, p.bfZone / tune.bfZoneTime, '#ff3a4a'); }
     if (p.burnout > 0) ptext(c, 'BURNOUT ' + Math.ceil(p.burnout) + 'S', 24, p.bfZone > 0 ? 168 : 140, 2, '#9a9ab0');
     hotbar(c, p);
+    allyChip(c);
+    if (!G.cinematic) Tactics.drawScreen(c, S);
     questTracker(c);
     minimap(c);
     combo(c);
@@ -159,7 +161,26 @@ const UI = (() => {
     });
     // the name of each ability above its slot when hovering in menus is too much: show the tech name
     ptext(c, T.name, x0, y - 18, 1, T.col);
+    // iteration 7: the technique's signature mechanic and how full it is
+    const sg = Identity.hud(p);
+    if (sg) { const nx = x0 + textWidth(T.name, 1) + 18; ptext(c, sg.name.toUpperCase(), nx, y - 18, 1, gold); const bx2 = nx + textWidth(sg.name, 1) + 10; bar(c, bx2, y - 17, 70, 5, sg.v, sg.v >= 1 ? '#ffd84f' : T.col); ptext(c, sg.label, bx2 + 78, y - 18, 1, ink); }
   }
+  /** iteration 7: the companion's command (G or a tap cycles it). */
+  let chipBox = null;
+  function allyChip(c) {
+    chipBox = null;
+    if (!G.actors.some(x => x.companion && x.alive)) return;
+    const cm = Tactics.cmd(), t = 'ALLY: ' + cm.toUpperCase() + (touchOn() ? '  (TAP)' : '  (G)'), w = textWidth(t, 1) + 24, x = 24, y = 182;
+    panel(c, x, y, w, 26, panelFill, '#8ad0ff'); ptext(c, t, x + 12, y + 9, 1, '#c8e8ff');
+    chipBox = [x - 6, y - 8, w + 12, 42];
+  }
+  /** A tap on the HUD (not in a menu). Returns true when it hit something. */
+  api.hudTap = function (x, y) {
+    if (api.blocking() || !chipBox) return false;
+    const [bx, by, bw, bh] = chipBox;
+    if (x >= bx && x <= bx + bw && y >= by && y <= by + bh) { Tactics.cycleCmd(); return true; }
+    return false;
+  };
   function questTracker(c) {
     const id = Quests.tracked(); if (!id) return;
     const q = Quests.Q[id], st = Quests.state(id), step = q.steps[st.step]; if (!step) return;
@@ -339,7 +360,7 @@ const UI = (() => {
   }
 
   // ---- the TAB menu -------------------------------------------------------------------------
-  const TECH_PAGES = ['ABILITIES', 'CODEX', 'MASTERY', 'VOWS', 'ATTRIBUTES', 'RULES'];
+  const TECH_PAGES = ['ABILITIES', 'IDENTITY', 'CODEX', 'MASTERY', 'VOWS', 'ATTRIBUTES', 'RULES'];
   api.TECH_PAGES = TECH_PAGES;
   const TABS = ['STATUS', 'ORIGIN', 'SKILLS', 'TECHNIQUE', 'PEOPLE', 'ITEMS', 'QUESTS', 'MAP', 'SETTINGS'];
   api.TABS = TABS;
@@ -390,7 +411,8 @@ const UI = (() => {
   function setCfg(k, d) { const c = CONFIG[k]; c.value = clamp(Math.round((c.value + d * c.step) * 1000) / 1000, c.min, c.max); dispatchEvent(new Event('tune')); }
   function settingRows() {
     return [
-      { name: 'DIFFICULTY', val: () => ['STORY', 'SORCERER', 'SPECIAL GRADE'][tune.difficulty | 0], adj: d => setCfg('difficulty', d) },
+      { name: 'DIFFICULTY (HOW SMART FOES FIGHT)', val: () => Tactics.diff().name, adj: d => setCfg('difficulty', d) },
+      { name: 'ENEMY THOUGHTS (STATE OVER HEADS)', val: () => tune.aiThoughts ? 'ON' : 'OFF', act: () => setCfg('aiThoughts', tune.aiThoughts ? -1 : 1), adj: () => setCfg('aiThoughts', tune.aiThoughts ? -1 : 1) },
       { name: 'SOUND VOLUME', val: () => Math.round(tune.volume * 100) + '%', adj: d => setCfg('volume', d) },
       { name: 'MUSIC VOLUME', val: () => Math.round(tune.musicVolume * 100) + '%', adj: d => setCfg('musicVolume', d) },
       { name: 'SCREEN SHAKE', val: () => Math.round(tune.shakeScale * 100) + '%', adj: d => setCfg('shakeScale', d) },
@@ -422,7 +444,28 @@ const UI = (() => {
     techStrip(c, bx, by - 19, w);
     ptext(c, T.name + '  -  ' + pg, bx, by, 3, T.col);
     let y = by + 36;
-    if (pg === 'CODEX') {
+    if (pg === 'IDENTITY') {
+      const I = Identity.of(id); if (!I) { para(c, 'This technique has no identity sheet.', bx, y, n1, dim); return; }
+      const half2 = Math.floor(cw / 2) - 10, nh = Math.floor(half2 / 6) - 3;
+      ptext(c, 'ROLE: ' + I.role, bx, y, 2, gold);
+      Identity.RATE_NAMES.forEach((r, i) => { const rx = bx + 230 + i * 92; ptext(c, r, rx, y - 2, 1, dim); for (let k = 0; k < 5; k++) { c.fillStyle = k < I.rate[i] ? T.col : 'rgba(60,52,90,0.8)'; c.fillRect(rx + k * 15, y + 12, 12, 6); } });
+      y += 34;
+      const L = (n, title, text, col = ink) => { ptext(c, n + '  ' + title, bx, y, 1, gold); y = para(c, text, bx + 186, y, Math.floor((cw - 186) / 6) - 2, col) + 4; };
+      L(1, 'PRIMARY WIN', (D.wins || [])[0] || '-');
+      L(2, 'SECONDARY WIN', (D.wins || [])[1] || '-');
+      L(3, 'DEFENCE: ' + I.def[0], I.def[1]);
+      L(4, 'OFFENCE', I.off);
+      L(5, 'WEAKNESSES', (D.weak || []).join('.  ') || '-', '#ffb0b0');
+      L(6, 'COUNTERED BY', (D.counter || []).join('.  ') || '-', '#ffd0a0');
+      const hd = Identity.hud(p);
+      L(7, 'SIGNATURE: ' + I.sig.toUpperCase(), I.sigDesc + (hd ? '   NOW: ' + hd.label : ''), '#c8e8ff');
+      ptext(c, '8  MASTERY FEATS', bx, y, 1, gold);
+      I.feats.forEach((f, i) => { const ok = Identity.featDone(id, i); ptext(c, (ok ? '[X] ' : '[ ] ') + Codex.STAGES[i + 2].name.toUpperCase() + ': ' + Identity.featText(id, i).toUpperCase(), bx + 186, y + i * 14, 1, ok ? '#8ae08a' : ink); });
+      y += 46;
+      const U = T.abilities[3];
+      L(9, 'ULTIMATE (' + I.ult + ')', U ? U.name + (U.desc ? ': ' + U.desc : '') : '-');
+      L(10, 'DOMAIN', T.domain ? Domains.DEFS[T.domain].name + (Domains.DEFS[T.domain].note ? ': ' + Domains.DEFS[T.domain].note : '') : 'None. ' + (T.noCE ? 'No cursed energy: sure-hits cannot find you.' : 'It trades a domain for strength elsewhere.'));
+    } else if (pg === 'CODEX') {
       ptext(c, 'HOW IT WINS', bx, y, 2, gold); y += 22;
       (D.wins || []).forEach((wc, i) => { y = para(c, (i ? 'SECONDARY: ' : 'PRIMARY: ') + wc, bx + 10, y, n1, ink); });
       y += 4; ptext(c, 'SPECIAL MECHANIC', bx, y, 2, gold); y += 22; y = para(c, D.mech || '', bx + 10, y, n1, ink) + 6;
@@ -443,13 +486,15 @@ const UI = (() => {
     } else if (pg === 'MASTERY') {
       const lvl = Prog.masteryLevel(id), pts = Prog.save.mastery.tech[id] || 0, next = (lvl + 1) * (lvl + 1) * 4, st = Codex.stage(id), held = Codex.heldAt(id);
       ptext(c, 'MASTERY LEVEL ' + lvl + ' / 10    ' + (lvl < 10 ? Math.floor(pts) + ' / ' + next + ' USES TO NEXT' : 'MAXED'), bx, y, 2, ink); y += 24;
-      y = para(c, 'Mastery grows each time you use an ability (faster with more talent: x' + Lore.talent().mastery + '). Each level is +4% technique damage. Stages open at levels 2, 4, 6 and 8; the last two also need you to grow in the story.', bx, y, n1, dim) + 8;
+      y = para(c, 'Mastery is learned, not ground out. A cast alone gives little; a technique that lands gives more, and a skilled use (a punish, catching several, weaving it into strikes, a finish) gives the most. Talent x' + Lore.talent().mastery + '. Each level is +4% technique damage. Advanced, Expert and Master also need this technique\'s own feat.', bx, y, n1, dim) + 8;
       Codex.STAGES.forEach((S, i) => {
         const got = i <= st, isHeld = i === held;
         panel(c, bx, y, cw, 58, got ? 'rgba(40,52,40,0.6)' : 'rgba(30,24,48,0.6)', got ? S.col : '#3a3450');
         ptext(c, (i + 1) + '  ' + S.name.toUpperCase(), bx + 14, y + 10, 2, got ? S.col : '#7a7490');
-        ptext(c, 'MASTERY ' + S.from + (S.gateText ? '  AND ' + S.gateText.toUpperCase() : ''), bx + cw - 14, y + 12, 1, isHeld ? '#ff8a8a' : dim, 'right');
-        ptext(c, S.desc + (isHeld ? '   (WAITING: ' + S.gateText.toUpperCase() + ')' : ''), bx + 14, y + 36, 1, got ? ink : dim);
+        const gt = Codex.gateText(id, i), fok = Codex.gateOk(id, i);
+        ptext(c, 'MASTERY ' + S.from, bx + cw - 14, y + 8, 1, isHeld ? '#ff8a8a' : dim, 'right');
+        if (gt) ptext(c, 'FEAT: ' + gt.toUpperCase(), bx + cw - 14, y + 22, 1, fok ? '#8ae08a' : isHeld ? '#ff8a8a' : dim, 'right');
+        ptext(c, S.desc + (isHeld ? '   (WAITING FOR THE FEAT)' : ''), bx + 14, y + 36, 1, got ? ink : dim);
         y += 64;
       });
     } else if (pg === 'VOWS') {

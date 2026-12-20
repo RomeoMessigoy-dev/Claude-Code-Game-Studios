@@ -50,7 +50,7 @@ const Tech = (() => {
   }
   /** Delayed area hit with a telegraph ring. */
   function area(owner, x, y, r, info, delay = 0, col = '#fff', drawHit = null) {
-    const o = { t: 0, x, y, done: false };
+    const o = { t: 0, x, y, done: false, isArea: true, owner, r, delay };
     o.update = dt => {
       o.t += dt;
       if (!o.done && o.t >= delay) { o.done = true; Combat.hitArea(owner, x, y, r, Object.assign({ tech: true }, info)); if (drawHit) drawHit(); }
@@ -92,7 +92,7 @@ const Tech = (() => {
       draw: o.draw || (d ? d.draw : 'dog'), life: o.life || 12, summonOf: owner, ai: { mode: 'summon', t: 0 }, fly: !!o.fly, look: o.look || null,
       col: o.col, eye: o.eye, allyDraw: o.allyDraw, scale: o.scale || 1, moveDef: o.move || mv({ t: [0.2, 0.1, 0.3], dmg: 1, reach: 1.1, lunge: 7, kb: 4 }), outline: o.outline,
     }, o.extra || {}));
-    a.maxHp = a.hp; owner.summons = owner.summons || []; owner.summons.push(a);
+    a.maxHp = a.hp; Identity.summoned(owner, a); owner.summons = owner.summons || []; owner.summons.push(a);
     G.actors.push(a);
     Render.burst(x, y, 0.5, 14, 'smoke', o.smoke || ['#1a1424', '#3a2a4a'], 2.5, 0.6);
     return a;
@@ -506,8 +506,9 @@ const Tech = (() => {
   /** Try to cast ability slot (0-3) of the actor's technique. Returns true if it started. */
   function cast(a, slot, forcedTarget) {
     const id = a.techs[0]; const T = TECHS[id]; if (!T) return false;
-    const ab = T.abilities[slot]; if (!ab) return false;
+    let ab = T.abilities[slot]; if (!ab) return false;
     const isP = a === G.player;
+    const copied = Identity.copyFor(a, slot); if (copied) ab = Object.assign({}, copied, { cost: ab.cost, cd: ab.cd });
     if (isP && !Prog.has(SLOT_SKILL[slot])) { UI.toast('Unlock ' + SKILLS.find(s => s.id === SLOT_SKILL[slot]).name + ' in the skill tree (TAB)'); return false; }
     if (a.state !== 'move' && !(a.state === 'attack' && a.phase === 2)) return false;
     if (a.burnout > 0) { if (isP) UI.toast('Technique burnt out after your domain'); return false; }
@@ -516,7 +517,9 @@ const Tech = (() => {
     const cost = T.noCE || a.buffs.jackpot ? 0 : ab.cost * (isP ? (1 - Prog.sumSkill('techCost')) * Lore.fx().cost * Codex.costMul(id, slot) : 1);
     if (a.ce < cost) { if (isP) { UI.toast('Not enough cursed energy (hold C)'); Sound.play('uiBack'); } return false; }
     if (a.state === 'attack') Combat.endMove(a);
-    a.ce -= cost;
+    a.ce -= isP ? Identity.cast(a, slot, cost) : cost;
+    if (copied) Identity.copySpent(a);
+    if (!isP) Identity.seen(a, slot);
     a.cds[key] = ab.cd * (isP ? (1 - Prog.sumSkill('techCd')) * Lore.fx().cd * Codex.cdMul(id, slot) : 1);
     const t = forcedTarget || Combat.autoTarget(a, ab.range || 6);
     if (t) { a.aim = Math.atan2(t.y - a.y, t.x - a.x); Combat.faceAim(a); }

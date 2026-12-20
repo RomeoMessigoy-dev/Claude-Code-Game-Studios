@@ -88,7 +88,7 @@ window.CONFIG = {
   potionHeal: { value: 0.4, min: 0.1, max: 1, step: 0.05 },          // share of max HP an onigiri heals
 
   // ---- Enemies and world ----------------------------------------------------------------
-  difficulty: { value: 1, min: 0, max: 2, step: 1 },                 // 0 easy, 1 normal, 2 hard
+  difficulty: { value: 1, min: 0, max: 4, step: 1 },                 // iteration 7: 0 Beginner, 1 Normal, 2 Advanced, 3 Expert, 4 Special Grade; higher tiers fight smarter (tactics.js DIFF), health moves only a little
   enemyDmg: { value: 1, min: 0.2, max: 3, step: 0.05 },
   enemyHp: { value: 0.45, min: 0.1, max: 3, step: 0.05 },          // iteration 2: was 1 while a bug capped every curse at 100 health; 0.45 keeps fights near what was played
   aggroRange: { value: 7, min: 2, max: 16, step: 0.5 },
@@ -186,4 +186,23 @@ window.CONFIG = {
   refineClash: { value: 0.08, min: 0, max: 0.3, step: 0.01 },        // domain clash push per point of refinement you have over the other domain
   keenDodge: { value: 0.06, min: 0, max: 0.2, step: 0.01 },          // Keen Senses: extra perfect dodge window (s)
   keenCrit: { value: 0.1, min: 0, max: 0.5, step: 0.01 },            // Keen Senses: extra critical chance
+
+  // ---- iteration 7: combat identity and mastery (identity.js) ---------------------------------
+  featScale: { value: 1, min: 0.2, max: 3, step: 0.1 },              // how many times each mastery feat must be done (x the listed count)
+  masteryCast: { value: 0.25, min: 0, max: 2, step: 0.05 },          // mastery points for casting at all (low: casting alone is not learning)
+  masteryHit: { value: 1, min: 0, max: 4, step: 0.1 },               // mastery points for a technique that lands
+  masteryFeat: { value: 2, min: 0, max: 10, step: 0.5 },             // mastery points for a skilled use (punish, multi-hit, combo, finish...)
+  speechStrain: { value: 25, min: 5, max: 60, step: 1 },             // Strain each command adds (voice gives out at 100)
+  speechRest: { value: 8, min: 1, max: 30, step: 1 },                // Strain lost a second
+  heatPerHit: { value: 12, min: 2, max: 50, step: 1 },               // Heat gained a fire hit (Overheat at 100)
+  storedMass: { value: 1.2, min: 0, max: 3, step: 0.1 },             // Stored Mass: share of absorbed damage released on the next technique hit
+  lagMul: { value: 0.45, min: 0, max: 1.5, step: 0.05 },             // Lag: the late impact's damage, x the strike
+  shadeRest: { value: 8, min: 0, max: 30, step: 1 },                 // Kennel: seconds a destroyed shade rests
+  // ---- iteration 7: enemy minds (ai.js, tactics.js) -------------------------------------------
+  enemyCe: { value: 150, min: 0, max: 400, step: 10 },               // cursed energy for curse users, sorcerers and companions (bosses use their own)
+  wardBlock: { value: 0.5, min: 0, max: 0.9, step: 0.05 },           // Hex Warden ward: share of damage the warded curse ignores
+  wardTime: { value: 4, min: 1, max: 10, step: 0.5 },                // seconds a ward lasts
+  wardenHeal: { value: 0.15, min: 0, max: 0.5, step: 0.01 },         // Hex Warden mend: share of max HP healed
+  arenaRadius: { value: 10, min: 6, max: 18, step: 0.5 },            // boss arena ring radius (tiles)
+  aiThoughts: { value: 0, min: 0, max: 1, step: 1 },                 // 1 shows each fighter's state and role over its head
 };

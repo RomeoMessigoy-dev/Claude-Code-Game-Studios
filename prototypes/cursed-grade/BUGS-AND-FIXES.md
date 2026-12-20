@@ -229,3 +229,39 @@ Runs were headless browser runs driven by scripted key presses, with a screensho
 
 - **Menu text stays the size it is on a computer,** so it is small on a phone; the rows are tappable but close together.
 - **Long lists (items, attributes) scroll by tapping the last row you can see,** not by swiping.
+
+## Iteration 7: combat identity and enemy minds
+
+### Fixed
+
+| # | Bug | Cause | Fix |
+|---|---|---|---|
+| 41 | Curse users, sorcerer hunters, companions and sparring partners never cast a technique | They spawned with 0 cursed energy, so every cast failed its cost check | They spawn with `enemyCe` (150) and regenerate it |
+| 42 | Boss phases made bosses faster and hit harder, not smarter | Each phase multiplied speed and damage | Phases now change behaviour (study, press with combos, frenzy with charges and arena hazards); speed and damage stay |
+| 43 | A foe could never block a single light attack | Your wind-ups (0.05 to 0.12 s) are shorter than any foe's reaction delay (0.13 to 0.45 s by tier) | Foes read a string of strikes instead, and guard, parry or step out of it; this is a read, so it can be wrong |
+| 44 | A string of light attacks kept a trained foe stunned until it died | Each hit restarted its hit-stun | Curse users, sorcerers and special grades burst out after about 2 s of stun (sooner on higher tiers) and raise a guard; then they wait several seconds before they can do it again |
+| 45 | Up to 5 foes could swing at you at once with a 2-foe limit | The scheduler handed out roles, but ranged shots, counters and combo follow-ups ignored it | A hard cap: no more foes swinging at you up close than the tier allows, plus one into a clear opening |
+| 46 | The new mastery page would have crashed on open | It still read the old story gates that iteration 7 removed | It reads each stage's feat and shows its progress |
+| 47 | A boss's state was blank for its first moments | New foes had no AI state until their first decision | Every foe starts in idle |
+
+### Runs done (all ended with no errors)
+
+52. A pack of six (two Grinners, Long Arm, Crawler, Spitter, Curse User), 25 s: seen fight, observe, reposition, retreat, technique, recover, approach and counter; roles press, wait, flank and ranged; 31 warnings; at most 3 swinging at once (2 tokens, plus 1 into an opening).
+53. Light attacks every 0.23 s against a Sorcerer Hunter: it guarded, parried you into a stun, counterattacked and broke out of a stun-lock once in 8 s.
+54. Hex Warden with two fighters, 20 s: it stayed behind the line, warded the front fighter 3 times and mended the hurt one 2 times; the curse users cast 6 techniques.
+55. All six bosses, 40 s each, health dropped to 60% and 30%: every one showed its intro line, phase popups, its arena ring and THE ARENA CHANGES at its last phase; feints, the clap swap, the kiln forms, the charge, the finisher (DEVOURING SLAM, PYRE ARROW) and hazards were seen.
+56. Companion under each of the six commands: defend and assist kept it next to you, attack and follow fought, retreat backed it off.
+57. The same fight at each of the five tiers: no errors; tells, reads and damage taken changed with the tier.
+58. All 30 techniques: strikes and all four abilities three times on three targets; each signature's hotbar line read live (EDGE, HEAT 99, STRAIN 17, 5 CROWS, ODDS 38%...), feats counted and mastery points came in; Copy took a curse user's technique and spent it on slot 3.
+59. 20 foes at once with drawing: 16 ms a step.
+60. The earlier regression runs again (desktop, phone, iPad, creator and traits, saving, swimming, wrecking, all bosses, every ability, the phone menu): no errors. The iteration 5 systems run now shows stages waiting for their feats, as intended.
+61. The one-shot play run at 1280x720 and at 800x450: no errors.
+
+### Not done or thin (honest list)
+
+- **Enemies have no new animations of their own for the new states;** they reuse the existing poses (block, dodge, sign, hit, roll). The '!' warnings, ground shapes and popups carry most of the reading.
+- **Wall impacts, launches, air and ground recovery** were already there; this iteration added the enemy side (foes recover in the air or roll on getting up), not new hit reactions.
+- **Popups can pile up over a boss** when several fire at once (PHASE 3 and THE ARENA CHANGES overlap).
+- **Feat counts are first guesses** (`featScale` in the tweak panel scales them all); some, like 30 boss hits for Master, may feel long.
+- **Five difficulty tiers were checked for errors and for changing numbers,** not balanced by playing each one through.
+- **The series' characters were not built.** The examples in the identity document map onto this game's originals: the space-folding prodigy → Boundless Orbit, the king's cuts → Butcher's Altar, the shadow summoner → Shade Kennel, the clap-swapper → Goro's swap, the gambler → Lucky Draw, the soul-shaper → Nuru the Kiln-Born, the copier → the guardian and Copy.

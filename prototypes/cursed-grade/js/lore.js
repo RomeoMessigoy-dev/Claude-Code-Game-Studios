@@ -619,7 +619,7 @@ const Lore = (() => {
   function startBoss(p, pos) {
     UI.dialog(p.name, p.lines || ['...'], () => {
       const b = Quests.bossAt('p_' + p.id, 'overworld', null, pos);
-      if (b) { G.arena = { x: pos.x, y: pos.y, r: 9, foe: b, t: 0 }; relOf(p.id).met = true; }
+      if (b) { G.arena = { x: pos.x, y: pos.y, r: 9, foe: b, t: 0, zone: G.zone.id, col: G.arena && G.arena.col }; relOf(p.id).met = true; }
     });
   }
   api.onKill = function (b) {
@@ -632,9 +632,9 @@ const Lore = (() => {
   };
   function arenaUpdate(dt) {
     const A = G.arena; if (!A) return;
-    if (!A.foe.alive || G.zone.id !== 'overworld') { G.arena = null; return; }
+    if (!A.foe.alive || G.zone.id !== (A.zone || 'overworld')) { G.arena = null; return; }
     A.t += dt;
-    if (A.t > 0.35) { A.t = 0; Render.ring(A.x, A.y, 0.1, A.r - 0.1, A.r, '#c070ff', 0.45, 2); }
+    if (A.t > 0.35) { A.t = 0; Render.ring(A.x, A.y, 0.1, A.r - 0.1, A.r, A.final ? '#ff3a4a' : A.col || '#c070ff', 0.45, 2); }
     for (const a of [G.player].concat(G.actors.filter(x => x.companion))) {
       const dd = dist(a.x, a.y, A.x, A.y);
       if (dd > A.r - 0.3) { const k = (A.r - 0.3) / dd; a.x = A.x + (a.x - A.x) * k; a.y = A.y + (a.y - A.y) * k; a.vx *= -0.3; a.vy *= -0.3; }

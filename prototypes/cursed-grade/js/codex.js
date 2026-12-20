@@ -52,19 +52,23 @@ const Codex = (() => {
   const STAGES = [
     { name: 'Beginner', from: 0, col: '#c8c4d8', desc: 'The four abilities as you unlock them in the skill tree.' },
     { name: 'Intermediate', from: 2, col: '#6fc28a', desc: 'Abilities cost 10% less.' },
-    { name: 'Advanced', from: 4, col: '#5ab0ff', desc: 'Extension: your first ability gains its follow-up.' },
-    { name: 'Expert', from: 6, col: '#e8b84a', gate: () => Prog.save.rank >= 2, gateText: 'reach Grade 2', desc: 'Maximum technique costs 25% less and comes back 25% sooner. Domain refinement +1.' },
-    { name: 'Master', from: 8, col: '#ff5a7a', gate: () => (Prog.save.stats.bossKills || 0) >= 3, gateText: 'exorcise 3 bosses', desc: 'Maximum technique hits 35% harder. Domain refinement +2.' },
+    // iteration 7: the last three stages open with the technique's own feats (identity.js), not with grinding
+    { name: 'Advanced', from: 4, col: '#5ab0ff', feat: 0, desc: 'Extension: your first ability gains its follow-up.' },
+    { name: 'Expert', from: 6, col: '#e8b84a', feat: 1, desc: 'Maximum technique costs 25% less and comes back 25% sooner. Domain refinement +1.' },
+    { name: 'Master', from: 8, col: '#ff5a7a', feat: 2, desc: 'Maximum technique hits 35% harder. Domain refinement +2.' },
   ];
   api.STAGES = STAGES;
   /** The stage index (0-4) of a technique for the player, gates included. */
   api.stage = function (id) {
     if (!Prog.save) return 0;
     const lvl = Prog.masteryLevel(id); let st = 0;
-    for (let i = 1; i < STAGES.length; i++) { const S = STAGES[i]; if (lvl >= S.from && (!S.gate || S.gate())) st = i; else break; }
+    for (let i = 1; i < STAGES.length; i++) { const S = STAGES[i]; if (lvl >= S.from && api.gateOk(id, i)) st = i; else break; }
     return st;
   };
-  /** A stage the mastery level has reached but a story gate holds back, or -1. */
+  /** A stage's feat is done (or the stage was already reached before feats existed: kept). */
+  api.gateOk = function (id, i) { const S = STAGES[i]; if (S.feat == null || !Identity.of(id)) return true; return Identity.featDone(id, S.feat) || api._lastStage(id) >= i; };
+  api.gateText = (id, i) => STAGES[i].feat == null ? '' : Identity.featText(id, STAGES[i].feat);
+  /** A stage the mastery level has reached but a feat still holds back, or -1. */
   api.heldAt = function (id) { const lvl = Prog.masteryLevel(id), st = api.stage(id), nx = STAGES[st + 1]; return nx && lvl >= nx.from ? st + 1 : -1; };
   api.costMul = (id, slot) => { const st = api.stage(id); return (st >= 1 ? 1 - tune.stageCost : 1) * (st >= 3 && slot === 3 ? 1 - tune.stageUlt : 1) * api.vowFx().cost; };
   api.cdMul = (id, slot) => { const st = api.stage(id); return (st >= 3 && slot === 3 ? 1 - tune.stageUlt : 1) * api.vowFx().cd; };
@@ -78,8 +82,8 @@ const Codex = (() => {
   api.onLevel = function (id, before, after) {
     const st = api.stage(id), S = STAGES[st];
     if (st > api._lastStage(id)) { UI.toast((Tech.TECHS[id].name + ' - ' + S.name.toUpperCase() + ' STAGE: ' + S.desc).slice(0, 120)); FX.cinema(1.2, { slow: 0.5, zoom: 1.08, focus: G.player, title: S.name.toUpperCase(), col: S.col }); }
-    else { const h = api.heldAt(id); if (h > 0) UI.toast(STAGES[h].name + ' stage is waiting: ' + STAGES[h].gateText); }
-    Prog.save.stageSeen = Prog.save.stageSeen || {}; Prog.save.stageSeen[id] = st;
+    else { const h = api.heldAt(id); if (h > 0 && before != null) UI.toast(STAGES[h].name + ' stage is waiting for a feat: ' + api.gateText(id, h)); }
+    Prog.save.stageSeen = Prog.save.stageSeen || {}; Prog.save.stageSeen[id] = Math.max(st, api._lastStage(id));
   };
   api._lastStage = id => ((Prog.save.stageSeen || {})[id] || 0);
   /** Called after an ability runs (player only): the extension, and the Master stage's ultimate. */

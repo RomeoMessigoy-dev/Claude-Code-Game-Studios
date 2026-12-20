@@ -136,8 +136,10 @@ function tone(freq, dur, type = 'square', vol = 0.3) {
 <script src="js/techniques.js"></script>
 <script src="js/techniques2.js"></script>
 <script src="js/codex.js"></script>
+<script src="js/identity.js"></script>
 <script src="js/domains.js"></script>
 <script src="js/ai.js"></script>
+<script src="js/tactics.js"></script>
 <script src="js/progression.js"></script>
 <script src="js/lore.js"></script>
 <script src="js/ui.js"></script>
@@ -150,6 +152,7 @@ canvas.addEventListener('pointerdown', e => {
   const [x, y] = toLogical(e.clientX, e.clientY);
   if (scene === 'create') UI.creatorTap(x, y);
   else if (scene === 'play' && UI.menuTap(x, y)) e.preventDefault();
+  else if (scene === 'play' && UI.hudTap(x, y)) e.preventDefault();
   else if (scene === 'title') { const n = Prog.hasSave() ? 2 : 1, i = Math.floor((y - 280) / 40); if (i >= 0 && i < n && Math.abs(x - W / 2) < 260) { titleSel = i; hit.add('Enter'); } }
 });
 // ---- The game: starting, the world step, and drawing the isometric world -------------------
@@ -225,6 +228,7 @@ function gameStep(dt) {
   if (G.slowmo > 0) G.slowmo -= dt;
   if (G.combatT > 0) G.combatT -= dt;
   const ts = FX.timeScale(), k = (G.cinematic && G.cinematic.kind === 'finisher' ? 0.35 : 1) * ts; // a cinematic beat slows the whole world
+  Tactics.update(dt * k);
   Combat.update(dt * k);
   FX.update(dt * k);
   Domains.update(dt * k);
@@ -281,6 +285,7 @@ function drawWorld() {
   Wreck.drawRubble(g);
   drawFlatProps(night);
   drawShadows();
+  Tactics.drawGround();
   // everything that stands: sorted by depth
   const items = [];
   const vis = (s0x, s0y, s1x, s1y) => s1x > -40 && s0x < LW + 40 && s1y > -40 && s0y < LH + 60;
@@ -312,7 +317,7 @@ function drawWorld() {
     items.push({ x0: k.x - 0.1, y0: k.y - 0.1, x1: k.x + 0.1, y1: k.y + 0.1, z0: k.z, z1: k.z + 0.3, sx0: px - 6, sy0: py - 10, sx1: px + 6, sy1: py + 2, draw() { drawPickup(g, k, px, py); } });
   }
   for (const it of Render.sortDraw(items)) it.draw();
-  FX.drawWorld();
+  FX.drawWorld(); Identity.drawWorld();
   for (const f of G.fx) { try { f.draw(); } catch (e) { /* an effect never stops the frame */ } }
   Tech.drawCasts();
   Render.drawParts();
@@ -329,6 +334,7 @@ function drawWorld() {
   for (const a of G.actors) if (a.alive && (a.status.burn > 0 || a.bfZone > 0)) lights.push({ x: a.x, y: a.y, r: 1.6, col: a.bfZone > 0 ? '#ff2a3a' : '#ff8a3a' });
   Render.drawLighting(z, dark, lights);
   FX.drawOver();
+  if (G.arena && G.arena.final) { Render.g.fillStyle = G.arena.tint || 'rgba(120,10,30,0.12)'; Render.g.fillRect(0, 0, LW, LH); }
 }
 function drawFlatProps(night) {
   const g = Render.g, t = G.time;
@@ -363,7 +369,7 @@ function drawPickup(g, k, px, py) {
 function drawDomainWorld() {
   const g = Render.g;
   Domains.drawBackdrop(); Domains.drawFloor();
-  drawShadows();
+  drawShadows(); Tactics.drawGround();
   const items = [];
   const dm = G.clash ? G.clash.b : G.domain;
   for (const a of G.actors) { if (a.alpha <= 0.01 || (dm && dist(a.x, a.y, dm.x, dm.y) > dm.r + 1.2 && a !== dm.caster)) continue; const [px, py] = Render.proj(a.x, a.y, a.z), r = Math.max(0.2, a.size * 0.8); items.push({ x0: a.x - r, y0: a.y - r, x1: a.x + r, y1: a.y + r, z0: a.z, z1: a.z + 1.8, sx0: px - 40, sy0: py - 110, sx1: px + 40, sy1: py + 6, draw() { for (const gh of a.ghosts) Render.drawGhost(a, gh); Render.drawActor(a); } }); }
@@ -479,6 +485,7 @@ const scenes = {
         if (pressed('KeyP') || pressed('Escape')) { scene = 'pause'; Sound.play('ui'); return; }
         if (pressed('Tab')) { UI.openMenu(0); hit.delete('Tab'); }
         else if (pressed('KeyM')) { UI.openMenu('MAP'); hit.delete('KeyM'); }
+        else if (pressed('KeyG') && G.actors.some(x => x.companion && x.alive)) { Tactics.cycleCmd(); hit.delete('KeyG'); }
         else if (pressed('Backquote')) debugPack(); // test hook: a pack of curses next to you
         else if (pressed('Backslash')) debugBoss(); // test hook: the next boss, next to you
         else if (pressed('Equal')) debugTech(); // test hook: switch to the next technique, CE refilled

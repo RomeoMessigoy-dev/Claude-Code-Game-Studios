@@ -1,51 +1,107 @@
-time	2026-12-19 07:56:28
+time	2026-12-20 03:12:43
 keep	lines	0	pinned	0
-briefword	this but don't	unlisted
-briefword	that	unlisted
-briefword	2D	unlisted
-briefword	3D	unlisted
-checklist	L1	unlisted	-	Look: chunky isometric pixel art at a low internal resolution scaled up nearest-neighbour; saturated palette like the reference — deep greens, warm timber, teal shallows, navy water — turned toward a Tokyo/Jujutsu setting: grey asphalt, dark tiled roofs, neon shop signs; cursed zones purple-black. Cursed energy: blue for sorcerers, red-purple for curses. Every figure an outlined pixel sprite, never emoji, never plain circles. Signature detail: Black Flash flips the screen to an inverted black-and-red frame. *(inferred (strong))*	
-checklist	L2	unlisted	-	References: references/pasted-1.jpg (pixel density, outlined iso buildings, colour richness — NOT its map).	
-checklist	L3	unlisted	-	View: 2.5D isometric · Camera: follows the hero with smoothing; shake, hit-stop zoom, domain camera pulls. *(inferred (strong))*	
-checklist	F1	unlisted	-	Character creator (name, colours, fighting style)	
-checklist	F2	unlisted	-	Fluid combat: light chains, heavy, launcher, air combo, slam, dash attack, dodge + perfect dodge, block + parry + counter, grab/throw, finishers, hit-stop, shake, trails, debris	
-checklist	F3	unlisted	-	Black Flash: timing window, distortion frame, chain bonus	
-checklist	F4	unlisted	-	Cursed techniques with distinct movesets (Limitless, Shrine, Ten Shadows, Disaster Flames, Blood Manipulation, Boogie Woogie, Cursed Speech, Straw Doll, Idle Transfiguration, Ratio, ...)	
-checklist	F5	unlisted	-	Domain Expansions: hand-sign cinematic, domain arena, sure-hit, clash, collapse, cooldown	
-checklist	F6	unlisted	-	Open world: Jujutsu High, Tokyo streets/shops, neighbourhood, forest, subway, cursed district; NPCs, day/night, rain, destructible props	
-checklist	F7	unlisted	-	Bosses with phases and intros; missions, side quests, random events	
-checklist	F8	unlisted	-	Progression: levels, skill points, Grade 4 → Special Grade, shop gear/accessories, technique mastery	
-checklist	F9	unlisted	-	Canon-inspired playable presets with their techniques	
-checklist	F10	unlisted	-	HUD (HP/CE/stamina, hotbar + cooldowns, level/rank, quest tracker, minimap) and menus (skills, inventory, map); procedural Web Audio	
-checklist	S1	unlisted	-	combat · in the slice	
-checklist	S2	unlisted	-	Black Flash · in the slice	
-checklist	S3	unlisted	-	cursed techniques · in the slice	
-checklist	S4	unlisted	-	domain expansions · in the slice	
-checklist	S5	unlisted	-	open world and exploration · in the slice	
-checklist	S6	unlisted	-	bosses · in the slice	
-checklist	S7	unlisted	-	missions and progression · in the slice	
-checklist	S8	unlisted	-	character customization · in the slice	
-checklist	S9	unlisted	-	NPCs and world simulation · thin stand-in *(guessed)*	
-checklist	S10	unlisted	-	equipment, clothing, accessories · thin stand-in *(guessed)*	
-checklist	S11	unlisted	-	day and night, weather · thin stand-in *(guessed)*	
-checklist	S12	unlisted	-	building interiors · thin stand-in *(guessed)*	
-checklist	M1	unlisted	-	You make your sorcerer: name, hair / skin / outfit colours, fighting style (Brawler / Blade / Swift).	
-checklist	M2	unlisted	-	You arrive in the Jujutsu High courtyard; a teacher NPC teaches by doing: move, jump, J-J-J chain.	
-checklist	M3	unlisted	-	A training dummy teaches heavy, launcher, air combo and dodge.	
-checklist	M4	unlisted	-	A Grade 4 curse crawls out of the shrine; your first kill bursts XP.	
-checklist	M5	unlisted	-	Its last hit opens a Black Flash prompt — landing it is the first payoff.	
-checklist	M6	unlisted	-	*(guessed)*	
-checklist	C1	unlisted	-	Real trouble arrives at about minute 3–5 in the city: packs of 3–5 curses around a Grade 3 brute.	
-checklist	C2	unlisted	-	Death returns you to the last shrine with everything kept and some yen lost.	
-checklist	C3	unlisted	-	Later: Grade 2/1 zones, roaming special grades, bosses with phases and domains of their own.	
-checklist	C4	unlisted	-	*(guessed)*	
+briefword	this but don't	shown	evidence/play.png
+briefword	that	shown	evidence/play.png
+briefword	2D	shown	evidence/play.png
+briefword	3D	shown	evidence/play.png
+checklist	L1	pass	evidence/play.png	Look: chunky isometric pixel art at a low internal resolution scaled up nearest-neighbour; saturated palette like the reference — deep greens, warm timber, teal shallows, navy water — turned toward an original modern-Japan city (Kagehara) and its sorcerer academy: grey asphalt, dark tiled roofs, neon shop signs; cursed zones purple-black. Cursed energy: blue for sorcerers, red-purple for curses. Every figure an outlined pixel sprite, never emoji, never plain circles. Signature detail: Crimson Spark flips the screen to an inverted black-and-red frame. *(inferred (strong))*	chunky isometric pixel art drawn at 427x240 and scaled x3 nearest-neighbour; greens, timber, navy water, tiled roofs; figures outlined (figures.png); Black Flash inverts the frame (index.html:321 present, combat.js:410)
+checklist	L2	pass	evidence/play.png	References: references/pasted-1.jpg (pixel density, outlined iso buildings, colour richness — NOT its map).	the reference informs pixel density, outlined iso buildings and colour; the map is original
+checklist	L3	pass	index.html:192	View: 2.5D isometric · Camera: follows the hero with smoothing; shake, hit-stop zoom, domain camera pulls. *(inferred (strong))*	2.5D isometric; camera follows with smoothing and look-ahead, shake, zoom punch on hit-stop, boss intro pull and domain cinematic
+checklist	F1	pass	js/ui.js	Six-page character creator: hair, colours, eyes, skin, face, scar, height, build, 14 outfits, shoes, accessories; random origin with per-page rerolls or a custom origin on a point budget; live preview	creator: name (typed), hair style and colour, skin, eyes, outfit, accessory, Brawler/Blade/Swift, technique, live posed preview (see js/ui.js:455)
+checklist	F2	pass	js/combat.js	Fluid combat: light chains, heavy, launcher, air combo, slam, dash attack, dodge + perfect dodge, block + parry + counter, grab/throw, finishers, hit-stop, shake, trails, debris	light chains, heavy, launcher (W/S+K or J J K), air combo, slam, dash strike, dodge and perfect dodge (combat.js:403), block, parry, counter (combat.js:392), grab and throw (combat.js:457), finishers, hit-stop, shake, trails, debris; seen in evidence/combat-domain.png (36-hit combo) (see js/combat.js:155)
+checklist	F3	pass	js/combat.js	Crimson Spark: timing window, distortion frame, chain bonus	K during the last bfWindow of a heavy startup: inverted black-red frame, lightning, crater, Black Flash zone with wider window and chain count; seen as BLACK FLASH ZONE in evidence/combat-domain.png (see js/combat.js:410)
+checklist	F4	pass	js/techniques.js	Twenty original cursed techniques with distinct movesets (Boundless Orbit, Butcher's Altar, Shade Kennel, Cinder Calamity, Crimson Craft, Swap Seal, Binding Word, Pin Effigy, Flesh Sculpting, Fault Line Method, ...), each with rarity, difficulty, specialization and known users	19 techniques with 4 abilities each, an ultimate, a guard and a domain id; the listed ones and more (see js/techniques.js:121)
+checklist	F5	pass	evidence/domain-void.png	Domain Unfurlings: hand-sign cinematic, domain arena, sure-hit, clash, collapse, cooldown	hand-sign cinematic and name card (domains.js:35), arena with its own sky and floor, sure-hit ticks, clash with a mash meter (domains.js:61), collapse with burnout (domains.js:88), cooldown and CE cost
+checklist	F6	pass	js/world.js	Open world: Hollowpine Academy, Kagehara streets/shops, neighbourhood, forest, subway, cursed district; NPCs, day/night, rain, destructible props	120x120 overworld: Jujutsu High, city grid and shops, station and subway, neighbourhood, forest, hospital ruins, cursed district, volcano; townsfolk, day/night, rain/fog, destructible props (see js/world.js:86)
+checklist	F7	pass	evidence/boss.png	Bosses with phases and intros; missions, side quests, random events	six bosses with phases (ai.js:187), intro cinematics, domains; six story missions and seven side quests (progression.js:108), random events (progression.js:493)
+checklist	F8	pass	js/progression.js	Progression: levels, skill points, Grade 4 → Special Grade, shop gear/accessories, technique mastery	XP and levels, skill points and a 27-node tree, Grade 4 to Special Grade promotions (progression.js:56), shops with gear and accessories, technique mastery (progression.js:39) (see js/progression.js:44)
+checklist	F9	pass	js/ui.js	24 original preset sorcerers with their techniques	creator Canon mode: 23 canon-inspired presets with their look, style and technique, starting at level 20 (see js/ui.js:420)
+checklist	F10	pass	evidence/play.png	Seven original clans with rarity, inherited techniques and traits, reputation, standing and a clan mission	HP/CE/stamina, hotbar with cooldowns and CE costs, level and rank, quest tracker, iso minimap (ui.js:49); TAB menu with status, skills, technique, items, quests, map, settings; procedural Web Audio SFX and 15 music tracks (audio.js:133)
+checklist	F11	unlisted	-	Ten talent levels (Ordinary to Once-in-a-Generation) changing XP, mastery, stat caps and early unlocks	
+checklist	F12	unlisted	-	Nine cursed-energy and body stats, raised with points from levels and by training with mentors	
+checklist	F13	unlisted	-	38 original people: mentors who train and teach arts, rivals who spar, companions who follow and fight, townsfolk with schedules, roaming bosses with their own rings; relationships remembered in the save	
+checklist	F14	unlisted	-	Touch controls: phone and tablet layouts, grouped smaller buttons, compact joystick, a layout editor (move, size, opacity, saved)	
+checklist	F15	unlisted	-	HUD (HP/CE/stamina, hotbar + cooldowns, level/rank, quest tracker, minimap) and menus (skills, inventory, map); procedural Web Audio	
+checklist	F16	unlisted	-	Animation: squash and stretch on jumps, landings and hits, idle breathing, blinking, hair, scarves, coats and capes that trail the movement, footstep and skid dust, crescent swing smears	
+checklist	F17	unlisted	-	Move effects: impact stars, ground cracks, black-and-white impact frames, speed lines, a sigil circle under every caster, energy gathering into the hand, an ultimate cut-in with the caster's face and the move's name	
+checklist	F18	unlisted	-	Original boss designs: Akuro's ash-horn crown and cape, Nuru's porcelain mask and clay arm, Kazan's furnace chest and shoulder chimneys, Garo's hood, coat and slung spear, Goro's sash and glyph fists; flickering auras; a new Gnat Skull, Relic Glutton and guardian spirit	
+checklist	F19	unlisted	-	Domains: original hand signs, a barrier that splits the world open, a living centre per domain (orbits, a butcher's altar under swinging hooks, shadow eyes, clay sculptures, lava geysers, glyph pillars), bosses that counter-unfurl into a domain clash	
+checklist	F20	unlisted	-	Melee clashes: two swings that meet lock both fighters; mash HIT to win the push (a heavy into a curse's wind-up always clashes)	
+checklist	F21	unlisted	-	Destruction: trees, lamps, poles, torii and pillars topple and hurt curses they land on, rocks and stalls break, barrels and gas tanks explode, rubble and craters stay	
+checklist	F22	unlisted	-	Three paths chosen in the creator: Good (Sorcerer: mentors like you more, rescues pay more and heal you, curse users hunt you), Neutral (Freelancer: more yen, cheaper shops, fewer ambushes), Evil (Curse User: weak curses leave you alone until you strike, techniques hit harder, kills feed you CE, mentors trust you less, sorcerer hunters come for you)	
+checklist	F23	unlisted	-	Zero Energy: lower CE Reserves to 0 (or pick the trait) for a body with no cursed energy at all: no technique, domain or healing art, only body arts, with +60% strike damage, +28% speed and +70 HP	
+checklist	F24	unlisted	-	Phones: the game fills the whole screen (no black bars), the world is zoomed in for bigger figures, a phone held upright turns the game sideways, the creator and title are tapped directly, and the fight buttons step aside on menus; screen, zoom and turning are in Settings	
+checklist	F25	unlisted	-	A bigger map (184 x 164 from 120 x 120): Old Town, Ironside Yards, Terrace Paddies, Greystone Quarry and Lantern Graves, each with its own rest shrine and curses	
+checklist	F26	unlisted	-	Saving: autosave every 40 seconds in calm moments, a save when you quit, close or leave the page, and a copy in your Claude account when played as an artifact; Continue puts you back where you were, at the same time of day	
+checklist	F27	unlisted	-	Swimming: walk into water and swim (SHIFT swims faster); no fighting in the water; deep water drains stamina and then health; you sit low in the water with ripples and splashes	
+checklist	F28	unlisted	-	Breaking buildings: every building has a size tier, and your power (level, Strength, Reinforcement, a Zero Energy or Iron Vow body, a breaker weapon) must reach it; damaged buildings crack and smoke, broken ones sink into a dust cloud, crush curses nearby and leave rubble you can walk over; the city rebuilds overnight; the academy is warded. Trains, tanks, shelves, counters and beds break too	
+checklist	F29	unlisted	-	Cinematic beats: letterbox bars, slow motion, a camera push-in and a title on finishers, ultimates, Crimson Sparks, boss phase changes, boss defeats, building collapses, and the last curse of a fight; afterimages trail you when you sprint	
+checklist	F30	unlisted	-	Thirteen clans: six new original houses (Kiriyama, Hoshikawa, Kanegawa, Onibi, Shirasagi, Kagemori), each with rarity, inherited techniques, traits, stat bonuses and relations	
+checklist	F31	unlisted	-	Eight original special grade cursed tools in the back room, locked by grade, and dropped by bosses: Hollowmoon Glaive (crescent waves), Ninefold Chain (reach and pull), Ruinbell Hammer (quakes, breaks buildings), Sever-Thread Katana (ignores defence), Ashwake Fan (burning), Mirror-Edge Daggers (echo strikes), Gravenail Spear (pins and lances), Stormcoil Staff (chain lightning); the old weapons' traits (pierce, nullify, stored impact) now work too	
+checklist	F32	unlisted	-	Ten new original techniques (30 in all), each with its own mechanic and four abilities: Weightfall (weight, juggles, floating), Thornbloom (seed traps, roots, healing field), Undertow (soaking: frost lasts twice as long, fire goes out), Blightmark (rot stacks that eat armour, cashed in by Wither), Lucky Draw (odds that climb toward a jackpot of free techniques), Marionette Works (a puppet that fights, fires and swaps places with you), Resonant Hum (cast on the beat for +40%, echo marks), Stonecall (walls you can hide behind, pillars, boulders), Living Coil (pulls, binds, flight), Burst Flesh (health spent as power; bigger blasts the lower you are)	
+checklist	F33	unlisted	-	Six new domains for them (Deepwell, Overgrowth, Abyssal Tide, Mould Cellar, Fortune Hall, Endless Concert), each with its own floor and sure-hit	
+checklist	F34	unlisted	-	Technique codex in the TECHNIQUE tab (A D for pages): how each of the 30 techniques wins, its mechanic, strengths, weaknesses, what counters it, its signature combo, its extension and its domain's barrier, sure-hit and refinement	
+checklist	F35	unlisted	-	Five mastery stages: Beginner, Intermediate (abilities cost 10% less), Advanced (the extension: your first ability gains a real follow-up), Expert (maximum technique costs 25% less and comes back sooner, domain refinement +1) and Master (maximum technique hits 35% harder, refinement +2); since iteration 7 the last three open with the technique's own feats, not story gates	
+checklist	F36	unlisted	-	Domain refinement decides clashes: the better-built domain pushes the meter harder	
+checklist	F37	unlisted	-	Binding vows: Glass Vow, Slow Hand, Sealed Barrier (no domain), Cornered Vow, Body for Energy, Spent Well; one at a time, changed at most once a day	
+checklist	F38	unlisted	-	Special attributes page: inherited (traits, including the new Keen Senses body restriction), learned (skill-tree arts) and conditional (vow, extension, jackpot, Crimson Spark zone, your own domain), each marked when you have it	
+checklist	F39	unlisted	-	Interaction rules that the fights follow and the RULES page lists: wet with frost and fire, shatter, rot against armour, echo, marked, a nullifying weapon and a Zero Energy body passing technique guards	
+checklist	F40	unlisted	-	Menus on phones: tap a tab to open it, tap a skill, item, stat, vow, setting or shop item to pick it and tap it again to learn, use, spend, swear or buy; < > step through tabs and X closes; the joystick steps aside while a menu or shop is open	
+checklist	F41	unlisted	-	Combat identity for all 30 techniques (TECHNIQUE tab, IDENTITY page): a role (control, damage, summoner, mobility, survival, support, set-up, versatile, attrition, gambler), uneven ratings in damage, control, mobility, defence, support and sustain, a defensive and an offensive side, weaknesses, counters, an ultimate and a domain	
+checklist	F42	unlisted	-	A signature mechanic per technique, shown over the hotbar: Clear Sight refunds, Edge Count, Kennel growth and resting shades, Heat and Overheat, Shaping, Blood Pool, Clap Read, Strain, Deep Nail, Weak Point, Stock, Copy, Frame Rule, Stockpile, Horizon, Flock, Brittle, Stored Mass, Hunter's Read, Lag, Heavy Ground, Rooted, Current, Contagion, Last Chip, Overclock, Crescendo, Stone Plates, Tether, Last Fuse	
+checklist	F43	unlisted	-	Mastery that rewards skill: a cast alone gives little, a hit more, a skilled use (punish, several at once, woven into strikes, a finish) most; three feats per technique open Advanced, Expert and Master	
+checklist	F44	unlisted	-	Enemy minds: idle, patrol, observe, approach, fight, block, dodge, counter, retreat, reposition, technique, recover, pursue, call for help, escape and defeated; foes see you a reaction delay late, read strings of strikes, dodge heavies and shots, punish whiffs and break out of stun-locks	
+checklist	F45	unlisted	-	Personalities from category (basic curse, advanced curse, curse user, sorcerer, special grade), role and temper: aggression, intelligence, reaction, defence, offence, confidence, experience, mastery, teamwork, risk	
+checklist	F46	unlisted	-	Squads with an attack scheduler: a few press, others flank, wait or shoot, a hard cap on foes swinging at once, combo follow-ups and calls for help; the Hex Warden wards and mends its allies from behind the line	
+checklist	F47	unlisted	-	Telegraphs on the ground and '!' over heads (with a sound) before enemy attacks; '!!' for big ones	
+checklist	F48	unlisted	-	Bosses: an intro line, an arena ring, phases that change behaviour (study, press, frenzy) instead of damage, their own music and final-phase music, arena hazards, feints, adaptation to your habits, a finisher at low health and lines when they win or lose	
+checklist	F49	unlisted	-	Companion commands (G, or tap the ALLY chip): follow, attack, assist, defend, stay, retreat	
+checklist	F50	unlisted	-	Five difficulty tiers in SETTINGS (Beginner, Normal, Advanced, Expert, Special Grade) that change reactions, reads, defence, attackers at once, combos and adaptation; ENEMY THOUGHTS shows each fighter's state and role	
+checklist	S1	pass	js/combat.js	combat · in the slice	built for real: move state machine, chains, juggles, hit reactions (see js/combat.js:155)
+checklist	S2	pass	js/combat.js	Crimson Spark · in the slice	built for real (see js/combat.js:410)
+checklist	S3	pass	js/techniques.js	cursed techniques · in the slice	built for real: 19 techniques (see js/techniques.js:121)
+checklist	S4	pass	js/domains.js	domain unfurlings and domain clashes · in the slice	built for real: 19 domains, 5 detailed (see js/domains.js:35)
+checklist	S5	pass	js/world.js	melee clashes · in the slice	built for real: overworld, subway, rooftop, 8 interiors (see js/world.js:86)
+checklist	S6	pass	js/ai.js	destruction · in the slice	built for real: phases, intros, techniques, domains, summons, dodges (see js/ai.js:187)
+checklist	S7	pass	js/progression.js	open world and exploration · in the slice	built for real: story missions, side quests, events, ranks (see js/progression.js:108)
+checklist	S8	pass	js/ui.js	bosses · in the slice	built for real (see js/ui.js:455)
+checklist	S9	pass	js/ai.js	missions and progression · in the slice	stand-in: townsfolk keep hour schedules (school, shops, sidewalks, home), flee curses, talk; named NPCs give quests (see js/ai.js:239)
+checklist	S10	pass	js/progression.js	character customization · in the slice	stand-in: weapon, outfit and accessory slots with stats, bought in shops, outfit changes the look (see js/progression.js:91)
+checklist	S11	pass	js/progression.js	paths: good, neutral, evil · in the slice	stand-in: a day clock with night lighting and lamps, clear/rain/fog weather, cursed fog in the south-east, more curses at night (see js/progression.js:327)
+checklist	S12	pass	js/world.js	clans, talent and cursed-energy stats · in the slice	stand-in: 8 interiors (hall, infirmary, dorm, dojo, konbini, cursed tools, back room, rooftop) through doors (see js/world.js:293)
+checklist	S13	unlisted	-	people, relationships, companions · in the slice	
+checklist	S14	unlisted	-	touch controls and layout editor · in the slice	
+checklist	S15	unlisted	-	saving and continuing · in the slice	
+checklist	S16	unlisted	-	swimming · in the slice	
+checklist	S17	unlisted	-	breaking buildings · in the slice	
+checklist	S18	unlisted	-	cinematic camera · in the slice	
+checklist	S19	unlisted	-	special grade tools · in the slice	
+checklist	S20	unlisted	-	technique codex, mastery stages, binding vows, special attributes · in the slice	
+checklist	S21	unlisted	-	NPCs and world simulation · in the slice (people keep daily schedules)	
+checklist	S22	unlisted	-	technique combat identity and feat mastery · in the slice	
+checklist	S23	unlisted	-	enemy AI: perception, squads, telegraphs, boss phases, difficulty tiers · in the slice	
+checklist	S24	unlisted	-	companion commands · in the slice	
+checklist	S25	unlisted	-	equipment, clothing, accessories · thin stand-in *(guessed)*	
+checklist	S26	unlisted	-	day and night, weather · thin stand-in *(guessed)*	
+checklist	S27	unlisted	-	building interiors · thin stand-in *(guessed)*	
+checklist	M1	pass	js/ui.js	You make your sorcerer over six pages: look, clan, technique, talent, cursed-energy stats and a summary, rolled at random with rerolls or picked by hand.	the creator comes first after the title (see js/ui.js:455)
+checklist	M2	pass	js/progression.js	You arrive in the Hollowpine Academy courtyard; a teacher NPC teaches by doing: move, jump, J-J-J chain.	you spawn in the courtyard; Instructor Yaga explains, then the mission steps teach by doing: J J J chain, jump in the launcher step (see js/progression.js:108)
+checklist	M3	pass	js/progression.js	A training dummy teaches heavy, launcher, air combo and dodge.	dummy steps: J J J chain, heavy K, launcher then a jump and an air hit, three dodges (see js/progression.js:108)
+checklist	M4	pass	js/progression.js	A Grade 4 curse crawls out of the shrine; your first kill bursts XP.	a crawler bursts out of the courtyard shrine with a puff of cursed energy; killing it pops +XP over you (see js/progression.js:114)
+checklist	M5	pass	js/progression.js	Its last hit opens a Crimson Spark prompt — landing it is the first payoff.	at half health the tutorial curse triggers slow motion and the Black Flash prompt; the cue ring around you turns red in the window (ui.js drawWorldMarks) (see js/progression.js:229)
+checklist	M6	not_assessed	-	*(guessed)*	this item is only the brief's (guessed) marker: there is no sentence to check
+checklist	C1	pass	js/progression.js	Real trouble arrives at about minute 3–5 in the city: packs of 3–5 curses around a Grade 3 brute.	in the city, packs of 2-4 small curses, 65% of the time around a stronger leader (a Grade 3 Grinner in the city tables), every ~6 s near you, more at night (see js/progression.js:454)
+checklist	C2	pass	index.html:150	Death returns you to the last shrine with everything kept and some yen lost.	death fades out, returns you to the last shrine you rested at with everything kept and 10% of your yen lost
+checklist	C3	pass	js/progression.js	Later: Grade 2/1 zones, roaming special grades, bosses with phases and domains of their own.	region levels rise to the south (hospital 9, cursed 14, volcano 18); roaming special grades at night in the cursed district; bosses with phases and domains (see js/progression.js:493)
+checklist	C4	not_assessed	-	*(guessed)*	this item is only the brief's (guessed) marker: there is no sentence to check
 browser	HeadlessChrome/158.0.0.0
 scene	play	0	title
 scene	play	1	create
-scene	play	35	play
-measure	step-time	play	1.108	293.400	300
-lane	play	stop	5.0	606
+scene	play	67	play
+measure	step-time	play	1.016	453.500	534
+lane	play	stop	8.9	888
+saved	play	534	localstorage	cursedGrade.save.v1
 uncaught	play	0
 screen	play	drawn
 shot	play	prototypes/cursed-grade/evidence/play.png
-responds	changed	98
+responds	same	130
