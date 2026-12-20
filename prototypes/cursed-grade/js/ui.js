@@ -697,6 +697,8 @@ const UI = (() => {
   const PAGES = ['APPEARANCE', 'CLAN AND FAMILY', 'INNATE TECHNIQUE', 'TALENT AND POTENTIAL', 'CURSED ENERGY', 'SUMMARY'];
   const PAGE_SHORT = ['1 LOOK', '2 CLAN', '3 TECHNIQUE', '4 TALENT', '5 ENERGY', '6 SUMMARY'];
   const STYLE_IDS = ['brawler', 'blade', 'swift'];
+  // iteration 11: what a new sorcerer starts with. Prog.startKit grants the skills.
+  const KIT_IDS = ['earned', 'moves', 'all'], KIT_NAMES = ['EARNED (NORMAL START)', 'ALL MOVES + DOMAIN + ULT', 'THE WHOLE SKILL TREE'];
   let cr = null;
   function randomLookInto(o) {
     const r = n => Math.floor(rng() * n);
@@ -705,13 +707,13 @@ const UI = (() => {
   }
   api.creatorOpen = function () {
     cr = { page: 0, row: 0, mode: 0, canon: 0, name: pick(FIRST) + ' ' + pick(LAST), editing: false, hs: 0, hc: 0, sk: 0, ey: 1, face: 0, scar: 0, hgt: 2, bld: 2, of: 0, shoe: 0, ac: 0, style: 0, t: 0, origin: Lore.rollOrigin(),
-      path: 1, keep: {}, confirmAll: 0 };
+      path: 1, lvl: 1, kit: 0, keep: {}, confirmAll: 0 };
   };
   api.creatorState = () => cr;
   api.creatorRows = () => (cr ? crRows() : null); // for checks
   api.creatorBtns = () => crBtns.map(b => b.slice()); // for checks
   function crRows() {
-    if (cr.mode === 1) return ['mode', 'canon', 'path', 'start'];
+    if (cr.mode === 1) return ['mode', 'canon', 'path', 'lvl', 'kit', 'start'];
     const o = cr.origin, rnd = o.method === 'random';
     switch (cr.page) {
       case 0: return ['page', 'mode', 'name', 'hs', 'hc', 'sk', 'ey', 'face', 'scar', 'hgt', 'bld', 'of', 'shoe', 'ac', 'looks', 'next'];
@@ -719,7 +721,7 @@ const UI = (() => {
       case 2: return ['page', 'method', 'tech', 'style'].concat(rnd ? ['reroll'] : [], ['next', 'back']);
       case 3: return ['page', 'method', 'talent'].concat(rnd ? ['reroll'] : [], ['next', 'back']);
       case 4: return ['page', 'method'].concat(Lore.STAT_IDS.map(k => 's_' + k), rnd ? ['reroll'] : [], ['next', 'back']);
-      default: return ['page', 'name', 'path', 'start', 'randomall', 'back'];
+      default: return ['page', 'name', 'path', 'lvl', 'kit', 'start', 'randomall', 'back'];
     }
   }
   function crLook() {
@@ -745,9 +747,9 @@ const UI = (() => {
   }
   function crFinish() {
     Sound.play('learn');
-    if (cr.mode === 1) { const c = ROSTER[cr.canon]; return { name: c.name, look: c, style: c.style, traits: c.traits, tech: c.tech, weapon: c.weapon || null, fixedLook: true, canon: c.id, path: Lore.PATH_IDS[cr.path] }; }
+    if (cr.mode === 1) { const c = ROSTER[cr.canon]; return { name: c.name, look: c, style: c.style, traits: c.traits, tech: c.tech, weapon: c.weapon || null, fixedLook: true, canon: c.id, path: Lore.PATH_IDS[cr.path], startLevel: cr.lvl, startKit: KIT_IDS[cr.kit] }; }
     const look = crLook(), o = cr.origin;
-    return { name: cr.name, look, style: STYLE_IDS[cr.style], traits: { height: look.height }, tech: o.tech, weapon: null, path: Lore.PATH_IDS[cr.path],
+    return { name: cr.name, look, style: STYLE_IDS[cr.style], traits: { height: look.height }, tech: o.tech, weapon: null, path: Lore.PATH_IDS[cr.path], startLevel: cr.lvl, startKit: KIT_IDS[cr.kit],
       origin: { method: o.method, clan: o.clan, trait: o.trait, tech: o.tech, talent: o.talent, stats: Object.assign({}, o.stats) } };
   }
   /** The creator's step. Returns the finished character when the player confirms. */
@@ -792,10 +794,12 @@ const UI = (() => {
     const cyc = (k, n) => { cr[k] = (cr[k] + d + n) % n; Sound.play('ui'); };
     {
       if (r === 'page') goPage((cr.page + d + PAGES.length) % PAGES.length);
-      else if (r === 'mode') { cr.mode = 1 - cr.mode; cr.row = 0; cr.page = 0; Sound.play('ui'); }
+      else if (r === 'mode') { cr.mode = 1 - cr.mode; cr.row = 0; cr.page = 0; if (cr.mode === 1 && cr.lvl === 1) cr.lvl = 20; else if (cr.mode === 0 && cr.lvl === 20) cr.lvl = 1; Sound.play('ui'); }
       else if (r === 'canon') cyc('canon', ROSTER.length);
       else if (r === 'method') switchMethod();
       else if (r === 'path') cyc('path', 3);
+      else if (r === 'lvl') { const cap = tune.levelCap, step = down.has('ShiftLeft') || down.has('ShiftRight') ? 5 : 1; cr.lvl = cr.lvl + d * step > cap ? (cr.lvl === cap ? 1 : cap) : cr.lvl + d * step < 1 ? (cr.lvl === 1 ? cap : 1) : cr.lvl + d * step; Sound.play('ui'); }
+      else if (r === 'kit') cyc('kit', KIT_IDS.length);
       else if ({ hs: HAIR_STYLES, hc: HAIR_COLORS, sk: SKIN_TONES, ey: EYE_COLORS, face: FACES, scar: SCARS, hgt: HEIGHTS, bld: BUILDS, of: CREATOR_OUTFITS, shoe: SHOES, ac: ACCESSORIES }[r]) cyc(r, { hs: HAIR_STYLES, hc: HAIR_COLORS, sk: SKIN_TONES, ey: EYE_COLORS, face: FACES, scar: SCARS, hgt: HEIGHTS, bld: BUILDS, of: CREATOR_OUTFITS, shoe: SHOES, ac: ACCESSORIES }[r].length);
       else if (r === 'style') cyc('style', 3);
       else if (!custom && ['clan', 'trait', 'tech', 'talent'].includes(r) || !custom && r.startsWith('s_')) { api.toast('Randomized origin: reroll it, or switch the method to CUSTOM to choose.'); Sound.play('uiBack'); }
@@ -828,7 +832,7 @@ const UI = (() => {
         if (cr.confirmAll <= 0) { cr.confirmAll = 2.5; api.toast('Press again to randomize everything'); Sound.play('ui'); return null; }
         cr.confirmAll = 0; randomLookInto(cr); cr.style = Math.floor(rng() * 3); cr.origin = Lore.rollOrigin(); cr.keep = {}; cr.name = pick(FIRST) + ' ' + pick(LAST); Sound.play('learn'); Render.flash('#b88aff', 0.15); return null;
       }
-      if (r === 'mode' || r === 'canon' || r === 'path') return null;
+      if (r === 'mode' || r === 'canon' || r === 'path' || r === 'lvl' || r === 'kit') return null;
       if (cr.page < PAGES.length - 1) goPage(cr.page + 1); // Enter on any other row moves on
     }
     return null;
@@ -838,7 +842,9 @@ const UI = (() => {
   function crValue(r) {
     const o = cr.origin, T = Lore.TALENTS[o.talent];
     if (r === 'page') return PAGES[cr.page];
-    if (r === 'mode') return cr.mode ? 'PRESET SORCERER (STARTS AT LV 20)' : 'CREATE YOUR OWN SORCERER';
+    if (r === 'mode') return cr.mode ? 'PRESET SORCERER' : 'CREATE YOUR OWN SORCERER';
+    if (r === 'lvl') return 'LV ' + cr.lvl + (cr.lvl === tune.levelCap ? ' (MAX)' : '');
+    if (r === 'kit') return KIT_NAMES[cr.kit];
     if (r === 'canon') return ROSTER[cr.canon].name;
     if (r === 'path') { const P = Lore.PATHS[Lore.PATH_IDS[cr.path]]; return P.tag + ': ' + P.name.toUpperCase(); }
     if (r === 'name') return cr.name + (cr.editing && Math.floor(cr.t * 3) % 2 ? '_' : '');
@@ -859,13 +865,28 @@ const UI = (() => {
     if (r.startsWith('s_')) return String(o.stats[r.slice(2)]);
     return { looks: 'RANDOMIZE LOOK', next: 'NEXT: ' + (PAGES[cr.page + 1] || ''), back: 'BACK', reroll: 'REROLL (R)', randomall: 'RANDOMIZE EVERYTHING', start: 'CREATE SORCERER' }[r] || '';
   }
-  const LABEL = { page: 'PAGE', mode: 'MODE', canon: 'CHARACTER', path: 'PATH', name: 'NAME', hs: 'HAIR STYLE', hc: 'HAIR COLOUR', sk: 'SKIN TONE', ey: 'EYE COLOUR', face: 'FACE', scar: 'SCAR', hgt: 'HEIGHT', bld: 'BUILD', of: 'CLOTHING',
+  const LABEL = { page: 'PAGE', mode: 'MODE', canon: 'CHARACTER', path: 'PATH', lvl: 'STARTING LEVEL', kit: 'START WITH', name: 'NAME', hs: 'HAIR STYLE', hc: 'HAIR COLOUR', sk: 'SKIN TONE', ey: 'EYE COLOUR', face: 'FACE', scar: 'SCAR', hgt: 'HEIGHT', bld: 'BUILD', of: 'CLOTHING',
     shoe: 'SHOES', ac: 'ACCESSORY', looks: '', next: '', back: '', reroll: '', randomall: '', start: '', method: 'ORIGIN METHOD', clan: 'CLAN', trait: 'PHYSICAL TRAIT', tech: 'INNATE TECHNIQUE', style: 'FIGHTING STYLE', talent: 'NATURAL TALENT' };
   /** The right-hand panel: what the selected choice means. */
   function crInfo(c, r, x, y, w) {
     const o = cr.origin, lines = [], put = (t, col = ink, s = 2) => lines.push([t, col, s]);
     const para = (t, col = dim) => wrap(t, Math.floor(w / 12)).forEach(l => put(l, col));
     if (r === 'path') { const P = Lore.PATHS[Lore.PATH_IDS[cr.path]]; put(P.tag + ': ' + P.name.toUpperCase(), P.col, 3); put('"' + P.motto + '"', '#c8b8e8'); para(P.desc, ink); put(''); para('GOOD, NEUTRAL OR EVIL. Your path decides who hunts you, who trusts you and what you are paid.'); }
+    else if (r === 'lvl' || r === 'kit') { // iteration 11
+      const L = cr.lvl, sp = Prog.spAt(L), ce = tune.ceStart + (L - 1) * tune.cePerLevel, hp = tune.hpStart + (L - 1) * tune.hpPerLevel;
+      const tid = cr.mode === 1 ? ROSTER[cr.canon].tech : cr.origin.tech, T = Tech.TECHS[tid], zero = cr.mode === 0 && cr.origin.trait === 'zeroce';
+      put('START AT LEVEL ' + L, gold, 3);
+      put('BASE HP ' + hp + '   BASE CE ' + (zero ? 0 : ce), ink); put(sp + ' SKILL POINTS TO SPEND', ink);
+      put('');
+      put(KIT_NAMES[cr.kit], '#a8e8a0', 2);
+      para(['You start with your first technique and the launcher, and learn the rest by spending skill points. Grade-locked skills still wait for promotions.',
+        'Techniques 1 to 3, your ultimate (MAXIMUM OUTPUT, slot 4), DOMAIN UNFURLING (R) and the guard are learned from the start. Skill points stay yours to spend.',
+        'Every skill in the tree is learned from the start, both domain upgrades included.'][cr.kit], ink);
+      if (cr.mode === 1) para('Presets always arrive with most skills and Grade 1.');
+      if (cr.kit && T && !T.domain) para(T.name + ' has no domain: the R slot stays locked.', '#ff8a9a');
+      else if (cr.kit && !zero && ce < tune.domainCost) para('The domain costs ' + tune.domainCost + ' CE and your base CE is ' + ce + ': level up or learn CE skills to afford it.', '#ffd27a');
+      if (zero) para('Zero cursed energy: no techniques, no domain. Your body is the weapon.', '#ffd27a');
+    }
     else if (cr.mode === 1) { const ch = ROSTER[cr.canon]; put(ch.name, gold, 3); put(ch.title, dim); put(STYLES[ch.style].name + ', ' + Tech.TECHS[ch.tech].name); para('A preset from the first build, starting at level 20 with most skills. Its origin is set: no clan, Exceptional talent.'); }
     else if (cr.page === 0) {
       put('YOUR SORCERER', gold, 3);
@@ -938,7 +959,7 @@ const UI = (() => {
     else if (x >= TAP_R - 6 && x < TAP_R + TAP_W + 6 && !action) tapAct = { row: i, d: 1 };
     else if (action) tapAct = { row: i, enter: true };
     else if (r === 'name') { tapAct = { row: i, enter: true }; if (window.TouchPad && TouchPad.keyboard) TouchPad.keyboard(); }
-    else if (x > TAP_L + TAP_W + 6 && x < TAP_R - 6) tapAct = { row: i, d: 1 }; // iteration 8: tapping the value itself steps it on
+    else if (x > TAP_L + TAP_W + 6 && x < TAP_R - 6) tapAct = { row: i, d: r === 'lvl' ? 10 : 1 }; // iteration 8: tapping the value itself steps it on (iteration 11: the level jumps by 10)
     else tapAct = { row: i };
   };
   api.creatorDraw = function (c) {

@@ -27,6 +27,7 @@ After play: "JJK TECHNIQUE WIN CONDITION AND COMBAT IDENTITY SYSTEM" (every tech
 After play: "Fix every bug and make the game more fluid for example it won't let me go to next in the charecter custamazation so make it more fluid". Built with the creator tappable again on phones (NEXT and every row), big BACK and NEXT buttons, values that step on a tap, tappable dialogue and choices, an input buffer for strikes, dodges and techniques, a limit on how long you can be frozen or stopped, and sounds for moments that were silent.
 After play: "Make it so all the curses don't just follow me when I defeat them they die and also make every technique have its own win con for example if I have six eyes I can the hit due to infinity". Built with defeated curses that fall, fade and are gone (a killing blow used to leave them walking and chasing you, and burns kept re-killing the body), and a working win condition for each of the 30 techniques, shown on the hotbar and the IDENTITY page; the series' example maps to this game's original Boundless Orbit: its Orbit Wall makes you untouchable while your cursed energy holds, and Clear Sight keeps it cheap.
 After play: "Now make that every enmy doesn't just swarm you at once and make the game better take inspo from other big game". Built with a fight that takes turns (a few foes press you, the next ones circle further out, extras hang back in reserve, a foe that has pressed for a while steps back, shots and casts take turns too), and conventions many big action games share: a STYLE grade that rewards variety over mashing one button, energy motes from defeated curses, a slow-motion beat on the last foe of a fight, and edge arrows for attacks coming from off-screen. Borrowed as general ideas, not copied from any one game.
+After play: "Now make it that I can pick my starting level and if I start with all my moves plus domain and ult". Built with a STARTING LEVEL choice (1 to 50) and a START WITH choice (earned as normal, all moves plus the domain and the ultimate, or the whole skill tree) on the creator's last page and for presets, kept in the save.
 
 ## Look and references
 - Look: chunky isometric pixel art at a low internal resolution scaled up nearest-neighbour; saturated palette like the reference — deep greens, warm timber, teal shallows, navy water — turned toward an original modern-Japan city (Kagehara) and its sorcerer academy: grey asphalt, dark tiled roofs, neon shop signs; cursed zones purple-black. Cursed energy: blue for sorcerers, red-purple for curses. Every figure an outlined pixel sprite, never emoji, never plain circles. Signature detail: Crimson Spark flips the screen to an inverted black-and-red frame. *(inferred (strong))*
@@ -110,6 +111,8 @@ Real trouble arrives at about minute 3–5 in the city: packs of 3–5 curses ar
 - [x] Defeated curses burst into motes that stream into you: cursed energy and a little health, more for technique and Crimson Spark kills
 - [x] The last foe of a fight (3 kills or more) falls in a short slow-motion beat: CLEARED
 - [x] Small arrows on the screen's edge for foes winding up on you from off-screen
+- [x] Starting level: pick any level from 1 to 50 in the creator (presets default to 20); you start with the skill points and stat points those levels would have paid
+- [x] Start with: EARNED (the normal start), ALL MOVES + DOMAIN + ULT (techniques 1 to 3, the ultimate in slot 4, the domain on R and the guard, learned free and without waiting for a Grade), or THE WHOLE SKILL TREE
 
 ## Your systems
 - combat · in the slice
@@ -136,6 +139,7 @@ Real trouble arrives at about minute 3–5 in the city: packs of 3–5 curses ar
 - technique combat identity and feat mastery · in the slice
 - technique win conditions · in the slice
 - turn-taking packs, style grade, motes, edge arrows · in the slice
+- starting level and starting kit · in the slice
 - enemy AI: perception, squads, telegraphs, boss phases, difficulty tiers · in the slice
 - companion commands · in the slice
 - equipment, clothing, accessories · thin stand-in *(guessed)*

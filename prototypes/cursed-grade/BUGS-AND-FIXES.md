@@ -348,3 +348,28 @@ Runs were headless browser runs driven by scripted key presses, with a screensho
 - **Turns apply to packs that fight you;** bosses still press you whenever they like, by design.
 - **The ring needs open ground;** in narrow streets waiting foes stand where they can, which can still feel crowded.
 - **Ideas are taken from the genre in general** (turn-taking packs, style grades, kill drops, a last-hit slow motion, off-screen warnings), not copied from any single game.
+
+## Iteration 11: pick your starting level and starting moves
+
+### Fixed
+
+| # | Bug | Cause | Fix |
+|---|---|---|---|
+| 61 | Opening the game while a phone was turning (or its toolbar was sliding) could throw "clamp is not defined" before the title showed | The screen-fit code used a helper from a file that had not loaded yet when an early resize arrived | The fit code no longer needs that helper |
+
+### Runs done (all ended with no errors)
+
+84. Keys: SUMMARY page, STARTING LEVEL to 30 (Shift steps by 5), START WITH to ALL MOVES + DOMAIN + ULT, CREATE. In play: level 30, 35 skill points, 36 stat points, techniques 1 to 4, the domain and the guard learned, max HP 545 and CE 248, no slot locked. The ultimate (slot 4) cast; the domain (R) unfurled and stayed up.
+85. Saved, reloaded, CONTINUE: level 30 and the same skills.
+86. Defaults untouched: level 1, 0 skill points, only the first technique (slots 2, 3, 4 and R locked), as before.
+87. Left from level 1 wraps to 50; THE WHOLE SKILL TREE at 50: 59 skill points and all 27 skills, both domain upgrades included.
+88. Preset mode: STARTING LEVEL shows 20 by default; the preset starts at 20 with its usual skills and Grade 1.
+89. Phone (iPhone 13 sideways): tapping the level value twice jumps 1 to 11 to 21, the kit arrow steps it, CREATE SORCERER starts at level 21 with all moves.
+90. Every earlier regression run (save, systems, play, paths, bosses, AI, death, win conditions, swarm, style, the creator by taps and the phone menus): no errors.
+91. The one-shot play run at 1280x720 and at 800x450: no errors.
+
+### Not done or thin (honest list)
+
+- **Granted skills skip the Grade lock, but your Grade does not change:** you still start at Grade 4 and are promoted by missions, so the stipend and mission order are as before.
+- **At low levels the domain may cost more CE than you have:** it costs 75 and level 1 has 60 (less with low reserves). The creator says so when it applies.
+- **A technique with no domain keeps R locked** even with ALL MOVES (the body-only techniques); the creator says so.

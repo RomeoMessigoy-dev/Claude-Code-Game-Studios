@@ -20,7 +20,22 @@ const Prog = (() => {
       statPts: 0, rel: {}, companion: null, clanRep: 0,
     };
   }
-  api.newGame = function (char) { if (!char.origin) char.origin = Lore.defaultOrigin(char.canon ? 6 : 2); api.save = fresh(char); };
+  api.newGame = function (char) { if (!char.origin) char.origin = Lore.defaultOrigin(char.canon ? 6 : 2); api.save = fresh(char); api.startAt(char.startLevel || 1, char.startKit || 'earned'); };
+  /** Skill points a sorcerer has earned by reaching level L from level 1 (the same rule as gainXp). */
+  api.spAt = function (L) { let sp = 0; for (let lv = 2; lv <= L; lv++) sp += 1 + (lv % 5 === 0 ? 1 : 0); return sp; };
+  /** iteration 11: start at a chosen level, with the skill points and stat points those levels
+   *  would have paid, and optionally with skills already learned. 'moves': techniques 1-3, the
+   *  ultimate (tech4), the domain and the guard. 'all': every skill in the tree. Granted skills
+   *  cost no skill points and skip the Grade lock: that is the point of the option. */
+  api.START_KITS = { earned: [], moves: ['tech1', 'tech2', 'tech3', 'tech4', 'domain', 'guard'] };
+  api.startAt = function (L, kit) {
+    const s = api.save; L = clamp(Math.round(L) || 1, 1, tune.levelCap);
+    for (let lv = 2; lv <= L; lv++) { s.sp += 1 + (lv % 5 === 0 ? 1 : 0); s.statPts += Lore.pointsAt(lv); }
+    s.level = L; s.xp = 0;
+    const ids = kit === 'all' ? SKILLS.map(n => n.id) : api.START_KITS[kit] || [];
+    for (const id of ids) s.skills[id] = true;
+    s.flags.startKit = kit; s.flags.startLevel = L;
+  };
 
   // ---- saving: this browser (localStorage) and, inside Claude, your account (the page's db) ----
   // Both copies carry savedAt; the newer one wins on load. The cloud copy is one private document

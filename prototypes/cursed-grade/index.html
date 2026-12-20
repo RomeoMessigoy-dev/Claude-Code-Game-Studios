@@ -71,7 +71,8 @@ function fit() { // fills the window at any size and pixel ratio
   const vp = View.port();
   stage.style.width = vp.w + 'px'; stage.style.height = vp.h + 'px';
   stage.style.transform = vp.rot ? 'translateX(' + innerWidth + 'px) rotate(90deg)' : '';
-  W = View.fill ? clamp(Math.round(H * vp.w / vp.h / 2) * 2, 1280, CONFIG.viewMaxWide.value) : 1280;
+  // iteration 11: no clamp() here: a resize can arrive before util.js has loaded
+  W = View.fill ? Math.min(Math.max(Math.round(H * vp.w / vp.h / 2) * 2, 1280), CONFIG.viewMaxWide.value) : 1280;
   PXS = 3 * View.zoomNow();
   if (typeof Render !== 'undefined') Render.resize(Math.round(W / PXS), Math.round(H / PXS));
   const k = Math.min(vp.w / W, vp.h / H);
@@ -176,7 +177,8 @@ function newGame(char) {
   Prog.newGame(char);
   const s = Prog.save;
   if (char.canon) { // canon characters arrive strong: level 20, Grade 1, most skills
-    s.level = 20; s.rank = 3; s.yen = 6000; s.items.onigiri = 6;
+    if (!char.startLevel) Prog.startAt(20, char.startKit || 'earned'); // older saves and checks: presets start at 20
+    s.rank = 3; s.yen = 6000; s.items.onigiri = 6;
     for (const n of SKILLS) if (n.id !== 'domain2') s.skills[n.id] = true;
   }
   const m = World.zones.overworld.marks.schoolSpawn;
