@@ -149,6 +149,7 @@ fit(); // the view, now that the world buffer exists
 canvas.addEventListener('pointerdown', e => {
   const [x, y] = toLogical(e.clientX, e.clientY);
   if (scene === 'create') UI.creatorTap(x, y);
+  else if (scene === 'play' && UI.menuTap(x, y)) e.preventDefault();
   else if (scene === 'title') { const n = Prog.hasSave() ? 2 : 1, i = Math.floor((y - 280) / 40); if (i >= 0 && i < n && Math.abs(x - W / 2) < 260) { titleSel = i; hit.add('Enter'); } }
 });
 // ---- The game: starting, the world step, and drawing the isometric world -------------------

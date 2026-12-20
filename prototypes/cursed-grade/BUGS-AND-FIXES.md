@@ -209,3 +209,23 @@ Runs were headless browser runs driven by scripted key presses, with a screensho
 - **Four new techniques have no domain** (Marionette Works, Stonecall, Living Coil, Burst Flesh), on purpose, as the codex says.
 - **The new abilities use the existing hand-drawn poses and effects,** each with its own shapes and colours; there are no new full-body animations per ability.
 - **Hit-stop on heavy hits pauses delayed effects,** so a follow-up can land later than its stated delay in a busy fight.
+
+## Iteration 6: the menu on phones
+
+### Fixed
+
+| # | Bug | Cause | Fix |
+|---|---|---|---|
+| 39 | On a phone you could open the TAB menu but never reach SKILLS (or any tab but STATUS), so no skill could be learned | Tabs changed only with the Q and E keys, which have no touch button, and the joystick's touch zone covered the left half of the menu, swallowing taps | Every tab, skill, technique page, vow, item, stat, setting and shop item is tapped directly (once to pick, again to learn, use, spend, swear or buy); < and > step through tabs and X closes; the joystick zone steps aside while a menu or shop is open |
+| 40 | The touch buttons along the top covered the menu's row of tabs | The menu sat at the same height | On phones the menu sits lower, under the buttons |
+
+### Runs done (all ended with no errors)
+
+49. iPhone held sideways: MENU opened the menu, a tap on SKILLS opened the skill tree, two taps on Tough Body learned it (5 SP to 4), a tap on the VOWS page and two on Glass Vow swore it, X closed the menu and the joystick came back, two taps in the konbini bought an item (5000 yen to 4840).
+50. The same on an iPhone held upright (the game turned sideways): same results.
+51. Desktop keys, the phone layout test, the creator and trait tests and the iteration 5 systems test again: same results.
+
+### Not done or thin (honest list)
+
+- **Menu text stays the size it is on a computer,** so it is small on a phone; the rows are tappable but close together.
+- **Long lists (items, attributes) scroll by tapping the last row you can see,** not by swiping.

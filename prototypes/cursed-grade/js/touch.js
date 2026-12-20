@@ -138,6 +138,9 @@
       el.classList.toggle('sel', editing && sel === def[0]);
     }
     zone.style.width = Math.round(VW() * 0.45) + 'px';
+    // the TAB menu and shops are tapped directly: the stick's zone would swallow taps on the left half
+    const tapMenu = !editing && GUI() && GUI().menuOpen();
+    zone.style.display = tapMenu ? 'none' : ''; if (tapMenu) base.style.display = knob.style.display = 'none';
     turn.style.display = innerHeight > innerWidth && !(V && V.port().rot) ? 'block' : 'none';
     if (stick.id === null) home();
   }

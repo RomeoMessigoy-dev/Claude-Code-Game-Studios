@@ -19,6 +19,20 @@ const UI = (() => {
   /** A list of things to do, for talking to people. Each option: { label, fn, off }. */
   api.choice = function (name, opts) { choice = { name, opts, i: 0 }; };
   api.blocking = () => !!(dlg || shop || menu || choice);
+  // ---- taps on phones: every menu and shop row registers where it was drawn, a tap runs it ----------
+  let taps = [], pendTap = null;
+  const touchOn = () => !!window.TouchPad;
+  /** Register a tappable box (logical pixels) for this frame's menu. */
+  const reg = (x, y, w, h, fn) => taps.push([x, y, w, h, fn]);
+  /** A row you tap once to select and again to choose. */
+  const twoTap = (isSel, select, choose) => () => { if (isSel()) choose(); else { select(); Sound.play('ui'); } };
+  /** A tap on the canvas while the TAB menu or a shop is open. Returns true when it hit something. */
+  api.menuTap = function (x, y) {
+    if (!menu && !shop) return false;
+    for (let i = taps.length - 1; i >= 0; i--) { const [rx, ry, rw, rh, fn] = taps[i]; if (x >= rx && x < rx + rw && y >= ry && y < ry + rh) { pendTap = fn; return true; } }
+    return false;
+  };
+  api.tapBoxes = () => taps.map(t => t.slice(0, 4));
   api.menuOpen = () => !!(menu || shop);
   api.isMenu = () => !!menu;
   api.choiceState = () => choice; // for checks
@@ -53,6 +67,8 @@ const UI = (() => {
       if (ok() || pressed('KeyE')) { const o = choice.opts[choice.i]; if (o.off) { Sound.play('uiBack'); return true; } choice = null; Sound.play('ui'); o.fn(); }
       return true;
     }
+    if (pendTap && (shop || menu)) { const f = pendTap; pendTap = null; f(); return true; }
+    pendTap = null;
     if (shop) { shopUpdate(); return true; }
     if (menu) { menuUpdate(); return true; }
     return false;
@@ -283,7 +299,12 @@ const UI = (() => {
     if (up()) { shop.i = (shop.i + list.length - 1) % list.length; Sound.play('ui'); }
     if (dn()) { shop.i = (shop.i + 1) % list.length; Sound.play('ui'); }
     if (back() || pressed('KeyE')) { shop = null; Sound.play('uiBack'); return; }
-    if (ok()) {
+    if (ok()) shopBuy();
+  }
+  /** Buy, or equip if owned, the selected shop item. */
+  function shopBuy() {
+    const list = SHOP_STOCK[shop.kind];
+    {
       const id = list[shop.i], it = ITEMS[id], s = Prog.save;
       if (it.slot !== 'consumable' && s.owned[id]) { Prog.equip(id); return; }
       if (it.rank && s.rank < it.rank) { api.toast('The broker shakes his head: come back at ' + RANKS[it.rank].name + '.'); Sound.play('uiBack'); return; }
@@ -297,12 +318,15 @@ const UI = (() => {
     const list = SHOP_STOCK[shop.kind], s = Prog.save, rows = Math.min(list.length, 9), x = W / 2 - 380, y = rows > 7 ? 40 : 110, w = 760, h = 70 + rows * 46 + 70;
     const top = clamp(shop.i - Math.floor(rows / 2), 0, list.length - rows); // long lists scroll with the selection
     panel(c, x, y, w, h, 'rgba(10,8,18,0.96)', '#e8b84a', 3);
+    taps = [];
+    if (touchOn()) { closeBox(c, x + w - 64, y + 12, () => { shop = null; Sound.play('uiBack'); }); ptext(c, 'TAP AN ITEM, TAP AGAIN TO BUY', x + w / 2, y + h - 24, 1, dim, 'center'); }
     ptext(c, { konbini: 'KONBINI', armory: 'CURSED TOOLS', blackmarket: 'BACK ROOM' }[shop.kind], x + 20, y + 18, 3, gold);
     ptext(c, '$' + s.yen.toLocaleString('en-US'), x + w - 20, y + 20, 2, '#a8e8a0', 'right');
     if (top > 0) ptext(c, '^ MORE', x + w / 2, y + 46, 1, dim, 'center');
     if (top + rows < list.length) ptext(c, 'v MORE', x + w / 2, y + 64 + rows * 46 - 6, 1, dim, 'center');
     list.slice(top, top + rows).forEach((id, k) => {
       const i = top + k, it = ITEMS[id], yy = y + 64 + k * 46, sel = i === shop.i;
+      reg(x + 10, yy - 6, w - 84, 42, twoTap(() => shop.i === i, () => { shop.i = i; }, shopBuy));
       if (sel) { c.fillStyle = 'rgba(232,184,74,0.15)'; c.fillRect(x + 10, yy - 6, w - 20, 42); }
       const owned = it.slot !== 'consumable' && s.owned[id], eq = Object.values(s.equip).includes(id);
       const locked = it.rank && s.rank < it.rank && !owned;
@@ -382,10 +406,12 @@ const UI = (() => {
       { name: 'QUIT TO TITLE', val: () => '', act: () => { menu = null; api.quit = true; } },
     ].filter(Boolean);
   }
+  /** A big X in the corner of a menu on phones. */
+  function closeBox(c, x, y, fn) { c.fillStyle = 'rgba(120,40,56,0.95)'; c.fillRect(x, y, 46, 36); ptext(c, 'X', x + 23, y + 10, 2, ink, 'center'); reg(x - 4, y - 8, 56, 52, fn); }
   /** The row of technique pages along the top of the TECHNIQUE tab. */
   function techStrip(c, x, y, w) {
     let tx = x; const cur = menu.col || 0;
-    TECH_PAGES.forEach((t, i) => { const tw = textWidth(t, 1) + 14; c.fillStyle = i === cur ? '#e8b84a' : 'rgba(40,32,64,0.8)'; c.fillRect(tx, y, tw, 16); ptext(c, t, tx + 7, y + 4, 1, i === cur ? '#120e1c' : dim, 'left', i === cur ? null : '#000'); tx += tw + 4; });
+    TECH_PAGES.forEach((t, i) => { const tw = textWidth(t, 1) + 14; reg(tx - 2, y - 8, tw + 4, 30, () => { menu.col = i; menu.i = 0; Sound.play('ui'); }); c.fillStyle = i === cur ? '#e8b84a' : 'rgba(40,32,64,0.8)'; c.fillRect(tx, y, tw, 16); ptext(c, t, tx + 7, y + 4, 1, i === cur ? '#120e1c' : dim, 'left', i === cur ? null : '#000'); tx += tw + 4; });
     ptext(c, 'A D  PAGES', x + w - 60, y + 4, 1, dim, 'right');
   }
   /** Draw wrapped text; returns the y after it. */
@@ -427,9 +453,10 @@ const UI = (() => {
         y += 64;
       });
     } else if (pg === 'VOWS') {
-      y = para(c, 'A binding vow: promise something, and gain something. One vow at a time; once sworn it holds until the next day. W S choose, ENTER swear.', bx, y, n1, dim) + 6;
+      y = para(c, 'A binding vow: promise something, and gain something. One vow at a time; once sworn it holds until the next day. ' + (touchOn() ? 'Tap a vow, tap it again to swear it.' : 'W S choose, ENTER swear.'), bx, y, n1, dim) + 6;
       Codex.VOW_IDS.forEach((k, i) => {
         const V = Codex.VOWS[k], sel = i === menu.i, cur = Codex.vow() === k;
+        reg(bx, y, cw, 46, twoTap(() => menu.i === i, () => { menu.i = i; }, () => Codex.swear(k)));
         panel(c, bx, y, cw, 44, sel ? 'rgba(138,122,200,0.35)' : 'rgba(30,24,48,0.6)', cur ? gold : sel ? '#8a7ac8' : '#3a3450');
         ptext(c, V.name.toUpperCase() + (cur ? '   (SWORN)' : ''), bx + 14, y + 8, 2, cur ? gold : sel ? ink : dim);
         ptext(c, V.desc, bx + 14, y + 28, 1, sel ? ink : dim);
@@ -439,6 +466,7 @@ const UI = (() => {
       const list = Codex.attributes(), rows = Math.floor((h - 150) / 34), start = clamp(menu.i - Math.floor(rows / 2), 0, Math.max(0, list.length - rows));
       list.slice(start, start + rows).forEach((A, j) => {
         const i = start + j, sel = i === menu.i;
+        reg(bx - 4, y - 4, cw + 8, 34, () => { menu.i = i; Sound.play('ui'); });
         if (sel) { c.fillStyle = 'rgba(138,122,200,0.3)'; c.fillRect(bx - 4, y - 4, cw + 8, 32); }
         ptext(c, A.cat, bx, y, 1, A.cat === 'INHERITED' ? '#f39bb6' : A.cat === 'LEARNED' ? '#8ad0ff' : '#e8b84a');
         ptext(c, A.name.toUpperCase(), bx + 110, y, 1, A.on ? '#8ae08a' : dim); ptext(c, A.on ? 'YOURS' : '-', bx + 330, y, 1, A.on ? '#8ae08a' : '#5a5470');
@@ -454,11 +482,17 @@ const UI = (() => {
   }
   function drawMenu(c) {
     c.fillStyle = 'rgba(6,4,12,0.82)'; c.fillRect(0, 0, W, H);
-    const x = 70, y = 40, w = W - 140, h = H - 80;
+    const tch = touchOn(), x = 70, y = tch ? 64 : 40, w = W - 140, h = H - y - (tch ? 12 : 40);
     panel(c, x, y, w, h, 'rgba(14,10,26,0.96)', '#8a7ac8', 3);
+    taps = [];
     let tx = x + 20;
-    TABS.forEach((t, i) => { const tw = textWidth(t, 2) + 24; if (i === menu.tab) { c.fillStyle = '#8a7ac8'; c.fillRect(tx, y + 14, tw, 28); } ptext(c, t, tx + 12, y + 21, 2, i === menu.tab ? '#120e1c' : dim, 'left', i === menu.tab ? null : '#000'); tx += tw + 6; });
-    ptext(c, 'Q E  TABS    W A S D  MOVE    ENTER  SELECT    TAB  CLOSE', x + w - 20, y + h - 24, 1, dim, 'right');
+    const goTab = i => () => { menu.tab = i; menu.i = 0; menu.col = 0; Sound.play('ui'); };
+    if (tch) {
+      closeBox(c, x + w - 60, y + 10, () => { menu = null; Sound.play('uiBack'); });
+      for (const [bx0, d, t] of [[x + w - 168, -1, '<'], [x + w - 114, 1, '>']]) { c.fillStyle = 'rgba(60,50,96,0.9)'; c.fillRect(bx0, y + 10, 46, 36); ptext(c, t, bx0 + 23, y + 20, 2, ink, 'center'); reg(bx0 - 2, y, 50, 52, goTab((menu.tab + d + TABS.length) % TABS.length)); }
+    }
+    TABS.forEach((t, i) => { const tw = textWidth(t, 2) + 24; reg(tx - 3, y + 2, tw + 6, 50, goTab(i)); if (i === menu.tab) { c.fillStyle = '#8a7ac8'; c.fillRect(tx, y + 14, tw, 28); } ptext(c, t, tx + 12, y + 21, 2, i === menu.tab ? '#120e1c' : dim, 'left', i === menu.tab ? null : '#000'); tx += tw + 6; });
+    ptext(c, tch ? 'TAP A TAB OR A ROW.  TAP A ROW AGAIN TO CHOOSE IT.  X OR MENU CLOSES.' : 'Q E  TABS    W A S D  MOVE    ENTER  SELECT    TAB  CLOSE', x + w - 20, y + h - 24, 1, dim, 'right');
     const bx = x + 24, by = y + 64;
     const tab = TABS[menu.tab], s = Prog.save, p = G.player;
     if (tab === 'STATUS') {
@@ -478,6 +512,7 @@ const UI = (() => {
         ptext(c, names[ci], cx, by + 40, 2, ci === menu.col ? gold : dim);
         list.forEach((n, i) => {
           const yy = by + 70 + i * 34, sel = ci === menu.col && i === menu.i, st = Prog.canLearn(n);
+          reg(cx - 6, yy - 8, 356, 34, twoTap(() => menu.col === ci && menu.i === i, () => { menu.col = ci; menu.i = i; }, () => Prog.learn(n)));
           if (sel) { c.fillStyle = 'rgba(138,122,200,0.25)'; c.fillRect(cx - 6, yy - 6, 350, 30); }
           c.fillStyle = st === 'owned' ? '#6fe08a' : st === 'ok' ? gold : '#4a4458'; c.fillRect(cx, yy, 14, 14);
           ptext(c, n.name, cx + 24, yy, 2, st === 'owned' ? '#a8e8a0' : st === 'ok' ? ink : '#7a7490');
@@ -485,6 +520,7 @@ const UI = (() => {
         });
       });
       const n = SKILLS.filter(nn => nn.branch === cols[menu.col])[menu.i];
+      if (n && touchOn() && Prog.canLearn(n) === 'ok') ptext(c, 'TAP ' + n.name.toUpperCase() + ' AGAIN TO LEARN IT', bx + w - 60, by + 6, 2, gold, 'right');
       if (n) { panel(c, bx, y + h - 110, w - 48, 60, 'rgba(30,24,48,0.6)', '#5a4f86'); ptext(c, n.name, bx + 14, y + h - 100, 2, gold); ptext(c, n.desc + (n.req ? '  NEEDS: ' + n.req.map(r => SKILLS.find(k => k.id === r).name).join(', ') : ''), bx + 14, y + h - 76, 2, ink); }
     } else if (tab === 'TECHNIQUE' && (menu.col || 0) > 0) {
       techPage(c, bx, by, w, h, p);
@@ -515,6 +551,7 @@ const UI = (() => {
       if (top + rows < list.length) ptext(c, 'v MORE', bx + 200, by + rows * 40 - 4, 1, dim);
       list.slice(top, top + rows).forEach((id, k) => {
         const i = top + k, it = ITEMS[id], yy = by + k * 40, sel = i === menu.i, eq = Object.values(s.equip).includes(id);
+        reg(bx - 6, yy - 6, w - 40, 36, twoTap(() => menu.i === i, () => { menu.i = i; }, () => { if (it.slot === 'consumable') Prog.useItem(id); else if (it.slot !== 'key') Prog.equip(id); }));
         if (sel) { c.fillStyle = 'rgba(138,122,200,0.25)'; c.fillRect(bx - 6, yy - 6, w - 40, 36); }
         ptext(c, it.name + (it.slot === 'consumable' || it.slot === 'key' ? '  X' + s.items[id] : ''), bx, yy, 2, eq ? '#6fe08a' : it.grade === 'special' ? '#ff5a7a' : ink);
         ptext(c, it.slot.toUpperCase() + (eq ? '  EQUIPPED' : ''), bx + 420, yy + 2, 1, eq ? '#6fe08a' : dim);
@@ -544,6 +581,7 @@ const UI = (() => {
       ptext(c, 'STAT POINTS: ' + (s.statPts || 0) + '    POTENTIAL CAP: ' + T.cap, bx, by, 2, (s.statPts || 0) > 0 ? gold : dim);
       Lore.STATS.forEach((st, i) => {
         const yy = by + 34 + i * 34, sel = i === menu.i, v = o.stats[st.id];
+        reg(bx - 6, yy - 6, 560, 32, twoTap(() => menu.i === i, () => { menu.i = i; }, () => Lore.spendStat(st.id)));
         if (sel) { c.fillStyle = 'rgba(138,122,200,0.25)'; c.fillRect(bx - 6, yy - 6, 560, 30); }
         ptext(c, st.name.toUpperCase(), bx, yy, 2, sel ? gold : ink);
         for (let k = 0; k < 10; k++) { c.fillStyle = k < v ? (k >= 6 ? gold : '#8ad0ff') : k < T.cap ? '#3a3450' : '#1a1424'; c.fillRect(bx + 300 + k * 20, yy, 16, 14); }
@@ -570,6 +608,7 @@ const UI = (() => {
       const first = clamp(menu.i - 6, 0, Math.max(0, list.length - 13));
       list.slice(first, first + 13).forEach((pp, k) => {
         const i = first + k, yy = by + 34 + k * 28, sel = i === menu.i, r = Lore.rel(pp.id), tier = Lore.tier(pp.id);
+        reg(bx - 6, yy - 5, w - 40, 28, () => { menu.i = i; Sound.play('ui'); });
         if (sel) { c.fillStyle = 'rgba(138,122,200,0.25)'; c.fillRect(bx - 6, yy - 5, w - 40, 26); }
         ptext(c, pp.name, bx, yy, 2, sel ? gold : ink);
         ptext(c, pp.role.toUpperCase(), bx + 300, yy + 3, 1, dim);
@@ -583,7 +622,9 @@ const UI = (() => {
       if (pp) { const r = Lore.rel(pp.id), notes = [pp.title, pp.clan !== 'none' ? Lore.CLANS[pp.clan].name : 'no clan', pp.tech ? Tech.TECHS[pp.tech].name : 'no technique', r.trained ? 'trained you ' + r.trained + 'x' : '', r.wins ? 'you beat them ' + r.wins + 'x' : '', r.losses ? 'they beat you ' + r.losses + 'x' : '', r.joined ? 'fought at your side' : ''].filter(Boolean).join('  /  ');
         panel(c, bx, y + h - 92, w - 48, 44, 'rgba(30,24,48,0.6)', '#5a4f86'); ptext(c, notes.toUpperCase(), bx + 12, y + h - 78, 1, ink); }
     } else if (tab === 'SETTINGS') {
-      settingRows().forEach((r, i) => { const yy = by + i * 36, sel = i === menu.i; if (sel) { c.fillStyle = 'rgba(138,122,200,0.25)'; c.fillRect(bx - 6, yy - 6, 700, 32); } ptext(c, r.name, bx, yy, 2, sel ? gold : ink); ptext(c, r.val(), bx + 660, yy, 2, ink, 'right'); });
+      settingRows().forEach((r, i) => { const yy = by + i * 36, sel = i === menu.i;
+        reg(bx - 6, yy - 6, 700, 34, twoTap(() => menu.i === i, () => { menu.i = i; }, () => { if (r.act) r.act(); else if (r.adj) { r.adj(1); Sound.play('ui'); } }));
+        if (touchOn() && r.adj) for (const [ax, d, t] of [[bx + 430, -1, '<'], [bx + 670, 1, '>']]) { c.fillStyle = 'rgba(60,50,96,0.85)'; c.fillRect(ax, yy - 6, 36, 30); ptext(c, t, ax + 18, yy, 2, ink, 'center'); reg(ax - 4, yy - 8, 44, 34, () => { menu.i = i; r.adj(d); Sound.play('ui'); }); } if (sel) { c.fillStyle = 'rgba(138,122,200,0.25)'; c.fillRect(bx - 6, yy - 6, 700, 32); } ptext(c, r.name, bx, yy, 2, sel ? gold : ink); ptext(c, r.val(), bx + 660, yy, 2, ink, 'right'); });
       CONTROLS_FULL.forEach((l, i) => ptext(c, l, bx + 740, by + i * 20, 1, dim));
     }
   }
