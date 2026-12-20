@@ -205,4 +205,8 @@ window.CONFIG = {
   wardenHeal: { value: 0.15, min: 0, max: 0.5, step: 0.01 },         // Hex Warden mend: share of max HP healed
   arenaRadius: { value: 10, min: 6, max: 18, step: 0.5 },            // boss arena ring radius (tiles)
   aiThoughts: { value: 0, min: 0, max: 1, step: 1 },                 // 1 shows each fighter's state and role over its head
+  // ---- iteration 8: fairness and flow ---------------------------------------------------------
+  ccMax: { value: 2.5, min: 0.5, max: 6, step: 0.1 },                // longest freeze, time stop or daze the player can be held in (s)
+  ccGuard: { value: 1.5, min: 0, max: 5, step: 0.1 },                // after one, seconds before another can hold the player
+  inputBuffer: { value: 0.3, min: 0, max: 0.8, step: 0.02 },        // a press made while busy still happens if you can act within this many seconds
 };

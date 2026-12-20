@@ -27,7 +27,10 @@ const UI = (() => {
   /** A row you tap once to select and again to choose. */
   const twoTap = (isSel, select, choose) => () => { if (isSel()) choose(); else { select(); Sound.play('ui'); } };
   /** A tap on the canvas while the TAB menu or a shop is open. Returns true when it hit something. */
+  let tapNext = false, tapPick = -1; // iteration 8: dialogue and choices are tapped on phones
   api.menuTap = function (x, y) {
+    if (dlg) { tapNext = true; return true; }
+    if (choice) { const n = choice.opts.length, w = 640, rh = 30, h = 54 + n * rh, bx = W / 2 - w / 2, by = H - h - 40; for (let i = 0; i < n; i++) { const yy = by + 46 + i * rh; if (x >= bx && x < bx + w && y >= yy - 8 && y < yy + rh - 8) tapPick = i; } return true; }
     if (!menu && !shop) return false;
     for (let i = taps.length - 1; i >= 0; i--) { const [rx, ry, rw, rh, fn] = taps[i]; if (x >= rx && x < rx + rw && y >= ry && y < ry + rh) { pendTap = fn; return true; } }
     return false;
@@ -53,7 +56,8 @@ const UI = (() => {
       dlg.ch += dt * 60;
       const line = dlg.lines[dlg.i];
       if (Math.floor(dlg.ch) % 4 === 0 && dlg.ch < line.length) Sound.voice((dlg.actor && dlg.actor.voice) || 1);
-      if (ok() || pressed('KeyE')) {
+      const tn = tapNext; tapNext = false;
+      if (ok() || pressed('KeyE') || tn) {
         if (dlg.ch < line.length) dlg.ch = line.length;
         else { dlg.i++; dlg.ch = 0; if (dlg.i >= dlg.lines.length) { const f = dlg.after; dlg = null; if (f) f(); } }
       }
@@ -64,7 +68,8 @@ const UI = (() => {
       if (up()) { choice.i = (choice.i + n - 1) % n; Sound.play('ui'); }
       if (dn()) { choice.i = (choice.i + 1) % n; Sound.play('ui'); }
       if (back()) { choice = null; Sound.play('uiBack'); return true; }
-      if (ok() || pressed('KeyE')) { const o = choice.opts[choice.i]; if (o.off) { Sound.play('uiBack'); return true; } choice = null; Sound.play('ui'); o.fn(); }
+      const tp = tapPick; tapPick = -1; if (tp >= 0 && tp < n) choice.i = tp;
+      if (ok() || pressed('KeyE') || tp >= 0) { const o = choice.opts[choice.i]; if (o.off) { Sound.play('uiBack'); return true; } choice = null; Sound.play('ui'); o.fn(); }
       return true;
     }
     if (pendTap && (shop || menu)) { const f = pendTap; pendTap = null; f(); return true; }
@@ -312,7 +317,7 @@ const UI = (() => {
     ptext(c, dlg.name, x + 140, y + 14, 3, gold);
     const line = dlg.lines[dlg.i].slice(0, Math.floor(dlg.ch));
     wrap(line, 48).forEach((l, i) => ptext(c, l, x + 140, y + 52 + i * 24, 2, ink));
-    ptext(c, (dlg.i + 1) + '/' + dlg.lines.length + '  E OR ENTER', x + w - 14, y + h - 24, 1, dim, 'right');
+    ptext(c, (dlg.i + 1) + '/' + dlg.lines.length + (touchOn() ? '  TAP TO GO ON' : '  E OR ENTER'), x + w - 14, y + h - 24, 1, dim, 'right');
   }
   // ---- shop ---------------------------------------------------------------------------------
   function shopUpdate() {
@@ -695,6 +700,8 @@ const UI = (() => {
       path: 1, keep: {}, confirmAll: 0 };
   };
   api.creatorState = () => cr;
+  api.creatorRows = () => (cr ? crRows() : null); // for checks
+  api.creatorBtns = () => crBtns.map(b => b.slice()); // for checks
   function crRows() {
     if (cr.mode === 1) return ['mode', 'canon', 'path', 'start'];
     const o = cr.origin, rnd = o.method === 'random';
@@ -753,7 +760,7 @@ const UI = (() => {
     const moved = up() || dn(); // one axis a step: a joystick drifting sideways while scrolling must not change the row it lands on
     if (up()) { cr.row = (cr.row + rows.length - 1) % rows.length; Sound.play('ui'); }
     if (dn()) { cr.row = (cr.row + 1) % rows.length; Sound.play('ui'); }
-    if (tapAct) { const t = tapAct; tapAct = null; if (t.page != null) { goPage(t.page); return null; } if (t.row != null) { cr.row = clamp(t.row, 0, rows.length - 1); if (t.d) applyDir(t.d); else if (t.enter) return enterRow(); } return null; }
+    if (tapAct) { const t = tapAct; tapAct = null; if (t.nav) { if (t.nav > 0 && (cr.mode === 1 || cr.page >= PAGES.length - 1)) return crFinish(); goPage(cr.page + t.nav); return null; } if (t.page != null) { goPage(t.page); return null; } if (t.row != null) { cr.row = clamp(t.row, 0, rows.length - 1); if (t.d) applyDir(t.d); else if (t.enter) return enterRow(); } return null; }
     if (cr.mode === 0 && (pressed('KeyQ') || pressed('BracketLeft'))) goPage(cr.page - 1);
     if (cr.mode === 0 && (pressed('KeyE') || pressed('BracketRight'))) goPage(cr.page + 1);
     if (pressed('KeyR')) rerollPage();
@@ -910,9 +917,11 @@ const UI = (() => {
   }
   const touchUI = () => !!window.TouchPad;
   const TAP_L = 290, TAP_R = 640, TAP_W = 40, ROW_Y0 = 86, ROW_H = 35;
+  let crBtns = []; // the big BACK and NEXT buttons on touch screens, as drawn
   /** A tap on the creator, in logical pixels: a page tab, a row, or a row's < > buttons. */
   api.creatorTap = function (x, y) {
     if (!cr || cr.editing) return;
+    for (const [bx, by, bw, bh, d] of crBtns) if (x >= bx && x <= bx + bw && y >= by && y <= by + bh) { tapAct = { nav: d }; return; }
     if (cr.mode === 0 && y >= 48 && y <= 76) { let tx = 40; PAGE_SHORT.forEach((t, i) => { const tw = textWidth(t, 1) + 16; if (x >= tx && x < tx + tw) tapAct = { page: i }; tx += tw + 4; }); return; }
     const rows = crRows(), i = Math.floor((y - ROW_Y0 + 8) / ROW_H);
     if (i < 0 || i >= rows.length || x > 700) return;
@@ -921,6 +930,7 @@ const UI = (() => {
     else if (x >= TAP_R - 6 && x < TAP_R + TAP_W + 6 && !action) tapAct = { row: i, d: 1 };
     else if (action) tapAct = { row: i, enter: true };
     else if (r === 'name') { tapAct = { row: i, enter: true }; if (window.TouchPad && TouchPad.keyboard) TouchPad.keyboard(); }
+    else if (x > TAP_L + TAP_W + 6 && x < TAP_R - 6) tapAct = { row: i, d: 1 }; // iteration 8: tapping the value itself steps it on
     else tapAct = { row: i };
   };
   api.creatorDraw = function (c) {
@@ -950,13 +960,26 @@ const UI = (() => {
     const style = cr.mode === 1 ? ROSTER[cr.canon].style : STYLE_IDS[cr.style], hgt = cr.mode === 1 ? (ROSTER[cr.canon].traits.height || 1) : look.height;
     Render.drawFigure(pg, look, pose, 40, 74, Math.floor(cr.t / 2.7) % 2 ? -1 : 1, hgt, { weapon: (cr.mode === 1 && ROSTER[cr.canon].weapon) || STYLES[style].weapon });
     const [oc, og] = makeCanvas(80, 80); og.drawImage(pc, 0, 0); og.globalCompositeOperation = 'source-in'; og.fillStyle = '#0c0a12'; og.fillRect(0, 0, 80, 80);
-    c.fillStyle = '#2a2440'; c.beginPath(); c.ellipse(px + pw / 2, py + 288, 90, 20, 0, 0, TAU); c.fill();
+    const tch = touchUI(), fsz = tch ? 220 : 300; // phones: a smaller figure leaves room for the text and the big buttons
+    c.fillStyle = '#2a2440'; c.beginPath(); c.ellipse(px + pw / 2, py + fsz - 12, 90 * fsz / 300, 20, 0, 0, TAU); c.fill();
     c.imageSmoothingEnabled = false;
-    const sz = 300, ix = px + pw / 2 - sz / 2, iy = py + 4;
+    const sz = fsz, ix = px + pw / 2 - sz / 2, iy = py + 4;
     for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) c.drawImage(oc, ix + ox * 4, iy + oy * 4, sz, sz);
     c.drawImage(pc, ix, iy, sz, sz);
-    crInfo(c, rows[cr.row], px + 20, py + 316, pw - 40);
-    ptext(c, touchUI() ? 'TAP A ROW TO PICK IT    TAP < > TO CHANGE IT    TAP A TAB FOR ITS PAGE' : cr.mode ? 'W S  ROW    A D  CHANGE    ENTER  START' : 'W S  ROW    A D  CHANGE    Q E  PAGE    R  REROLL    ENTER  NEXT', 40, H - 30, 1, dim);
+    const infoBottom = tch ? py + H - 64 - 52 - 24 : H;
+    c.save(); c.beginPath(); c.rect(px, py + fsz, pw, infoBottom - py - fsz); c.clip();
+    crInfo(c, rows[cr.row], px + 20, py + fsz + 16, pw - 40);
+    c.restore();
+    // iteration 8: big BACK and NEXT buttons, always in the same place, so moving on is one tap on a phone
+    crBtns = [];
+    if (touchUI()) {
+      const bh = 52, by = py + H - 64 - bh - 14, last = cr.mode === 1 || cr.page >= PAGES.length - 1;
+      const nt = last ? 'CREATE SORCERER  >' : 'NEXT: ' + PAGES[cr.page + 1] + '  >', nw = Math.min(pw - 40 - (cr.page > 0 && cr.mode === 0 ? 170 : 0), textWidth(nt, 2) + 40), nx = px + pw - 20 - nw;
+      c.fillStyle = last ? '#3a8a4a' : '#6a5aa8'; c.fillRect(nx, by, nw, bh); c.fillStyle = 'rgba(255,255,255,0.15)'; c.fillRect(nx, by, nw, 4);
+      ptext(c, nt, nx + nw / 2, by + 18, 2, ink, 'center'); crBtns.push([nx - 6, by - 6, nw + 12, bh + 12, 1]);
+      if (cr.page > 0 && cr.mode === 0) { const bx = px + 20; c.fillStyle = 'rgba(60,50,96,0.95)'; c.fillRect(bx, by, 150, bh); ptext(c, '<  BACK', bx + 75, by + 18, 2, ink, 'center'); crBtns.push([bx - 6, by - 6, 162, bh + 12, -1]); }
+    }
+    ptext(c, touchUI() ? 'TAP A VALUE OR < > TO CHANGE IT    TAP A TAB FOR ITS PAGE    NEXT MOVES ON' : cr.mode ? 'W S  ROW    A D  CHANGE    ENTER  START' : 'W S  ROW    A D  CHANGE    Q E  PAGE    R  REROLL    ENTER  NEXT', 40, H - 30, 1, dim);
   };
   function drawBackdrop(c) {
     for (let y = 0; y < H; y += 8) { c.fillStyle = mix('#0a0814', '#2a1030', y / H); c.fillRect(0, y, W, 8); }

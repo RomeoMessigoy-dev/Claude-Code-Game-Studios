@@ -417,6 +417,11 @@ const Combat = (() => {
     if (k === 'frozen' && b.status.wet > 0) { t *= tune.wetFreeze; popup(b, 'DEEP FREEZE', '#bfe8ff'); }
     if (k === 'burn' && b.status.wet > 0) { b.status.wet = Math.max(0, b.status.wet - 2); popup(b, 'STEAM', '#e8f0ff'); Render.burst(b.x, b.y, b.z + 0.8, 8, 'smoke', ['#e8f0ff', '#c8d8e8'], 2, 0.7); return; }
     if (k === 'wet' && b.status.burn > 0) { b.status.burn = 0; popup(b, 'STEAM', '#e8f0ff'); }
+    // iteration 8: the player cannot be frozen, stopped or dazed back to back forever: after one, a short guard
+    if (b === G.player && (k === 'frozen' || k === 'stop' || k === 'dizzy')) {
+      if (G.time < (b.ccGuard || 0)) { if (!(b.status[k] > 0)) return; t = Math.min(t, 0.2); }
+      t = Math.min(t, tune.ccMax); b.ccGuard = G.time + t + tune.ccGuard;
+    }
     b.status[k] = Math.max(b.status[k] || 0, t);
     if (k === 'burn' || k === 'bleed' || k === 'soul') b.status[k + 'Src'] = a;
   }

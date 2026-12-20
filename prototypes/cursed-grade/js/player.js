@@ -139,7 +139,13 @@ const Player = (() => {
     if (pressed('KeyJ')) api.attackInput('J');
     if (pressed('KeyK')) api.attackInput('K');
     if (pressed('KeyF')) { if (a.state === 'grab') Combat.throwGrab(a, dir ? Math.atan2(dir[1], dir[0]) : a.aim); else if (a.state === 'move' && a.grounded && Prog.has('grapple')) Combat.tryGrab(a); else if (!Prog.has('grapple')) UI.toast('Learn GRAPPLE in the skill tree (TAB)'); }
-    for (let i = 1; i <= 4; i++) if (pressed('Digit' + i)) Tech.cast(a, i - 1);
+    for (let i = 1; i <= 4; i++) if (pressed('Digit' + i)) { const busy = a.state !== 'move' && !(a.state === 'attack' && a.phase === 2); if (busy && a.state !== 'dead') buffer(a, 'T' + (i - 1)); else Tech.cast(a, i - 1); }
+    // iteration 8: a press made a moment too early (mid-swing, mid-dodge, getting up) still happens when you can act
+    if (a.inBuf && G.time - a.inBuf.t > tune.inputBuffer) a.inBuf = null;
+    if (a.inBuf && (a.state === 'move' || (a.state === 'attack' && a.phase === 2 && a.inBuf.k.length > 1)) && !a.charging) {
+      const b = a.inBuf; a.inBuf = null;
+      if (b.k === 'dodge') tryDodge(a, b.dir); else if (b.k[0] === 'T') Tech.cast(a, +b.k[1]); else api.attackInput(b.k);
+    }
     if (pressed('KeyR')) Domains.expand(a);
     if (pressed('KeyQ')) Prog.useItem('onigiri');
     if (pressed('KeyE')) Interact.use(a);
@@ -196,10 +202,13 @@ const Player = (() => {
     for (const b of Combat.enemiesOf(a)) { if (b.state === 'dead') continue; const d = dist(a.x, a.y, b.x, b.y); if (d < bd) { bd = d; best = b; } }
     a.lockTarget = best; if (best) Sound.play('ui');
   }
+  /** Remember a press made while busy, for tune.inputBuffer seconds. */
+  function buffer(a, k, dir) { a.inBuf = { k, t: G.time, dir }; }
   function tryDodge(a, dir) {
     if (!(a.state === 'move' || (a.state === 'attack' && a.move && a.phase === 2) || (a.state === 'attack' && a.move && a.phase === 0 && a.mt < 0.05))) {
       // air recovery: a juggled player flips out of a combo
-      if (a.state === 'hit' && a.st < 0.25) { airRecover(a, dir); }
+      if (a.state === 'hit' && a.st < 0.25) { airRecover(a, dir); return; }
+      if (a.state === 'attack' || a.state === 'cast' || a.state === 'getup' || a.state === 'land' || a.state === 'dodge') buffer(a, 'dodge', dir);
       return;
     }
     if (a.stamina < tune.dodgeStamina * 0.5) { UI.toast('Out of stamina'); return; }
@@ -257,9 +266,10 @@ const Player = (() => {
         else if (left > win) a.bfFailed = true;
         return;
       }
-      if (a.phase >= 1 || a.mt > m.t[0] * 0.5) a.buffered = btn;
+      a.buffered = btn; // iteration 8: any press during a swing chains (it used to need the second half of the wind-up)
       return;
     }
+    if (a.state === 'dodge' || a.state === 'cast' || a.state === 'getup' || a.state === 'land') { if (!(a.state === 'dodge' && a.st < 0.12 && btn === 'J' && Prog.has('dashstrike'))) { buffer(a, btn); return; } }
     if (a.state === 'dodge' && a.st < 0.12 && btn === 'J' && Prog.has('dashstrike')) { a.state = 'move'; a.pose.rot = 0; Combat.startMove(a, 'DASH'); return; }
     if (a.state !== 'move' || a.charging) return;
     if (a.counterT > 0 && btn === 'J' && Prog.has('counter')) { a.counterT = 0; Combat.startMove(a, 'COUNTER'); return; }

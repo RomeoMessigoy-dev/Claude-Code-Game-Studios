@@ -80,6 +80,18 @@ const Sound = (() => {
     levelUp: () => { [523, 659, 784, 1046, 1318].forEach((f, i) => osc({ type: 'square', f0: f, dur: 0.22, vol: 0.08, delay: i * 0.08 })); },
     rankUp: () => { [392, 523, 659, 784, 659, 784, 1046].forEach((f, i) => osc({ type: 'triangle', f0: f, dur: 0.35, vol: 0.12, delay: i * 0.12 })); osc({ type: 'sine', f0: 65, dur: 1.4, vol: 0.3 }); },
     ui: () => osc({ type: 'square', f0: 880, f1: 990, dur: 0.04, vol: 0.05 }),
+    // iteration 8: sounds the game asked for that did not exist (those moments were silent)
+    learn: () => { for (const [f, d] of [[660, 0], [880, 0.07], [1320, 0.14]]) osc({ type: 'triangle', f0: f, f1: f, dur: 0.14, vol: 0.09, delay: d }); },
+    pickup: () => { osc({ type: 'square', f0: 990, f1: 1480, dur: 0.08, vol: 0.06 }); },
+    equip: () => { nz({ dur: 0.06, vol: 0.12, f0: 3000, f1: 1500 }); osc({ type: 'triangle', f0: 520, f1: 780, dur: 0.1, vol: 0.08, delay: 0.03 }); },
+    eat: () => { for (let i = 0; i < 3; i++) nz({ dur: 0.05, vol: 0.1, f0: 1400, f1: 700, delay: i * 0.09 }); osc({ type: 'sine', f0: 600, f1: 900, dur: 0.15, vol: 0.06, delay: 0.3 }); },
+    rest: () => { for (const [f, d] of [[392, 0], [494, 0.18], [587, 0.36]]) osc({ type: 'sine', f0: f, f1: f, dur: 0.5, vol: 0.08, delay: d }); },
+    clue: () => { osc({ type: 'triangle', f0: 1175, f1: 1175, dur: 0.1, vol: 0.07 }); osc({ type: 'triangle', f0: 1568, f1: 1568, dur: 0.16, vol: 0.07, delay: 0.09 }); },
+    questStep: () => { osc({ type: 'square', f0: 784, f1: 784, dur: 0.08, vol: 0.06 }); osc({ type: 'square', f0: 1047, f1: 1047, dur: 0.12, vol: 0.06, delay: 0.09 }); },
+    questDone: () => { for (const [f, d] of [[523, 0], [659, 0.1], [784, 0.2], [1047, 0.3]]) osc({ type: 'square', f0: f, f1: f, dur: 0.16, vol: 0.07, delay: d }); },
+    finger: () => { osc({ type: 'sawtooth', f0: 110, f1: 55, dur: 0.6, vol: 0.14 }); osc({ type: 'triangle', f0: 1760, f1: 880, dur: 0.4, vol: 0.05, delay: 0.1 }); },
+    curseGrowl: () => { osc({ type: 'sawtooth', f0: 90, f1: 60, dur: 0.45, vol: 0.12, detune: 30 }); nz({ dur: 0.4, vol: 0.12, f0: 500, f1: 200, q: 2 }); },
+    meow: () => { osc({ type: 'triangle', f0: 700, f1: 1100, dur: 0.12, vol: 0.07 }); osc({ type: 'triangle', f0: 1100, f1: 600, dur: 0.22, vol: 0.07, delay: 0.12 }); },
     // iteration 7: the warning before an enemy attack (tellBig: a heavy or unblockable one)
     tell: () => { osc({ type: 'square', f0: 1320, f1: 1320, dur: 0.05, vol: 0.06 }); osc({ type: 'square', f0: 1760, f1: 1760, dur: 0.05, vol: 0.05, delay: 0.06 }); },
     tellBig: () => { osc({ type: 'sawtooth', f0: 220, f1: 440, dur: 0.3, vol: 0.12 }); osc({ type: 'square', f0: 1760, f1: 1600, dur: 0.12, vol: 0.07, delay: 0.05 }); nz({ dur: 0.15, vol: 0.08, f0: 2000, f1: 6000 }); },

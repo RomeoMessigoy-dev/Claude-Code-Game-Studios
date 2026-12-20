@@ -128,9 +128,14 @@
   function layout() {
     const op = opacity(), ms = menuScene() && !editing;
     const g = window.game && window.game.scene; base.style.display = knob.style.display = (g === 'title' || g === 'create') && !editing ? 'none' : ''; // the stick still steers the TAB menu
+    // title and creator (iteration 8): only the buttons that do something there, tucked into the top right corner,
+    // so MENU, MAP, OK and PAUSE no longer sit on the creator's title and page tabs
+    const front = (g === 'title' || g === 'create') && !editing, keep = g === 'create' ? ['edit', 'abc'] : ['edit', 'Enter'];
     for (const { el, def } of els) {
       el.style.display = ms && def[2] !== 'strip' ? 'none' : '';
+      if (front && def[2] === 'strip' && !keep.includes(def[0])) el.style.display = 'none';
       const g = geom(def);
+      if (front && keep.includes(def[0])) { const k = keep.indexOf(def[0]); g.cx = VW() - safe().r - 8 - g.w / 2 - k * (g.w + 6); g.cy = safe().t + 6 + g.h / 2; }
       el.style.width = g.w + 'px'; el.style.height = g.h + 'px';
       el.style.left = g.cx - g.w / 2 + 'px'; el.style.top = g.cy - g.h / 2 + 'px';
       el.style.fontSize = Math.max(8, Math.round(Math.min(g.w, g.h) * (def[1].length > 5 ? 0.18 : def[1].length > 4 ? 0.21 : def[1].length > 2 ? 0.28 : 0.42))) + 'px';
@@ -139,7 +144,8 @@
     }
     zone.style.width = Math.round(VW() * 0.45) + 'px';
     // the TAB menu and shops are tapped directly: the stick's zone would swallow taps on the left half
-    const tapMenu = !editing && GUI() && GUI().menuOpen();
+    // so do the title and the creator, which are tapped too (iteration 8: this line used to undo that)
+    const tapMenu = !editing && ((GUI() && GUI().blocking()) || g === 'title' || g === 'create');
     zone.style.display = tapMenu ? 'none' : ''; if (tapMenu) base.style.display = knob.style.display = 'none';
     turn.style.display = innerHeight > innerWidth && !(V && V.port().rot) ? 'block' : 'none';
     if (stick.id === null) home();

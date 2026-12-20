@@ -265,3 +265,34 @@ Runs were headless browser runs driven by scripted key presses, with a screensho
 - **Feat counts are first guesses** (`featScale` in the tweak panel scales them all); some, like 30 boss hits for Master, may feel long.
 - **Five difficulty tiers were checked for errors and for changing numbers,** not balanced by playing each one through.
 - **The series' characters were not built.** The examples in the identity document map onto this game's originals: the space-folding prodigy → Boundless Orbit, the king's cuts → Butcher's Altar, the shadow summoner → Shade Kennel, the clap-swapper → Goro's swap, the gambler → Lucky Draw, the soul-shaper → Nuru the Kiln-Born, the copier → the guardian and Copy.
+
+## Iteration 8: every bug we could find, and a more fluid game
+
+### Fixed
+
+| # | Bug | Cause | Fix |
+|---|---|---|---|
+| 48 | On a phone, NEXT in the character creator (and every other row on the left) did nothing | Iteration 6 made the touch layer put the joystick's zone back on every layout, including over the creator, so it swallowed the taps | The zone steps aside on the title and in the creator as well as in menus |
+| 49 | The MENU, MAP, OK and PAUSE buttons sat on the creator's title and page tabs | The top strip showed on every screen | On the title and in the creator only the useful buttons show (ABC and EDIT in the creator, OK and EDIT on the title), in the top right corner |
+| 50 | On a phone, dialogue and choices needed the small OK button and the joystick | Only the TAB menu and shops took taps | Tap anywhere to go on in dialogue; tap an option to pick it; the joystick zone steps aside while they are open |
+| 51 | The player could be frozen or stopped again and again, stuck for 6 s or more (found by the random soak) | Every freeze, time stop and daze stacked with no limit | At most 2.5 s, then a 1.5 s guard before another can hold you (`ccMax`, `ccGuard`) |
+| 52 | Presses made a moment early were lost: a strike early in a swing, a dodge during a swing, a technique during a dodge | Input was read only in the exact frame you could act | A 0.3 s input buffer (`inputBuffer`): the press happens as soon as you can act |
+| 53 | Eleven sounds never played (learning, pickups, equipping, eating, resting, clues, quest steps and completions, the relic, curse growls, the cat) | The game asked for sound names that did not exist | All eleven added |
+| 54 | The creator's info text ran under the new buttons on the technique page | Long descriptions | On touch screens the figure preview is smaller and the text stops above the buttons |
+
+### Runs done (all ended with no errors)
+
+62. The creator by taps alone on iPhone sideways, iPhone upright, iPhone SE and iPad: title tap, then one tap on NEXT per page to CREATE SORCERER and into play; BACK once; a tap on HAIR STYLE's value stepped it.
+63. Dialogue of three lines finished by taps on the left half of a phone screen; a choice picked by one tap on its third option.
+64. Walking and fighting a pack on a phone layout: frames at 16.7 ms (median and 95th percentile) in the test browser.
+65. Four random-input soaks of 5 minutes each (strikes, techniques, domains, packs, a boss a minute, technique swaps): no errors, no non-finite positions, no stuck player, no stuck overlay or cinematic.
+66. All 30 techniques' four abilities, with and without a target: control comes back within 4 s every time.
+67. Input buffer: an early J chained L1 into L2, a dodge pressed mid-swing happened after it, a technique pressed mid-dodge was cast after it, a stale press was dropped.
+68. Every earlier regression run again (desktop, phone, iPad, creator and traits, paths, saving, swimming, wrecking, arms, all bosses, every ability, the phone menu, iteration 7's AI and signature runs): no errors.
+69. The one-shot play run at 1280x720 and at 800x450: no errors.
+
+### Not done or thin (honest list)
+
+- **Tested on phone-shaped browsers, not on your iPhone itself;** a real phone can still differ (Safari's bars, the notch).
+- **Menu and creator text is still small on a phone,** though every row is a big tap target.
+- **The soak looks for crashes and freezes, not for every wrong number;** balance and feel still need your play.
