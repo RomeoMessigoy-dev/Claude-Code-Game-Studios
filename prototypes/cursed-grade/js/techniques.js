@@ -33,7 +33,7 @@ const Tech = (() => {
       for (const b of G.actors) {
         if (!Combat.opp(p.owner, b) || p.hit.has(b.id) || b.state === 'dead' || b.dummyHidden) continue;
         if (dist(p.x, p.y, b.x, b.y) > p.r + b.size + 0.1 || Math.abs(p.z - (b.z + 0.7)) > 1.2 + (b.size > 0.7 ? 1 : 0)) continue;
-        // reflected by a sky wall, slashed by Shrine's guard, or stopped by Infinity
+        // reflected by a sky wall, slashed by Shrine's guard, or stopped by the Orbit Wall
         if (b.buffs.skywall) { p.owner = b; p.team = b.team; p.vx = -p.vx; p.vy = -p.vy; p.hit.clear(); Sound.play('block'); Combat.popup(b, 'REFLECT', '#8ad0ff'); return true; }
         p.hit.add(b.id);
         const landed = Combat.hit(p.owner, b, Object.assign({ from: { x: p.x - p.vx * 0.05, y: p.y - p.vy * 0.05 }, tech: true }, p.info));
@@ -152,7 +152,7 @@ const Tech = (() => {
             onEnd(p) { Render.ring(p.x, p.y, 1, 0.5, 3, '#c070ff', 0.5, 2); Sound.play('explode'); } });
         } },
       ],
-      guard(b, a, info) { if (b.blocking && b.ce > 6) { b.ce -= 6; Combat.popup(b, 'INFINITY', '#8ad0ff'); Render.ring(b.x, b.y, b.z + 0.8, 0.5, 0.9, '#8ad0ff', 0.25); Sound.play('block'); if (!info.tech && a.vx !== undefined) { a.vx *= -0.5; a.vy *= -0.5; } return true; } return false; },
+      guard(b, a, info) { if (b.blocking && b.ce > 6) { b.ce -= 6; Combat.popup(b, 'ORBIT WALL', '#8ad0ff'); Render.ring(b.x, b.y, b.z + 0.8, 0.5, 0.9, '#8ad0ff', 0.25); Sound.play('block'); if (!info.tech && a.vx !== undefined) { a.vx *= -0.5; a.vy *= -0.5; } return true; } return false; },
     },
     shrine: {
       name: 'Butcher\'s Altar', user: 'Akuro', col: '#ff3a4a', domain: 'malevolent', guardDesc: 'Blocked projectiles are cut apart; attackers get a Far Cut.',
@@ -497,7 +497,7 @@ const Tech = (() => {
     zoneFx({ x, y, dur, keep: true, tt: 0, tick(dt, o) { o.tt -= dt; if (o.tt <= 0) { o.tt = 0.4; Combat.hitArea(a, x, y, r, { dmg: base(a, 0.25), kb: 0, stun: 0.05, status: { burn: 2 }, props: false }); } if (rng() < 0.8) Render.burst(x + rand(-r, r) * 0.7, y + rand(-r, r) * 0.7, 0.1, 1, 'ember', ['#ffd24a', '#ff7a2a', '#c0392b'], 1, 0.6); }, draw() {} });
   }
   function makeProp(kind, x, y) {
-    const z = G.zone, p = { type: 'prop', kind, x: x + 0.5, y: y + 0.5, w: 1, h: 1, hp: 30, hgt: 0.9, alive: true, seed: hash2(x, y, 9), tx: x, ty: y, debris: '#a0683a' };
+    const z = G.zone, p = { type: 'prop', kind, built: true, x: x + 0.5, y: y + 0.5, w: 1, h: 1, hp: 30, hgt: 0.9, alive: true, seed: hash2(x, y, 9), tx: x, ty: y, debris: '#a0683a' };
     z.props.push(p); const i = World.idx(z, x, y); z.solid[i] = 1; z.height[i] = 0.9; return p;
   }
 
@@ -515,7 +515,7 @@ const Tech = (() => {
     const key = id + slot;
     if (a.cds[key] > 0) { if (isP) UI.toast(ab.name + ' cooling down'); return false; }
     const cost = T.noCE || a.buffs.jackpot ? 0 : ab.cost * (isP ? (1 - Prog.sumSkill('techCost')) * Lore.fx().cost * Codex.costMul(id, slot) : 1);
-    if (a.ce < cost) { if (isP) { UI.toast('Not enough cursed energy (hold C)'); Sound.play('uiBack'); } return false; }
+    if (a.ce < cost && !(isP && WinCon.payBlood(a, cost))) { if (isP) { UI.toast('Not enough cursed energy (hold C)'); Sound.play('uiBack'); } return false; }
     if (a.state === 'attack') Combat.endMove(a);
     a.ce -= isP ? Identity.cast(a, slot, cost) : cost;
     if (copied) Identity.copySpent(a);

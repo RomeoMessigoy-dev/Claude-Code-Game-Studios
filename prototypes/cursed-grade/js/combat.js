@@ -287,7 +287,9 @@ const Combat = (() => {
       if (b === G.player && b.state === 'dodge' && G.time - b.dodgeStart < tune.perfectDodgeWindow + 0.08 + (Lore.fx().keen ? tune.keenDodge : 0) && !b.perfectUsed) perfectDodge(b, a);
       return false;
     }
-    // Infinity, domain amplification and other technique guards before the block
+    // iteration 9: the player's technique win conditions that stop a hit before it lands (Orbit Wall, Frame Skip, Body Double, cover, Lost Track)
+    if (b === G.player && WinCon.intercept(a, b, info)) return false;
+    // the Orbit Wall, domain amplification and other technique guards before the block
     // a nullifying weapon or a Zero Energy body passes through technique guards (codex interactions)
     const guardPass = info.nullify || (a === G.player && Lore.trait() === 'zeroce' && !info.tech);
     if (b.techGuard && Tech.guard && !guardPass && Tech.guard(b, a, info)) return false;
@@ -308,6 +310,7 @@ const Combat = (() => {
       return true;
     }
     // damage
+    if (a === G.player) info = Object.assign({}, info); // one copy per target: signature and win-condition marks must not leak to the next foe in an area
     const idk = a === G.player ? Identity.deal(a, b, info) : 1;
     let dmg = info.dmg * idk, crit = !!info.crit;
     if (a === G.player && !crit && rng() < Player.critChance() + (a.buffs.streak ? tune.streakCrit : 0)) crit = true;
@@ -333,13 +336,18 @@ const Combat = (() => {
       if (b.poiseDmg < b.poise * (b.boss ? 3 : 2)) react = false; else b.poiseDmg = 0;
     }
     if (b.buffs.mass || b.buffs.armor) react = false;
+    if (react && b === G.player && WinCon.steady(b)) react = false;
     b.lastHitBy = a;
     if (a === G.player && a.techs[0] === 'luck' && a.team !== b.team) a.odds = Math.min(0.95, (a.odds || 0) + tune.luckPerHit);
     hurt(b, dmg, a, { crit, bf });
     if (a === G.player) { Identity.after(a, b, info, dmg); a.lastFoe = b; a.lastFoeT = G.time; }
     if (b === G.player && react) Tactics.onTeamHit(a, b);
-    if (!b.alive) react = true;
+    if (!b.alive) react = false; // a killing blow: the body is flung below, but it stays dead (this line used to set 'hit' and the corpse got up and kept chasing)
     // reaction
+    if (!b.alive && !b.dummy) {
+      const kb = (info.kb || 2) * (bf ? 1.8 : 1) * (b.boss ? 0.45 : 1) * (a.weaponKb || 1) * 1.4;
+      b.vx = Math.cos(dirA) * kb; b.vy = Math.sin(dirA) * kb; b.vz = Math.max(b.vz, info.launch ? tune.launchVel * 0.7 : 3.5); b.grounded = false;
+    }
     if (react && !b.dummy) {
       b.state = 'hit'; b.move = null; b.spinning = false; b.pose.rot = 0;
       b.st = (info.stun || 0.35) * (b.boss ? 0.5 : 1) * (bf ? 1.6 : 1);
@@ -378,6 +386,7 @@ const Combat = (() => {
   }
   /** Apply damage, numbers and death. */
   function hurt(b, dmg, a, o = {}) {
+    if (!b.alive && !b.dummy) return; // a corpse takes no more damage: burns and bleeds used to re-kill it each tick, restart its fade and count the kill again
     if (b.dummy) { b.dummyDmg = (b.dummyDmg || 0) + dmg; dmgNum(b, dmg, o); if (a === G.player) Player.onDummy(b, dmg, o); return; }
     if (b === G.player && Player.godMode) dmg = 0;
     if (b === G.player) { dmg *= Lore.fx().taken; dmg = Identity.taken(b, a, o, dmg); }
@@ -413,6 +422,7 @@ const Combat = (() => {
   function applyStatus(b, k, t, a) {
     if (b.dummy) return;
     if (b.boss && (k === 'frozen' || k === 'stop')) t *= 0.4;
+    t = WinCon.status(b, k, t, a);
     // wet (Undertow): frost holds twice as long; fire goes out in steam; soaking puts out a burn
     if (k === 'frozen' && b.status.wet > 0) { t *= tune.wetFreeze; popup(b, 'DEEP FREEZE', '#bfe8ff'); }
     if (k === 'burn' && b.status.wet > 0) { b.status.wet = Math.max(0, b.status.wet - 2); popup(b, 'STEAM', '#e8f0ff'); Render.burst(b.x, b.y, b.z + 0.8, 8, 'smoke', ['#e8f0ff', '#c8d8e8'], 2, 0.7); return; }
@@ -612,6 +622,7 @@ const Combat = (() => {
   /** Burns, bleeds, soul damage, slows, marks: ticked every step. */
   function statusTick(a, dt) {
     const s = a.status;
+    if (!a.alive && a !== G.player) { for (const k in s) s[k] = 0; a.rot = 0; return; }
     for (const k of ['burn', 'bleed', 'soul']) if (s[k] > 0) {
       s[k] -= dt; a.dotT = (a.dotT || 0) - dt;
       if (a.dotT <= 0) {
@@ -649,6 +660,8 @@ const Combat = (() => {
       updateActor(a, d);
     }
     separate();
+    // nothing that has died walks again: whatever set its state after the killing blow, it is put back down
+    for (const a of G.actors) if (!a.alive && a !== G.player && a.state !== 'dead' && a.type !== 'prop') { G.deadFix = (G.deadFix || 0) + 1; a.state = 'dead'; a.st = 0; a.move = null; a.hp = 0; a.grabbing = null; if (a.ai) a.ai.state = 'defeated'; setPose(a, 'down', 20); }
     // remove the faded dead
     for (let i = G.actors.length - 1; i >= 0; i--) { const a = G.actors[i]; if (a.state === 'dead' && a.st > 1.6 && a !== G.player) G.actors.splice(i, 1); }
     if (G.comboT > 0) { G.comboT -= dt; if (G.comboT <= 0) { Prog.onComboEnd(G.comboN); G.comboN = 0; } }

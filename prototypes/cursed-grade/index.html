@@ -137,6 +137,7 @@ function tone(freq, dur, type = 'square', vol = 0.3) {
 <script src="js/techniques2.js"></script>
 <script src="js/codex.js"></script>
 <script src="js/identity.js"></script>
+<script src="js/wincon.js"></script>
 <script src="js/domains.js"></script>
 <script src="js/ai.js"></script>
 <script src="js/tactics.js"></script>
@@ -317,7 +318,7 @@ function drawWorld() {
     items.push({ x0: k.x - 0.1, y0: k.y - 0.1, x1: k.x + 0.1, y1: k.y + 0.1, z0: k.z, z1: k.z + 0.3, sx0: px - 6, sy0: py - 10, sx1: px + 6, sy1: py + 2, draw() { drawPickup(g, k, px, py); } });
   }
   for (const it of Render.sortDraw(items)) it.draw();
-  FX.drawWorld(); Identity.drawWorld();
+  FX.drawWorld(); Identity.drawWorld(); WinCon.drawWorld();
   for (const f of G.fx) { try { f.draw(); } catch (e) { /* an effect never stops the frame */ } }
   Tech.drawCasts();
   Render.drawParts();

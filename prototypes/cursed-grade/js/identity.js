@@ -15,7 +15,7 @@ const Identity = (() => {
   // combo (technique right after your strikes), finish, air, range, close, boss.
   const I = (role, rate, def, off, sig, sigDesc, ult, feats) => ({ role, rate, def, off, sig, sigDesc, ult, feats: feats.map(([k, n, text]) => ({ k, n, text })) });
   const ID = {
-    limitless: I('CONTROL', [3, 5, 4, 5, 1, 2], ['BARRIER', 'Orbit Wall: block with CE and every hit is turned aside. Blink is the escape.'], 'Pull a crowd into Inward Spiral, throw it with Outward Burst; the two together fuse.',
+    limitless: I('CONTROL', [3, 5, 4, 5, 1, 2], ['BARRIER', 'Orbit Wall: up on its own while your CE holds (your win condition, Untouchable). With the guard skill learned, a block is a second wall when the first is down. Blink is the escape.'], 'Pull a crowd into Inward Spiral, throw it with Outward Burst; the two together fuse.',
       'Clear Sight', 'Separate from the Orbit Wall: your eyes read cursed energy so finely that a technique that lands gives back 35% of its cost.', 'DAMAGE',
       [['multi', 6, 'Catch 3 or more in one cast'], ['sig', 25, 'Get energy back with Clear Sight'], ['punish', 12, 'Hit a foe mid-attack with a technique']]),
     shrine: I('DAMAGE', [5, 2, 2, 2, 1, 1], ['COUNTER', 'Blocked shots are cut apart and the shooter takes a Far Cut back.'], 'Slashes land at range with no travel time; Measured Cut takes a share of max HP.',
@@ -143,6 +143,7 @@ const Identity = (() => {
     if (!isP(a)) return cost;
     const id = T(a); let c = cost;
     a.lastCast = { id, slot, t: G.time, cost, hits: new Set(), feats: new Set(), refunded: false };
+    WinCon.cast(a, slot);
     if (id === 'construction' && a.sig >= 1 && cost > 0) { a.sig -= 1; c = 0; pop(a, 'STOCKPILE', '#c8b8a8'); feat(a, 'sig'); }
     if (id === 'flames' && a.sig >= 100) { a.sig = 0; a.buffs.overheat = 2.5; pop(a, 'OVERHEAT', '#ff7a2a'); Sound.play('fire'); feat(a, 'sig'); }
     if (id === 'idle' && a.sig > 0) { const n = a.sig; a.shapeK = 1 + 0.08 * n; a.buffs.shaped = 3; a.hp = Math.min(a.maxHp, a.hp + a.maxHp * 0.02 * n); a.sig = 0; pop(a, 'RESHAPED x' + n, '#9ad0ff'); if (n >= 3) feat(a, 'sig'); }
@@ -169,7 +170,7 @@ const Identity = (() => {
   /** Before damage, the player's hit: may set info.crit; returns a multiplier. */
   api.deal = function (a, b, info) {
     if (!isP(a) || a.team === b.team) return 1;
-    const id = T(a); let k = 1;
+    const id = T(a); let k = WinCon.deal(a, b, info);
     if (id === 'shrine' && info.tech && b.cuts >= 5) { b.cuts = 0; k *= 2; Combat.applyStatus(b, 'bleed', 3, a); pop(b, 'OPEN', '#ff3a4a'); feat(a, 'sig'); }
     if (id === 'boogie' && !info.tech && a.buffs.clapread) { delete a.buffs.clapread; info.crit = true; Combat.applyStatus(b, 'dizzy', 0.6, a); pop(b, 'CLAP READ', '#e8b84a'); feat(a, 'sig'); }
     if (id === 'strawdoll' && info.tech && b.nails) { if (b.status.nailed > 0) k *= 1 + 0.25 * b.nails; else b.nails = 0; }
@@ -194,6 +195,7 @@ const Identity = (() => {
     if (!isP(a) || a.team === b.team) return;
     const id = T(a);
     if (!info.tech) { b.lastMeleeBy = a; b.lastMeleeT = G.time; }
+    WinCon.after(a, b, info, dmg);
     if (info.tech && a.lastCast && G.time - a.lastCast.t < 4) {
       const c = a.lastCast;
       if (!c.hits.has(b.id)) { c.hits.add(b.id); if (c.hits.size === 1) Prog.masteryGain(c.id, tune.masteryHit); if (c.hits.size === 3) feat(a, 'multi'); }
@@ -214,6 +216,7 @@ const Identity = (() => {
   api.taken = function (a, src, info, dmg) {
     if (!isP(a)) return dmg;
     const id = T(a);
+    dmg = WinCon.taken(a, src, info, dmg);
     if (id === 'blood') a.sig = Math.min(100, (a.sig || 0) + dmg * 1.5);
     if (id === 'projection') a.sig = 0;
     if (id === 'starrage' && a.buffs.mass) a.sig = Math.min(200, (a.sig || 0) + dmg);
@@ -248,6 +251,7 @@ const Identity = (() => {
   /** A foe died: Contagion, and the Kennel grows when a shade made the kill. */
   api.kill = function (b, killer) {
     const p = G.player; if (!p || !Prog.save) return;
+    WinCon.kill(b, killer);
     if (T(p) === 'rot' && b.rot > 0) {
       let best = null, bd = 5; for (const c of Combat.enemiesOf(p)) if (c !== b && c.alive && !c.dummy) { const d = dist(b.x, b.y, c.x, c.y); if (d < bd) { bd = d; best = c; } }
       if (best) { best.rot = Math.min(tune.rotMax, (best.rot || 0) + b.rot); pop(best, 'CONTAGION', '#a8b83a'); feat(p, 'sig'); }
@@ -267,17 +271,18 @@ const Identity = (() => {
     const p = G.player; if (!p || T(p) !== 'copy' || caster === p || !Combat.opp(caster, p) || slot > 2 || dist(caster.x, caster.y, p.x, p.y) > 9) return;
     const tid = caster.techs[0]; if (!Tech.TECHS[tid] || tid === 'copy' || tid === 'puppet') return;
     if (p.copied && p.copied.t === tid && p.copied.s === slot) return;
-    p.copied = { t: tid, s: slot }; pop(p, 'COPIED: ' + Tech.TECHS[tid].abilities[slot].name.toUpperCase(), '#e8e4f0'); Sound.play('resonance');
+    p.copied = { t: tid, s: slot, from: caster }; pop(p, 'COPIED: ' + Tech.TECHS[tid].abilities[slot].name.toUpperCase(), '#e8e4f0'); Sound.play('resonance');
   };
   /** The ability that runs in place of slot 2 when a copy is stored. */
   api.copyFor = function (a, slot) { if (!isP(a) || T(a) !== 'copy' || slot !== 2 || !a.copied) return null; return Tech.TECHS[a.copied.t].abilities[a.copied.s]; };
-  api.copySpent = function (a) { if (a.copied) { pop(a, 'COPY SPENT', '#e8e4f0'); a.copied = null; feat(a, 'sig'); } };
+  api.copySpent = function (a) { if (a.copied) { a.mirrorOf = a.copied.from; a.mirrorT = G.time; pop(a, 'COPY SPENT', '#e8e4f0'); a.copied = null; feat(a, 'sig'); } };
   /** Every step for the player. */
   api.tick = function (a, dt) {
     if (!isP(a)) return;
     const id = T(a), sp = Math.hypot(a.vx, a.vy);
     if (a.sigCd > 0) a.sigCd -= dt;
     if (a.sigTech !== id) { a.sigTech = id; a.sig = 0; a.sigTarget = null; }
+    WinCon.tick(a, dt);
     if (id === 'flames') a.sig = Math.max(0, (a.sig || 0) - dt * 2);
     if (id === 'speech') a.sig = Math.max(0, (a.sig || 0) - dt * tune.speechRest);
     if (id === 'projection') { if (a.state === 'move' && sp > tune.sprintSpeed * 0.6) a.sig = Math.min(24, (a.sig || 0) + dt * 12); }

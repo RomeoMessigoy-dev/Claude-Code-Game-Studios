@@ -206,6 +206,31 @@ window.CONFIG = {
   arenaRadius: { value: 10, min: 6, max: 18, step: 0.5 },            // boss arena ring radius (tiles)
   aiThoughts: { value: 0, min: 0, max: 1, step: 1 },                 // 1 shows each fighter's state and role over its head
   // ---- iteration 8: fairness and flow ---------------------------------------------------------
+  // iteration 9: technique win conditions (js/wincon.js)
+  orbitMin: { value: 0.2, min: 0, max: 0.8, step: 0.05 },            // Untouchable: the Orbit Wall holds while CE is above this share of max
+  orbitDrain: { value: 0.5, min: 0.1, max: 2, step: 0.05 },          // Untouchable: CE spent per point of damage the wall stops (Clear Sight keeps it at half)
+  frameSkip: { value: 12, min: 4, max: 24, step: 1 },                // Frame Skip: frames spent to make one hit miss
+  bodyDoubleCd: { value: 6, min: 1, max: 20, step: 0.5 },            // Body Double: seconds between puppet swaps
+  packHunt: { value: 0.2, min: 0, max: 0.6, step: 0.05 },            // Pack Hunt: extra damage per shade beside your target
+  kindling: { value: 0.4, min: 0, max: 1, step: 0.05 },              // Kindling: extra damage to burning foes
+  effigy: { value: 0.3, min: 0, max: 1, step: 0.05 },                // Effigy: share of every hit that also lands on a 3-deep nailed foe
+  sevenThree: { value: 2, min: 0, max: 6, step: 0.25 },              // Seven-Three: seconds off your cooldowns per technique hit on a weak point
+  legion: { value: 0.12, min: 0, max: 0.3, step: 0.01 },             // Legion: damage taken removed per summon standing
+  legionMax: { value: 0.48, min: 0, max: 0.9, step: 0.02 },          // Legion: the most it can remove
+  criticalMass: { value: 100, min: 20, max: 200, step: 5 },          // Critical Mass: stored mass for a meteor hit
+  skyLocks: { value: 4, min: 1, max: 8, step: 1 },                   // Sky Lock: re-launches in a row on one foe
+  lostTrack: { value: 1.8, min: 0.3, max: 4, step: 0.1 },            // Lost Track: seconds foes lose you after a swap
+  bloodPrice: { value: 0.5, min: 0.1, max: 2, step: 0.05 },          // Blood Price: health paid per missing point of CE
+  absoluteStrain: { value: 40, min: 0, max: 100, step: 5 },          // Absolute Word: strain under which bosses take full freezes
+  permafrost: { value: 6, min: 1, max: 12, step: 0.5 },              // Permafrost: how long the third freeze holds (s)
+  crushR: { value: 3, min: 1, max: 6, step: 0.25 },                  // Crushing Field: how near a downed foe must be to stay pinned
+  overgrowAt: { value: 3, min: 1, max: 8, step: 0.5 },               // Overgrowth: seconds rooted before you become the grove
+  overgrowHeal: { value: 0.03, min: 0, max: 0.1, step: 0.005 },      // Overgrowth: health a second
+  leash: { value: 4, min: 2, max: 8, step: 0.5 },                    // Leash: the furthest a tethered foe can get from you
+  murderAt: { value: 0.25, min: 0.05, max: 0.5, step: 0.05 },        // Murder: health share under which the flock finishes a foe
+  witherAt: { value: 5, min: 1, max: 12, step: 1 },                  // Wither: rot stacks that weaken a foe
+  wither: { value: 0.4, min: 0, max: 0.8, step: 0.05 },              // Wither: how much less a withered foe hurts you
+  chainR: { value: 2.5, min: 1, max: 5, step: 0.25 },                // Chain Reaction: blast radius of a body
   ccMax: { value: 2.5, min: 0.5, max: 6, step: 0.1 },                // longest freeze, time stop or daze the player can be held in (s)
   ccGuard: { value: 1.5, min: 0, max: 5, step: 0.1 },                // after one, seconds before another can hold the player
   inputBuffer: { value: 0.3, min: 0, max: 0.8, step: 0.02 },        // a press made while busy still happens if you can act within this many seconds

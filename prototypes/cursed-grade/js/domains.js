@@ -129,7 +129,7 @@ const Domains = (() => {
         let dmg = d.caster.dmg * S.dmg * (d.caster === G.player ? Player.techMul() : 1.1);
         if (b === G.player && b.simpleDomain) { dmg *= 1 - tune.simpleDomainBlock; if (rng() < 0.3) Combat.popup(b, 'SIMPLE DOMAIN', '#8ad0ff'); }
         else if (b === G.player && Prog.has('petalward') && b.ce > 2) { dmg *= 1 - tune.petalWardBlock; b.ce -= tune.petalWardCost * Lore.fx().cost; if (rng() < 0.3) Combat.popup(b, 'PETAL WARD', '#f39bb6'); Render.burst(b.x, b.y, b.z + 1, 2, 'ce', ['#f39bb6', '#fff'], 1, 0.6); }
-        Combat.hit(d.caster, b, { dmg, kb: S.pull ? -4 : 1, stun: d.def.stunAll ? S.every + 0.1 : 0.12, noBlock: true, pierce: !!S.pierce, tech: true, status: b === G.player && b.simpleDomain ? {} : S.status, hs: 'light', color: [d.def.line, '#fff'], from: { x: d.x, y: d.y } });
+        Combat.hit(d.caster, b, { dmg, kb: S.pull ? -4 : 1, stun: d.def.stunAll ? S.every + 0.1 : 0.12, noBlock: true, sureHit: true, pierce: !!S.pierce, tech: true, status: b === G.player && b.simpleDomain ? {} : S.status, hs: 'light', color: [d.def.line, '#fff'], from: { x: d.x, y: d.y } });
         if (S.slash) G.fx.push(slashFx(b.x, b.y, b.z + 0.8, d.def.line));
         if (S.erupt && rng() < 0.35) eruption(d, b.x + rand(-1, 1), b.y + rand(-1, 1));
         if (S.swap && rng() < 0.4) { const o = G.actors.find(o2 => o2 !== b && o2.alive && Combat.opp(d.caster, o2) && d.inside(o2)); if (o) { const tx = b.x, ty = b.y; b.x = o.x; b.y = o.y; o.x = tx; o.y = ty; Sound.play('clap'); } }

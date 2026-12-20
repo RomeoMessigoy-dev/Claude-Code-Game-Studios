@@ -25,6 +25,7 @@ After play: "JUJUTSU KAISEN RPG — COMPLETE CURSED TECHNIQUE DATABASE AND IMPLE
 After play: "Make it for mobile because it won't let me go to the skill tree". Built with a TAB menu you tap on a phone: tabs, skills, technique pages, vows, items, stats, settings and shop rows (tap once to pick, again to choose), arrows and an X to close; the joystick steps aside while a menu is open.
 After play: "JJK TECHNIQUE WIN CONDITION AND COMBAT IDENTITY SYSTEM" (every technique gets primary and secondary win conditions, a defensive and offensive side, weaknesses, counters, a special mechanic, mastery that rewards using it well rather than grinding, an ultimate and a domain; not every technique is equally strong at everything: support, mobility, control, survival and damage specialists) and the pasted "MAJOR COMBAT UPDATE: INTELLIGENT NPCs, COORDINATED FIGHTS AND ADVANCED BOSS AI" (full AI states, enemies that read light spam, heavies, projectiles, running and low health, personalities, coordinated groups with an attack scheduler, bosses with intros, arenas, behaviour phases, music, finishers, telegraphs, block, parry and dodge, ally commands, adaptive bosses with reaction delays, enemy categories, hit reactions and five difficulty tiers that change behaviour, not just health). Built with an identity sheet and a working signature mechanic for each of the 30 techniques, feat-based mastery, and enemy minds with reaction delays, squads, telegraphs, readable bosses, a support curse user and companion commands; the series' examples (characters and their techniques) map onto this game's original equivalents.
 After play: "Fix every bug and make the game more fluid for example it won't let me go to next in the charecter custamazation so make it more fluid". Built with the creator tappable again on phones (NEXT and every row), big BACK and NEXT buttons, values that step on a tap, tappable dialogue and choices, an input buffer for strikes, dodges and techniques, a limit on how long you can be frozen or stopped, and sounds for moments that were silent.
+After play: "Make it so all the curses don't just follow me when I defeat them they die and also make every technique have its own win con for example if I have six eyes I can the hit due to infinity". Built with defeated curses that fall, fade and are gone (a killing blow used to leave them walking and chasing you, and burns kept re-killing the body), and a working win condition for each of the 30 techniques, shown on the hotbar and the IDENTITY page; the series' example maps to this game's original Boundless Orbit: its Orbit Wall makes you untouchable while your cursed energy holds, and Clear Sight keeps it cheap.
 
 ## Look and references
 - Look: chunky isometric pixel art at a low internal resolution scaled up nearest-neighbour; saturated palette like the reference — deep greens, warm timber, teal shallows, navy water — turned toward an original modern-Japan city (Kagehara) and its sorcerer academy: grey asphalt, dark tiled roofs, neon shop signs; cursed zones purple-black. Cursed energy: blue for sorcerers, red-purple for curses. Every figure an outlined pixel sprite, never emoji, never plain circles. Signature detail: Crimson Spark flips the screen to an inverted black-and-red frame. *(inferred (strong))*
@@ -100,6 +101,9 @@ Real trouble arrives at about minute 3–5 in the city: packs of 3–5 curses ar
 - [x] Dialogue and choices on phones: tap anywhere to go on, tap an option to pick it
 - [x] Input buffer: a strike, dodge or technique pressed a moment early (mid-swing, mid-dodge, getting up) still happens when you can act
 - [x] Fair crowd control: you cannot be frozen, stopped or dazed for more than 2.5 s, and a short guard follows each one
+- [x] Defeated foes die: a killing blow knocks the body down and it fades out; it no longer gets up, chases you or counts as a second kill
+- [x] A win condition for every technique (WIN CON on the hotbar, lit while it is live, and on the IDENTITY page with how, what you get and what breaks it). Boundless Orbit's is Untouchable: the Orbit Wall stops every hit while CE is above 20%, paid in CE; sure-hits, no-energy fighters, nullifying weapons and guard-crushing heavies get through
+- [x] The other 29: Cleave, Pack Hunt, Kindling, Soul Grip, Blood Price, Lost Track, Absolute Word, Effigy, Seven-Three, Legion, Mirror Match, Frame Skip, Fortify, Sky Lock, Murder, Permafrost, Critical Mass, Unsensed, Collapse, Crushing Field, Overgrowth, Undertow, Wither, House Edge, Body Double, Feedback, Mountain, Leash, Chain Reaction
 
 ## Your systems
 - combat · in the slice
@@ -124,6 +128,7 @@ Real trouble arrives at about minute 3–5 in the city: packs of 3–5 curses ar
 - technique codex, mastery stages, binding vows, special attributes · in the slice
 - NPCs and world simulation · in the slice (people keep daily schedules)
 - technique combat identity and feat mastery · in the slice
+- technique win conditions · in the slice
 - enemy AI: perception, squads, telegraphs, boss phases, difficulty tiers · in the slice
 - companion commands · in the slice
 - equipment, clothing, accessories · thin stand-in *(guessed)*

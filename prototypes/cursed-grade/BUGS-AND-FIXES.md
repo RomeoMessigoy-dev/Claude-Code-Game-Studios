@@ -296,3 +296,29 @@ Runs were headless browser runs driven by scripted key presses, with a screensho
 - **Tested on phone-shaped browsers, not on your iPhone itself;** a real phone can still differ (Safari's bars, the notch).
 - **Menu and creator text is still small on a phone,** though every row is a big tap target.
 - **The soak looks for crashes and freezes, not for every wrong number;** balance and feel still need your play.
+
+## Iteration 9: defeated curses die, and every technique has its own win condition
+
+### Fixed
+
+| # | Bug | Cause | Fix |
+|---|---|---|---|
+| 55 | Defeated curses kept following you: down to 0 health, marked dead, yet walking, chasing and never removed (found by a test that killed every curse type by every kind of hit: all of them got up) | In the hit code, the killing blow's "got hit" reaction ran after the death and set the body back to the hit state; when the stun ran out it stood up and its mind took over again | A killing blow now only flings the body; it stays dead, falls, fades and is gone after 1.6 s. A safety net puts down anything dead that is not lying down (in every run since, it never had to) |
+| 56 | A curse that died to a burn or bleed was killed again by every tick: its fade restarted (the body lingered) and the kill counted again for XP and quests | Damage over time kept hurting bodies | A body takes no more damage and its burns, bleeds and rot are cleared at death |
+| 57 | A popup on Boundless Orbit's block read a name from the series | An old line left over | It reads ORBIT WALL |
+| 58 | (Precaution, not a bug seen) The new win conditions mark a hit (Cleave, Critical Mass, Feedback); a line or cone attack that passes one description of the hit to several foes could have carried a mark to the next foe | Area attacks already copied the hit; other paths were not checked one by one | Every hit of yours is copied per target before any mark is added |
+
+### Runs done (all ended with no errors)
+
+70. Every curse type (grinner, lanky, crawler, spitter, curse user) killed by a light hit, a heavy, a launcher, a technique, a burn and a bleed: each stays dead, does not move, and is gone within 4 s. Before the fix every melee kill left the curse walking.
+71. All 30 techniques against a pack of 6 with scripted strikes, dodges and all four abilities for 14 s: every kill counted once, no body moved, nothing dead walked, nothing lingered, and the safety net never fired.
+72. Each technique's win condition set up and triggered in play (30 of 30 did what their text says): for example the Orbit Wall stopped a strike with no health lost, a sure-hit got through, and an empty CE bar let the next hit land; Cleave cut a neighbour; Blood Price cast with 0 CE; Frame Skip made a hit miss; Permafrost held 6 s; Leash pulled a foe from 9 tiles to 4.
+73. Boundless Orbit against a live pack of 5 for 12 s: health stayed 393 of 393 while CE fell from 193 to 70, 19 hits stopped.
+74. Every earlier regression run again (desktop, phone, iPad, creator and traits, paths, saving, swimming, wrecking, arms, bosses, every ability, AI, signatures, input buffer, cast ends): no errors.
+75. The one-shot play run at 1280x720 and at 800x450: no errors.
+
+### Not done or thin (honest list)
+
+- **Win conditions belong to you, not to enemies:** a boss or curse user with the same technique does not get them.
+- **Untouchable is strong by design:** it lasts as long as your CE. Tune `orbitMin` and `orbitDrain` in the tweak panel if it is too much.
+- **Balance of the 30 is untested by real play;** each was checked to work, not to be equally strong.

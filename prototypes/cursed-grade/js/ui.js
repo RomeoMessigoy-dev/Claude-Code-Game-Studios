@@ -169,6 +169,9 @@ const UI = (() => {
     // iteration 7: the technique's signature mechanic and how full it is
     const sg = Identity.hud(p);
     if (sg) { const nx = x0 + textWidth(T.name, 1) + 18; ptext(c, sg.name.toUpperCase(), nx, y - 18, 1, gold); const bx2 = nx + textWidth(sg.name, 1) + 10; bar(c, bx2, y - 17, 70, 5, sg.v, sg.v >= 1 ? '#ffd84f' : T.col); ptext(c, sg.label, bx2 + 78, y - 18, 1, ink); }
+    // iteration 9: the technique's win condition, lit while it is live
+    const wc = WinCon.hud(p);
+    if (wc) { const t0 = 'WIN CON: ' + wc.name.toUpperCase(), on = wc.on; if (on) { c.fillStyle = 'rgba(255,216,79,0.16)'; c.fillRect(x0 - 4, y - 36, textWidth(t0 + '  ' + wc.label, 1) + 14, 14); } ptext(c, t0, x0, y - 33, 1, on ? '#ffd84f' : dim); ptext(c, wc.label, x0 + textWidth(t0, 1) + 10, y - 33, 1, on ? '#fff' : dim); }
   }
   /** iteration 7: the companion's command (G or a tap cycles it). */
   let chipBox = null;
@@ -456,8 +459,9 @@ const UI = (() => {
       Identity.RATE_NAMES.forEach((r, i) => { const rx = bx + 230 + i * 92; ptext(c, r, rx, y - 2, 1, dim); for (let k = 0; k < 5; k++) { c.fillStyle = k < I.rate[i] ? T.col : 'rgba(60,52,90,0.8)'; c.fillRect(rx + k * 15, y + 12, 12, 6); } });
       y += 34;
       const L = (n, title, text, col = ink) => { ptext(c, n + '  ' + title, bx, y, 1, gold); y = para(c, text, bx + 186, y, Math.floor((cw - 186) / 6) - 2, col) + 4; };
-      L(1, 'PRIMARY WIN', (D.wins || [])[0] || '-');
-      L(2, 'SECONDARY WIN', (D.wins || [])[1] || '-');
+      const WC = WinCon.of(id), wn = WinCon.hud(p);
+      if (WC) L(1, 'WIN CON: ' + WC.name.toUpperCase(), 'HOW: ' + WC.how + '  YOU GET: ' + WC.pay + '  BROKEN BY: ' + WC.breaks + (wn ? '   NOW: ' + wn.label : ''), '#ffe9a0');
+      L(2, 'HOW IT WINS', (D.wins || []).join('.  ') || '-');
       L(3, 'DEFENCE: ' + I.def[0], I.def[1]);
       L(4, 'OFFENCE', I.off);
       L(5, 'WEAKNESSES', (D.weak || []).join('.  ') || '-', '#ffb0b0');
