@@ -58,6 +58,7 @@ const AI = (() => {
   }
   /** A telegraphed technique: hand sign, a warning on the ground where it will land, then the cast. */
   function tellTech(a, slot, t) {
+    Tactics.noteShot(a);
     const T = Tech.TECHS[a.techs[0]], ab = T && T.abilities[slot]; if (!ab) return false;
     const ai = a.ai, dur = (0.2 + ab.cost / 120 + (ab.ult ? 0.45 : 0)) * Tactics.diff().tell;
     ai.tell = dur; ai.tellTech = slot; ai.tellTgt = t; ai.tellMove = null; ai.tellBig = !!ab.ult; ai.feint = false; ai.tellFn = null;
@@ -238,7 +239,19 @@ const AI = (() => {
     const ai = a.ai; ai.orbit = ai.orbit ?? (rng() < 0.5 ? 1 : -1);
     const ang = ai.slotAng != null ? ai.slotAng : Math.atan2(a.y - t.y, a.x - t.x) + ai.orbit * 0.6;
     if (ai.slotAng != null) ai.slotAng += ai.orbit * dt * 0.25;
-    steer(a, t.x + Math.cos(ang) * r, t.y + Math.sin(ang) * r, a.speed * 0.6, dt); faceTo(a, t.x, t.y, dt);
+    const ring = ai.role === 'wait' || ai.role === 'reserve' || ai.role === 'flank' ? (ai.slotR || r) : r;
+    // too close: back off to the ring first (walking backwards, still facing you), then circle
+    const d = dist(a.x, a.y, t.x, t.y), sp = d < ring - 1 ? 0.75 : 0.55;
+    steer(a, t.x + Math.cos(ang) * ring, t.y + Math.sin(ang) * ring, a.speed * sp, dt); faceTo(a, t.x, t.y, dt);
+  }
+  /** Waiting its turn: hold the ring, and dash in only to take a clear opening (one at a time). */
+  function waitTurn(a, t, dt, open, strike) {
+    const ai = a.ai, d = dist(a.x, a.y, t.x, t.y);
+    if (ai.goIn > G.time) { setState(a, 'approach'); if (d > 1.6) { steer(a, t.x, t.y, a.speed * 1.2, dt); return true; } ai.goIn = 0; strike(); return true; }
+    if (ai.role !== 'reserve' && open && ai.cool <= 0 && d < 6 && Tactics.mayAttack(a, { opening: true }) && Tactics.claimIn(a)) { ai.goIn = G.time + 1.4; return true; }
+    if (ai.role === 'reserve' && G.time - (ai.tauntT || -9) > 6 && rng() < dt * 0.3) { ai.tauntT = G.time; Combat.setPose(a, 'victory', 6); }
+    setState(a, ai.role === 'flank' ? 'reposition' : 'observe'); holdSlot(a, t, dt, ai.slotR || tune.ringWait);
+    return true;
   }
   /** Pick a move id from the enemy's own list (weights by distance). */
   function curseMove(a, d) {
@@ -249,8 +262,8 @@ const AI = (() => {
   function curseFight(a, t, dt, o) {
     const ai = a.ai, d = dist(a.x, a.y, t.x, t.y), role = ai.role || 'press', v = Tactics.view(a, t), open = Tactics.opening(a, v);
     if (role !== 'press') {
-      if (ai.cool <= 0 && d < o.reach && Tactics.mayAttack(a, { opening: open, combo: true })) { const id = o.pick(d); if (id) { tell(a, id, o.tell); if (o.after) o.after(); return; } }
-      setState(a, role === 'flank' ? 'reposition' : 'observe'); holdSlot(a, t, dt, role === 'flank' ? 2.2 : o.wait); return;
+      if (role !== 'reserve' && ai.cool <= 0 && d < o.reach && Tactics.mayAttack(a, { opening: open, combo: true })) { const id = o.pick(d); if (id) { tell(a, id, o.tell); if (o.after) o.after(); return; } }
+      waitTurn(a, t, dt, open, () => { const id = o.pick(dist(a.x, a.y, t.x, t.y)); if (id && Tactics.mayAttack(a, { opening: true })) { tell(a, id, o.tell); if (o.after) o.after(); } }); return;
     }
     if (d > o.reach + 0.6) { setState(a, d > 7 ? 'pursue' : 'approach'); steer(a, t.x, t.y, a.speed, dt); return; }
     if (ai.cool <= 0 && Tactics.mayAttack(a)) { const id = o.pick(d); if (id) { tell(a, id, o.tell); if (o.after) o.after(); return; } }
@@ -267,12 +280,13 @@ const AI = (() => {
     brute(a, t, dt) { curseFight(a, t, dt, { reach: 2.6, wait: 3, tell: null, pick: d => d < 1.8 && rng() < 0.6 ? 'swipe' : 'slam' }); },
     ranged(a, t, dt) {
       const d = dist(a.x, a.y, t.x, t.y), ai = a.ai;
+      if (ai.role === 'reserve') { setState(a, 'observe'); holdSlot(a, t, dt, tune.ringReserve); return; }
       if (d < 1.6 && ai.cool <= 0) { tell(a, 'bump', 0.2); return; }
       if (d < 4) { setState(a, 'retreat'); const ang = away(a, t); steer(a, a.x + Math.cos(ang) * 2, a.y + Math.sin(ang) * 2, a.speed, dt); }
       else if (d > 7) { setState(a, 'approach'); steer(a, t.x, t.y, a.speed, dt); }
       else if (!Tactics.clearLine(a, t)) { setState(a, 'reposition'); const an = Math.atan2(a.y - t.y, a.x - t.x) + (ai.orbit || 1) * 0.8; steer(a, t.x + Math.cos(an) * d, t.y + Math.sin(an) * d, a.speed, dt); }
       else { setState(a, 'observe'); stop(a, dt); faceTo(a, t.x, t.y, dt); }
-      if (ai.cool <= 0 && d < 8.5 && d > 2 && Tactics.clearLine(a, t) && Tactics.mayAttack(a)) { tell(a, 'spit', 0.35); ai.cool = 1.8; }
+      if (ai.cool <= 0 && d < 8.5 && d > 2 && Tactics.clearLine(a, t) && Tactics.mayAttack(a)) { tell(a, 'spit', 0.35); Tactics.noteShot(a); ai.cool = 1.8; }
     },
     skirmisher(a, t, dt) { // long arms: dart in, rake or stab, dart out
       const ai = a.ai;
@@ -298,6 +312,7 @@ const AI = (() => {
     if (a.kind === 'enemy' && !a.boss && (hpF < P.escapeAt || ai.escaping)) return escape(a, t, dt);
     // cautious and hurt: fall back and fight from range for a while
     if (!a.boss && !a.companion && hpF < 0.35 && P.risk < 0.45 && d < 4 && !(ai.retreatT > 0) && rng() < dt) ai.retreatT = 1.6;
+    if (role === 'reserve') { setState(a, 'observe'); holdSlot(a, t, dt, tune.ringReserve); return; }
     if (ai.retreatT > 0) { ai.retreatT -= dt; setState(a, 'retreat'); const an = away(a, t); steer(a, a.x + Math.cos(an) * 2, a.y + Math.sin(an) * 2, a.speed, dt); faceTo(a, t.x, t.y, dt); techChoice(a, t, d, o, 'ranged'); return; }
     // punish: a counter window from a dodge or block, or an opening it saw
     const open = Tactics.opening(a, v);
@@ -324,7 +339,7 @@ const AI = (() => {
     }
     if (role === 'wait' || role === 'flank') {
       if ((open || G.time < (ai.comboUntil || 0)) && d < 2.6 && ai.cool <= 0 && Tactics.mayAttack(a, { opening: true, combo: true })) { melee(a, t, d, v); return; }
-      setState(a, role === 'flank' ? 'reposition' : 'observe'); holdSlot(a, t, dt, role === 'flank' ? 2.1 : 3.2); return;
+      waitTurn(a, t, dt, open, () => { const dd = dist(a.x, a.y, t.x, t.y); if (Tactics.mayAttack(a, { opening: true })) melee(a, t, dd, Tactics.view(a, t)); }); return;
     }
     // pressing: approach, study for a moment, then attack
     if (d > 2.6) {
@@ -353,6 +368,7 @@ const AI = (() => {
     if (!T || !P.caps.tech || ai.cool > 0 || a.burnout > 0) return false;
     const rate = (o.techRate || 0.4) * (role === 'ranged' || role === 'support' ? 1.6 : 1) * (0.5 + P.mast * 0.7);
     if (rng() >= rate * (o.dt || 1 / 60) * 3) return false;
+    if (!a.boss && !a.companion && a.team !== 'ally' && !Tactics.mayAttack(a, { tech: true })) return false; // iteration 10: casts take turns
     const ph = a.boss ? ai.phase || 0 : 1, last = a.def0.phases ? a.def0.phases.length - 1 : 2;
     const ultOk = (a.boss ? ph >= Math.min(1, last) : a.companion || P.cat === 'special') && (a.hp < a.maxHp * 0.6 || (t.hp < t.maxHp * 0.25 && P.iq > 0.6));
     const allowed = a.boss && ph === 0 ? [0] : [0, 1, 2].concat(ultOk ? [3] : []);

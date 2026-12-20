@@ -206,6 +206,19 @@ window.CONFIG = {
   arenaRadius: { value: 10, min: 6, max: 18, step: 0.5 },            // boss arena ring radius (tiles)
   aiThoughts: { value: 0, min: 0, max: 1, step: 1 },                 // 1 shows each fighter's state and role over its head
   // ---- iteration 8: fairness and flow ---------------------------------------------------------
+  // iteration 10: flow.js, the fight's rhythm
+  styleHit: { value: 10, min: 1, max: 40, step: 1 },                 // style points for a fresh hit (repeats give 55%, then 20%)
+  styleHurt: { value: 0.5, min: 0, max: 1, step: 0.05 },             // share of style points kept when you are hit
+  styleXp: { value: 6, min: 0, max: 40, step: 1 },                   // XP at combo end: this x grade x grade (Grade 3 = 1 ... Special Grade = 4)
+  moteCe: { value: 2.5, min: 0, max: 15, step: 0.5 },                // CE per mote a defeated curse drops (3-6 motes, more for techniques and Crimson Spark)
+  moteHp: { value: 0.6, min: 0, max: 5, step: 0.1 },                 // health per mote
+  lastFoeMin: { value: 3, min: 1, max: 10, step: 1 },                // kills in a fight before the last one gets the slow-motion beat
+  // iteration 10: the fight takes turns (tactics.js squad): how far waiting foes circle, and how long one presses you
+  ringWait: { value: 4.8, min: 2.5, max: 8, step: 0.1 },             // foes waiting their turn circle you this far out (tiles)
+  ringFlank: { value: 3.2, min: 2, max: 6, step: 0.1 },              // the one flanker circles this close, behind you
+  ringReserve: { value: 7.5, min: 4, max: 12, step: 0.25 },          // foes beyond the tier's engage count hang back this far
+  turnTime: { value: 7, min: 2, max: 20, step: 0.5 },                // seconds a foe presses you before it steps back for the next
+  turnRest: { value: 4, min: 1, max: 12, step: 0.5 },                // seconds it then waits before it may press again
   // iteration 9: technique win conditions (js/wincon.js)
   orbitMin: { value: 0.2, min: 0, max: 0.8, step: 0.05 },            // Untouchable: the Orbit Wall holds while CE is above this share of max
   orbitDrain: { value: 0.5, min: 0.1, max: 2, step: 0.05 },          // Untouchable: CE spent per point of damage the wall stops (Clear Sight keeps it at half)

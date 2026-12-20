@@ -322,3 +322,29 @@ Runs were headless browser runs driven by scripted key presses, with a screensho
 - **Win conditions belong to you, not to enemies:** a boss or curse user with the same technique does not get them.
 - **Untouchable is strong by design:** it lasts as long as your CE. Tune `orbitMin` and `orbitDrain` in the tweak panel if it is too much.
 - **Balance of the 30 is untested by real play;** each was checked to work, not to be equally strong.
+
+## Iteration 10: no more swarming, and ideas from big action games
+
+### Fixed
+
+| # | Bug | Cause | Fix |
+|---|---|---|---|
+| 59 | A pack swarmed you: on Normal about 5 foes stood within 3 tiles of you on average (4 within 2), up to 5 winding up or attacking at once, and you could vanish inside the crowd | Foes waiting their turn circled only 2.6 to 3.4 tiles out, everyone joined the fight however many there were, and the same foes pressed you forever | A fight that takes turns: the tier's few pressers, a waiting ring about 5 tiles out (one may dash in to take a clear opening), a reserve about 7.5 tiles out for anyone past the tier's limit, and pressers rotate out after about 7 s |
+| 60 | Curse users' techniques ignored the turns: several could cast at you at once | Casting never asked whether it was its turn | Casts and shots share a ranged turn (1 at a time on Normal, up to 3 on Special Grade) |
+
+### Runs done (all ended with no errors)
+
+76. A pack of 10 (melee, spitters, curse users) around you for 25 s, before and after. Normal: within 3 tiles 5.4 to 2.7 on average, within 2 tiles 4.1 to 2.2, busy at once 5 to 3, shooting at once 2 to 1; 8 of the 10 got a turn. Expert: within 3 tiles 4.6 to 3.2, all 10 got a turn.
+77. Pressers killed one by one: each time the next foe stepped in from the ring or the reserve, and the pack of 8 was cleared in 24 s.
+78. STYLE: six presses of one strike scored 24 points (MIX IT UP shown), six different strikes scored 62 (Grade 3); a hit taken halved it; a Grade 1 combo paid XP at its end and reset.
+79. Motes: a technique kill dropped 4 motes that streamed in within 2 s and refilled 16 CE.
+80. The last-foe beat: no slow motion after the first two kills of a fight, slow motion on the third (the last).
+81. Edge arrows: a spitter winding up 14 tiles off-screen drew one arrow on the edge.
+82. Iteration 7's AI run (at most 3 attacking at once), signatures, bosses, iteration 9's death and win-condition runs, and every earlier regression run: no errors.
+83. The one-shot play run at 1280x720 and at 800x450: no errors.
+
+### Not done or thin (honest list)
+
+- **Turns apply to packs that fight you;** bosses still press you whenever they like, by design.
+- **The ring needs open ground;** in narrow streets waiting foes stand where they can, which can still feel crowded.
+- **Ideas are taken from the genre in general** (turn-taking packs, style grades, kill drops, a last-hit slow motion, off-screen warnings), not copied from any single game.

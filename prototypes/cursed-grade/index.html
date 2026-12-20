@@ -138,6 +138,7 @@ function tone(freq, dur, type = 'square', vol = 0.3) {
 <script src="js/codex.js"></script>
 <script src="js/identity.js"></script>
 <script src="js/wincon.js"></script>
+<script src="js/flow.js"></script>
 <script src="js/domains.js"></script>
 <script src="js/ai.js"></script>
 <script src="js/tactics.js"></script>
@@ -361,6 +362,7 @@ function drawShadows() {
   }
 }
 function drawPickup(g, k, px, py) {
+  if (k.kind === 'mote') return Flow.drawMote(g, k, px, py);
   const b = Math.sin(G.time * 5 + k.x) * 1;
   if (k.kind === 'yen') { pxEllipse(g, px, py - 3 + b, 3, 3, '#0c0a12'); pxEllipse(g, px, py - 3 + b, 2, 2, '#ffd84f'); g.fillStyle = '#fff6b0'; g.fillRect(px - 1, py - 5 + b, 1, 1); if (Math.floor(G.time * 6 + k.x) % 6 === 0) { g.fillStyle = '#fff'; g.fillRect(px + 2, py - 7 + b, 1, 1); } }
   else if (k.kind === 'onigiri') { pxPoly(g, [px, py - 9 + b, px + 5, py - 1 + b, px - 5, py - 1 + b], '#0c0a12'); pxPoly(g, [px, py - 8 + b, px + 4, py - 2 + b, px - 4, py - 2 + b], '#f4f0e0'); g.fillStyle = '#1a2a1a'; g.fillRect(px - 2, py - 4 + b, 4, 2); }

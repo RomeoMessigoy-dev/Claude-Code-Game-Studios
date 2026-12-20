@@ -19,12 +19,14 @@ const Tactics = (() => {
   // react: seconds before a foe sees what you do. read: chance it acts on what it sees. def: defence
   // skill. tokens: foes attacking at once. gap: seconds between attack starts. tell: warning time.
   // combo: extra chain hits. adapt: how fast bosses learn you. coord: teamwork. hp: a light scale.
+  // iteration 10: engage: melee foes allowed in the fight around you at once (the rest hang back in
+  // reserve); ranged: shooters and casters allowed to fire at once.
   const DIFF = [
-    { name: 'BEGINNER', react: 0.45, read: 0.3, def: 0.45, tokens: 1, gap: 0.95, tell: 1.35, combo: 0, adapt: 0, coord: 0.2, hp: 0.8 },
-    { name: 'NORMAL', react: 0.32, read: 0.55, def: 0.75, tokens: 2, gap: 0.6, tell: 1.1, combo: 0, adapt: 0.5, coord: 0.5, hp: 1 },
-    { name: 'ADVANCED', react: 0.24, read: 0.72, def: 1, tokens: 2, gap: 0.45, tell: 1, combo: 1, adapt: 0.8, coord: 0.75, hp: 1.05 },
-    { name: 'EXPERT', react: 0.18, read: 0.84, def: 1.15, tokens: 3, gap: 0.35, tell: 0.92, combo: 1, adapt: 1, coord: 0.9, hp: 1.1 },
-    { name: 'SPECIAL GRADE', react: 0.13, read: 0.93, def: 1.3, tokens: 3, gap: 0.26, tell: 0.85, combo: 2, adapt: 1.25, coord: 1, hp: 1.15 },
+    { name: 'BEGINNER', react: 0.45, read: 0.3, def: 0.45, tokens: 1, gap: 0.95, tell: 1.35, combo: 0, adapt: 0, coord: 0.2, hp: 0.8, engage: 3, ranged: 1 },
+    { name: 'NORMAL', react: 0.32, read: 0.55, def: 0.75, tokens: 2, gap: 0.6, tell: 1.1, combo: 0, adapt: 0.5, coord: 0.5, hp: 1, engage: 4, ranged: 1 },
+    { name: 'ADVANCED', react: 0.24, read: 0.72, def: 1, tokens: 2, gap: 0.45, tell: 1, combo: 1, adapt: 0.8, coord: 0.75, hp: 1.05, engage: 4, ranged: 2 },
+    { name: 'EXPERT', react: 0.18, read: 0.84, def: 1.15, tokens: 3, gap: 0.35, tell: 0.92, combo: 1, adapt: 1, coord: 0.9, hp: 1.1, engage: 5, ranged: 2 },
+    { name: 'SPECIAL GRADE', react: 0.13, read: 0.93, def: 1.3, tokens: 3, gap: 0.26, tell: 0.85, combo: 2, adapt: 1.25, coord: 1, hp: 1.15, engage: 6, ranged: 3 },
   ];
   api.DIFF = DIFF;
   api.diff = () => DIFF[clamp(tune.difficulty | 0, 0, DIFF.length - 1)];
@@ -197,7 +199,9 @@ const Tactics = (() => {
   api.tellLearned = function (a, kind, text) { if (H.told[kind]) return; H.told[kind] = true; Combat.popup(a, text, '#ff8a8a'); };
 
   // ---- the squad: roles and the attack scheduler -------------------------------------------------
-  const lastStart = new Map(), comboWin = new Map();
+  const lastStart = new Map(), comboWin = new Map(), lastShot = new Map();
+  const D_ = () => api.diff();
+  api.noteShot = function (a) { if (a.ai && a.ai.target) lastShot.set(a.ai.target, G.time); };
   let squadT = 0;
   function fighting(a) { return a.alive && a.ai && a.ai.aggro && a.ai.target && a.ai.target.alive && a.kind === 'enemy' && !a.dummy; }
   api.squad = function (dt) {
@@ -207,28 +211,54 @@ const Tactics = (() => {
     const D = api.diff();
     for (const [t, list] of groups) {
       for (const a of list) api.persona(a);
-      list.sort((x, y) => (dist(x.x, x.y, t.x, t.y) - x.persona.agg * 2) - (dist(y.x, y.y, t.x, t.y) - y.persona.agg * 2));
-      let tokens = D.tokens; const base = Math.atan2(list[0].y - t.y, list[0].x - t.x);
-      const rest = [];
+      // iteration 10: the fight takes turns. A few press you (the tier's tokens), the next ones circle
+      // at a distance waiting for their turn, and anyone beyond the tier's engage count hangs back in
+      // reserve until someone falls. A presser that has had a long turn steps back and lets the next in.
+      const score = x => dist(x.x, x.y, t.x, t.y) - x.persona.agg * 2 + (x.ai.restUntil > G.time ? 20 : 0) - (x.ai.role === 'press' ? 1.5 : 0);
+      list.sort((x, y) => score(x) - score(y));
+      let tokens = D.tokens, engage = D.engage, ranged = D.ranged + 1;
+      const rest = [], reserve = [];
       for (const a of list) {
-        const k = a.def0.ai;
-        if (k === 'support') a.ai.role = 'support';
-        else if (k === 'ranged' || a.persona.range >= 5) a.ai.role = 'ranged';
-        else if (a.boss) { a.ai.role = 'press'; tokens--; }
-        else if (tokens > 0) { a.ai.role = 'press'; tokens--; }
-        else rest.push(a);
+        const k = a.def0.ai, was = a.ai.role;
+        let r;
+        if (k === 'support') r = 'support';
+        else if (k === 'ranged' || a.persona.range >= 5) r = ranged-- > 0 ? 'ranged' : 'reserve';
+        else if (a.boss) { r = 'press'; tokens--; engage--; }
+        else if (engage <= 0) r = 'reserve';
+        else if (tokens > 0 && !(a.ai.restUntil > G.time)) { r = 'press'; tokens--; engage--; }
+        else { r = 'wait'; engage--; }
+        if (r === 'press' && was !== 'press') a.ai.pressFrom = G.time;
+        if (r === 'press' && !a.boss && G.time - (a.ai.pressFrom || G.time) > tune.turnTime && list.some(b => b !== a && b.ai.role === 'wait')) { a.ai.restUntil = G.time + tune.turnRest; a.ai.pressFrom = null; r = 'wait'; }
+        a.ai.role = r;
+        if (r === 'wait') rest.push(a); else if (r === 'reserve') reserve.push(a);
       }
-      rest.forEach((a, i) => {
-        const flank = i === 0 && rng() < D.coord + 0.3 * a.persona.team;
-        a.ai.role = flank ? 'flank' : 'wait';
-        a.ai.slotAng = flank ? base + Math.PI * (a.ai.orbit || 1) * 0.65 : base + (i + 1) * TAU / (rest.length + 1);
-      });
+      // ring slots: evenly spaced around the target, handed out in the order they already stand, so nobody crosses the circle
+      const slots = (arr, r0) => {
+        if (!arr.length) return;
+        arr.sort((x, y) => Math.atan2(x.y - t.y, x.x - t.x) - Math.atan2(y.y - t.y, y.x - t.x));
+        const off = Math.atan2(arr[0].y - t.y, arr[0].x - t.x);
+        arr.forEach((a, i) => { a.ai.slotAng = off + i * TAU / arr.length; a.ai.slotR = r0 + ((i % 2) ? 0.5 : 0); });
+      };
+      const flank = rest.find(a => rng() < (D.coord + 0.3 * a.persona.team) * 0.5);
+      if (flank && rest.length > 1) { flank.ai.role = 'flank'; rest.splice(rest.indexOf(flank), 1); flank.ai.slotR = tune.ringFlank; const pr = list.find(b => b.ai.role === 'press'); flank.ai.slotAng = (pr ? Math.atan2(pr.y - t.y, pr.x - t.x) : 0) + Math.PI * 0.75 * (flank.ai.orbit || 1); }
+      slots(rest, tune.ringWait); slots(reserve, tune.ringReserve);
     }
   };
+  /** One waiter at a time may dash in to take an opening. */
+  const goIn = new Map();
+  api.claimIn = function (a) { const t = a.ai.target, c = goIn.get(t); if (c && c.a !== a && c.a.alive && G.time < c.until) return false; goIn.set(t, { a, until: G.time + 1.6 }); return true; };
   /** May a start an attack now? combo: a follow-up on a target an ally just hit. */
   api.mayAttack = function (a, opts = {}) {
     const t = a.ai.target; if (!t) return false;
     if (a.companion || a.team === 'ally') return true;
+    if (a.ai.role === 'reserve' && !a.boss) return false;
+    // iteration 10: shots and casts take turns too: no more than the tier's ranged count at once
+    if (!a.boss && (opts.tech || a.ai.role === 'ranged')) {
+      let shooting = 0;
+      for (const b of G.actors) if (b !== a && b.alive && b.ai && !b.boss && b.ai.target === t && b.team === a.team && (b.state === 'cast' || (b.ai.tell > 0 && (b.ai.tellTech != null || b.def0.ai === 'ranged')) || (b.state === 'attack' && b.def0.ai === 'ranged'))) shooting++;
+      if (shooting >= D_().ranged) return false;
+      if (opts.tech) return G.time - (lastShot.get(t) || -9) >= D_().gap * 1.5;
+    }
     const D = api.diff(), last = lastStart.get(t) || -9, gapOk = G.time - last >= D.gap * (a.boss ? 0.5 : 1);
     // the hard cap: no more foes swinging at t up close than the tier's tokens (one more into a clear opening)
     let busy = 0;

@@ -382,6 +382,7 @@ const Combat = (() => {
     if (a === G.player || a.team === 'ally') { comboHit(); if (crit) Render.zoomPunch(1.03); }
     if (b === G.player) { Render.flash('#ff2030', 0.12); }
     if (a === G.player) Player.onHit(b, info, dmg, bf);
+    if (a === G.player) Flow.onHit(a, b, info, crit, bf);
     return true;
   }
   /** Apply damage, numbers and death. */
@@ -392,7 +393,7 @@ const Combat = (() => {
     if (b === G.player) { dmg *= Lore.fx().taken; dmg = Identity.taken(b, a, o, dmg); }
     if (G.spar) dmg = Lore.sparGuard(b, dmg);
     b.hp -= dmg; b.hitsTaken++;
-    if (b === G.player) { Player.onHurt(dmg); }
+    if (b === G.player) { Player.onHurt(dmg); Flow.onHurt(dmg); }
     dmgNum(b, dmg, o);
     if (b.hp <= 0) die(b, a);
   }
@@ -412,6 +413,7 @@ const Combat = (() => {
       Render.burst(b.x, b.y, b.z + 0.6, b.boss ? 60 : 18, 'ce', ['#3a1a4a', '#7a2a8a', '#1a0a1a', '#c070ff'], b.boss ? 5 : 3, 1.2);
     }
     if (b.kind === 'enemy') Prog.onKill(b, a);
+    if (b.kind === 'enemy') Flow.onKill(b, a);
     if (b.kind === 'enemy') Identity.kill(b, a);
     if (b.ai) b.ai.state = 'defeated';
     if (b.boss && b.persona && b.persona.lose) popup(b, b.persona.lose, '#ffd84f');
@@ -435,7 +437,7 @@ const Combat = (() => {
     b.status[k] = Math.max(b.status[k] || 0, t);
     if (k === 'burn' || k === 'bleed' || k === 'soul') b.status[k + 'Src'] = a;
   }
-  function parry(b, a) {
+  function parry(b, a) { if (b === G.player) Flow.onPerfect();
     Sound.play('parry'); Render.flash('#ffffff', 0.25); Render.zoomPunch(1.06);
     G.hitstop = Math.max(G.hitstop, 0.16); Render.shake(3, 0.2);
     Render.burst(lerp(a.x, b.x, 0.5), lerp(a.y, b.y, 0.5), b.z + 0.9, 18, 'spark', ['#fff', '#ffe9a0', '#8ad0ff'], 7, 0.4);
@@ -447,7 +449,7 @@ const Combat = (() => {
   }
   function stagger(a, t) { if (!a.alive) return; a.state = 'stun'; a.st = t; a.move = null; a.spinning = false; a.pose.rot = 0; setPose(a, 'dizzy', 15); a.vx *= 0.2; a.vy *= 0.2; }
   function guardBreak(b) { Sound.play('glass'); popup(b, 'GUARD BREAK', '#ff6a6a'); stagger(b, 1.3); b.blocking = false; }
-  function perfectDodge(b, a) {
+  function perfectDodge(b, a) { if (b === G.player) Flow.onPerfect();
     b.perfectUsed = true; b.counterT = 1.0;
     G.slowmo = tune.slowmoTime; Sound.play('perfect'); Render.flash('#8ad0ff', 0.25); Render.zoomPunch(1.05);
     popup(b, 'PERFECT DODGE', '#8ad0ff');

@@ -104,6 +104,7 @@ const UI = (() => {
     hotbar(c, p);
     allyChip(c);
     if (!G.cinematic) Tactics.drawScreen(c, S);
+    Flow.drawScreen(c, S, W, H);
     questTracker(c);
     minimap(c);
     combo(c);
@@ -227,8 +228,11 @@ const UI = (() => {
     const col = G.comboN >= 20 ? '#ff3a4a' : G.comboN >= 10 ? gold : ink;
     ptext(c, G.comboN, x, y, s, col, 'right'); ptext(c, 'HITS', x, y + s * 7 + 6, 2, col, 'right');
     bar(c, x - 120, y + s * 7 + 26, 120, 4, G.comboT / 2.2, col);
-    const rank = G.comboN >= 30 ? 'SPECIAL GRADE' : G.comboN >= 20 ? 'GRADE 1' : G.comboN >= 12 ? 'GRADE 2' : G.comboN >= 6 ? 'GRADE 3' : 'GRADE 4';
-    ptext(c, rank, x, y + s * 7 + 36, 1, dim, 'right');
+    // iteration 10: the STYLE grade grows with variety, not with mashing one button
+    const ri = Flow.rank(), R = Flow.RANKS[ri], nx = Flow.RANKS[ri + 1], st = Flow.state;
+    ptext(c, 'STYLE: ' + R.name, x, y + s * 7 + 36, ri >= 3 ? 2 : 1, R.col, 'right');
+    if (nx) bar(c, x - 120, y + s * 7 + (ri >= 3 ? 56 : 50), 120, 3, (st.pts - R.at) / (nx.at - R.at), R.col);
+    if (st.same) ptext(c, 'MIX IT UP', x, y + s * 7 + (ri >= 3 ? 64 : 58), 1, '#ff8a8a', 'right');
   }
   function bossBar(c) {
     const b = G.boss; if (!b || !b.alive || G.cinematic) return;

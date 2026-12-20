@@ -153,6 +153,7 @@ const Prog = (() => {
     Quests.event('kill', { kind: b.enemy, boss: b.boss, region: World.regionAt(G.zone, b.x, b.y), zone: G.zone.id, enemy: b });
   };
   api.onComboEnd = function (n) {
+    Flow.onComboEnd(n);
     const s = api.save; if (n > s.stats.bestCombo) s.stats.bestCombo = n;
     if (n >= 8) { const xp = Math.round(n * 1.5); api.gainXp(xp); UI.toast(n + ' HIT COMBO  +' + xp + ' XP'); s.mastery.combat = Math.min(50, s.mastery.combat + n / 60); }
   };
@@ -417,7 +418,7 @@ const Sim = (() => {
   api.enterZone = function (id, x, y, silent) {
     const z = World.zones[id]; if (!z) return;
     if (G.domain) { G.domain = null; G.clash = null; G.cinematic = null; }
-    G.zone = z; G.actors = [G.player]; G.fx = []; G.pickups = []; G.boss = null; Lore.onZone(); Tactics.onZone();
+    G.zone = z; G.actors = [G.player]; G.fx = []; G.pickups = []; G.boss = null; Lore.onZone(); Tactics.onZone(); Flow.onZone();
     const p = G.player; p.x = x; p.y = y; p.z = 0; p.vx = p.vy = p.vz = 0; p.summons = [];
     Render.parts.length = 0;
     Render.cam.x = (x - y) * TW / 2; Render.cam.y = (x + y) * TH / 2 - 10;
@@ -525,6 +526,7 @@ const Sim = (() => {
     if (!G.zone.indoor && (G.weather === 'rain') && rng() < 0.9) for (let i = 0; i < 4; i++) { const [wx, wy] = Render.unproj(rng() * LW, rng() * LH); Render.parts.push({ x: wx, y: wy, z: 6, vx: -1, vy: 1, vz: -26, life: 0.4, max: 0.4, col: '#9ab8e0', kind: 'rain', size: 1 }); }
     // pickups
     for (let i = G.pickups.length - 1; i >= 0; i--) {
+      if (G.pickups[i].kind === 'mote') { const m = G.pickups[i]; m.t += dt; m.vz -= 14 * dt; m.z = Math.max(0.3, m.z + m.vz * dt); if (Flow.mote(m, dt)) G.pickups.splice(i, 1); continue; }
       const k = G.pickups[i]; k.t += dt; k.vz -= 20 * dt; k.z = Math.max(0, k.z + k.vz * dt); if (k.z === 0) k.vz = Math.abs(k.vz) > 2 ? -k.vz * 0.4 : 0;
       const d = dist(k.x, k.y, G.player.x, G.player.y);
       if (k.t > 0.4 && d < 3.5) { k.x += (G.player.x - k.x) * Math.min(1, dt * 7); k.y += (G.player.y - k.y) * Math.min(1, dt * 7); }
