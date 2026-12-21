@@ -261,12 +261,25 @@ const UI = (() => {
       pre = `<div class="res big">${sideCrest(nf.h, 54)}<b>${esc(Comp.sideName(nf.h))}</b><span class="score">vs</span><b>${esc(Comp.sideName(nf.a))}</b>${sideCrest(nf.a, 54)}</div>
         <p class="c muted">${esc(cmp.name)} &middot; ${fmtDate(nf.day)}${nf.day === S.day ? ' &middot; <b class="gold">MATCHDAY</b>' : ''}</p>${oppScout(nf)}
         <p class="c">${sel ? (sel.role === 'start' ? `<b class="good">Team news: you start</b> as ${sel.slotPos}.` : sel.role === 'bench' ? '<b class="warn">Team news: you are on the bench.</b>' : `<b class="bad">Team news: not in the squad.</b> ${esc(sel.why || '')}`) : 'Team news is announced the day before the match.'}</p>
-        ${nf.day === S.day ? `<div class="c">${B('next', '', Art.icon('whistle', 16) + ' Play match', 'primary big')}</div>` : ''}`;
+        ${nf.day === S.day ? matchday(nf) : ''}`;
     }
     const instr = Object.entries(Match.INSTR).map(([k, v]) => `<button class="opt ${u.instr === k ? 'on' : ''}" data-a="instr" data-x="${k}"><b>${esc(v.label)}</b><small>${esc(v.desc)}</small></button>`).join('');
     const recent = S.matches.slice(0, 12).map(m => `<div class="mrow" data-a="viewMatch" data-x="${m.id}">${resultLine(m)}</div>`).join('');
     return `<div class="grid g2">${card('Next match', pre)}${card('Your personal instruction', `<p class="muted">How you play in the next match. It changes your involvement, risk, fouls and fatigue.</p><div class="opts">${instr}</div>`)}</div>${card('Recent matches', recent || '<p class="muted">No matches yet.</p>')}`;
   };
+  /** Matchday: the conditions, the referee, your role, and the choice to play the match yourself or simulate it. */
+  function matchday(nf) {
+    const pr = mdPrep(); if (!pr) return '';
+    const sel = pr.sel, W = pr.info.W || {}, CR = pr.info.CR || {}, ref = PitchView.referee(nf);
+    const hc = S.clubs[pr.H.id], venue = pr.info.neutral ? 'Neutral venue' : hc && hc.stadium ? hc.stadium.name : pr.H.name;
+    const role = sel.role;
+    const btns = role === 'out' ? B('simMatch', '', Art.icon('whistle', 16) + ' Simulate the match', 'primary big')
+      : B('playMatch', '', Art.icon('whistle', 16) + (role === 'bench' ? ' Watch from the bench' : ' Play the match'), 'primary big') + B('simMatch', '', 'Simulate', 'ghost big');
+    return `<p class="c muted">${esc(venue)} &middot; ${pr.night ? 'Night' : 'Afternoon'} kick-off &middot; ${esc(W.label || '')}${W.temp != null ? ', ' + W.temp + '&deg;C' : ''} &middot; ${(CR.n || 0).toLocaleString('en-GB')} fans (${esc(CR.label || '')}) &middot; Referee ${esc(ref.name)} (${ref.kind})</p>
+      ${S.nextSel && S.nextSel.fid === nf.id ? '' : `<p class="c">${role === 'start' ? `You start as <b>${esc(sel.slotPos || S.user.pos)}</b>. ${esc(sel.why || '')}` : role === 'bench' ? 'You start on the bench. Warm up and be ready if the manager calls.' : `You are not in the squad. ${esc(sel.why || '')}`}</p>`}
+      <div class="btnrow c">${btns}</div>
+      <p class="c muted small">${role === 'out' ? '' : 'Playing: a pixel match you control (WASD or arrows, J pass, K shoot, L through ball, Space tackle, Shift sprint, Q switch; touch buttons on phones). '}${B('autoSim', '', wantPlay() ? 'Matches: you play them' : 'Matches: simulated', 'ghost sm')}</p>`;
+  }
   /** Pre-match: how the opponent sets up, and what that means for you. */
   function oppScout(f) {
     const u = S.user, oid = f.h === u.club || (u.callup && f.h === u.callup.nat) ? f.a : f.h, oc = S.clubs[oid];
@@ -724,7 +737,7 @@ const UI = (() => {
     const row = k => { const m = sl[k]; return `<div class="dec"><div><b>${k === 'auto' ? 'Autosave' : 'Slot ' + k.slice(4)}</b><small>${m ? `${esc(m.name)} &middot; ${esc(m.club)} &middot; ${esc(m.date)} &middot; overall ${m.ovr} &middot; saved ${new Date(m.savedAt).toLocaleString()}` : 'Empty'}</small></div><div class="btnrow">${k !== 'auto' ? B('saveSlot', k, 'Save here', 'sm') : ''}${m ? B('loadSlot', k, 'Load', 'ghost sm') + B('delSlot', k, 'Delete', 'danger sm') : ''}</div></div>`; };
     return `<div class="grid g2">${card('Saves', ['slot1', 'slot2', 'slot3', 'auto'].map(row).join('') + `<p class="muted">The game autosaves every Monday and at the start of each season. ${view.cloud ? 'Saves are kept in this browser and in your private storage for this artifact, so they follow you to other devices (the autosave there at most once a minute).' : 'Saves stay in this browser (IndexedDB).'}</p>`)}
       ${card('Backup', `<div class="btnrow">${B('exportSave', '', 'Export save file', '')}<label class="btn ghost">Import save file<input type="file" accept=".json,application/json" data-a="importFile" hidden></label></div><div class="btnrow">${B('copySave', '', 'Copy save code', 'ghost')}${B('pasteSave', '', 'Paste save code', 'ghost')}</div><p class="muted">Export saves your whole career as a file; the save code is the same career as text, for pasting on any device.</p>`)}
-      ${card('Settings', `<div class="btnrow">${B('mute', '', window.isMuted && window.isMuted() ? 'Sound: off' : 'Sound: on', 'ghost')}${B('speed', '', 'Live match length: ' + T.liveMatchSeconds + ' s', 'ghost')}</div>`)}
+      ${card('Settings', `<div class="btnrow">${B('mute', '', window.isMuted && window.isMuted() ? 'Sound: off' : 'Sound: on', 'ghost')}${B('speed', '', 'Live match length: ' + T.liveMatchSeconds + ' s', 'ghost')}${B('autoSim', '', wantPlay() ? 'Matches: you play them' : 'Matches: simulated', 'ghost')}${B('pitchLen', '', 'Played match length: ' + ((S.settings && S.settings.matchMin) || T.matchRealMinutes) + ' min', 'ghost')}</div>`)}
       ${card('Career', `<div class="btnrow">${B('toTitle', '', 'Quit to title (unsaved progress since the last save is lost)', 'danger')}</div>`)}</div>`;
   };
 
@@ -741,6 +754,9 @@ const UI = (() => {
   const ACT = {
     go: x => { const v = P(x); if (Array.isArray(v)) go(v[0], v[1]); else go(v); },
     next: () => advance(false), cont: () => advance(true),
+    playMatch: () => playMatch(), simMatch: () => simMatch(),
+    pitchLen: () => { S.settings = S.settings || {}; const L = [3, 4, 6, 8, 10, 15], cur = S.settings.matchMin || T.matchRealMinutes; S.settings.matchMin = L[(L.indexOf(cur) + 1) % L.length] || 6; render(); },
+    autoSim: () => { S.settings = S.settings || {}; S.settings.play = !wantPlay(); toast(wantPlay() ? 'You will play your matches on the pitch' : 'Your matches will be simulated'); render(); },
     newCareer: () => { S = null; view.creator = defaults(); live = null; screen = 'create'; render(); },
     toTitle: () => { S = null; live = null; screen = 'title'; refreshSlots(); },
     randomise: () => { const o = defaults(); const rn = (a, b) => a + Math.floor(Math.random() * (b - a + 1)); const nat = Data.NATIONS[rn(0, Data.NATIONS.length - 1)][0]; const grp = (Data.NATIONS.find(n => n[0] === nat) || [])[4] || 'en'; const g = Data.NAMES[grp] || Data.NAMES.en; o.fn = g.f[rn(0, g.f.length - 1)]; o.ln = g.l[rn(0, g.l.length - 1)]; o.nat = nat; o.pos = Data.POSITIONS[rn(0, 13)]; o.style = (Data.PLAY_STYLES[o.pos] || [''])[0]; o.height = rn(168, 196); o.foot = Math.random() < 0.25 ? 'Left' : 'Right'; o.weak = rn(1, 4); Object.keys(o.pers).forEach(k => { o.pers[k] = rn(5, 18); }); o.look = { skin: rn(0, 5), hair: rn(0, Art.HAIRS.length - 1), hairColor: rn(0, 6), beard: rn(0, 3), tattoo: rn(0, 3), boots: rn(0, 5) }; o.stage = Object.keys(Player.STAGES)[rn(0, 5)]; o.country = Data.LEAGUE_ORDER[rn(0, 10)]; o.age = { youth: 16, amateur: 19, semipro: 21, lower: 22, established: 25, elite: 27 }[o.stage]; o.shirt = rn(2, 30); view.creator = o; render(); },
@@ -822,14 +838,47 @@ const UI = (() => {
     busy = false; render();
   }
   /** Next day / Continue. A user match plays out live. */
+  const wantPlay = () => !(S.settings && S.settings.play === false);
+  /** The sides, conditions and selection for today's match, worked out once and kept until it is played. */
+  function mdPrep() {
+    const f = Time.matchToday(); if (!f) return null;
+    if (!view.md || view.md.fid !== f.id || view.md.day !== S.day) view.md = { fid: f.id, day: S.day, prep: Time.prepare(f) };
+    return view.md.prep;
+  }
+  function toMatchday() { live = null; screen = 'match'; arg = null; render(); }
+  /** Play today's match on the pitch; the recording goes into the career when the final whistle is confirmed. */
+  function playMatch() {
+    const pr = mdPrep(); if (!pr) return render();
+    if (pr.sel.role === 'out') return simMatch();
+    let subMin = 0;
+    if (pr.sel.role === 'bench' && S.user.pos !== 'GK' && Core.chance(T.benchSubChance * (0.5 + S.user.trust / 100) * 0.8)) subMin = Core.ri(55, 80);
+    sfx('whistle');
+    PitchView.open(pr, { subMin }, rec => settle(() => Time.nextDay({ played: rec, prep: pr }), true));
+  }
+  function simMatch() { const pr = mdPrep(); settle(() => Time.nextDay(pr ? { prep: pr } : undefined), false); }
+  function settle(run, played) {
+    if (busy) return;
+    busy = true;
+    const news0 = S.news.length;
+    let res = null;
+    try { res = run(); } catch (e) { console.error(e); toast('Error: ' + e.message, 'bad'); }
+    busy = false; view.md = null;
+    S.unreadNews = (S.unreadNews || 0) + Math.max(0, S.news.length - news0);
+    if (res) { live = { res, t0: played ? 0 : Date.now(), done: played }; screen = 'match'; arg = null; if (!played) { sfx('whistle'); runLive(); } }
+    if (window.game) window.game.events.push({ t: 'day', day: S.day, match: !!res, played });
+    render();
+    if (played) Save.auto();
+  }
   function advance(toEvent) {
     if (!S || !S.user || S.over || busy || (live && !live.done)) return;
+    if (wantPlay() && Time.matchToday()) return toMatchday();
     busy = true;
     const inbox0 = S.inbox.length, news0 = S.news.length;
     let res = null;
-    try { res = toEvent ? Time.cont(14) : Time.nextDay(); }
+    try { res = toEvent ? Time.cont(14, wantPlay()) : Time.nextDay(); if (res && res.pending) res = null; }
     catch (e) { console.error(e); toast('Error: ' + e.message, 'bad'); }
     busy = false;
+    if (!res && wantPlay() && Time.matchToday()) { S.unreadNews = (S.unreadNews || 0) + Math.max(0, S.news.length - news0); toast('Matchday'); return toMatchday(); }
     S.unreadNews = (S.unreadNews || 0) + Math.max(0, S.news.length - news0);
     if (res) { live = { res, t0: Date.now(), done: false }; screen = 'match'; arg = null; sfx('whistle'); runLive(); }
     else if (S.inbox.length > inbox0) sfx('msg');

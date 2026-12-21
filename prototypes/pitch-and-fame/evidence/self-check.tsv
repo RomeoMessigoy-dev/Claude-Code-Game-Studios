@@ -1,207 +1,269 @@
-time	2026-12-21 01:18:00
+time	2026-12-21 11:31:04
 keep	lines	0	pinned	0
 briefword	a basic football	shown	evidence/play.png
 briefword	the player is	shown	evidence/play.png
 briefword	I am actually	shown	evidence/play.png
 briefword	a living football	shown	evidence/play.png
-checklist	L1	unlisted	-	Look: premium modern football broadcast style — dark navy pitch-night background, floodlight-white type scale, club-colour accent per team, electric-lime highlight for positive change; drawn SVG shield crests, a drawn SVG player avatar built from the creator's choices (skin, hair, facial hair, tattoos, boots), and a drawn SVG pitch with live event dots plus an xG timeline in the match centre. Every figure drawn, no emoji, no plain circles.	
-checklist	L2	unlisted	-	References: Football Manager (depth, inbox, match stats), EA FC Career Mode (player-career framing, growth), real sports journalism (headline tone).	
-checklist	L3	unlisted	-	View: 2D UI · Camera: none (dashboard screens).	
-checklist	F1	unlisted	-	Player creator with every field listed and six starting stages with different clubs, wages, reputation and expectations	
-checklist	F2	unlisted	-	1–100 attributes (technical, physical, mental, defensive, goalkeeping) with growth from training, minutes, coaching and age	
-checklist	F3	unlisted	-	Match engine: lineups, formations, subs, xG, shots, passes, tackles, cards, injuries, ratings; upsets and late goals	
-checklist	F4	unlisted	-	Generated world: ~11 leagues of fictional clubs in real cities with stadiums, facilities, finances, managers, styles and rivals; cups, continental cups, internationals, World Cup cycle; AI clubs and players develop on their own	
-checklist	F5	unlisted	-	Transfers & contracts: AI valuation, offers, rumours, rejections, deadline day, failed medicals, loans, clauses, bonuses, image rights, agents with personalities	
-checklist	F6	unlisted	-	Media: news network with named journalists and credibility (rumour vs confirmed), paparazzi, controversy engine with respond/deny/apologise/silent, social app with posts, comments, followers, trends, DMs	
-checklist	F7	unlisted	-	Life: relationships with memory, lifestyle shop (property, cars, watches), bank and transactions, tax, investments, businesses, sponsorships, charity and award events	
-checklist	F8	unlisted	-	Awards & legacy: Golden Ball, Golden Boot, Golden Boy, teams of the season, trophy cabinet, history, records, legacy score	
-checklist	F9	unlisted	-	Calendar, inbox, notifications; save/load with 3 local slots and autosave	
-checklist	S1	unlisted	-	Player creation & career stages · in the slice	
-checklist	S2	unlisted	-	Attributes & development / training · in the slice	
-checklist	S3	unlisted	-	Match simulation & statistics · in the slice	
-checklist	S4	unlisted	-	Clubs, leagues, cups, world simulation · in the slice	
-checklist	S5	unlisted	-	Transfers, contracts, agents · in the slice	
-checklist	S6	unlisted	-	Paparazzi & celebrity · in the slice	
-checklist	S7	unlisted	-	Controversies & responses · in the slice	
-checklist	S8	unlisted	-	Social media · in the slice	
-checklist	S9	unlisted	-	Sponsorships · in the slice	
-checklist	S10	unlisted	-	Relationships & personal life · in the slice	
-checklist	S11	unlisted	-	Money, luxury, investments · in the slice	
-checklist	S12	unlisted	-	Injuries & medical · in the slice	
-checklist	S13	unlisted	-	Dressing room & managers · in the slice	
-checklist	S14	unlisted	-	Journalism / news network · in the slice	
-checklist	S15	unlisted	-	International football · in the slice	
-checklist	S16	unlisted	-	Awards & legacy · in the slice	
-checklist	S17	unlisted	-	Dynamic world events · in the slice	
-checklist	S18	unlisted	-	Calendar, time, inbox · in the slice	
-checklist	S19	unlisted	-	Storyline engine with memory · in the slice	
-checklist	S20	unlisted	-	Save/load, offline · in the slice	
-checklist	S21	unlisted	-	Animations & polish · thin stand-in *(guessed)*	
-checklist	M1	unlisted	-	Build your footballer in the creator (name, two nationalities, position, foot, personality sliders, look), pick a starting stage, land on the dashboard with your first inbox message from your manager and a training choice for the week.	
-checklist	M2	unlisted	-	Advance to matchday, watch the live match feed tick through with your rating updating, then the first headline about you lands and a journalist asks for a quote — the choice you make there shows up again later.	
-checklist	C1	unlisted	-	From the first month you start on the bench at most stages: minutes must be earned through training, form and manager trust.	
-checklist	C2	unlisted	-	Poor ratings, bad press or a controversy cost selection, followers and sponsor interest; injuries come from workload and fatigue; money spent carelessly runs out (wages, tax, agent fees and lifestyle upkeep are real).	
-checklist	C3	unlisted	-	Later, rivals for your position, transfer pressure, age decline and the national-team call decide whether you ever become a star.	
+briefword	a new chapter	unlisted
+briefword	a complete football	unlisted
+briefword	2D	unlisted
+briefword	pixel-art	unlisted
+briefword	an actual pixel-art	unlisted
+briefword	an actual football	unlisted
+briefword	PIXEL ART	unlisted
+briefword	living the life	unlisted
+checklist	L1	pass	evidence/figures.png	Look: premium modern football broadcast style — dark navy pitch-night background, floodlight-white type scale, club-colour accent per team, electric-lime highlight for positive change; drawn SVG shield crests, a drawn SVG player avatar built from the creator's choices (skin, hair, facial hair, tattoos, boots), and a drawn SVG pitch with live event dots plus an xG timeline in the match centre. Every figure drawn, no emoji, no plain circles.	Navy broadcast theme; SVG shield crests (js/art.js:12); an avatar built from creator choices: skin, hair, facial hair, tattoos (js/art.js:57). Boots are a creator colour choice drawn as an SVG boot (js/art.js:94) on the Player screen (evidence/screens/27-profile-boots.png), with a gold signature model. SVG pitch with event dots and an xG timeline. No emoji
+checklist	L2	pass	evidence/screens/10-inbox.png	References: Football Manager (depth, inbox, match stats), EA FC Career Mode (player-career framing, growth), real sports journalism (headline tone).	FM-style inbox with choices, full match stats (evidence/screens/21-report.png), career-mode framing, headline-tone news (evidence/screens/10-news.png)
+checklist	L3	pass	evidence/play.png	View: 2D UI · Camera: none (dashboard screens).	2D dashboard screens, no camera
+checklist	F1	pass	evidence/screens/02-creator.png	Player creator with every field listed and six starting stages with different clubs, wages, reputation and expectations	Creator with name, DOB, two nationalities, height, foot, weak foot, positions, style, personality sliders, look, shirt number; six stages (js/player.js:12). The soak ran all six stages
+checklist	F2	pass	evidence/screens/10-profile.png	1–100 attributes (technical, physical, mental, defensive, goalkeeping) with growth from training, minutes, coaching and age	1-100 attributes in five groups (js/data.js:157); growth from training (js/player.js:143), minutes (js/player.js:203), age and decline (js/player.js:194)
+checklist	F3	pass	evidence/screens/21-report.png	Match engine: lineups, formations, subs, xG, shots, passes, tackles, cards, injuries, ratings; upsets and late goals	Lineups, formations, subs (js/match.js:294), xG, shots, passes, tackles, cards (js/match.js:272), injuries, ratings. Measured 2.38 goals, 3.06 yellows and 0.22 reds per match over 32 matches
+checklist	F4	pass	evidence/screens/10-world.png	Real top divisions: every top-flight club of the 11 leagues with real names, cities, stadiums and colours (crests drawn by the game, no real logos); lower divisions stay generated	11 leagues of fictional clubs (js/data.js:84) with stadiums, facilities, finances, managers, styles, rivals (js/world.js:81); cups, continental cups (js/competitions.js:138), internationals and tournaments (js/intl.js:48); AI transfers (js/transfers.js:378) and development (js/world.js:289)
+checklist	F5	pass	evidence/screens/10-transfers.png	Real competitions: UEFA Champions League, Europa League, Conference League, CONMEBOL Libertadores and Sudamericana, UEFA Super Cup, FIFA Intercontinental Cup, CONMEBOL Recopa, every domestic cup, league cup and super cup by its real name	Valuation (js/transfers.js:32), bids and rejections (js/transfers.js:120), deadline day (js/transfers.js:29), failed medicals (js/transfers.js:223), loans, release clause, image rights, bonuses, agents with styles (js/transfers.js:10)
+checklist	F6	pass	evidence/screens/23-social.png	Generated world: lower leagues of fictional clubs in real cities with stadiums, facilities, finances, managers, styles and rivals; cups, continental cups, internationals, World Cup cycle; AI clubs and players develop on their own	Named journalists with credibility (js/media.js:13), paparazzi (js/media.js:181), controversy with respond/deny/apologise/silent/clarify (js/media.js:226), social posts, comments, followers, trends, DMs (js/social.js:102, js/social.js:207)
+checklist	F7	pass	evidence/screens/10-lifestyle.png	Transfers & contracts: AI valuation, offers, rumours, rejections, deadline day, failed medicals, loans, clauses, bonuses, image rights, agents with personalities	Relationships with memory (js/life.js:32), shop for property, cars and watches (js/data.js:277), bank and tax (evidence/screens/10-finance.png), investments and businesses (js/life.js:229), sponsors (js/life.js:254), charity and events (js/life.js:316)
+checklist	F8	pass	evidence/screens/10-awards.png	Media: news network with named journalists and credibility (rumour vs confirmed), paparazzi, controversy engine with respond/deny/apologise/silent, social app with posts, comments, followers, trends, DMs	Golden Ball, Boot and Boy plus teams of the season (js/awards.js:87); trophy cabinet, history, records, legacy score (js/awards.js:170). The fuzz run reached retirement in 2045 with awards shown
+checklist	F9	pass	evidence/screens/24-save.png	Life: relationships with memory, lifestyle shop (property, cars, watches), bank and transactions, tax, investments, businesses, sponsorships, charity and award events	Calendar (evidence/screens/10-calendar.png), inbox, toasts, 3 slots plus autosave in IndexedDB with a localStorage fallback (js/save.js:11). Save, advance, load restored the same day in the browser; export/import round-trip worked
+checklist	F10	unlisted	-	Awards & legacy: Ballon d'Or with ranking, Kopa, Yashin and Gerd Müller trophies, European Golden Shoe, Golden Boy, The Best FIFA Men's Player and Goalkeeper, FIFPRO World 11, FIFA Puskás Award, Player of the Month, league Player and Young Player of the Season, Golden Boot, Golden Glove, Team of the Season, UCL/UEL/UECL/Libertadores player awards, UCL top scorer and young player, cup final Player of the Match, tournament Golden Ball/Boot/Glove; trophy cabinet, history, records, legacy score	
+checklist	F11	unlisted	-	Match centre: broadcast scorebug in club colours with scorers, live stats strip, attacking momentum chart, goal flash, live pitch ripples	
+checklist	F12	unlisted	-	Dashboard: club-colour hero with crest watermark and honours, next-match spotlight, stat tiles, cards with depth, screen transitions	
+checklist	F13	unlisted	-	Calendar, inbox, notifications; save/load with 3 local slots and autosave	
+checklist	F14	unlisted	-	Realistic development: each player (you and every generated player) has a development type (early, normal, late bloomer, stagnant) with its own peak age and curve; growth depends on minutes, coaching, personality, morale and injuries, slows sharply above 78 overall, and potential is a scouted estimate that drifts with how a season goes	
+checklist	F15	unlisted	-	Career path: academy scholarship at 17, first-team call or release at 19 (with a loan when not ready), trials as a free agent that can fail, breakthrough season, prime, decline; phase shown on the dashboard	
+checklist	F16	unlisted	-	Living world: managers with reputations, records and careers move between clubs (hot managers poached, sacked ones recycled through a pool, old ones retire); club projects (title, promotion, survival, rebuild, cost-cutting, youth) drive sales and signings; daily AI transfers with a transfer history and world-record fee; youth breakouts push into your position; national-team golden generations and gaps	
+checklist	F17	unlisted	-	Managers judge you: tactical fit with his press, line, tempo and width (with reasons), weekly training grades A–E, his character against yours, minutes reviews that bring your agent in; all of it feeds selection	
+checklist	F18	unlisted	-	Match tactics: each side plays its manager's press, line, tempo and width; high presses win the ball high and tire, high lines get caught by fast counters, low blocks starve both ends; half-time changes; player traits (finisher, presser, runner, shot-stopper, spill-prone, long-shot taker) change who shoots and scores	
+checklist	F19	unlisted	-	Weather (rain, driving rain, wind, snow, heat, cold) by country and month, crowd size and atmosphere from stadium, fans, derby and stakes, and momentum spells; shown in the match centre with each side's tactics and an opponent scouting line before kick-off	
+checklist	F20	unlisted	-	Media depth: four newspapers rate you out of 10 with their own biases, the manager's pre-match press conference quotes his real view of you, pundits review your last five games with the real numbers and argue with each other, misquotes twist what you actually said, controversies arise from causes (tactical misfit while benched, contract stand-off, a sulking rival)	
+checklist	F21	unlisted	-	History and legacy: every player keeps honours, individual awards, Ballon d'Or finishes, season-by-season records, transfers and injuries on his own page; a History screen holds league champions, cups and Europe, awards, record transfers, international winners and records; a GOAT table ranks everyone (you included) by a multi-part legacy score where the highest-rated player is not automatically the greatest, with greatest-of-each-generation lists and season-end debates	
+checklist	F22	unlisted	-	Real players: every top-division club of the 11 leagues starts with its real players as remembered from 2025/26 (2,133 of them, real age, position, nationality and a rating); thin squads are topped up with generated players; summer 2026 transfers are not known. Today's biggest names (Messi, Ronaldo, Lewandowski, Modrić, Kane, Salah, Mbappé, Haaland and others) carry their real careers so far, approximate. Real squads apply to new careers; older saves keep their players	
+checklist	F23	unlisted	-	Legends: 41 retired greats (Pelé, Maradona, Cruyff, Di Stéfano, Beckenbauer, Puskás, Zidane, Ronaldo Nazário and more) sit in the GOAT table and the generation lists with their approximate careers and real honours	
+checklist	F24	unlisted	-	Real records: each league's single-season scoring record (Haaland 36, Messi 50, Lewandowski 41…), each real club's all-time top scorer (Henry 228, Messi 672…), and records like Ronaldo's 140 Champions League goals, Klose's 16 World Cup goals, Messi's 91 in a year and 8 Ballon d'Ors. You get a message when one comes into sight, when you equal it and when you break it; a History tab shows every record, its holder and your progress	
+checklist	F25	unlisted	-	Hair: 18 hairstyles (10 new: shoulder-length, long flowing, man bun, dreadlocks, long braids, long curls, mullet, slicked back, messy fringe, surfer waves); long hair falls behind the head and over the shoulders; the existing styles are fuller and longer. A free Barber on the Lifestyle screen changes hairstyle, colour and facial hair mid-career	
+checklist	F26	unlisted	-	Save button in the top bar (and Ctrl+S): saves to your current slot in this browser instantly and as often as you like; the online copy in your private artifact storage updates at most once every 2 minutes. Playing and saving never use Claude usage: the game runs entirely in your browser	
+checklist	F27	unlisted	-	Anti-repetition: commentary, headlines, quotes and verdicts avoid recently used lines; story events have cooldowns; every season opens as a chapter with storylines drawn from where your career is (a new club, a new manager, a contract year, a comeback, a title charge, a rival) that never repeats its main thread, and closes with a review	
+checklist	F28	unlisted	-	Your start: pick your starting age with a slider (wider ranges per stage, e.g. elite 17–36) and your starting club (any top-flight club of your country for youth academy, established and elite; lower-league clubs are new in each world, so they are chosen for you); the career so far scales with your age	
+checklist	F29	unlisted	-	Rivals: the teammate after your shirt, your derby rivals' best player and the best players in your position in the league. They start dismissive, take digs before games (you choose: let your football talk, hit back, kill them with kindness, ignore), gloat after quiet games and wave away your awards. Respect rises slowly, only by outplaying them head to head and winning trophies and big awards, and never above what your record earns. Shown on Relationships	
+checklist	F30	unlisted	-	Class shows: above 82 overall your rating gets a lift and bad games are softened, so at 89+ you are 7.0+ in about 75–100% of games (by position) and almost never below 6.5	
+checklist	F31	unlisted	-	More evening actions: study match film, ice bath and yoga, golf with teammates, stream video games, kids' coaching clinic, podcast guest, mentor a youngster, language lessons (6 make moving abroad easier), private chef night; repeating one within 6 days gives less	
+checklist	F32	unlisted	-	Playable pixel match: on matchday you choose Play the match or Simulate. You control your own footballer (or Switch to any team-mate) in a 2D pixel-art match with 22 AI players and keepers who read shots, dive, catch and parry. The ball has momentum, friction, height, bounces, wind and post and crossbar hits. Passing, through balls, lofted set pieces, shots with hold-to-charge power and up/down aim, standing and sliding tackles, sprint with stamina, first-time shots and headers. Fouls, yellow and red cards (with a final warning before a second yellow), penalties, offside with a linesman who can miss a tight one and VAR that rules out the goal, throw-ins, corners, goal kicks, free kicks with a wall, injuries, substitutions, added time and extra time. What happens on the pitch becomes the career's match result: score, scorers, your stats, rating, news and everything after it	
+checklist	F33	unlisted	-	Controls: WASD or arrows, Shift sprint, J/Z pass, L/C through ball, K/X shoot, Space/V tackle, Q/Tab switch, Esc/P pause; on phones a joystick and Shoot, Pass, Thru, Tackle, Sprint and Switch buttons (on by default on touch screens, switchable in the pause menu)	
+checklist	F34	unlisted	-	Matchday: before kick-off a dressing room with the manager's team talk (opponent, shape, danger man, your role) and the referee, weather, crowd and kick-off time; then the walk-out from the tunnel and a line-up with camera flashes	
+checklist	F35	unlisted	-	Pixel stadium and players: original pixel art drawn by the game (no copied assets). Stands sized by crowd with home and away fans who jump for goals, ad boards for fictional brands, nets, floodlight towers, dugouts, technical areas, tunnel, photographers, corner flags; grass patterns per ground; rain, driving rain, snow, heat and night with floodlights. Players have your skin, hair (all 18 styles), beard, build and boots, numbers on their backs, captain's armbands, striped, hooped and sashed kits, away kits when colours clash, goalkeeper kits; referee, linesmen with flags, managers who pace, shout and react, subs warming up in bibs (you, if you are on the bench)	
+checklist	F36	unlisted	-	Animations: walk, run, sprint, kick, standing and sliding tackles, falling, headers, keeper dives, catches and throws, celebrations (arms up, aeroplane, knee slide, applause), hands on head, shrugs, limping, sitting; a smooth camera that follows the ball and you	
+checklist	F37	unlisted	-	On the pitch: scoreboard with clock and added time, radar, banners (goal, penalty, offside, VAR, red card, final warning), the referee showing cards, the fourth official's board, speech bubbles from players and managers, shot power bar, stamina bar, crowd noise that rises with chances and goals	
+checklist	F38	unlisted	-	Pause menu: resume, simulate the rest, control your player or the whole team, auto-positioning, touch controls, sound, camera zoom, match length; half-time and full-time panels with stats and the manager's words. From the bench you can watch at 1x/2x/4x or skip to your entry	
+checklist	F39	unlisted	-	Referee personalities (lenient, fair, strict) for played matches; CF as a playable position	
+checklist	F40	unlisted	-	More variety: 8 new dressing-room events (pranks, squad fines, birthdays, after-training contests, a young fan at the gate, the music, a new signing eating alone, a one-to-one review) that never repeat back to back and have cooldowns; 9 off-pitch moments (video-game rating reveal, hometown mural, charity match, documentary offer, school visit, kit launch, fan letters…); two to three times as many commentary, result and interview lines	
+checklist	S1	pass	evidence/screens/02-creator.png	Player creation & career stages · in the slice	Creator and six stages; all six started and soaked 6 seasons in node with no crash
+checklist	S2	pass	evidence/screens/10-training.png	Attributes & development / training · in the slice	Weekly training plan with intensity, then development report (js/time.js:92)
+checklist	S3	pass	evidence/screens/25-live-rating.png	Match simulation & statistics · in the slice	Live replay with commentary, pitch dots, xG race and your rating updating; full report afterwards
+checklist	S4	pass	evidence/screens/10-club.png	Clubs, leagues, cups, world simulation · in the slice	Club screen, league tables, cups, world screen; managers sacked and takeovers happen (js/world.js:266, js/world.js:277)
+checklist	S5	pass	evidence/screens/10-transfers.png	Transfers, contracts, agents · in the slice	Offers, negotiation and counter (js/transfers.js:170), agents to hire (js/transfers.js:361), renewal, find-a-club for free agents
+checklist	S6	pass	evidence/screens/10-news.png	Paparazzi & celebrity · in the slice	Paparazzi stories by fame and night-out choices (js/media.js:181)
+checklist	S7	pass	evidence/screens/22-inbox.png	Controversies & responses · in the slice	Controversy inbox items with five responses; a denial can be exposed later (js/story.js:55)
+checklist	S8	pass	evidence/screens/23-social.png	Social media · in the slice	Post, reply, like, follow, DMs on fictional platforms; followers track fame (js/social.js:50)
+checklist	S9	pass	evidence/screens/10-finance.png	Sponsorships · in the slice	Sponsor offers by marketability and brand fit, promos, terminations after scandals (js/life.js:244-296)
+checklist	S10	pass	evidence/screens/10-relations.png	Relationships & personal life · in the slice	Family, partner, teammates and journalists with relationship values and remembered events
+checklist	S11	pass	evidence/screens/10-lifestyle.png	Money, luxury, investments · in the slice	Buy and sell items, staff, investments, businesses; living costs capped by income
+checklist	S12	pass	evidence/screens/10-profile.png	Injuries & medical · in the slice	Match and training injuries from fatigue and workload (js/player.js:218), rehab, injury history used by medicals
+checklist	S13	pass	evidence/screens/10-club.png	Dressing room & managers · in the slice	Teammate relations, weekly dressing-room events (js/life.js:81), manager talks (js/story.js:78), manager changes (js/story.js:107)
+checklist	S14	pass	evidence/screens/10-news.png	Journalism / news network · in the slice	News tabs with outlet, journalist and credibility label; journalists remember past dealings (js/media.js:24, js/media.js:74)
+checklist	S15	pass	evidence/screens/10-national.png	International football · in the slice	Call-ups by rank (js/intl.js:156), nation choice for dual nationals (js/story.js:128), tournaments with winners recorded
+checklist	S16	pass	evidence/screens/10-career.png	Awards & legacy · in the slice	Career history, trophies, awards, legacy score; retirement screen reached in the fuzz run
+checklist	S17	pass	evidence/screens/10-news.png	Dynamic world events · in the slice	Takeovers, manager sackings, club trouble, rivals emerging (js/story.js:182, js/story.js:187)
+checklist	S18	pass	evidence/screens/10-calendar.png	Calendar, time, inbox · in the slice	Day-by-day time from 1 Jul 2026; Continue stops on important items, matches and negotiations (js/time.js:243)
+checklist	S19	pass	evidence/screens/22-inbox.png	Storyline engine with memory · in the slice	Scheduled story beats remember earlier choices: exposed denials, broken pledges, feuds and comebacks (js/story.js:52)
+checklist	S20	pass	evidence/screens/24-save.png	Save/load, offline · in the slice	Fully offline, no network requests; 3 slots, autosave, export and import, all exercised in the browser
+checklist	S21	pass	evidence/screens/25-live-rating.png	Animations & polish · in the slice	Thin stand-in as the brief guessed: CSS transitions, toasts, ticking live feed, sound with mute
+checklist	S22	unlisted	-	Development curves & potential · in the slice	
+checklist	S23	unlisted	-	Living world (managers, projects, AI transfers, generations) · in the slice	
+checklist	S24	unlisted	-	Manager opinions, tactical fit, training grades · in the slice	
+checklist	S25	unlisted	-	Match tactics, weather, crowd, momentum · in the slice	
+checklist	S26	unlisted	-	Pundits, press conferences, paper ratings, contextual controversies · in the slice	
+checklist	S27	unlisted	-	History database, player pages, GOAT legacy · in the slice	
+checklist	S28	unlisted	-	Anti-repetition memory and season chapters · in the slice	
+checklist	S29	unlisted	-	Real players, legends and real records · in the slice	
+checklist	S30	unlisted	-	Hairstyles, barber, quick save · in the slice	
+checklist	S31	unlisted	-	Start age and club, rivals and respect, class ratings, evening actions, dressing-room events and life moments · in the slice	
+checklist	S32	unlisted	-	Playable pixel match (engine, stadium and sprites, controls, matchday, results into the career) · in the slice	
+checklist	M1	pass	evidence/screens/03-home.png	Build your footballer in the creator (name, two nationalities, position, foot, personality sliders, look), pick a starting stage, land on the dashboard with your first inbox message from your manager and a training choice for the week.	Creator, then a stage pick, then the dashboard; the first inbox item at every stage is the manager's welcome with 3 choices, and training is on its own screen
+checklist	M2	pass	evidence/screens/25-live-rating.png	Advance to matchday, watch the live match feed tick through with your rating updating, then the first headline about you lands and a journalist asks for a quote — the choice you make there shows up again later.	Live feed ticks with your rating: 6.3 at minute 20, settling on the final 7.1. Journalists ask for quotes (6 in the first 60 days at the lower stage) and their memory of your answers comes back later (js/media.js:74)
+checklist	C1	pass	evidence/screens/20-live.png	From the first month you start on the bench at most stages: minutes must be earned through training, form and manager trust.	Starting lower-league and established players were on the bench in early matches; selection uses form, trust and training (js/match.js:33)
+checklist	C2	pass	evidence/measured.txt	Poor ratings, bad press or a controversy cost selection, followers and sponsor interest; injuries come from workload and fatigue; money spent carelessly runs out (wages, tax, agent fees and lifestyle upkeep are real).	Same seed with and without a nightclub-brawl controversy: reputation 9 -> 3 at once, and 6 vs 11 two weeks later; marketability 47.6 vs 52.7; followers lower. Injury risk per 90 min 1.33% at fatigue 0 vs 3.31% at fatigue 60. Buying the dearest item weekly as a lower-league pro took the bank from 18000 to -2478 by week 26, then forced sales (5 bought, 2 left)
+checklist	C3	pass	evidence/measured.txt	Later, rivals for your position, transfer pressure, age decline and the national-team call decide whether you ever become a star.	From age 31 over 3 seasons pace fell 69 -> 52 and overall 75 -> 73; a named rival for the place appeared; 29 transfer stories; call-ups by national rank (js/intl.js:156)
 browser	HeadlessChrome/158.0.0.0
 saved	play	0	indexeddb	pitch-and-fame
 scene	play	0	title
 scene	play	1	create
 scene	play	35	play
-measure	step-time	play	0.239	68.700	410
-lane	play	stop	6.8	154
+measure	step-time	play	0.665	213.300	410
+lane	play	stop	6.8	340
 uncaught	play	0
-text	play	html	46,17,107,36	15.0	19.42	inside	PITCH
-text	play	html	107,17,120,36	15.0	5.86	inside	&
-text	play	html	40,99,44,106	15.0	14.60	inside	9
-text	play	html	75,65,142,81	15.0	14.60	inside	Leo Marsh
-text	play	html	75,87,186,101	15.0	6.10	inside	Portsmouth · ST · 43
-text	play	html	45,135,84,152	15.0	19.42	inside	Home
-text	play	html	45,172,86,189	15.0	11.00	inside	Player
-text	play	html	45,210,134,227	15.0	11.00	inside	Match Centre
-text	play	html	45,247,98,264	15.0	11.00	inside	Training
-text	play	html	45,284,108,301	15.0	11.00	inside	Transfers
-text	play	html	45,321,81,338	15.0	11.00	inside	Inbox
-text	play	html	187,324,194,337	15.0	3.05	inside	2
-text	play	html	45,359,82,376	15.0	11.00	inside	News
-text	play	html	187,361,194,374	15.0	10.23	inside	1
-text	play	html	45,396,85,413	15.0	11.00	inside	Social
-text	play	html	45,433,105,450	15.0	11.00	inside	Finances
-text	play	html	45,471,101,488	15.0	11.00	inside	Lifestyle
-text	play	html	45,508,133,525	15.0	11.00	inside	Relationships
-text	play	html	45,545,75,562	15.0	11.00	inside	Club
-text	play	html	45,583,139,600	15.0	11.00	inside	National Team
-text	play	html	45,620,105,637	15.0	11.00	inside	Calendar
-text	play	html	45,657,94,674	15.0	11.00	inside	Awards
-text	play	html	45,694,90,711	15.0	11.00	inside	Career
-text	play	html	45,732,84,749	15.0	11.00	outside	World
-text	play	html	45,769,148,786	15.0	11.00	outside	Save & Settings
-text	play	html	238,11,353,30	15.0	16.34	inside	Mon 6 Jul 2026
-text	play	html	238,35,344,50	15.0	6.83	inside	Season 2026/27 ·
-text	play	html	344,35,471,50	15.0	9.97	inside	Transfer window open
-text	play	html	516,23,560,38	15.0	14.60	inside	€1,566
-text	play	html	608,23,616,38	15.0	14.60	inside	2
-text	play	html	664,23,692,38	15.0	14.60	inside	6.50
-text	play	html	740,23,776,38	15.0	14.60	inside	100%
-text	play	html	839,23,1020,38	15.0	6.83	inside	Next: 15 Aug vs Lincoln Albion
-text	play	html	1067,22,1128,39	15.0	14.60	inside	Next day
-text	play	html	1186,22,1247,39	15.0	19.00	inside	Continue
-text	play	html	308,214,318,231	15.0	16.70	inside	9
-text	play	html	389,104,474,118	15.0	6.98	inside	Youth academy
-text	play	html	389,123,550,159	15.0	16.70	inside	Leo Marsh
-text	play	html	396,175,404,182	15.0	16.70	inside	PR
-text	play	html	411,176,650,193	15.0	16.70	inside	Portsmouth Rangers · ST · Age 17 ·
-text	play	html	389,207,415,231	15.0	16.70	inside	43
-text	play	html	389,238,445,252	15.0	6.98	inside	Overall
-text	play	html	467,207,532,231	15.0	16.70	inside	€120k
-text	play	html	467,238,508,252	15.0	6.98	inside	Value
-text	play	html	554,207,606,231	15.0	16.70	inside	€120
-text	play	html	554,238,617,252	15.0	6.98	inside	Per week
-text	play	html	639,207,677,231	15.0	16.70	inside	771
-text	play	html	639,238,715,252	15.0	6.98	inside	Followers
-text	play	html	908,165,938,184	15.0	16.70	inside	100
-text	play	html	910,185,936,194	15.0	16.70	inside	Fitness
-text	play	html	985,165,1005,184	15.0	16.70	inside	49
-text	play	html	976,185,1014,194	15.0	16.70	inside	Sharpness
-text	play	html	1057,165,1077,184	15.0	16.70	inside	65
-text	play	html	1055,185,1079,194	15.0	16.70	inside	Morale
-text	play	html	1129,165,1149,184	15.0	16.70	inside	70
-text	play	html	1118,185,1160,194	15.0	16.70	inside	Confidence
-text	play	html	1201,165,1221,184	15.0	16.70	inside	45
-text	play	html	1186,185,1236,194	15.0	16.70	inside	Manager trust
-text	play	html	253,305,337,320	15.0	10.81	inside	Coming up
-text	play	html	462,305,544,320	15.0	14.60	inside	Match Centre
-text	play	html	261,390,270,399	15.0	14.60	inside	LA
-text	play	html	288,360,386,377	15.0	14.60	inside	Lincoln Albion
-text	play	html	288,380,306,394	15.0	6.10	inside	(H)
-text	play	html	288,397,459,428	15.0	6.10	inside	Premier Division U18 Academy League
-text	play	html	507,375,535,412	15.0	7.60	inside	15 Aug
-text	play	html	261,476,270,485	15.0	14.60	inside	PR
-text	play	html	288,446,405,463	15.0	14.60	inside	Plymouth Rovers
-text	play	html	288,466,306,480	15.0	6.10	inside	(H)
-text	play	html	288,483,459,514	15.0	6.10	inside	Premier Division U18 Academy League
-text	play	html	507,461,535,498	15.0	7.60	inside	22 Aug
-text	play	html	261,562,270,571	15.0	14.60	inside	EC
-text	play	html	288,532,415,549	15.0	14.60	inside	Exeter Corinthians
-text	play	html	288,552,305,566	15.0	6.10	inside	(A)
-text	play	html	288,569,460,600	15.0	6.10	inside	Premier Division U18 Academy League
-text	play	html	508,547,534,584	15.0	7.60	inside	12 Sep
-text	play	html	599,305,682,320	15.0	10.81	inside	Decisions
-text	play	html	691,306,698,320	15.0	8.47	inside	2
-text	play	html	857,305,890,320	15.0	14.60	inside	Inbox
-text	play	html	599,361,787,378	15.0	14.60	inside	Tension with Tom Thornton
-text	play	html	599,381,780,395	15.0	6.10	inside	Training ground · decide by 8 Jul
-text	play	html	848,370,890,385	15.0	16.97	inside	Decide
-text	play	html	599,415,825,432	15.0	14.60	inside	Welcome to Portsmouth Rangers
-text	play	html	599,435,791,466	15.0	6.10	inside	Jesse Jansen (Academy director) · decide by 7 Jul
-text	play	html	848,433,890,448	15.0	16.97	inside	Decide
-text	play	html	945,305,1053,320	15.0	10.81	inside	Season & life
-text	play	html	1184,305,1236,320	15.0	14.60	inside	Lifestyle
-text	play	html	945,353,979,370	15.0	6.10	inside	Apps
-text	play	html	1073,353,1147,370	15.0	14.60	inside	0 (0 starts)
-text	play	html	945,379,1040,396	15.0	6.10	inside	Goals / assists
-text	play	html	1073,379,1103,396	15.0	14.60	inside	0 / 0
-text	play	html	945,405,1012,422	15.0	6.10	inside	Avg rating
-text	play	html	1073,405,1082,422	15.0	14.60	inside	-
-text	play	html	945,431,1030,448	15.0	6.10	inside	Form (last 5)
-text	play	html	945,467,994,484	15.0	6.10	inside	Tonight
-text	play	html	1073,467,1102,484	15.0	14.60	inside	Free
-text	play	html	945,493,994,510	15.0	6.10	inside	Partner
-text	play	html	1073,493,1114,510	15.0	14.60	inside	Single
-text	play	html	945,519,1059,536	15.0	6.10	inside	Controversy heat
-text	play	html	1073,519,1082,536	15.0	14.60	inside	0
-text	play	html	945,546,1020,563	15.0	6.10	inside	Fans online
-text	play	html	1073,546,1113,563	15.0	14.60	inside	Mixed
-text	play	html	945,572,1008,589	15.0	6.10	inside	Sponsors
-text	play	html	1073,572,1082,589	15.0	14.60	inside	0
-text	play	html	253,655,334,670	15.0	10.81	inside	Headlines
-text	play	html	812,655,890,670	15.0	14.60	inside	News Centre
-text	play	html	264,717,330,729	15.0	8.77	outside	Confirmed
-text	play	html	353,713,729,730	15.0	14.60	outside	Portsmouth Rangers academy welcomes Leo Marsh
-text	play	html	353,736,693,752	15.0	10.66	outside	Leo Marsh (17, ST, England) joins Portsmouth Rangers.
-text	play	html	353,761,561,775	15.0	6.10	outside	Club Media · Sophie Hale · 5 days ago
-text	play	html	945,655,1077,670	15.0	10.81	inside	Premier Division
-text	play	html	1181,655,1236,670	15.0	14.60	inside	Full table
-text	play	html	1078,707,1086,721	15.0	6.10	inside	#
-text	play	html	1225,707,1258,721	15.0	6.10	inside	Club
-text	play	html	1349,707,1357,721	15.0	6.10	outside	P
-text	play	html	1369,707,1387,721	15.0	6.10	outside	GD
-text	play	html	1399,707,1424,721	15.0	6.10	outside	Pts
-text	play	html	1078,735,1086,751	15.0	14.60	outside	1
-text	play	html	1229,740,1237,745	15.0	14.60	outside	MA
-text	play	html	1241,735,1337,751	15.0	14.60	outside	Middlesbrough
-text	play	html	1349,735,1357,751	15.0	14.60	outside	0
-text	play	html	1374,735,1382,751	15.0	14.60	outside	0
-text	play	html	1407,735,1416,751	15.0	14.60	outside	0
-text	play	html	1078,764,1086,780	15.0	14.60	outside	2
-text	play	html	1230,771,1236,776	15.0	14.60	outside	SC
-text	play	html	1241,764,1299,780	15.0	14.60	outside	Sheffield
-text	play	html	1349,764,1357,780	15.0	14.60	outside	0
-text	play	html	1374,764,1382,780	15.0	14.60	outside	0
-text	play	html	1407,764,1416,780	15.0	14.60	outside	0
-text	play	html	1078,794,1086,810	15.0	14.60	outside	3
-text	play	html	1230,801,1236,806	15.0	14.60	outside	SC
-text	play	html	1241,794,1315,810	15.0	14.60	outside	Sunderland
-text	play	html	1349,794,1357,810	15.0	14.60	outside	0
-text	play	html	1374,794,1382,810	15.0	14.60	outside	0
-text	play	html	1407,794,1416,810	15.0	14.60	outside	0
-text	play	html	1078,824,1086,840	15.0	14.60	outside	9
-text	play	html	1230,831,1236,836	15.0	14.60	outside	NA
-text	play	html	1241,824,1296,840	15.0	14.60	outside	Norwich
-text	play	html	1349,824,1357,840	15.0	14.60	outside	0
-text	play	html	1374,824,1382,840	15.0	14.60	outside	0
-text	play	html	1407,824,1416,840	15.0	14.60	outside	0
-text	play	html	970,867,987,883	15.0	11.84	outside	10
-text	play	html	1014,874,1020,879	15.0	11.84	outside	PR
-text	play	html	1025,867,1103,883	15.0	11.84	outside	Portsmouth
-text	play	html	1125,867,1133,883	15.0	11.84	outside	0
-text	play	html	1155,867,1164,883	15.0	11.84	outside	0
-text	play	html	1186,867,1194,883	15.0	11.84	outside	0
-text	play	html	1074,916,1090,932	15.0	14.60	outside	11
-text	play	html	1230,923,1236,928	15.0	14.60	outside	LA
-text	play	html	1241,916,1289,932	15.0	14.60	outside	Lincoln
-text	play	html	1349,916,1357,932	15.0	14.60	outside	0
-text	play	html	1374,916,1382,932	15.0	14.60	outside	0
-text	play	html	1407,916,1416,932	15.0	14.60	outside	0
+text	play	html	46,11,107,30	15.0	19.42	inside	PITCH
+text	play	html	107,11,120,30	15.0	5.86	inside	&
+text	play	html	37,84,41,91	15.0	14.60	inside	9
+text	play	html	72,50,139,66	15.0	14.60	inside	Leo Marsh
+text	play	html	72,72,178,86	15.0	6.10	inside	Newcastle · ST · 48
+text	play	html	45,109,84,126	15.0	19.42	inside	Home
+text	play	html	45,138,86,155	15.0	11.00	inside	Player
+text	play	html	45,168,134,185	15.0	11.00	inside	Match Centre
+text	play	html	45,197,98,214	15.0	11.00	inside	Training
+text	play	html	45,226,108,243	15.0	11.00	inside	Transfers
+text	play	html	45,255,81,272	15.0	11.00	inside	Inbox
+text	play	html	187,258,194,271	15.0	5.62	inside	2
+text	play	html	45,285,82,302	15.0	11.00	inside	News
+text	play	html	187,287,194,300	15.0	10.23	inside	2
+text	play	html	45,314,85,331	15.0	11.00	inside	Social
+text	play	html	45,343,105,360	15.0	11.00	inside	Finances
+text	play	html	45,373,101,390	15.0	11.00	inside	Lifestyle
+text	play	html	45,402,133,419	15.0	11.00	inside	Relationships
+text	play	html	45,431,75,448	15.0	11.00	inside	Club
+text	play	html	45,461,139,478	15.0	11.00	inside	National Team
+text	play	html	45,490,105,507	15.0	11.00	inside	Calendar
+text	play	html	45,519,94,536	15.0	11.00	inside	Awards
+text	play	html	45,548,90,565	15.0	11.00	inside	Career
+text	play	html	45,578,84,595	15.0	11.00	inside	World
+text	play	html	45,607,92,624	15.0	11.00	inside	History
+text	play	html	45,636,148,653	15.0	11.00	inside	Save & Settings
+text	play	html	238,7,353,26	15.0	16.34	inside	Mon 6 Jul 2026
+text	play	html	238,31,344,46	15.0	6.83	inside	Season 2026/27 ·
+text	play	html	344,31,471,46	15.0	9.97	inside	Transfer window open
+text	play	html	516,19,560,34	15.0	14.60	inside	€1,566
+text	play	html	608,19,616,34	15.0	14.60	inside	2
+text	play	html	664,19,692,34	15.0	14.60	inside	6.50
+text	play	html	740,19,776,34	15.0	14.60	inside	100%
+text	play	html	786,73,929,88	15.0	6.83	inside	Next: 15 Aug vs Burnley
+text	play	html	976,72,1009,89	15.0	14.60	inside	Save
+text	play	html	1067,72,1128,89	15.0	14.60	inside	Next day
+text	play	html	1186,72,1247,89	15.0	19.00	inside	Continue
+text	play	html	841,158,950,252	15.0	16.70	inside	NU
+text	play	html	312,250,322,267	15.0	15.30	inside	9
+text	play	html	397,142,467,156	15.0	8.70	inside	Academy
+text	play	html	397,162,558,198	15.0	16.70	inside	Leo Marsh
+text	play	html	403,213,413,220	15.0	16.70	inside	NU
+text	play	html	419,214,640,231	15.0	16.70	inside	Newcastle United · ST · Age 17 ·
+text	play	html	409,245,432,266	15.0	16.70	inside	48
+text	play	html	409,274,465,288	15.0	6.98	inside	Overall
+text	play	html	489,245,547,266	15.0	16.70	inside	€280k
+text	play	html	489,274,530,288	15.0	6.98	inside	Value
+text	play	html	571,245,618,266	15.0	16.70	inside	€120
+text	play	html	571,274,634,288	15.0	6.98	inside	Per week
+text	play	html	658,245,693,266	15.0	16.70	inside	870
+text	play	html	658,274,735,288	15.0	6.98	inside	Followers
+text	play	html	774,245,817,266	15.0	11.57	inside	0 · 0
+text	play	html	759,274,822,288	15.0	6.98	inside	Honours
+text	play	html	908,197,938,217	15.0	16.70	inside	100
+text	play	html	905,240,941,252	15.0	16.70	inside	Fitness
+text	play	html	985,197,1005,217	15.0	16.70	inside	49
+text	play	html	969,240,1021,252	15.0	16.70	inside	Sharpness
+text	play	html	1057,197,1077,217	15.0	16.70	inside	65
+text	play	html	1050,240,1084,252	15.0	16.70	inside	Morale
+text	play	html	1129,197,1149,217	15.0	16.70	inside	70
+text	play	html	1111,240,1167,252	15.0	16.70	inside	Confidence
+text	play	html	1201,197,1221,217	15.0	16.70	inside	45
+text	play	html	1198,240,1224,252	15.0	16.70	inside	Trust
+text	play	html	264,341,348,356	15.0	11.18	inside	Coming up
+text	play	html	462,341,544,356	15.0	14.60	inside	Match Centre
+text	play	html	292,419,311,434	15.0	15.78	inside	NU
+text	play	html	268,456,335,491	15.0	15.78	inside	Newcastle United
+text	play	html	353,401,455,429	15.0	6.59	inside	Premier League U18 Academy League
+text	play	html	387,433,421,457	15.0	2.79	inside	VS
+text	play	html	372,462,436,477	15.0	8.22	inside	In 40 days
+text	play	html	386,482,422,495	15.0	6.59	inside	15 Aug
+text	play	html	502,428,511,443	15.0	15.78	inside	B
+text	play	html	482,465,531,481	15.0	15.78	inside	Burnley
+text	play	html	261,553,270,562	15.0	14.60	inside	LU
+text	play	html	288,523,378,540	15.0	14.60	inside	Leeds United
+text	play	html	288,543,306,557	15.0	6.10	inside	(H)
+text	play	html	288,560,457,591	15.0	6.10	inside	Premier League U18 Academy League
+text	play	html	506,538,534,575	15.0	7.60	inside	22 Aug
+text	play	html	263,639,268,648	15.0	14.60	inside	B
+text	play	html	289,609,353,626	15.0	14.60	inside	Brentford
+text	play	html	289,629,306,643	15.0	6.10	inside	(A)
+text	play	html	289,646,457,677	15.0	6.10	inside	Premier League U18 Academy League
+text	play	html	508,624,534,661	15.0	7.60	inside	12 Sep
+text	play	html	610,341,689,356	15.0	11.18	inside	Decisions
+text	play	html	706,342,713,356	15.0	8.47	inside	2
+text	play	html	857,341,890,356	15.0	14.60	inside	Inbox
+text	play	html	599,396,786,433	15.0	14.60	inside	You have been fined by the squad
+text	play	html	599,437,689,451	15.0	6.10	inside	Fines committee
+text	play	html	848,416,890,431	15.0	16.97	inside	Decide
+text	play	html	599,470,805,487	15.0	14.60	inside	Welcome to Newcastle United
+text	play	html	599,491,827,522	15.0	6.10	inside	Ryan Kendall (Academy director) · decide by 7 Jul
+text	play	html	848,488,890,503	15.0	16.97	inside	Decide
+text	play	html	956,341,1064,356	15.0	11.18	inside	Season & life
+text	play	html	1184,341,1236,356	15.0	14.60	inside	Lifestyle
+text	play	html	974,393,987,416	15.0	15.78	inside	0
+text	play	html	966,421,995,433	15.0	6.59	inside	Apps
+text	play	html	1051,393,1064,416	15.0	15.78	inside	0
+text	play	html	1039,421,1076,433	15.0	6.59	inside	Goals
+text	play	html	1128,393,1141,416	15.0	15.78	inside	0
+text	play	html	1112,421,1157,433	15.0	6.59	inside	Assists
+text	play	html	1205,393,1218,416	15.0	15.78	inside	-
+text	play	html	1191,421,1232,433	15.0	6.59	inside	Rating
+text	play	html	945,454,984,471	15.0	6.10	inside	Starts
+text	play	html	1073,454,1082,471	15.0	14.60	inside	0
+text	play	html	945,480,1030,497	15.0	6.10	inside	Form (last 5)
+text	play	html	945,516,994,533	15.0	6.10	inside	Tonight
+text	play	html	1073,516,1102,533	15.0	14.60	inside	Free
+text	play	html	945,542,994,559	15.0	6.10	inside	Partner
+text	play	html	1073,542,1114,559	15.0	14.60	inside	Single
+text	play	html	945,568,1059,585	15.0	6.10	inside	Controversy heat
+text	play	html	1073,568,1082,585	15.0	14.60	inside	0
+text	play	html	945,595,1020,612	15.0	6.10	inside	Fans online
+text	play	html	1073,595,1113,612	15.0	14.60	inside	Mixed
+text	play	html	945,621,1008,638	15.0	6.10	inside	Sponsors
+text	play	html	1073,621,1082,638	15.0	14.60	inside	0
+text	play	html	264,732,345,747	15.0	11.18	outside	Headlines
+text	play	html	812,732,890,747	15.0	14.60	outside	News Centre
+text	play	html	264,794,330,806	15.0	8.77	outside	Confirmed
+text	play	html	353,790,708,807	15.0	14.60	outside	Newcastle United academy welcomes Leo Marsh
+text	play	html	353,813,675,829	15.0	10.66	outside	Leo Marsh (17, ST, England) joins Newcastle United.
+text	play	html	353,838,561,852	15.0	6.10	outside	Club Media · Sophie Hale · 5 days ago
+text	play	html	264,881,330,893	15.0	8.77	outside	Confirmed
+text	play	html	353,877,779,894	15.0	14.60	outside	Season preview: Marsh — a fresh start at newcastle united
+text	play	html	353,900,898,935	15.0	10.66	outside	2026/27 for Leo Marsh at Newcastle United: a fresh start at 
+text	play	html	353,944,582,958	15.0	6.10	outside	The Sports Ledger · Priya Lal · 5 days ago
+text	play	html	955,726,1112,759	15.0	11.18	outside	Premier League U18 Academy League
+text	play	html	1181,735,1236,750	15.0	14.60	outside	Full table
+text	play	html	956,790,964,804	15.0	6.10	outside	#
+text	play	html	981,790,1014,804	15.0	6.10	outside	Club
+text	play	html	1131,790,1139,804	15.0	6.10	outside	P
+text	play	html	1163,790,1181,804	15.0	6.10	outside	GD
+text	play	html	1208,790,1233,804	15.0	6.10	outside	Pts
+text	play	html	956,818,964,834	15.0	14.60	outside	1
+text	play	html	985,826,993,830	15.0	14.60	outside	BHA
+text	play	html	997,818,1053,834	15.0	14.60	outside	Brighton
+text	play	html	1130,818,1139,834	15.0	14.60	outside	0
+text	play	html	1168,818,1176,834	15.0	14.60	outside	0
+text	play	html	1216,818,1225,834	15.0	14.60	outside	0
+text	play	html	956,848,964,864	15.0	14.60	outside	2
+text	play	html	988,855,990,860	15.0	14.60	outside	B
+text	play	html	997,848,1047,864	15.0	14.60	outside	Burnley
+text	play	html	1130,848,1139,864	15.0	14.60	outside	0
+text	play	html	1168,848,1176,864	15.0	14.60	outside	0
+text	play	html	1216,848,1225,864	15.0	14.60	outside	0
+text	play	html	956,877,964,893	15.0	14.60	outside	3
+text	play	html	986,885,992,890	15.0	14.60	outside	NF
+text	play	html	997,877,1039,893	15.0	14.60	outside	Forest
+text	play	html	1130,877,1139,893	15.0	14.60	outside	0
+text	play	html	1168,877,1176,893	15.0	14.60	outside	0
+text	play	html	1216,877,1225,893	15.0	14.60	outside	0
+text	play	html	956,907,964,923	15.0	11.84	outside	4
+text	play	html	986,914,992,919	15.0	11.84	outside	NU
+text	play	html	997,907,1068,923	15.0	11.84	outside	Newcastle
+text	play	html	1130,907,1139,923	15.0	11.84	outside	0
+text	play	html	1168,907,1176,923	15.0	11.84	outside	0
+text	play	html	1216,907,1225,923	15.0	11.84	outside	0
+text	play	html	956,937,964,953	15.0	14.60	outside	5
+text	play	html	986,944,992,949	15.0	14.60	outside	LU
+text	play	html	997,937,1038,953	15.0	14.60	outside	Leeds
+text	play	html	1130,937,1139,953	15.0	14.60	outside	0
+text	play	html	1168,937,1176,953	15.0	14.60	outside	0
+text	play	html	1216,937,1225,953	15.0	14.60	outside	0
 screen	play	drawn
 shot	play	prototypes/pitch-and-fame/evidence/play.png
 responds	changed	188
+overlap	play	NU	100
+overlap	play	NU	Fitness

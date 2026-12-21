@@ -9,14 +9,14 @@ const Time = (() => {
   const { dateOf, dayOf, clamp, chance, ri, pick } = Core;
 
   /** Advance one day. Returns the user's match result if one was played. */
-  function nextDay() {
+  function nextDay(opts) {
     if (S.over) return null;
     const d = S.day;
     const u = S.user;
     let res = null;
     const fame0 = u.fame;
     const fx = Comp.on(d).filter(f => !f.p && Comp.isUserFixture(f));
-    if (fx.length) res = playUserMatch(fx[0]);
+    if (fx.length) res = playUserMatch(fx[0], opts && opts.played, opts && opts.prep);
     else trainingDay(d);
     Comp.processDay(d);
     // daily systems
@@ -110,10 +110,26 @@ const Time = (() => {
   }
 
   /** Play the user's match with the full engine and feed every system the result. */
-  function playUserMatch(f) {
+  /** Today's match for the user, if there is one and it has not been played. */
+  function matchToday() { return Comp.on(S.day).find(f => !f.p && Comp.isUserFixture(f)) || null; }
+  /** The two sides, the competition and the user's selection for a fixture, before it is played. */
+  function prepare(f) {
     const u = S.user, c = S.comps[f.c], info = Comp.compInfo(f);
     let H, A, sel;
-    if (c.kind === 'intl') {
+    if (c.kind === 'intl') { const nat = u.callup.nat; sel = NT.selection(nat); H = Match.nationSide(f.h, f.h === nat ? sel : null); A = Match.nationSide(f.a, f.a === nat ? sel : null); }
+    else { sel = Match.selection(u.club, info); const mineH = f.h === u.club; H = Match.clubSide(f.h, mineH ? sel : null, info.youth); A = Match.clubSide(f.a, mineH ? null : sel, info.youth); }
+    // the conditions are settled here so the played match and its report agree
+    info.W = Match.weather(info.neutral ? (A.country || H.country) : H.country, S.day);
+    info.CR = info.neutral ? { n: Math.round(Core.r(0.75, 1) * 60000), atmos: Math.round(Core.r(60, 85)), label: 'Neutral venue' } : Match.crowd(H, info);
+    const big = ['cont', 'intl', 'super'].includes(c.kind) || info.knockout;
+    const night = big || PitchEngine.hash(f.id + 'n') < 0.35;
+    return { f, H, A, info, sel, c, night };
+  }
+  function playUserMatch(f, played, prep) {
+    const u = S.user, c = S.comps[f.c], info = prep ? prep.info : Comp.compInfo(f);
+    let H, A, sel;
+    if (prep) { H = prep.H; A = prep.A; sel = prep.sel; }
+    else if (c.kind === 'intl') {
       const nat = u.callup.nat;
       sel = NT.selection(nat);
       H = Match.nationSide(f.h, f.h === nat ? sel : null); A = Match.nationSide(f.a, f.a === nat ? sel : null);
@@ -122,8 +138,8 @@ const Time = (() => {
       const mineH = f.h === u.club;
       H = Match.clubSide(f.h, mineH ? sel : null, info.youth); A = Match.clubSide(f.a, mineH ? null : sel, info.youth);
     }
-    const res = Match.play(H, A, info);
-    res.id = Core.uid('r'); res.fid = f.id; res.sel = sel;
+    const res = Match.play(H, A, played ? Object.assign({}, info, { played }) : info);
+    res.id = Core.uid('r'); res.fid = f.id; res.sel = sel; if (played) res.played = 1;
     Comp.record(f, res.hs, res.as, res.pens);
     Comp.afterRound(f.c);
     applyResult(res, f, c, sel);
@@ -260,11 +276,12 @@ const Time = (() => {
   }
 
   /** Advance until something needs you: a match, a decision, or a week. */
-  function cont(maxDays) {
+  function cont(maxDays, stopAtMatch) {
     const startInbox = Inbox.pending().length;
     let res = null;
     for (let i = 0; i < (maxDays || 14); i++) {
       if (S.over) break;
+      if (stopAtMatch && matchToday()) return { pending: true };
       res = nextDay();
       if (res) break;
       if (Inbox.pending().length > startInbox || S.inbox.some(m => !m.done && m.important && m.day === S.day - 1)) break;
@@ -274,7 +291,7 @@ const Time = (() => {
   }
   function skip(n, why) { for (let i = 0; i < n; i++) { if (Comp.userFixtures(S.day, 1)[0] && Comp.userFixtures(S.day, 1)[0].day === S.day) break; nextDay(); } }
 
-  return { nextDay, cont, skip, playUserMatch, seasonRoll, fameCeiling };
+  return { nextDay, cont, skip, playUserMatch, seasonRoll, fameCeiling, matchToday, prepare };
 })();
 
 /** Creating a new career. */

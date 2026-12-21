@@ -162,16 +162,17 @@ const Data = (() => {
   const STYLE_FORM = { 'Possession': ['4-3-3','4-1-4-1'], 'High press': ['4-3-3','4-2-3-1','3-4-3'], 'Counter-attack': ['4-4-2','4-2-3-1','3-5-2'], 'Direct': ['4-4-2','3-5-2'], 'Low block': ['5-3-2','4-1-4-1'], 'Wing play': ['4-4-2','4-3-3','3-4-3'], 'Balanced': ['4-2-3-1','4-3-3','4-4-2'] };
   const MANAGER_TYPES = ['Authoritarian','Player-friendly','Tactician','Motivator','Youth developer','Pragmatist'];
   const PERSONALITIES = ['Model professional','Ambitious','Loyal','Temperamental','Joker','Natural leader','Quiet','Showman','Mercenary','Perfectionist','Easy-going','Driven'];
-  const POSITIONS = ['GK','RB','CB','LB','RWB','LWB','CDM','CM','CAM','RM','LM','RW','LW','ST'];
-  const POS_GROUP = { GK: 'GK', RB: 'DEF', CB: 'DEF', LB: 'DEF', RWB: 'DEF', LWB: 'DEF', CDM: 'MID', CM: 'MID', CAM: 'MID', RM: 'MID', LM: 'MID', RW: 'ATT', LW: 'ATT', ST: 'ATT' };
+  const POSITIONS = ['GK','RB','CB','LB','RWB','LWB','CDM','CM','CAM','RM','LM','RW','LW','ST','CF'];
+  const POS_GROUP = { GK: 'GK', RB: 'DEF', CB: 'DEF', LB: 'DEF', RWB: 'DEF', LWB: 'DEF', CDM: 'MID', CM: 'MID', CAM: 'MID', RM: 'MID', LM: 'MID', RW: 'ATT', LW: 'ATT', ST: 'ATT', CF: 'ATT' };
   // Positions a player of one position can cover reasonably (familiarity 0..1).
   const POS_NEAR = { GK: {}, RB: { RWB: .9, CB: .6, RM: .6, LB: .6 }, LB: { LWB: .9, CB: .6, LM: .6, RB: .6 }, CB: { CDM: .6, RB: .5, LB: .5 },
     RWB: { RB: .9, RM: .8, RW: .5 }, LWB: { LB: .9, LM: .8, LW: .5 }, CDM: { CM: .85, CB: .55 }, CM: { CDM: .85, CAM: .8, RM: .6, LM: .6 },
-    CAM: { CM: .8, ST: .55, RW: .6, LW: .6 }, RM: { RW: .85, RWB: .65, CM: .55, LM: .6 }, LM: { LW: .85, LWB: .65, CM: .55, RM: .6 },
-    RW: { RM: .85, LW: .7, ST: .6, CAM: .6 }, LW: { LM: .85, RW: .7, ST: .6, CAM: .6 }, ST: { CAM: .55, RW: .6, LW: .6 } };
+    CAM: { CM: .8, CF: .75, ST: .55, RW: .6, LW: .6 }, RM: { RW: .85, RWB: .65, CM: .55, LM: .6 }, LM: { LW: .85, LWB: .65, CM: .55, RM: .6 },
+    RW: { RM: .85, LW: .7, ST: .6, CAM: .6 }, LW: { LM: .85, RW: .7, ST: .6, CAM: .6 }, ST: { CF: .95, CAM: .55, RW: .6, LW: .6 }, CF: { ST: .95, CAM: .75, RW: .55, LW: .55 } };
 
   const PLAY_STYLES = {
     ST: ['Poacher','Target man','Complete forward','False nine','Pressing forward'],
+    CF: ['Deep-lying forward','Complete forward','False nine','Shadow striker'],
     RW: ['Inside forward','Traditional winger','Wide playmaker'], LW: ['Inside forward','Traditional winger','Wide playmaker'],
     RM: ['Wide midfielder','Traditional winger'], LM: ['Wide midfielder','Traditional winger'],
     CAM: ['Playmaker','Shadow striker','Advanced creator'], CM: ['Box-to-box','Deep-lying playmaker','Mezzala','Ball winner'],
@@ -196,6 +197,7 @@ const Data = (() => {
   // Position weights: which attributes make up the overall rating for each position.
   const POS_WEIGHTS = {
     ST: { finishing: 5, composure: 3, positioning: 3, firstTouch: 2, ballControl: 2, acceleration: 2, sprintSpeed: 2, strength: 1, jumping: 1, volleys: 1, dribbling: 1, anticipation: 2, longShots: 1, penalties: .5, weakFoot: 1 },
+    CF: { finishing: 4, composure: 3, firstTouch: 3, ballControl: 3, vision: 2, shortPassing: 2, positioning: 2, dribbling: 2, anticipation: 2, acceleration: 1, creativity: 2, longShots: 1, strength: 1, weakFoot: 1 },
     RW: { dribbling: 4, acceleration: 3, sprintSpeed: 3, crossing: 2, finishing: 2, ballControl: 3, agility: 2, vision: 1, shortPassing: 2, firstTouch: 2, creativity: 2, weakFoot: 1, longShots: 1 },
     CAM: { vision: 4, shortPassing: 4, creativity: 3, ballControl: 3, dribbling: 2, firstTouch: 3, decisions: 2, longShots: 2, finishing: 2, composure: 2, agility: 1 },
     CM: { shortPassing: 4, longPassing: 2, vision: 3, decisions: 3, ballControl: 2, stamina: 2, workRate: 2, tackling: 1, positioning: 1, firstTouch: 2, composure: 2, interceptions: 1 },

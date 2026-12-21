@@ -209,9 +209,9 @@ const Match = (() => {
     sides.forEach(s => s.xi.forEach(p => { ps(p.id).on = 0; p.off = false; }));
     let tact = [0, 0]; // -1 defensive, 0 normal, 1 attacking
     let subs = [0, 0];
-    const W = weather(comp.neutral ? (A.country || H.country) : H.country, S.day), we = T.weatherEffect;
+    const W = comp.W || weather(comp.neutral ? (A.country || H.country) : H.country, S.day), we = T.weatherEffect;
     const Wx = { pass: W.pass * we, ch: 1 + (W.ch - 1) * we, xg: 1 + (W.xg - 1) * we, tired: 1 + (W.tired - 1) * we, err: 1 + ((W.err || 1) - 1) * we };
-    const CR = comp.neutral ? { n: Math.round(r(0.75, 1) * 60000), atmos: Math.round(r(60, 85)), label: 'Neutral venue' } : crowd(H, comp);
+    const CR = comp.CR || (comp.neutral ? { n: Math.round(r(0.75, 1) * 60000), atmos: Math.round(r(60, 85)), label: 'Neutral venue' } : crowd(H, comp));
     const homeAdv = comp.neutral ? 0 : T.homeAdvantage * (1 + (CR.atmos - 55) / 90 * T.atmosphereWeight);
     const MU = [matchup(H, A), matchup(A, H)];
     const mom = [0, 0], momLine = [];
@@ -437,29 +437,95 @@ const Match = (() => {
       }
     }
 
-    const st1 = ri(1, 3), st2 = ri(2, 6);
-    for (let m = 1; m <= 45 + st1; m++) minute(Math.min(m, 45));
-    ev(45, 'ht', -1, `Half-time: ${H.short} ${st.goals[0]}-${st.goals[1]} ${A.short}`);
-    // half-time: a manager whose side is losing or being overrun changes something
-    [0, 1].forEach(i => {
-      const s = sides[i], o = sides[1 - i], behind = st.goals[i] < st.goals[1 - i], overrun = st.xg[1 - i] - st.xg[i] > 0.8;
-      if (!(behind || overrun) || !chance(0.65)) return;
-      const t = Object.assign({}, s.tac || {});
-      let how;
-      if (t.press !== 'High' && (behind || chance(0.5))) { t.press = 'High'; how = 'press higher'; }
-      else if (t.line === 'High' && o.tac && o.tac.tempo === 'Fast') { t.line = 'Mid'; how = 'drop the line to stop the runs in behind'; }
-      else { t.tempo = 'Fast'; how = 'play quicker and more direct'; }
-      s.tac = t; MU[i] = matchup(s, o); MU[1 - i] = matchup(o, s);
-      ev(46, 'tactic', i, `Half-time change from ${s.mgr}: ${s.short} ${how}.`);
-    });
-    for (let m = 46; m <= 90 + st2; m++) minute(Math.min(m, 90));
-    let et = false, pens = null;
-    if (comp.knockout && st.goals[0] === st.goals[1] && !comp.firstLeg && (!comp.aggregate || comp.aggregate[0] + st.goals[0] === comp.aggregate[1] + st.goals[1])) {
-      et = true; ev(90, 'ft', -1, 'Extra time.');
-      for (let m = 91; m <= 120; m++) minute(m);
-      const agg = comp.aggregate ? [comp.aggregate[0] + st.goals[0], comp.aggregate[1] + st.goals[1]] : st.goals;
-      if (agg[0] === agg[1]) {
+    /** A match the user played on the pitch: its events become the result, through the same bookkeeping. */
+    function scripted(P) {
+      const byId = id => { for (const s of sides) { const q = s.xi.concat(s.bench).find(x => x.id === id); if (q) return q; } return null; };
+      const nm = id => { const q = byId(id); return q ? q.name : 'a defender'; };
+      let htDone = false;
+      const evs = P.events.filter(e => e.t !== 'ht').slice().sort((x, y) => x.m - y.m);
+      evs.forEach(e => {
+        if (!htDone && e.m > 45) { htDone = true; ev(45, 'ht', -1, `Half-time: ${H.short} ${st.goals[0]}-${st.goals[1]} ${A.short}`); }
+        const m = e.m, i = e.side, p = e.pid ? byId(e.pid) : null;
+        if (['goal', 'save', 'miss', 'block'].includes(e.t)) {
+          st.shots[i]++; st.xg[i] += e.xg || 0.08;
+          if (p && p.user) { U.shots++; U.xg += e.xg || 0.08; }
+          if (e.t === 'goal') {
+            st.goals[i]++; st.sot[i]++;
+            mom[i] = clamp(mom[i] + 0.55, -1, 1.2); mom[1 - i] = Math.max(0, mom[1 - i] - 0.3);
+            const ast = e.ast ? byId(e.ast) : null;
+            if (p) { ps(p.id).g++; if (p.user) { U.goals++; U.sot++; } }
+            if (ast) { ps(ast.id).a++; if (ast.user) { U.assists++; U.keyPasses++; } }
+            const how = e.kind === 'pen' ? 'from the penalty spot' : e.kind === 'fk' ? 'with a stunning free kick' : e.kind === 'head' ? 'with a thumping header' : Fresh.line('c-how', LINES.how);
+            const txt = e.own ? `GOAL! An own goal by ${e.own} gifts ${sides[i].short} the goal.` : Core.fill(Fresh.line('c-goal', LINES.goal), { p: p ? p.name : sides[i].short, t: sides[i].short, how, how2: Fresh.line('c-how2', LINES.how2) }) + (ast ? ` Assist: ${ast.name}.` : '');
+            ev(m, 'goal', i, txt, p ? p.id : null); events[events.length - 1].ast = ast ? ast.id : null;
+          } else if (e.t === 'save') {
+            st.sot[i]++; st.saves[1 - i]++; const gk = (e.gk && byId(e.gk)) || keeper(sides[1 - i]); ps(gk.id).sv++;
+            if (gk.user) U.saves++; if (p && p.user) U.sot++;
+            ev(m, 'save', i, line('save', { k: gk.name, p: p ? p.name : sides[i].short }), e.pid);
+            mom[i] = Math.min(1.2, mom[i] + 0.12);
+          } else if (e.t === 'block') ev(m, 'block', i, line('block', { p: p ? p.name : sides[i].short }), e.pid);
+          else { if (p && p.user && (e.xg || 0) > 0.3) U.bigMiss++; ev(m, 'miss', i, e.post ? `Off the woodwork! ${p ? p.name : ''} hits the post.` : (e.xg || 0) > 0.3 ? line('bigmiss', { p: p ? p.name : '' }) : line('miss', { p: p ? p.name : '' }), e.pid); }
+          timeline.push([m, st.xg[0], st.xg[1]]);
+        } else if (e.t === 'foul') st.fouls[i]++;
+        else if (e.t === 'yellow' && p) { st.yel[i]++; ps(p.id).y++; if (p.user) U.yellow++; ev(m, 'yellow', i, line('yellow', { p: p.name }), p.id); }
+        else if (e.t === 'red' && p) { if (e.why === 'second') { ps(p.id).y++; } sendOff(p, i, m, e.why); }
+        else if (e.t === 'corner') st.corners[i]++;
+        else if (e.t === 'offside') { st.off[i]++; if (p) ev(m, 'offside', i, line('offside', { p: p.name }), p.id); if (p && p.user) U.offsides = (U.offsides || 0) + 1; }
+        else if (e.t === 'pen' && p) ev(m, 'pen', i, line('pen', { t: sides[i].short, p: p.name }), p.id);
+        else if (e.t === 'var') ev(m, 'var', i, e.text || 'VAR rules out the goal.', e.pid);
+        else if (e.t === 'inj' && p) { ev(m, 'inj', i, line('inj', { p: p.name }), p.id); if (p.user) { U.injured = true; U.off = Math.min(U.off, m); } else if (S.players[p.id]) injure(S.players[p.id], ri(4, 30)); }
+        else if (e.t === 'sub') {
+          const s = sides[i], inP = byId(e.pid), outP = byId(e.out);
+          if (!inP || !outP) return;
+          const idx = s.xi.indexOf(outP); if (idx < 0) return;
+          s.bench = s.bench.filter(x => x !== inP); inP.slotPos = outP.slotPos; inP.fam = fam(inP.pos, outP.slotPos);
+          s.xi[idx] = inP; outP.off = true; outP.subbed = true; subs[i]++;
+          if (inP.user) { U.subOn = true; U.on = m; U.inXI = true; }
+          if (outP.user) U.off = Math.min(U.off, m);
+          ps(inP.id).on = m;
+          ev(m, 'sub', i, line('sub', { t: s.short, p: inP.name, q: outP.name }), inP.id);
+        }
+        if (m % 5 === 0) momLine.push([m, Math.round((mom[0] - mom[1]) * 100) / 100]);
+      });
+      if (!htDone) ev(45, 'ht', -1, `Half-time: ${H.short} ${st.goals[0]}-${st.goals[1]} ${A.short}`);
+      st.poss = P.poss.slice(); st.passes = P.passes.slice(); st.passOk = P.passOk.slice();
+      const pu = P.user || {};
+      ['passes', 'passOk', 'dribbles', 'dribblesWon', 'tackles', 'interceptions', 'fouls', 'errors'].forEach(k => { U[k] = pu[k] || 0; });
+      U.keyPasses += pu.keyPasses || 0;
+      U.mins = pu.mins || 0;
+      if (pu.injured) U.injured = true;
+      et = !!P.et;
+      if (comp.knockout && st.goals[0] === st.goals[1] && !comp.firstLeg && (!comp.aggregate || comp.aggregate[0] + st.goals[0] === comp.aggregate[1] + st.goals[1])) {
+        if (!et) { et = true; }
         pens = shootout(sides, ev, U);
+      }
+    }
+    let et = false, pens = null;
+    if (comp.played) scripted(comp.played);
+    else {
+      const st1 = ri(1, 3), st2 = ri(2, 6);
+      for (let m = 1; m <= 45 + st1; m++) minute(Math.min(m, 45));
+      ev(45, 'ht', -1, `Half-time: ${H.short} ${st.goals[0]}-${st.goals[1]} ${A.short}`);
+      // half-time: a manager whose side is losing or being overrun changes something
+      [0, 1].forEach(i => {
+        const s = sides[i], o = sides[1 - i], behind = st.goals[i] < st.goals[1 - i], overrun = st.xg[1 - i] - st.xg[i] > 0.8;
+        if (!(behind || overrun) || !chance(0.65)) return;
+        const t = Object.assign({}, s.tac || {});
+        let how;
+        if (t.press !== 'High' && (behind || chance(0.5))) { t.press = 'High'; how = 'press higher'; }
+        else if (t.line === 'High' && o.tac && o.tac.tempo === 'Fast') { t.line = 'Mid'; how = 'drop the line to stop the runs in behind'; }
+        else { t.tempo = 'Fast'; how = 'play quicker and more direct'; }
+        s.tac = t; MU[i] = matchup(s, o); MU[1 - i] = matchup(o, s);
+        ev(46, 'tactic', i, `Half-time change from ${s.mgr}: ${s.short} ${how}.`);
+      });
+      for (let m = 46; m <= 90 + st2; m++) minute(Math.min(m, 90));
+      if (comp.knockout && st.goals[0] === st.goals[1] && !comp.firstLeg && (!comp.aggregate || comp.aggregate[0] + st.goals[0] === comp.aggregate[1] + st.goals[1])) {
+        et = true; ev(90, 'ft', -1, 'Extra time.');
+        for (let m = 91; m <= 120; m++) minute(m);
+        const agg = comp.aggregate ? [comp.aggregate[0] + st.goals[0], comp.aggregate[1] + st.goals[1]] : st.goals;
+        if (agg[0] === agg[1]) {
+          pens = shootout(sides, ev, U);
+        }
       }
     }
     ev(et ? 120 : 90, 'ft', -1, `Full-time: ${H.short} ${st.goals[0]}-${st.goals[1]} ${A.short}` + (pens ? ` (${pens[0]}-${pens[1]} on penalties)` : ''));

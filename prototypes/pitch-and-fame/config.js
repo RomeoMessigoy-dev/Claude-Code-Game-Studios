@@ -35,6 +35,10 @@ window.CONFIG = {
   classFrom: { value: 82, min: 70, max: 95, step: 1 },                // overall above which class lifts the user's match rating
   classLift: { value: 0.05, min: 0, max: 0.3, step: 0.01 },           // rating points added per overall point above classFrom
   classSteady: { value: 0.1, min: 0, max: 0.15, step: 0.01 },        // share of a bad game's damage removed per overall point above classFrom (at most 75%)
+  // ---- Playable match ---------------------------------------------------------------------
+  keeperBase: { value: 0.42, min: 0.2, max: 0.8, step: 0.02 },        // a keeper's base chance to stop a shot he gets to (played matches)
+  placedShot: { value: 0.45, min: 0, max: 0.9, step: 0.05 },          // how much less often keepers stop a shot placed right inside the post
+  matchRealMinutes: { value: 6, min: 2, max: 20, step: 1 },          // real minutes a played 90-minute match lasts
   // ---- Selection & trust ------------------------------------------------------------------
   benchSubChance: { value: 0.55, min: 0, max: 1, step: 0.05 },        // chance a fit bench player comes on
   trustPerRating: { value: 2.2, min: 0, max: 6, step: 0.1 },          // manager trust change per rating point away from 6.6

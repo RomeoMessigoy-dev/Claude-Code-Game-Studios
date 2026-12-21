@@ -1060,6 +1060,525 @@ After play: Also add every single real player from those clubs plus and real leg
 After play: Make the hairs longer and add more hairs plus also add a save button but make it so that my usage won't run out
 
 After play: Make more actions and make me be able to pick the age I start off my career sane for club and also make it so that rivals won't respect me as much and the better I'm for example if I'm 89+ I should be playing good almost every game also add more too it so it doesn't feel super repetitive
+After play: MASSIVE SOCCER CAREER SIMULATOR — PLAYABLE PIXEL FOOTBALL GAME OVERHAUL
+
+MAIN OBJECTIVE
+
+Transform the existing project into a massive, fully playable, highly detailed 2D pixel-art soccer career simulator.
+
+The visual inspiration should be Football Legacy. I want the game to feel like an actual pixel-art football world, with animated players, stadiums, football pitches, clubs, crowds, menus and an immersive career experience.
+
+IMPORTANT: Right now, the project doesn’t have anything properly playable. Fix this FIRST.
+
+Do not just create menus, descriptions, mockups, statistics screens or placeholder buttons. I want an actual working game that I can play.
+
+Preserve existing working features and improve the existing project instead of unnecessarily rebuilding everything.
+
+PART 1 — MAKE THE GAME ACTUALLY PLAYABLE
+
+This is your highest priority.
+
+Create a functioning playable football game with:
+
+* A fully rendered 2D pixel-art football pitch.
+* A controllable football player.
+* Animated teammates and opponents.
+* A visible football that moves realistically.
+* Actual football matches.
+* Goals, goalposts, nets and touchlines.
+* A scoreboard.
+* A match timer.
+* A functioning pause menu.
+* A working match-start button.
+* A working match-ending system.
+* Match statistics.
+* Player movement and animations.
+* Opponent AI.
+* Teammate AI.
+* Goalkeepers that actually defend.
+* Passing, shooting, tackling and sprinting.
+* Fouls, corners, throw-ins and free kicks.
+* Match results that save into career history.
+
+Controls
+
+Create responsive controls suitable for mobile devices.
+
+Mobile:
+
+* Virtual joystick for movement.
+* Pass button.
+* Shoot button.
+* Sprint button.
+* Tackle button.
+* Through-ball button.
+* Switch-player button.
+
+Desktop:
+
+* WASD or arrow keys for movement.
+* Separate keys for passing, shooting, sprinting and tackling.
+
+Controls must actually work.
+
+Football physics
+
+Implement:
+
+* Ball momentum.
+* Ball acceleration.
+* Passing direction.
+* Shot power.
+* Ball friction.
+* Ball-player interaction.
+* Different ball speeds.
+* Realistic goalkeeper reactions.
+* Ball collisions.
+* Shooting accuracy based on player attributes.
+
+Make the ball feel like an actual football rather than an object that teleports between positions.
+
+PART 2 — FOOTBALL LEGACY-STYLE PIXEL ART
+
+Completely establish a consistent pixel-art visual identity.
+
+I want the visual style to resemble the presentation and atmosphere of Football Legacy, without copying its exact assets or interface.
+
+Player graphics
+
+Create:
+
+* Detailed pixel-art footballers.
+* Different hairstyles.
+* Different skin tones.
+* Different body proportions.
+* Different football kits.
+* Football boots.
+* Goalkeeper kits.
+* Player numbers.
+* Captain armbands.
+* Animated faces where practical.
+
+Every player should have a recognizable appearance.
+
+Animations
+
+Implement actual sprite animations for:
+
+* Walking.
+* Running.
+* Sprinting.
+* Standing.
+* Turning.
+* Dribbling.
+* Passing.
+* Shooting.
+* Tackling.
+* Sliding.
+* Jumping.
+* Heading.
+* Celebrating.
+* Goalkeeper diving.
+* Goalkeeper catching.
+* Goalkeeper punching.
+* Falling.
+* Getting back up.
+* Injured movement.
+* Substitutions.
+
+Animations must transition smoothly.
+
+Do not use one static sprite for every action.
+
+Stadium environments
+
+Build multiple visually distinct stadiums.
+
+Include:
+
+* Different pitch designs.
+* Different stands.
+* Pixel-art supporters.
+* Stadium advertising boards.
+* Goal nets.
+* Floodlights.
+* Benches.
+* Technical areas.
+* Stadium tunnels.
+* Changing rooms.
+* Weather effects.
+* Day and night matches.
+
+Create an atmosphere where every stadium feels different.
+
+Camera
+
+Use a smooth 2D camera that follows the action.
+
+The camera should:
+
+* Follow the ball and important action.
+* Avoid excessive shaking.
+* Keep relevant players visible.
+* Adjust appropriately during attacks.
+* Never lose track of the pitch.
+
+PART 3 — CAREER MODE
+
+Create a proper player career mode.
+
+Start as a young footballer working toward becoming a professional.
+
+The player must:
+
+* Create a custom footballer.
+* Choose their name.
+* Choose nationality.
+* Choose position.
+* Choose preferred foot.
+* Choose appearance.
+* Choose starting club or academy.
+* Begin with realistic attributes.
+* Progress through their career.
+
+Positions
+
+Support:
+
+* GK
+* CB
+* LB
+* RB
+* CDM
+* CM
+* CAM
+* LM
+* RM
+* LW
+* RW
+* ST
+* CF
+
+Each position needs different attributes and responsibilities.
+
+Player development
+
+Include:
+
+* Potential.
+* Current ability.
+* Form.
+* Confidence.
+* Morale.
+* Fitness.
+* Fatigue.
+* Match sharpness.
+* Development speed.
+* Training progression.
+* Injury recovery.
+* Age-related decline.
+
+Progression must be realistic.
+
+Do not automatically turn the player into the best footballer in the world.
+
+Make becoming a superstar difficult and earned.
+
+PART 4 — IMMERSIVE FOOTBALL LIFESTYLE
+
+Make the career feel like living the life of a professional footballer.
+
+Include:
+
+Contracts
+
+* Contract negotiations.
+* Weekly wages.
+* Signing bonuses.
+* Performance bonuses.
+* Contract lengths.
+* Release clauses.
+* Squad roles.
+* Transfer demands.
+
+Agents
+
+* Different agent personalities.
+* Contract negotiations.
+* Transfer opportunities.
+* Sponsorship negotiations.
+* Agent relationships.
+
+Relationships
+
+* Teammate friendships.
+* Teammate rivalries.
+* Manager relationships.
+* Club loyalty.
+* National team relationships.
+* Mentor relationships.
+
+Football lifestyle
+
+* Training facilities.
+* Team buses.
+* Hotels.
+* Airports.
+* Club facilities.
+* Press rooms.
+* Changing rooms.
+* Sponsor events.
+* Award ceremonies.
+* Interviews.
+
+PART 5 — MEDIA, FAME AND CONTROVERSIES
+
+Create a dynamic football media ecosystem.
+
+Paparazzi
+
+* Photographers follow famous players.
+* Fame influences media attention.
+* Important events generate media coverage.
+* Different players experience different levels of attention.
+
+Social media
+
+Generate fictional social media posts from:
+
+* Supporters.
+* Journalists.
+* Football legends.
+* Teammates.
+* Rival players.
+* Clubs.
+* Football analysts.
+
+Posts should react to actual career events.
+
+Controversies
+
+Create dynamic storylines involving:
+
+* Disagreements with managers.
+* Transfer rumors.
+* Contract disputes.
+* Public criticism.
+* Controversial interviews.
+* Rival player comments.
+* Club disagreements.
+* Media pressure.
+
+Consequences should affect reputation, relationships, sponsorships and morale.
+
+Press conferences
+
+Create interactive journalist questions.
+
+Allow the player to:
+
+* Give respectful answers.
+* Defend teammates.
+* Criticize performances.
+* Respond to transfer rumors.
+* Discuss rivalries.
+* Avoid controversial questions.
+
+Different responses should have different consequences.
+
+PART 6 — A LIVING FOOTBALL UNIVERSE
+
+The football world must continue operating independently of the player.
+
+Implement:
+
+* Dynamic transfer windows.
+* AI club negotiations.
+* Manager sackings.
+* Manager appointments.
+* Wonderkid development.
+* Player retirements.
+* Youth academies.
+* Club financial situations.
+* Promotions and relegations.
+* Club rivalries.
+* National team selections.
+* International tournaments.
+* Tactical changes.
+* Player loans.
+* Contract expirations.
+
+Other players must have their own careers.
+
+A 17-year-old wonderkid could become a superstar, while an established superstar could decline.
+
+Clubs must make decisions based on their finances, squad needs, ambitions and performances.
+
+PART 7 — REALISTIC MATCH EXPERIENCE
+
+Add:
+
+* Tactical formations.
+* Manager instructions.
+* Tactical substitutions.
+* Referee personalities.
+* VAR decisions.
+* Offside.
+* Fouls.
+* Penalties.
+* Yellow cards.
+* Red cards.
+* Time wasting.
+* Injury stoppages.
+* Added time.
+* Weather effects.
+* Crowd reactions.
+* Player arguments.
+* Manager touchline reactions.
+* Substitutes warming up.
+
+Players should react to important moments.
+
+For example:
+
+* Teammates celebrate important goals.
+* Players become frustrated after mistakes.
+* Players argue after bad passes.
+* Goalkeepers organize their defense.
+* Captains encourage teammates.
+* Managers react to poor performances.
+
+PART 8 — DYNAMIC STORYLINES
+
+Generate storylines based on actual events.
+
+Examples:
+
+* A young player breaks into the first team.
+* A superstar falls out with their manager.
+* A club makes a surprise transfer bid.
+* A rival player criticizes the user.
+* Supporters protest after poor performances.
+* A wonderkid becomes the most exciting prospect in Europe.
+* A former teammate becomes a major rival.
+* A club legend announces retirement.
+* A manager changes their entire tactical system.
+
+Stories should emerge naturally from the simulated football world.
+
+Avoid repetitive random news.
+
+PART 9 — LEGACY AND ACHIEVEMENTS
+
+Track the player’s entire career.
+
+Include:
+
+* Career goals.
+* Career assists.
+* Appearances.
+* Trophies.
+* Individual awards.
+* Club records.
+* International records.
+* Personal rivalries.
+* Historic performances.
+* Best seasons.
+* Career milestones.
+* Retirement.
+* Hall of Fame.
+
+Create a historical football database that remembers legendary seasons and players.
+
+PART 10 — USER INTERFACE
+
+Build a polished pixel-art football interface.
+
+Include:
+
+* Main menu.
+* Career selection.
+* Player creation.
+* Club selection.
+* Career dashboard.
+* Matchday screen.
+* Live match screen.
+* Squad screen.
+* Player profile.
+* Training screen.
+* Transfer hub.
+* Contract screen.
+* News hub.
+* Social media.
+* Statistics.
+* Trophy cabinet.
+* Career history.
+
+Every button must work.
+
+Every screen must connect to the actual game systems.
+
+Do not create decorative buttons that do nothing.
+
+PART 11 — TECHNICAL REQUIREMENTS
+
+* Keep the project compatible with its existing technology.
+* Make the game playable on mobile browsers.
+* Optimize rendering and animations.
+* Use reusable player and stadium systems.
+* Use consistent pixel-art scaling.
+* Prevent blurry pixel graphics.
+* Save career progression locally.
+* Make match results persistent.
+* Prevent broken navigation.
+* Prevent buttons from becoming unresponsive.
+* Fix existing bugs rather than adding workarounds.
+* Do not use placeholder systems where actual functionality is required.
+
+PART 12 — DEVELOPMENT AND TESTING
+
+Work in this order:
+
+PHASE 1: Build the actual playable football match.
+
+PHASE 2: Finish movement, ball physics, AI, animations and controls.
+
+PHASE 3: Build career creation and progression.
+
+PHASE 4: Add the football universe and transfers.
+
+PHASE 5: Add media, fame, controversies and storylines.
+
+PHASE 6: Add stadiums, environments and visual polish.
+
+PHASE 7: Test everything and fix bugs.
+
+Bug and Fixes Section
+
+Maintain a dedicated section containing:
+
+* Bug description.
+* Cause.
+* Fix implemented.
+* Whether the fix was tested.
+* Any remaining problems.
+
+CRITICAL FINAL INSTRUCTIONS
+
+Do not simply tell me what you would build.
+
+Actually implement the features in the existing project.
+
+Do not spend the entire development process creating menus while the football match itself remains unplayable.
+
+The first deliverable must be an actual playable pixel-art football match with working movement, ball physics, passing, shooting, opponents, teammates and goals.
+
+After that, progressively integrate the career systems.
+
+Prioritize functionality, immersion, realism and quality over the number of features.
+
+I want a complete football career experience, not a collection of disconnected screens.
+
 **Pitch:** Live a pro footballer's whole life — academy to legend — where every match, headline, post, deal and argument feeds the next chapter of your story.
 
 **Genre:** career & life sim (management sim + life sim + choice-driven story) *(inferred (strong))*
@@ -1125,6 +1644,14 @@ From the first month you start on the bench at most stages: minutes must be earn
 - [x] Rivals: the teammate after your shirt, your derby rivals' best player and the best players in your position in the league. They start dismissive, take digs before games (you choose: let your football talk, hit back, kill them with kindness, ignore), gloat after quiet games and wave away your awards. Respect rises slowly, only by outplaying them head to head and winning trophies and big awards, and never above what your record earns. Shown on Relationships
 - [x] Class shows: above 82 overall your rating gets a lift and bad games are softened, so at 89+ you are 7.0+ in about 75–100% of games (by position) and almost never below 6.5
 - [x] More evening actions: study match film, ice bath and yoga, golf with teammates, stream video games, kids' coaching clinic, podcast guest, mentor a youngster, language lessons (6 make moving abroad easier), private chef night; repeating one within 6 days gives less
+- [x] Playable pixel match: on matchday you choose Play the match or Simulate. You control your own footballer (or Switch to any team-mate) in a 2D pixel-art match with 22 AI players and keepers who read shots, dive, catch and parry. The ball has momentum, friction, height, bounces, wind and post and crossbar hits. Passing, through balls, lofted set pieces, shots with hold-to-charge power and up/down aim, standing and sliding tackles, sprint with stamina, first-time shots and headers. Fouls, yellow and red cards (with a final warning before a second yellow), penalties, offside with a linesman who can miss a tight one and VAR that rules out the goal, throw-ins, corners, goal kicks, free kicks with a wall, injuries, substitutions, added time and extra time. What happens on the pitch becomes the career's match result: score, scorers, your stats, rating, news and everything after it
+- [x] Controls: WASD or arrows, Shift sprint, J/Z pass, L/C through ball, K/X shoot, Space/V tackle, Q/Tab switch, Esc/P pause; on phones a joystick and Shoot, Pass, Thru, Tackle, Sprint and Switch buttons (on by default on touch screens, switchable in the pause menu)
+- [x] Matchday: before kick-off a dressing room with the manager's team talk (opponent, shape, danger man, your role) and the referee, weather, crowd and kick-off time; then the walk-out from the tunnel and a line-up with camera flashes
+- [x] Pixel stadium and players: original pixel art drawn by the game (no copied assets). Stands sized by crowd with home and away fans who jump for goals, ad boards for fictional brands, nets, floodlight towers, dugouts, technical areas, tunnel, photographers, corner flags; grass patterns per ground; rain, driving rain, snow, heat and night with floodlights. Players have your skin, hair (all 18 styles), beard, build and boots, numbers on their backs, captain's armbands, striped, hooped and sashed kits, away kits when colours clash, goalkeeper kits; referee, linesmen with flags, managers who pace, shout and react, subs warming up in bibs (you, if you are on the bench)
+- [x] Animations: walk, run, sprint, kick, standing and sliding tackles, falling, headers, keeper dives, catches and throws, celebrations (arms up, aeroplane, knee slide, applause), hands on head, shrugs, limping, sitting; a smooth camera that follows the ball and you
+- [x] On the pitch: scoreboard with clock and added time, radar, banners (goal, penalty, offside, VAR, red card, final warning), the referee showing cards, the fourth official's board, speech bubbles from players and managers, shot power bar, stamina bar, crowd noise that rises with chances and goals
+- [x] Pause menu: resume, simulate the rest, control your player or the whole team, auto-positioning, touch controls, sound, camera zoom, match length; half-time and full-time panels with stats and the manager's words. From the bench you can watch at 1x/2x/4x or skip to your entry
+- [x] Referee personalities (lenient, fair, strict) for played matches; CF as a playable position
 - [x] More variety: 8 new dressing-room events (pranks, squad fines, birthdays, after-training contests, a young fan at the gate, the music, a new signing eating alone, a one-to-one review) that never repeat back to back and have cooldowns; 9 off-pitch moments (video-game rating reveal, hometown mural, charity match, documentary offer, school visit, kit launch, fan letters…); two to three times as many commentary, result and interview lines
 
 ## Your systems
@@ -1148,7 +1675,7 @@ From the first month you start on the bench at most stages: minutes must be earn
 - Calendar, time, inbox · in the slice
 - Storyline engine with memory · in the slice
 - Save/load, offline · in the slice
-- Animations & polish · thin stand-in *(guessed)*
+- Animations & polish · in the slice
 - Development curves & potential · in the slice
 - Living world (managers, projects, AI transfers, generations) · in the slice
 - Manager opinions, tactical fit, training grades · in the slice
@@ -1159,6 +1686,7 @@ From the first month you start on the bench at most stages: minutes must be earn
 - Real players, legends and real records · in the slice
 - Hairstyles, barber, quick save · in the slice
 - Start age and club, rivals and respect, class ratings, evening actions, dressing-room events and life moments · in the slice
+- Playable pixel match (engine, stadium and sprites, controls, matchday, results into the career) · in the slice
 
 ## Keep
 -
@@ -1173,12 +1701,25 @@ From the first month you start on the bench at most stages: minutes must be earn
 - Real club crests and logos, real brands: crests are drawn in club colours, sponsors and social apps stay fictional; real players and legends are used (you asked for them), with careers and ratings marked approximate; keep it private or among friends
 
 ## Out of scope
-- A 3D or visual match (the match is a text and stats feed on a drawn pitch): change it after play
+- A 3D match: the played match is 2D pixel art. A knockout that is level after extra time in a played match goes to a simulated shoot-out (the kicks are in the match report), not a playable one
+- In a played match VAR only reviews offside goals; penalties and red cards are not reviewed. Celebrations are chosen by the game, not by you
 - Real players in lower divisions and in clubs outside the 11 leagues: generated; summer 2026 transfers: not known
 - AFC and CONCACAF club cups, the FIFA Club World Cup and MLS Cup playoffs: not built (their other leagues are not simulated)
 
 ## Bugs and fixes
 Found while testing, and fixed. Each was reproduced before the fix and checked after it.
+
+Iteration 6 (the playable match). Each entry: what went wrong, why, the fix, how it was tested.
+- Keepers let in far too many long shots when a match was simulated (Simulate the rest, or skipping from the bench): about 1.2 goals a match from poor chances. Cause: the save check needed the ball within 0.9 m of the keeper, and at the simulation's 30 steps a second a 25 m/s shot moves 0.8 m per step, so it could pass him between steps. Fix: the check accounts for how far the ball moves in a step. Tested over 20 simulated matches: goals from poor chances fell from 1.15 to 0.25 a match; over 40 matches the average is 2.9 goals.
+- Placed shots were almost always saved: aiming for a corner from 12–20 m scored 4 times in 30, the same as shooting at the keeper. Cause: the keeper could cover 8.7 m/s sideways at once. Fix: a shot aimed close to the post (with up or down held) and on its way there is harder to stop (tuning value placedShot); computer players aim by their finishing. Tested: aimed corner shots now score 9 to 12 in 30, shots at the middle 1 to 4.
+- Too many cards: 18 yellows and 5 reds in 6 matches, sometimes three red cards in one game. Cause: low card thresholds, AI tackling too often, and an instant second yellow. Fix: higher thresholds, fewer AI tackles, and a final warning before a second yellow. Tested over 40 matches: 1.3 yellows and 0.12 reds a match.
+- More than 50 interceptions a match: passes went through players. Cause: any player near a fast ball could take it. Fix: passing lanes count, and only the intended player or someone very close cuts out a fast ball. Tested over 12 matches: interceptions fell to about 20 a match; pass completion is 30–70% by team, about 50% on average.
+- The match clock ran while the players walked to their kick-off positions. Fix: the clock stops for kick-offs. Tested in the browser.
+- The captain's armband was never shown: the team's "cap" value is the stadium capacity, not a captain. Fix: you wear it if you are club captain, otherwise the most senior outfield player. Tested in screenshots.
+- The whole match screen was dimmed: an empty menu layer covered it because its display style overrode "hidden". Fixed in the styles; tested with screenshots.
+- The pitch left black bars at some screen sizes and zoom levels. The game picture now fills the screen at a whole number of pixels per game pixel. Tested at 1280x720, 800x450 and a phone in landscape.
+- The matchday card repeated your role twice. Tested after the fix.
+- Remaining problems: pass completion (about 50%) is lower than in real football and the ball is loose quite often (about 30 loose balls a match); throw-ins are rare; on phones the pitch is best in landscape; if you never call for the ball (Pass off the ball) your team-mates pass to you less than you might like.
 
 Iteration 5 (start age and club, rivals, actions, variety):
 - A 34-year-old amateur started at 79 overall, better than most pros: age added ability without limit. A later start now adds at most a few points and lowers potential.
