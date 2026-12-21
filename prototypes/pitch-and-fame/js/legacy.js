@@ -14,7 +14,7 @@ const Legacy = (() => {
 
   // Only awards every player in the world can win count towards the GOAT table, so the comparison is fair.
   const GOAT_AWARDS = new Set(["Ballon d'Or", "The Best FIFA Men's Player", 'The Best FIFA Goalkeeper', 'FIFPRO World 11', 'Kopa Trophy', 'Yashin Trophy', 'Gerd Müller Trophy', 'European Golden Shoe', 'Golden Boy', 'Golden Boot', 'Golden Glove', 'Player of the Season', 'Young Player of the Season', 'Team of the Season', 'UEFA Champions League Top Scorer', 'Tournament Golden Boot']);
-  function hon(p, e) { p.hon = p.hon || []; p.hon.push(e); if (p.hon.length > 60) p.hon.shift(); }
+  function hon(p, e) { p.hon = p.hon || []; p.hon.push(e); if (p.hon.length > 120) p.hon.shift(); }
 
   /** A club trophy: the cup history and a medal for every NPC who played a real part. */
   function clubTrophy(c, clubId) {
@@ -35,7 +35,7 @@ const Legacy = (() => {
   function rank(id, r, season) { if (!id || id === 'U') return; const p = S.players[id]; if (!p) return; p.rk = p.rk || []; p.rk.push([season, r]); if (p.rk.length > 20) p.rk.shift(); }
   function award(id, name, season) {
     if (!id || id === 'U') return; const p = S.players[id]; if (!p) return;
-    p.aw = p.aw || []; p.aw.push({ season: season == null ? S.season : season, name }); if (p.aw.length > 60) p.aw.shift();
+    p.aw = p.aw || []; p.aw.push({ season: season == null ? S.season : season, name }); if (p.aw.length > 120) p.aw.shift();
   }
 
   /** Before the stats reset: each regular's season goes into his record, and his peak is kept. */
@@ -64,7 +64,7 @@ const Legacy = (() => {
         seasons: (u.seasons || []).filter(s => s.apps >= 6).map(s => ({ season: s.season, a: s.apps, r: s.avg, tier: S.clubs[s.clubId] ? S.clubs[s.clubId].tier : 1 })), peak: Math.max(u.flags.peak || 0, Player.overall()), ret: !!u.flags.retired, records: (S.records.broken || []).length };
     }
     const now = Core.dateOf(S.day).y;
-    return { _prof: true, id: p.id, user: false, name: p.fn + ' ' + p.ln, pos: p.pos, nat: p.nat, born: now - p.age, apps: p.t.a, g: p.t.g, as: p.t.as || 0, caps: p.caps || 0, ig: p.ig || 0, clg: p.clg || 0,
+    return { _prof: true, id: p.id, user: false, name: (p.fn ? p.fn + ' ' : '') + p.ln, pos: p.pos, nat: p.nat, born: p.born || now - p.age, apps: p.t.a, g: p.t.g, as: p.t.as || 0, caps: p.caps || 0, ig: p.ig || 0, clg: p.clg || 0,
       hon: p.hon || [], aw: p.aw || [], ranks: (p.rk || []).map(x => ({ season: x[0], rank: x[1] })), seasons: (p.sh || []).map(x => ({ season: x[0], a: x[2], r: x[5] / 10, tier: x[7] || 1 })), peak: Math.max(p.peak || 0, Math.round(p.ca)), ret: !!p.ret, records: 0 };
   }
 
@@ -91,8 +91,12 @@ const Legacy = (() => {
     const list = Object.values(S.players).filter(p => (p.hon && p.hon.length) || (p.aw && p.aw.length) || p.t.a >= 180 || (p.sh && p.sh.length >= 4) || p.caps >= 30);
     return list;
   }
+  let legCache = null;
+  const legends = () => legCache || (legCache = Real.legendProfiles());
   function ranking(n) {
     const rows = candidates().map(p => { const s = score(p); return { id: p.id, name: s.f.name, pos: s.f.pos, nat: s.f.nat, born: s.f.born, ret: s.f.ret, total: s.total, parts: s.parts, tro: s.f.hon.length, aw: s.f.aw.length, g: s.f.g, apps: s.f.apps, peak: s.f.peak }; });
+    // the legends of the real game, retired before this world began
+    if (typeof Real !== 'undefined') legends().forEach(f => { const s = score(f); rows.push({ id: f.id, name: f.name, pos: f.pos, nat: f.nat, born: f.born, ret: true, total: s.total, parts: s.parts, tro: f.hon.length, aw: f.aw.length, g: f.g, apps: f.apps, peak: f.peak, legend: true }); });
     if (S.user) { const s = score('U'); rows.push({ id: 'U', name: s.f.name, pos: s.f.pos, nat: s.f.nat, born: s.f.born, ret: s.f.ret, total: s.total, parts: s.parts, tro: s.f.hon.length, aw: s.f.aw.length, g: s.f.g, apps: s.f.apps, peak: s.f.peak, user: true }); }
     rows.sort((a, b) => b.total - a.total);
     return n ? rows.slice(0, n) : rows;
@@ -140,7 +144,7 @@ const Legacy = (() => {
     }
   }
   /** Should a retired player be kept for history? */
-  function keep(p) { return p.t.g >= 60 || p.caps >= 40 || (p.hon && p.hon.length >= 2) || (p.aw && p.aw.length) || score(p).total >= 120; }
+  function keep(p) { return p.pre || p.t.g >= 60 || p.caps >= 40 || (p.hon && p.hon.length >= 2) || (p.aw && p.aw.length) || score(p).total >= 120; }
 
-  return { GOAT_AWARDS, rank, hon, clubTrophy, natTrophy, award, logSeasons, profile, score, ranking, generations, compare, seasonEnd, keep };
+  return { GOAT_AWARDS, legends: () => legends(), rank, hon, clubTrophy, natTrophy, award, logSeasons, profile, score, ranking, generations, compare, seasonEnd, keep };
 })();

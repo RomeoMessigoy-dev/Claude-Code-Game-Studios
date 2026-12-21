@@ -1054,6 +1054,8 @@ Every season should feel like a new chapter.
 
 The final result should feel like a complete football career universe, not a repetitive career mode that hands the player unlimited success.
 
+After play: Also add every single real player from those clubs plus and real legends and when I beat a record it tells me (answers: real squads for all 11 leagues; legends in history, the GOAT table and records)
+
 **Pitch:** Live a pro footballer's whole life — academy to legend — where every match, headline, post, deal and argument feeds the next chapter of your story.
 
 **Genre:** career & life sim (management sim + life sim + choice-driven story) *(inferred (strong))*
@@ -1109,6 +1111,9 @@ From the first month you start on the bench at most stages: minutes must be earn
 - [x] Weather (rain, driving rain, wind, snow, heat, cold) by country and month, crowd size and atmosphere from stadium, fans, derby and stakes, and momentum spells; shown in the match centre with each side's tactics and an opponent scouting line before kick-off
 - [x] Media depth: four newspapers rate you out of 10 with their own biases, the manager's pre-match press conference quotes his real view of you, pundits review your last five games with the real numbers and argue with each other, misquotes twist what you actually said, controversies arise from causes (tactical misfit while benched, contract stand-off, a sulking rival)
 - [x] History and legacy: every player keeps honours, individual awards, Ballon d'Or finishes, season-by-season records, transfers and injuries on his own page; a History screen holds league champions, cups and Europe, awards, record transfers, international winners and records; a GOAT table ranks everyone (you included) by a multi-part legacy score where the highest-rated player is not automatically the greatest, with greatest-of-each-generation lists and season-end debates
+- [x] Real players: every top-division club of the 11 leagues starts with its real players as remembered from 2025/26 (2,133 of them, real age, position, nationality and a rating); thin squads are topped up with generated players; summer 2026 transfers are not known. Today's biggest names (Messi, Ronaldo, Lewandowski, Modrić, Kane, Salah, Mbappé, Haaland and others) carry their real careers so far, approximate. Real squads apply to new careers; older saves keep their players
+- [x] Legends: 41 retired greats (Pelé, Maradona, Cruyff, Di Stéfano, Beckenbauer, Puskás, Zidane, Ronaldo Nazário and more) sit in the GOAT table and the generation lists with their approximate careers and real honours
+- [x] Real records: each league's single-season scoring record (Haaland 36, Messi 50, Lewandowski 41…), each real club's all-time top scorer (Henry 228, Messi 672…), and records like Ronaldo's 140 Champions League goals, Klose's 16 World Cup goals, Messi's 91 in a year and 8 Ballon d'Ors. You get a message when one comes into sight, when you equal it and when you break it; a History tab shows every record, its holder and your progress
 - [x] Anti-repetition: commentary, headlines, quotes and verdicts avoid recently used lines; story events have cooldowns; every season opens as a chapter with storylines drawn from where your career is (a new club, a new manager, a contract year, a comeback, a title charge, a rival) that never repeats its main thread, and closes with a review
 
 ## Your systems
@@ -1140,6 +1145,7 @@ From the first month you start on the bench at most stages: minutes must be earn
 - Pundits, press conferences, paper ratings, contextual controversies · in the slice
 - History database, player pages, GOAT legacy · in the slice
 - Anti-repetition memory and season chapters · in the slice
+- Real players, legends and real records · in the slice
 
 ## Keep
 -
@@ -1151,15 +1157,23 @@ From the first month you start on the bench at most stages: minutes must be earn
 - Repetitive random events with no cause; the same headline or line twice in a short span
 - Unlimited success: elite level is hard to reach and stay at; potential is never a promise
 - Any online service or API — everything generated locally
-- Real players' names, real club crests and logos, real brands: players, people, sponsors and social apps stay fictional; real club, league, cup and award names are used (you chose them), crests are drawn in club colours; keep it private or among friends
+- Real club crests and logos, real brands: crests are drawn in club colours, sponsors and social apps stay fictional; real players and legends are used (you asked for them), with careers and ratings marked approximate; keep it private or among friends
 
 ## Out of scope
 - A 3D or visual match (the match is a text and stats feed on a drawn pitch): change it after play
-- Real players: not built (fictional players at real clubs)
+- Real players in lower divisions and in clubs outside the 11 leagues: generated; summer 2026 transfers: not known
 - AFC and CONCACAF club cups, the FIFA Club World Cup and MLS Cup playoffs: not built (their other leagues are not simulated)
 
 ## Bugs and fixes
 Found while testing, and fixed. Each was reproduced before the fix and checked after it.
+
+Iteration 3 (real players, legends, records):
+- Record messages repeated: a record broken on the first day of a career was logged with day 0, which counted as "not yet". Flags now start from 1.
+- The Colombian Luis Suárez (Sporting) was given the Uruguayan's career. Careers now also match nationality.
+- Twenty players were listed at two clubs (loans and moves of 2025); each now appears once, at the club he joined.
+- Retired players' birth years drifted because ages stop at retirement; players now keep their birth year.
+- After you set a league record yourself, the Records tab said "8 to break" your own mark. It now shows the record as yours.
+- Older legends scored far below today's stars because awards like the Ballon d'Or did not exist or were closed to them; their real World Cup Golden Balls, Pelé and Maradona's FIFA Player of the Century and Di Stéfano's Super Ballon d'Or now count.
 
 Iteration 2 (realism, depth, non-repetition):
 - Crash on the academy scholarship letter at 17 (`money is not defined`): it now uses the shared money formatter.

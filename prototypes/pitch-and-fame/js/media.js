@@ -274,7 +274,7 @@ const Media = (() => {
     c.resp = a.r;
     const skill = u.pers.media / 20 + (u.staff.includes('media') ? 0.25 : 0);
     let head, rep = 0, heat = 0, fans = 0, trust = 0;
-    if (a.r === 'clarify') { heat = -(20 + 30 * skill); rep = 2 + 4 * skill; head = `${u.ln} sets the record straight`; }
+    if (a.r === 'clarify') { heat = -(20 + 30 * skill); rep = 2 + 4 * skill; head = Fresh.line('clarify', [`${u.ln} sets the record straight`, `${u.ln} answers back, calmly`, `${u.ln} gives his side of the story`, `\u201cThat is not what happened\u201d: ${u.ln} responds`, `${u.ln} clears the air`]); }
     if (a.r === 'deny') { if (c.truth) { heat = -15; rep = 1; c.liar = 1; head = `${u.ln} denies claims`; } else { heat = -50; rep = 6; head = `${u.ln} denies claims \u2014 and the evidence backs him`; const j = S.media.journalists.find(x => x.beat === 'gossip'); if (j) j.rel -= 5; } }
     if (a.r === 'apologise') { heat = -45; rep = c.truth ? 4 : -2; fans = 3; trust = 3; head = `${u.ln} apologises: "I let people down"`; }
     if (a.r === 'silent') { heat = c.sev <= 1 ? -20 : -5; rep = c.sev <= 1 ? 1 : -2; head = c.sev <= 1 ? null : `Silence from ${u.ln} as pressure grows`; }

@@ -9,7 +9,7 @@ const Awards = (() => {
   const TROPHY_PTS = { league: 20, cup: 8, lcup: 5, super: 2, csuper: 6, cont: 15, CC: 35, intl: 40, youth: 2 };
   // Legacy points per award. Old names stay so careers saved before the real names still score.
   const AWARD_PTS = {
-    "Ballon d'Or": 60, 'Golden Ball': 60, "The Best FIFA Men's Player": 50, 'World Player of the Year': 50, 'The Best FIFA Goalkeeper': 30,
+    "Ballon d'Or": 60, 'Golden Ball': 60, 'FIFA Player of the Century': 250, "Super Ballon d'Or": 120, "The Best FIFA Men's Player": 50, 'World Player of the Year': 50, 'The Best FIFA Goalkeeper': 30,
     'FIFPRO World 11': 10, 'Team of the Year': 10, 'Kopa Trophy': 15, 'Yashin Trophy': 25, 'Gerd Müller Trophy': 20, 'European Golden Shoe': 25,
     'FIFA Puskás Award': 10, 'Golden Boy': 15, 'Golden Boot': 15, 'Golden Glove': 10, 'Player of the Season': 20, 'Young Player of the Season': 8,
     'Team of the Season': 6, 'Player of the Month': 3, 'UEFA Champions League Player of the Season': 20, 'Champions Cup Player of the Season': 20,
@@ -238,13 +238,15 @@ const Awards = (() => {
     const rec = S.records.lgSeason[lgId] || (S.records.lgSeason[lgId] = { n: Math.round({ 1: 34, 2: 31, 3: 30, 4: 33, 5: 35 }[cl.tier] || 32), name: 'A club legend', season: 1990 + ri(0, 30) });
     if (st && st.goals > rec.n && !u.flags['rec' + lgId + S.season]) {
       u.flags['rec' + lgId + S.season] = 1;
-      S.records.broken.push({ season: S.season, text: `Most goals in a ${S.leagues[lgId].name} season (${st.goals}), beating ${rec.name} (${rec.n})` });
+      S.records.broken.push({ season: S.season, text: `Most goals in a ${S.leagues[lgId].name} season (${st.goals}), ${rec.name === uname() ? 'improving your own record' : 'beating ' + rec.name} (${rec.n})` });
       Media.news({ type: 'milestone', cred: 'confirmed', outlet: 'wire', head: `RECORD: ${u.ln} breaks the ${S.leagues[lgId].name} scoring record`, body: `${st.goals} goals in a season. The old mark of ${rec.n} belonged to ${rec.name}.`, tags: ['user', 'milestone'] });
-      rec.n = st.goals; rec.name = uname(); rec.season = S.season; u.fame += 3;
+      Inbox.add({ from: 'Record broken', subj: `You broke the ${S.leagues[lgId].name} scoring record`, body: `${st.goals} league goals this season. The record was ${rec.n}, set by ${rec.name} in ${Core.seasonLabel(rec.season)}. It is yours now.`, important: 1 });
+      Social.addTrend('#' + u.ln.replace(/\W/g, '') + 'Record', 60);
+      rec.n = st.goals; rec.name = uname(); rec.season = S.season; rec.real = 1; u.fame += 3;
     }
     cl.legend = cl.legend || { name: World.personName(Data.NAT_OF_LEAGUE[cl.country]).fn + ' ' + World.personName(Data.NAT_OF_LEAGUE[cl.country]).ln, g: Math.round(60 + (cl.level - 50) * 4 + ri(0, 60)) };
     const forClub = u.history.filter(h => h.clubId === cl.id).reduce((s, h) => s + h.goals, 0) + (u.clubGoals || 0);
-    if (forClub > cl.legend.g && !u.flags['legend' + cl.id]) { u.flags['legend' + cl.id] = 1; S.records.broken.push({ season: S.season, text: `${cl.name} all-time top scorer (${forClub})` }); Media.news({ type: 'milestone', cred: 'confirmed', outlet: 'clubtv', head: `${u.ln} becomes ${cl.name}\u2019s all-time top scorer`, body: `He passes ${cl.legend.name}\u2019s ${cl.legend.g}.`, tags: ['user', 'milestone'] }); u.fame += 3; }
+    if (forClub > cl.legend.g && !u.flags['legend' + cl.id]) { u.flags['legend' + cl.id] = 1; S.records.broken.push({ season: S.season, text: `${cl.name} all-time top scorer (${forClub})` }); Inbox.add({ from: cl.name, subj: `You are ${cl.name}\u2019s all-time top scorer`, body: `${forClub} goals for the club. You passed ${cl.legend.name}\u2019s record of ${cl.legend.g}.`, important: 1 }); Media.news({ type: 'milestone', cred: 'confirmed', outlet: 'clubtv', head: `${u.ln} becomes ${cl.name}\u2019s all-time top scorer`, body: `He passes ${cl.legend.name}\u2019s ${cl.legend.g}.`, tags: ['user', 'milestone'] }); u.fame += 3; }
   }
 
   /** Legacy score with its breakdown. */

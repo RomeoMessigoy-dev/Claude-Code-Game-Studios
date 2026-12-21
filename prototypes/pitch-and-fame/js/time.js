@@ -191,7 +191,7 @@ const Time = (() => {
     }
     if (played && U.goals && !u.flags.firstGoalPro && c.kind !== 'youth' && c.kind !== 'friendly') { u.flags.firstGoalPro = S.day; Media.news({ type: 'milestone', cred: 'confirmed', outlet: 'clubtv', head: `First senior goal for ${u.fn} ${u.ln}!`, body: 'A moment he will never forget.', tags: ['user'] }); Life.charEvent('family', 'debut'); }
     if (played && !u.flags.debut && c.kind !== 'youth' && c.kind !== 'friendly') { u.flags.debut = S.day; Media.news({ type: 'milestone', cred: 'confirmed', outlet: 'clubtv', head: `${u.fn} ${u.ln} makes his senior competitive debut`, body: `Against ${mine === 0 ? res.away.name : res.home.name}.`, tags: ['user'] }); }
-    if (c.kind !== 'friendly') Awards.milestones();
+    if (c.kind !== 'friendly') { Awards.milestones(); Records.afterMatch(res, c); }
     if (played && c.kind !== 'friendly' && c.kind !== 'youth') Awards.cupFinal(f, res);
     if (c.kind !== 'intl') Story.selectionResult(sel, played);
     S.lastResult = { day: S.day, rating: played ? U.rating : 0, goals: played ? U.goals : 0, mins: played ? U.mins : 0, lost, won, id: null };
@@ -282,7 +282,7 @@ const Game = (() => {
     S = { v: 1, day: 0, season: 2026, nextId: 1, matches: [], fixtures: [], comps: {}, cal: [], news: [], inbox: [], created: Date.now(), name: o.fn + ' ' + o.ln };
     Core.seed(o.seed || ((Date.now() % 1e9) | 0));
     World.generate({ country: o.country, stage: o.stage });
-    Media.init(); Awards.init(); Story.init(); Transfers.init();
+    Media.init(); Awards.init(); Story.init(); Transfers.init(); Records.ensure();
     const u = Player.create(o);
     Social.init(u.fame);
     Life.init(o.stage);

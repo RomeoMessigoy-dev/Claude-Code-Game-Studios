@@ -53,7 +53,7 @@ const World = (() => {
     const nm = personName(o.nat);
     const p = { id, fn: nm.fn, ln: nm.ln, nat: o.nat, age: o.age, pos: o.pos, ca: Math.round(o.ca), pa: Math.round(Math.max(o.ca, o.pa)),
       club: o.club || null, cend: o.cend || S.season + ri(0, 4), pers: pick(Data.PERSONALITIES), form: 6.5, inj: 0,
-      s: { a: 0, g: 0, as: 0, r: 0, cs: 0 }, t: { a: 0, g: 0, as: 0 }, caps: 0, ig: 0, virt: o.virt || 0, yth: o.yth || 0 };
+      s: { a: 0, g: 0, as: 0, r: 0, cs: 0 }, t: { a: 0, g: 0, as: 0 }, caps: 0, ig: 0, virt: o.virt || 0, yth: o.yth || 0, born: Core.dateOf(S.day || 0).y - o.age };
     const c = o.club ? S.clubs[o.club] : null;
     p.wage = c ? wageFor(p.ca, c.country, c.tier) : wageFor(p.ca, 'ESP', 1);
     Dev.identity(p);
@@ -101,10 +101,21 @@ const World = (() => {
       chem: 60, exp: 10, morale: 60, str: level };
     if (real) c.short = real[1];
     S.clubs[id] = c;
+    // the real players of a real club first; generated players fill the positions they leave open
+    const reals = real && typeof Real !== 'undefined' ? Real.squad(country, name) : null;
+    const left = reals ? reals.slice() : [];
+    if (reals) reals.forEach(rp => {
+      const pa = rp.age <= 20 ? rp.ovr + Math.abs(gauss(9, 4)) : rp.age <= 23 ? rp.ovr + Math.abs(gauss(4, 2.5)) : rp.age <= 27 ? rp.ovr + r(0, 2) : rp.ovr;
+      const p = newPlayer({ nat: S.nations[rp.nat] ? rp.nat : Data.NAT_OF_LEAGUE[country], age: rp.age, pos: rp.pos, ca: rp.ovr, pa: Math.min(97, pa), club: id, cend: S.season + ri(1, 4) });
+      p.fn = rp.fn; p.ln = rp.ln; p.real = 1;
+      Real.seedCareer(p);
+    });
+    if (reals) c.squad = Object.values(S.players).filter(p => p.club === id).map(p => p.id);
     SQUAD.forEach((pos, i) => {
+      if (reals) { const k = left.findIndex(x => x.pos === pos); if (k >= 0) { left.splice(k, 1); return; } }
       const age = clamp(Math.round(gauss(26, 4.2)), 17, 36);
       const starter = (i % 2 === 0 || pos === 'CB' && i < 4 || pos === 'CM' && i < 14);
-      const ca = clamp(level + (starter ? 2 : -3) + gauss(0, 3.2) - (age < 21 ? 5 : 0) - (age > 32 ? 2 : 0), 25, 94);
+      const ca = clamp(level + (starter && !reals ? 2 : -3) + gauss(0, 3.2) - (age < 21 ? 5 : 0) - (age > 32 ? 2 : 0) - (reals ? 2 : 0), 25, 94);
       const pa = age <= 20 ? ca + Math.abs(gauss(10, 7)) : age <= 24 ? ca + Math.abs(gauss(4, 3)) : ca + r(0, 1);
       const p = newPlayer({ nat: natFor(country, tier), age, pos, ca, pa: Math.min(99, pa), club: id });
       c.squad.push(p.id);
@@ -173,6 +184,16 @@ const World = (() => {
         const p = newPlayer({ nat: natFor(country, 3), age, pos, ca, pa, club: cid, yth: 1 });
         p.wage = 0; c.youth.push(p.id);
       });
+    });
+  }
+
+  /** Careers saved before a nation was added: add it, with a coach and a pool of players abroad. */
+  function ensureNations() {
+    Data.NATIONS.forEach(([code, name, cont, str, grp, col]) => {
+      if (S.nations[code]) return;
+      S.nations[code] = { code, name, cont, str, grp, col, coach: null, pts: 0, hist: [] };
+      const nm = personName(code); S.nations[code].coach = { name: nm.fn + ' ' + nm.ln, age: ri(45, 68), style: pick(Data.STYLES), since: S.season, job: 70 };
+      makeVirtualPool(code);
     });
   }
 
@@ -348,6 +369,6 @@ const World = (() => {
   /** Free agents are NPCs without a club who are not virtual national-pool players. */
   function playerClubName(p) { return p.club ? S.clubs[p.club].name : p.virt ? 'Overseas club' : 'Free agent'; }
 
-  return { generate, makeClub, value, wageFor, recalcStrength, setExpectations, monthly, weekly, seasonRoll, sackManager,
+  return { generate, ensureNations, makeClub, value, wageFor, recalcStrength, setExpectations, monthly, weekly, seasonRoll, sackManager,
     nation, club, player, league, personName, womanName, playerClubName, newPlayer, TIER_DROP };
 })();
