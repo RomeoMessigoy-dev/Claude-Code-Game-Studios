@@ -1,0 +1,191 @@
+# The one-shot's small check (check-run/1).
+# Written by one-shot-check.sh --record: the results are /prototype's reading of
+# evidence/self-check.tsv; never edited by hand.
+kind: check-run/1
+engine: web
+browser: "HeadlessChrome/158.0.0.0"
+time: "2026-12-21 01:18:00"
+checks:
+  - id: boots
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: shot
+    result: pass
+    evidence:
+      - "evidence/play.png"
+  - id: outlines
+    result: pass
+    evidence:
+      - "evidence/figures.png"
+  - id: brief-words
+    result: pass
+    evidence:
+      - "evidence/brief-words.tsv"
+  - id: emoji
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: nearest-game
+    result: pass
+    evidence:
+      - "evidence/nearest-game.txt"
+brief_checklist:
+  - id: L1
+    result: pass
+    evidence: "evidence/figures.png"
+    item: "Look: premium modern football broadcast style — dark navy pitch-night background, floodlight-white type scale, club-colour accent per team, electric-lime highlight for positive change; drawn SVG shield crests, a drawn SVG player avatar built from the creator's choices (skin, hair, facial hair, tattoos, boots), and a drawn SVG pitch with live event dots plus an xG timeline in the match centre. Every figure drawn, no emoji, no plain circles."
+  - id: L2
+    result: pass
+    evidence: "evidence/screens/10-inbox.png"
+    item: "References: Football Manager (depth, inbox, match stats), EA FC Career Mode (player-career framing, growth), real sports journalism (headline tone)."
+  - id: L3
+    result: pass
+    evidence: "evidence/play.png"
+    item: "View: 2D UI · Camera: none (dashboard screens)."
+  - id: F1
+    result: pass
+    evidence: "evidence/screens/02-creator.png"
+    item: "Player creator with every field listed and six starting stages with different clubs, wages, reputation and expectations"
+  - id: F2
+    result: pass
+    evidence: "evidence/screens/10-profile.png"
+    item: "1–100 attributes (technical, physical, mental, defensive, goalkeeping) with growth from training, minutes, coaching and age"
+  - id: F3
+    result: pass
+    evidence: "evidence/screens/21-report.png"
+    item: "Match engine: lineups, formations, subs, xG, shots, passes, tackles, cards, injuries, ratings; upsets and late goals"
+  - id: F4
+    result: pass
+    evidence: "evidence/screens/10-world.png"
+    item: "Generated world: ~11 leagues of fictional clubs in real cities with stadiums, facilities, finances, managers, styles and rivals; cups, continental cups, internationals, World Cup cycle; AI clubs and players develop on their own"
+  - id: F5
+    result: pass
+    evidence: "evidence/screens/10-transfers.png"
+    item: "Transfers & contracts: AI valuation, offers, rumours, rejections, deadline day, failed medicals, loans, clauses, bonuses, image rights, agents with personalities"
+  - id: F6
+    result: pass
+    evidence: "evidence/screens/23-social.png"
+    item: "Media: news network with named journalists and credibility (rumour vs confirmed), paparazzi, controversy engine with respond/deny/apologise/silent, social app with posts, comments, followers, trends, DMs"
+  - id: F7
+    result: pass
+    evidence: "evidence/screens/10-lifestyle.png"
+    item: "Life: relationships with memory, lifestyle shop (property, cars, watches), bank and transactions, tax, investments, businesses, sponsorships, charity and award events"
+  - id: F8
+    result: pass
+    evidence: "evidence/screens/10-awards.png"
+    item: "Awards & legacy: Golden Ball, Golden Boot, Golden Boy, teams of the season, trophy cabinet, history, records, legacy score"
+  - id: F9
+    result: pass
+    evidence: "evidence/screens/24-save.png"
+    item: "Calendar, inbox, notifications; save/load with 3 local slots and autosave"
+  - id: S1
+    result: pass
+    evidence: "evidence/screens/02-creator.png"
+    item: "Player creation & career stages · in the slice"
+  - id: S2
+    result: pass
+    evidence: "evidence/screens/10-training.png"
+    item: "Attributes & development / training · in the slice"
+  - id: S3
+    result: pass
+    evidence: "evidence/screens/25-live-rating.png"
+    item: "Match simulation & statistics · in the slice"
+  - id: S4
+    result: pass
+    evidence: "evidence/screens/10-club.png"
+    item: "Clubs, leagues, cups, world simulation · in the slice"
+  - id: S5
+    result: pass
+    evidence: "evidence/screens/10-transfers.png"
+    item: "Transfers, contracts, agents · in the slice"
+  - id: S6
+    result: pass
+    evidence: "evidence/screens/10-news.png"
+    item: "Paparazzi & celebrity · in the slice"
+  - id: S7
+    result: pass
+    evidence: "evidence/screens/22-inbox.png"
+    item: "Controversies & responses · in the slice"
+  - id: S8
+    result: pass
+    evidence: "evidence/screens/23-social.png"
+    item: "Social media · in the slice"
+  - id: S9
+    result: pass
+    evidence: "evidence/screens/10-finance.png"
+    item: "Sponsorships · in the slice"
+  - id: S10
+    result: pass
+    evidence: "evidence/screens/10-relations.png"
+    item: "Relationships & personal life · in the slice"
+  - id: S11
+    result: pass
+    evidence: "evidence/screens/10-lifestyle.png"
+    item: "Money, luxury, investments · in the slice"
+  - id: S12
+    result: pass
+    evidence: "evidence/screens/10-profile.png"
+    item: "Injuries & medical · in the slice"
+  - id: S13
+    result: pass
+    evidence: "evidence/screens/10-club.png"
+    item: "Dressing room & managers · in the slice"
+  - id: S14
+    result: pass
+    evidence: "evidence/screens/10-news.png"
+    item: "Journalism / news network · in the slice"
+  - id: S15
+    result: pass
+    evidence: "evidence/screens/10-national.png"
+    item: "International football · in the slice"
+  - id: S16
+    result: pass
+    evidence: "evidence/screens/10-career.png"
+    item: "Awards & legacy · in the slice"
+  - id: S17
+    result: pass
+    evidence: "evidence/screens/10-news.png"
+    item: "Dynamic world events · in the slice"
+  - id: S18
+    result: pass
+    evidence: "evidence/screens/10-calendar.png"
+    item: "Calendar, time, inbox · in the slice"
+  - id: S19
+    result: pass
+    evidence: "evidence/screens/22-inbox.png"
+    item: "Storyline engine with memory · in the slice"
+  - id: S20
+    result: pass
+    evidence: "evidence/screens/24-save.png"
+    item: "Save/load, offline · in the slice"
+  - id: S21
+    result: pass
+    evidence: "evidence/screens/25-live-rating.png"
+    item: "Animations & polish · thin stand-in *(guessed)*"
+  - id: M1
+    result: pass
+    evidence: "evidence/screens/03-home.png"
+    item: "Build your footballer in the creator (name, two nationalities, position, foot, personality sliders, look), pick a starting stage, land on the dashboard with your first inbox message from your manager and a training choice for the week."
+  - id: M2
+    result: pass
+    evidence: "evidence/screens/25-live-rating.png"
+    item: "Advance to matchday, watch the live match feed tick through with your rating updating, then the first headline about you lands and a journalist asks for a quote — the choice you make there shows up again later."
+  - id: C1
+    result: pass
+    evidence: "evidence/screens/20-live.png"
+    item: "From the first month you start on the bench at most stages: minutes must be earned through training, form and manager trust."
+  - id: C2
+    result: pass
+    evidence: "evidence/measured.txt"
+    item: "Poor ratings, bad press or a controversy cost selection, followers and sponsor interest; injuries come from workload and fatigue; money spent carelessly runs out (wages, tax, agent fees and lifestyle upkeep are real)."
+  - id: C3
+    result: pass
+    evidence: "evidence/measured.txt"
+    item: "Later, rivals for your position, transfer pressure, age decline and the national-team call decide whether you ever become a star."
+measures:
+  - id: step-time
+    value: 68.700
+    unit: ms
+    by: browser
+    detail: "mean 0.239 ms, slowest 68.700 ms, 410 steps"

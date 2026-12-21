@@ -1,0 +1,135 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: Does living the week feel like a living football world that keeps producing stories? -->
+<!-- Date: 2026-12-21 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pitch &amp; Fame</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="config.js"></script>
+<script src="js/core.js"></script>
+<script src="js/data.js"></script>
+<script src="js/world.js"></script>
+<script src="js/player.js"></script>
+<script src="js/match.js"></script>
+<script src="js/competitions.js"></script>
+<script src="js/intl.js"></script>
+<script src="js/media.js"></script>
+<script src="js/transfers.js"></script>
+<script src="js/social.js"></script>
+<script src="js/life.js"></script>
+<script src="js/awards.js"></script>
+<script src="js/story.js"></script>
+<script src="js/time.js"></script>
+<script src="js/save.js"></script>
+<script src="js/art.js"></script>
+<script src="js/ui.js"></script>
+<script>
+'use strict';
+// The starter's checked hooks, kept: the fixed step, the clock hook, window.game, and the
+// play and figures scenes. The game itself is a DOM app (js/ui.js) on top of the simulation.
+const params = new URLSearchParams(location.search);
+const STEP = 1 / 60;
+const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 };
+const events = [];
+// ---- Input: keys by position (event.code), OS key repeat ignored ------------------------
+const hit = new Set(), down = new Set();
+addEventListener('keydown', e => {
+  startAudio();
+  if (!e.repeat) { down.add(e.code); hit.add(e.code); }
+  const typing = ['INPUT', 'SELECT', 'TEXTAREA'].includes((document.activeElement || {}).tagName);
+  if (!typing && (e.code === 'Space')) e.preventDefault();
+});
+addEventListener('keyup', e => down.delete(e.code));
+addEventListener('pointerdown', () => startAudio());
+addEventListener('blur', () => down.clear());
+// ---- Audio: started on first input, mute on M --------------------------------------------
+let audio = null, muted = false;
+function startAudio() {
+  if (!audio) {
+    try {
+      const ac = window.GAME_AUDIO || new (window.AudioContext || window.webkitAudioContext)();
+      const out = ac.createGain(); out.gain.value = muted ? 0 : CONFIG.volume.value;
+      out.connect(ac.destination); audio = { ac, out };
+    } catch (e) { return; }
+  }
+  if (audio.ac.state === 'suspended') audio.ac.resume();
+}
+function setMuted(m) { muted = m; if (audio) audio.out.gain.value = m ? 0 : CONFIG.volume.value; }
+window.toggleMute = () => { setMuted(!muted); UI.toast(muted ? 'Sound off' : 'Sound on'); };
+window.isMuted = () => muted;
+addEventListener('tune', () => setMuted(muted));
+function tone(freq, dur, type = 'square', vol = 0.3) {
+  if (!audio || muted) return;
+  const t = audio.ac.currentTime, o = audio.ac.createOscillator(), g = audio.ac.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(audio.out); o.start(t); o.stop(t + dur);
+}
+window.tone = tone;
+// ---- Scenes ------------------------------------------------------------------------------
+// title: start screen. create: the player creator. play: a career in progress.
+// figures: every drawn figure side by side, named, for the outline check (?scene=figures).
+let scene = 'title';
+function sceneNow() { if (scene === 'figures') return 'figures'; if (S && S.user) return 'play'; return UI.screen === 'create' ? 'create' : 'title'; }
+function figures() {
+  const fake = (id, name, short, col, crest, pat) => ({ id, name, short, col, crest, pat });
+  const items = [
+    ['Your footballer', Art.avatar({ skin: 1, hair: 1, hairColor: 1, beard: 0 }, 110, ['#c8102e', '#fff'], 9)],
+    ['Footballer, curly hair and beard', Art.avatar({ skin: 4, hair: 2, hairColor: 0, beard: 2 }, 110, ['#1d4a8f', '#ffd34d'], 10)],
+    ['Footballer, tied hair and tattoos', Art.avatar({ skin: 2, hair: 3, hairColor: 3, beard: 1, tattoo: 3 }, 110, ['#0b6e3d', '#fff'], 7)],
+    ['Boots, red', Art.boot({ boots: 2 }, 110)],
+    ['Signature boots', Art.boot({ boots: 'signature' }, 110)],
+    ['Shield crest', Art.crest(fake('f1', 'Harbour Athletic', 'Harbour Athletic', ['#c8102e', '#ffffff'], 0, 1), 96)],
+    ['Round crest', Art.crest(fake('f2', 'Rovers', 'Northvale Rovers', ['#1d4a8f', '#ffd34d'], 1, 2), 96)],
+    ['Banner crest', Art.crest(fake('f3', 'Ciudad', 'Real Ciudad', ['#ffffff', '#6b2d8f'], 2, 3), 96)],
+    ['Pentagon crest', Art.crest(fake('f4', 'Sporting', 'Sporting Lusa', ['#0b6e3d', '#ffffff'], 3, 4), 96)],
+    ['Pennant crest', Art.crest(fake('f5', 'Union', 'Union Berg', ['#111111', '#e5383b'], 4, 0), 96)],
+    ['Person (family, journalists)', Art.person('figure', 96)],
+    ['League trophy', Art.trophy('league', 96)], ['Cup', Art.trophy('cup', 96)], ['Individual award', Art.trophy('award', 96)],
+    ['Fitness meter', Art.ring(78, 'Fitness', '#2fd67b', 96)],
+  ].concat(['home', 'match', 'training', 'transfers', 'news', 'social', 'finance', 'relations', 'club', 'national', 'calendar', 'awards'].map(k => ['Icon: ' + k, `<span style="color:#e8eefc">${Art.icon(k, 64)}</span>`]));
+  document.getElementById('app').innerHTML = `<div class="figs">${items.map(([n, svg]) => `<div class="fig">${svg}<b>${n}</b></div>`).join('')}<div class="fig" style="grid-column:span 2">${Art.pitch({ events: [{ m: 10, t: 'goal', side: 0, pid: 'U', text: '' }, { m: 30, t: 'save', side: 1, text: '' }, { m: 55, t: 'miss', side: 0, text: '' }], home: { col: ['#c8102e'] }, away: { col: ['#ffd34d'] }, timeline: [] })}<b>Match pitch with shot markers</b></div></div>`;
+}
+// ---- Loop: fixed step; keys are delivered to the UI ---------------------------------------
+function step() {
+  if (hit.has('KeyM')) setMuted(!muted);
+  if (scene !== 'figures') for (const k of hit) if (k !== 'KeyM') UI.key(k);
+  hit.clear();
+  const now = sceneNow();
+  if (now !== scene && scene !== 'figures') { events.push({ t: 'scene', from: scene, to: now }); scene = now; }
+}
+let last = clock.now(), acc = 0;
+function tick() {
+  const now = clock.now();
+  acc += Math.min(now - last, 0.25); last = now;
+  while (acc >= STEP) { step(); acc -= STEP; }
+}
+function frame() { tick(); requestAnimationFrame(frame); }
+function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
+
+// ---- What a check can read and drive (?manual=1 stops the loop; players never see it) ----
+window.game = {
+  get scene() { return sceneNow(); },
+  get state() { return S && S.user ? { day: S.day, date: Core.fmtDate(S.day), club: S.clubs[S.user.club] ? S.clubs[S.user.club].name : null, ovr: Player.overall(), fame: S.user.fame, bal: S.fin.bal, matches: S.matches.length, screen: UI.screen, over: !!S.over } : { screen: UI.screen }; },
+  press(code) { hit.add(code); },
+  hold(code, on) { on ? down.add(code) : down.delete(code); },
+  get events() { return events; },
+  step(n = 1) { for (let i = 0; i < n; i++) step(); },
+  _setScene(s) { events.push({ t: 'scene', from: scene, to: s }); scene = s; },
+};
+
+if (params.get('scene') === 'figures') { scene = 'figures'; figures(); }
+else {
+  if (params.get('scene') === 'play') { Game.newCareer({ fn: 'Leo', ln: 'Marsh', nat: 'ENG', dob: Core.dayOf(2009, 3, 14), height: 180, foot: 'Right', weak: 2, pos: 'ST', pos2: [], style: 'Complete forward', pers: { temperament: 10, ambition: 14, confidence: 12, professionalism: 13, loyalty: 10, leadership: 9, media: 10 }, shirt: 9, look: { skin: 1, hair: 1, hairColor: 1, beard: 0 }, stage: 'lower', country: 'ENG', seed: CONFIG.seed }); }
+  UI.render(); UI.refreshSlots();
+}
+if (params.get('manual') !== '1') { requestAnimationFrame(frame); setInterval(timer, 50); }
+</script>
+</body>
+</html>

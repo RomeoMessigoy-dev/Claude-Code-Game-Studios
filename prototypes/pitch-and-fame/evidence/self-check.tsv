@@ -1,0 +1,207 @@
+time	2026-12-21 01:18:00
+keep	lines	0	pinned	0
+briefword	a basic football	shown	evidence/play.png
+briefword	the player is	shown	evidence/play.png
+briefword	I am actually	shown	evidence/play.png
+briefword	a living football	shown	evidence/play.png
+checklist	L1	unlisted	-	Look: premium modern football broadcast style — dark navy pitch-night background, floodlight-white type scale, club-colour accent per team, electric-lime highlight for positive change; drawn SVG shield crests, a drawn SVG player avatar built from the creator's choices (skin, hair, facial hair, tattoos, boots), and a drawn SVG pitch with live event dots plus an xG timeline in the match centre. Every figure drawn, no emoji, no plain circles.	
+checklist	L2	unlisted	-	References: Football Manager (depth, inbox, match stats), EA FC Career Mode (player-career framing, growth), real sports journalism (headline tone).	
+checklist	L3	unlisted	-	View: 2D UI · Camera: none (dashboard screens).	
+checklist	F1	unlisted	-	Player creator with every field listed and six starting stages with different clubs, wages, reputation and expectations	
+checklist	F2	unlisted	-	1–100 attributes (technical, physical, mental, defensive, goalkeeping) with growth from training, minutes, coaching and age	
+checklist	F3	unlisted	-	Match engine: lineups, formations, subs, xG, shots, passes, tackles, cards, injuries, ratings; upsets and late goals	
+checklist	F4	unlisted	-	Generated world: ~11 leagues of fictional clubs in real cities with stadiums, facilities, finances, managers, styles and rivals; cups, continental cups, internationals, World Cup cycle; AI clubs and players develop on their own	
+checklist	F5	unlisted	-	Transfers & contracts: AI valuation, offers, rumours, rejections, deadline day, failed medicals, loans, clauses, bonuses, image rights, agents with personalities	
+checklist	F6	unlisted	-	Media: news network with named journalists and credibility (rumour vs confirmed), paparazzi, controversy engine with respond/deny/apologise/silent, social app with posts, comments, followers, trends, DMs	
+checklist	F7	unlisted	-	Life: relationships with memory, lifestyle shop (property, cars, watches), bank and transactions, tax, investments, businesses, sponsorships, charity and award events	
+checklist	F8	unlisted	-	Awards & legacy: Golden Ball, Golden Boot, Golden Boy, teams of the season, trophy cabinet, history, records, legacy score	
+checklist	F9	unlisted	-	Calendar, inbox, notifications; save/load with 3 local slots and autosave	
+checklist	S1	unlisted	-	Player creation & career stages · in the slice	
+checklist	S2	unlisted	-	Attributes & development / training · in the slice	
+checklist	S3	unlisted	-	Match simulation & statistics · in the slice	
+checklist	S4	unlisted	-	Clubs, leagues, cups, world simulation · in the slice	
+checklist	S5	unlisted	-	Transfers, contracts, agents · in the slice	
+checklist	S6	unlisted	-	Paparazzi & celebrity · in the slice	
+checklist	S7	unlisted	-	Controversies & responses · in the slice	
+checklist	S8	unlisted	-	Social media · in the slice	
+checklist	S9	unlisted	-	Sponsorships · in the slice	
+checklist	S10	unlisted	-	Relationships & personal life · in the slice	
+checklist	S11	unlisted	-	Money, luxury, investments · in the slice	
+checklist	S12	unlisted	-	Injuries & medical · in the slice	
+checklist	S13	unlisted	-	Dressing room & managers · in the slice	
+checklist	S14	unlisted	-	Journalism / news network · in the slice	
+checklist	S15	unlisted	-	International football · in the slice	
+checklist	S16	unlisted	-	Awards & legacy · in the slice	
+checklist	S17	unlisted	-	Dynamic world events · in the slice	
+checklist	S18	unlisted	-	Calendar, time, inbox · in the slice	
+checklist	S19	unlisted	-	Storyline engine with memory · in the slice	
+checklist	S20	unlisted	-	Save/load, offline · in the slice	
+checklist	S21	unlisted	-	Animations & polish · thin stand-in *(guessed)*	
+checklist	M1	unlisted	-	Build your footballer in the creator (name, two nationalities, position, foot, personality sliders, look), pick a starting stage, land on the dashboard with your first inbox message from your manager and a training choice for the week.	
+checklist	M2	unlisted	-	Advance to matchday, watch the live match feed tick through with your rating updating, then the first headline about you lands and a journalist asks for a quote — the choice you make there shows up again later.	
+checklist	C1	unlisted	-	From the first month you start on the bench at most stages: minutes must be earned through training, form and manager trust.	
+checklist	C2	unlisted	-	Poor ratings, bad press or a controversy cost selection, followers and sponsor interest; injuries come from workload and fatigue; money spent carelessly runs out (wages, tax, agent fees and lifestyle upkeep are real).	
+checklist	C3	unlisted	-	Later, rivals for your position, transfer pressure, age decline and the national-team call decide whether you ever become a star.	
+browser	HeadlessChrome/158.0.0.0
+saved	play	0	indexeddb	pitch-and-fame
+scene	play	0	title
+scene	play	1	create
+scene	play	35	play
+measure	step-time	play	0.239	68.700	410
+lane	play	stop	6.8	154
+uncaught	play	0
+text	play	html	46,17,107,36	15.0	19.42	inside	PITCH
+text	play	html	107,17,120,36	15.0	5.86	inside	&
+text	play	html	40,99,44,106	15.0	14.60	inside	9
+text	play	html	75,65,142,81	15.0	14.60	inside	Leo Marsh
+text	play	html	75,87,186,101	15.0	6.10	inside	Portsmouth · ST · 43
+text	play	html	45,135,84,152	15.0	19.42	inside	Home
+text	play	html	45,172,86,189	15.0	11.00	inside	Player
+text	play	html	45,210,134,227	15.0	11.00	inside	Match Centre
+text	play	html	45,247,98,264	15.0	11.00	inside	Training
+text	play	html	45,284,108,301	15.0	11.00	inside	Transfers
+text	play	html	45,321,81,338	15.0	11.00	inside	Inbox
+text	play	html	187,324,194,337	15.0	3.05	inside	2
+text	play	html	45,359,82,376	15.0	11.00	inside	News
+text	play	html	187,361,194,374	15.0	10.23	inside	1
+text	play	html	45,396,85,413	15.0	11.00	inside	Social
+text	play	html	45,433,105,450	15.0	11.00	inside	Finances
+text	play	html	45,471,101,488	15.0	11.00	inside	Lifestyle
+text	play	html	45,508,133,525	15.0	11.00	inside	Relationships
+text	play	html	45,545,75,562	15.0	11.00	inside	Club
+text	play	html	45,583,139,600	15.0	11.00	inside	National Team
+text	play	html	45,620,105,637	15.0	11.00	inside	Calendar
+text	play	html	45,657,94,674	15.0	11.00	inside	Awards
+text	play	html	45,694,90,711	15.0	11.00	inside	Career
+text	play	html	45,732,84,749	15.0	11.00	outside	World
+text	play	html	45,769,148,786	15.0	11.00	outside	Save & Settings
+text	play	html	238,11,353,30	15.0	16.34	inside	Mon 6 Jul 2026
+text	play	html	238,35,344,50	15.0	6.83	inside	Season 2026/27 ·
+text	play	html	344,35,471,50	15.0	9.97	inside	Transfer window open
+text	play	html	516,23,560,38	15.0	14.60	inside	€1,566
+text	play	html	608,23,616,38	15.0	14.60	inside	2
+text	play	html	664,23,692,38	15.0	14.60	inside	6.50
+text	play	html	740,23,776,38	15.0	14.60	inside	100%
+text	play	html	839,23,1020,38	15.0	6.83	inside	Next: 15 Aug vs Lincoln Albion
+text	play	html	1067,22,1128,39	15.0	14.60	inside	Next day
+text	play	html	1186,22,1247,39	15.0	19.00	inside	Continue
+text	play	html	308,214,318,231	15.0	16.70	inside	9
+text	play	html	389,104,474,118	15.0	6.98	inside	Youth academy
+text	play	html	389,123,550,159	15.0	16.70	inside	Leo Marsh
+text	play	html	396,175,404,182	15.0	16.70	inside	PR
+text	play	html	411,176,650,193	15.0	16.70	inside	Portsmouth Rangers · ST · Age 17 ·
+text	play	html	389,207,415,231	15.0	16.70	inside	43
+text	play	html	389,238,445,252	15.0	6.98	inside	Overall
+text	play	html	467,207,532,231	15.0	16.70	inside	€120k
+text	play	html	467,238,508,252	15.0	6.98	inside	Value
+text	play	html	554,207,606,231	15.0	16.70	inside	€120
+text	play	html	554,238,617,252	15.0	6.98	inside	Per week
+text	play	html	639,207,677,231	15.0	16.70	inside	771
+text	play	html	639,238,715,252	15.0	6.98	inside	Followers
+text	play	html	908,165,938,184	15.0	16.70	inside	100
+text	play	html	910,185,936,194	15.0	16.70	inside	Fitness
+text	play	html	985,165,1005,184	15.0	16.70	inside	49
+text	play	html	976,185,1014,194	15.0	16.70	inside	Sharpness
+text	play	html	1057,165,1077,184	15.0	16.70	inside	65
+text	play	html	1055,185,1079,194	15.0	16.70	inside	Morale
+text	play	html	1129,165,1149,184	15.0	16.70	inside	70
+text	play	html	1118,185,1160,194	15.0	16.70	inside	Confidence
+text	play	html	1201,165,1221,184	15.0	16.70	inside	45
+text	play	html	1186,185,1236,194	15.0	16.70	inside	Manager trust
+text	play	html	253,305,337,320	15.0	10.81	inside	Coming up
+text	play	html	462,305,544,320	15.0	14.60	inside	Match Centre
+text	play	html	261,390,270,399	15.0	14.60	inside	LA
+text	play	html	288,360,386,377	15.0	14.60	inside	Lincoln Albion
+text	play	html	288,380,306,394	15.0	6.10	inside	(H)
+text	play	html	288,397,459,428	15.0	6.10	inside	Premier Division U18 Academy League
+text	play	html	507,375,535,412	15.0	7.60	inside	15 Aug
+text	play	html	261,476,270,485	15.0	14.60	inside	PR
+text	play	html	288,446,405,463	15.0	14.60	inside	Plymouth Rovers
+text	play	html	288,466,306,480	15.0	6.10	inside	(H)
+text	play	html	288,483,459,514	15.0	6.10	inside	Premier Division U18 Academy League
+text	play	html	507,461,535,498	15.0	7.60	inside	22 Aug
+text	play	html	261,562,270,571	15.0	14.60	inside	EC
+text	play	html	288,532,415,549	15.0	14.60	inside	Exeter Corinthians
+text	play	html	288,552,305,566	15.0	6.10	inside	(A)
+text	play	html	288,569,460,600	15.0	6.10	inside	Premier Division U18 Academy League
+text	play	html	508,547,534,584	15.0	7.60	inside	12 Sep
+text	play	html	599,305,682,320	15.0	10.81	inside	Decisions
+text	play	html	691,306,698,320	15.0	8.47	inside	2
+text	play	html	857,305,890,320	15.0	14.60	inside	Inbox
+text	play	html	599,361,787,378	15.0	14.60	inside	Tension with Tom Thornton
+text	play	html	599,381,780,395	15.0	6.10	inside	Training ground · decide by 8 Jul
+text	play	html	848,370,890,385	15.0	16.97	inside	Decide
+text	play	html	599,415,825,432	15.0	14.60	inside	Welcome to Portsmouth Rangers
+text	play	html	599,435,791,466	15.0	6.10	inside	Jesse Jansen (Academy director) · decide by 7 Jul
+text	play	html	848,433,890,448	15.0	16.97	inside	Decide
+text	play	html	945,305,1053,320	15.0	10.81	inside	Season & life
+text	play	html	1184,305,1236,320	15.0	14.60	inside	Lifestyle
+text	play	html	945,353,979,370	15.0	6.10	inside	Apps
+text	play	html	1073,353,1147,370	15.0	14.60	inside	0 (0 starts)
+text	play	html	945,379,1040,396	15.0	6.10	inside	Goals / assists
+text	play	html	1073,379,1103,396	15.0	14.60	inside	0 / 0
+text	play	html	945,405,1012,422	15.0	6.10	inside	Avg rating
+text	play	html	1073,405,1082,422	15.0	14.60	inside	-
+text	play	html	945,431,1030,448	15.0	6.10	inside	Form (last 5)
+text	play	html	945,467,994,484	15.0	6.10	inside	Tonight
+text	play	html	1073,467,1102,484	15.0	14.60	inside	Free
+text	play	html	945,493,994,510	15.0	6.10	inside	Partner
+text	play	html	1073,493,1114,510	15.0	14.60	inside	Single
+text	play	html	945,519,1059,536	15.0	6.10	inside	Controversy heat
+text	play	html	1073,519,1082,536	15.0	14.60	inside	0
+text	play	html	945,546,1020,563	15.0	6.10	inside	Fans online
+text	play	html	1073,546,1113,563	15.0	14.60	inside	Mixed
+text	play	html	945,572,1008,589	15.0	6.10	inside	Sponsors
+text	play	html	1073,572,1082,589	15.0	14.60	inside	0
+text	play	html	253,655,334,670	15.0	10.81	inside	Headlines
+text	play	html	812,655,890,670	15.0	14.60	inside	News Centre
+text	play	html	264,717,330,729	15.0	8.77	outside	Confirmed
+text	play	html	353,713,729,730	15.0	14.60	outside	Portsmouth Rangers academy welcomes Leo Marsh
+text	play	html	353,736,693,752	15.0	10.66	outside	Leo Marsh (17, ST, England) joins Portsmouth Rangers.
+text	play	html	353,761,561,775	15.0	6.10	outside	Club Media · Sophie Hale · 5 days ago
+text	play	html	945,655,1077,670	15.0	10.81	inside	Premier Division
+text	play	html	1181,655,1236,670	15.0	14.60	inside	Full table
+text	play	html	1078,707,1086,721	15.0	6.10	inside	#
+text	play	html	1225,707,1258,721	15.0	6.10	inside	Club
+text	play	html	1349,707,1357,721	15.0	6.10	outside	P
+text	play	html	1369,707,1387,721	15.0	6.10	outside	GD
+text	play	html	1399,707,1424,721	15.0	6.10	outside	Pts
+text	play	html	1078,735,1086,751	15.0	14.60	outside	1
+text	play	html	1229,740,1237,745	15.0	14.60	outside	MA
+text	play	html	1241,735,1337,751	15.0	14.60	outside	Middlesbrough
+text	play	html	1349,735,1357,751	15.0	14.60	outside	0
+text	play	html	1374,735,1382,751	15.0	14.60	outside	0
+text	play	html	1407,735,1416,751	15.0	14.60	outside	0
+text	play	html	1078,764,1086,780	15.0	14.60	outside	2
+text	play	html	1230,771,1236,776	15.0	14.60	outside	SC
+text	play	html	1241,764,1299,780	15.0	14.60	outside	Sheffield
+text	play	html	1349,764,1357,780	15.0	14.60	outside	0
+text	play	html	1374,764,1382,780	15.0	14.60	outside	0
+text	play	html	1407,764,1416,780	15.0	14.60	outside	0
+text	play	html	1078,794,1086,810	15.0	14.60	outside	3
+text	play	html	1230,801,1236,806	15.0	14.60	outside	SC
+text	play	html	1241,794,1315,810	15.0	14.60	outside	Sunderland
+text	play	html	1349,794,1357,810	15.0	14.60	outside	0
+text	play	html	1374,794,1382,810	15.0	14.60	outside	0
+text	play	html	1407,794,1416,810	15.0	14.60	outside	0
+text	play	html	1078,824,1086,840	15.0	14.60	outside	9
+text	play	html	1230,831,1236,836	15.0	14.60	outside	NA
+text	play	html	1241,824,1296,840	15.0	14.60	outside	Norwich
+text	play	html	1349,824,1357,840	15.0	14.60	outside	0
+text	play	html	1374,824,1382,840	15.0	14.60	outside	0
+text	play	html	1407,824,1416,840	15.0	14.60	outside	0
+text	play	html	970,867,987,883	15.0	11.84	outside	10
+text	play	html	1014,874,1020,879	15.0	11.84	outside	PR
+text	play	html	1025,867,1103,883	15.0	11.84	outside	Portsmouth
+text	play	html	1125,867,1133,883	15.0	11.84	outside	0
+text	play	html	1155,867,1164,883	15.0	11.84	outside	0
+text	play	html	1186,867,1194,883	15.0	11.84	outside	0
+text	play	html	1074,916,1090,932	15.0	14.60	outside	11
+text	play	html	1230,923,1236,928	15.0	14.60	outside	LA
+text	play	html	1241,916,1289,932	15.0	14.60	outside	Lincoln
+text	play	html	1349,916,1357,932	15.0	14.60	outside	0
+text	play	html	1374,916,1382,932	15.0	14.60	outside	0
+text	play	html	1407,916,1416,932	15.0	14.60	outside	0
+screen	play	drawn
+shot	play	prototypes/pitch-and-fame/evidence/play.png
+responds	changed	188

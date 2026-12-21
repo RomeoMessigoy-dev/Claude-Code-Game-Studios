@@ -1,0 +1,11 @@
+# Measured on the real game modules, headless, seed 4242 (scratchpad measure.js). Date 2026-12-21.
+# Per-match averages over 32 lower-league matches: 2.38 goals, 3.06 yellows, 0.22 reds, 24.6 fouls.
+C2 controversy, day 10, before	{"rep":9,"fans":55,"followers":16193,"market":44.6,"trust":55.7}
+C2 controversy, day 24, no controversy	{"rep":11,"fans":57.7,"followers":18096,"market":52.7,"trust":60.5}
+C2 controversy, day 10, right after a nightclub brawl story	{"rep":3,"fans":55,"followers":15958,"market":39.3,"trust":55.7}
+C2 controversy, day 24, brawl then denied	{"rep":6,"fans":55.5,"followers":17826,"market":47.6,"trust":59.1}
+C2 injury risk per 90 min, fatigue 0 vs 60	1.33% vs 3.31%
+C2 money, lower-league pro buying weekly for a season	start 18000; week 13: 9143, week 26: -2478, week 39: -1652, week 52: 583; purchases 5, owned now 2, spent 199318
+C3 age decline, from 31 for 3 seasons	pace 69 -> 52, overall 75 -> 73, age 33
+C3 rival for your place	yes: Tyler Fenwick
+C3 transfer interest seen	29 transfer stories, caps 0

@@ -1,0 +1,9 @@
+premium modern football aesthetic	Dark navy broadcast-style UI with club-colour accents, gold for honours, green for positive change, drawn SVG crests, avatar, pitch and xG chart (style.css, js/art.js)	evidence/play.png
+football	SVG pitch with shot markers, club crests and nation flags drawn in code; live commentary feed	evidence/figures.png
+visually consistent	One card, table, button and badge system across all 18 screens (style.css)	evidence/play.png
+responsive	Layout collapses from three columns to two and one, and the sidebar to icons, below 1100 px and 800 px (style.css media queries)	evidence/play.png
+animations	Live match replay ticks minute by minute with goal and whistle sounds; toasts slide in. Thin stand-in as the brief says	evidence/play.png
+a basic football	Avoided as asked ("must NOT feel like a basic football management game"): you never manage a squad or tactics; the week is your own life, run from an inbox of decisions, press, social media, money and relationships (js/story.js, js/media.js, js/social.js, js/life.js)	evidence/play.png
+the player is	You are the footballer ("feel like the player is actually living the life"): your own avatar, contract, bank, family, partner, evenings and press questions (js/ui.js home, lifestyle and relationships screens)	evidence/play.png
+I am actually	"feel like I am actually a professional footballer": every match is about your minutes, rating and personal instruction; the manager picks you or not (js/match.js selection)	evidence/play.png
+a living football	"a constantly evolving football world": 250 generated clubs and 6,700 players develop, transfer, retire and win titles without you; managers are sacked, takeovers and title races make news (js/world.js weekly, monthly and seasonRoll)	evidence/play.png

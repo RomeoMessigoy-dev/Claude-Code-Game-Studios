@@ -1,0 +1,38 @@
+L1	pass	evidence/figures.png	Navy broadcast theme; SVG shield crests (js/art.js:12); an avatar built from creator choices: skin, hair, facial hair, tattoos (js/art.js:57). Boots are a creator colour choice drawn as an SVG boot (js/art.js:94) on the Player screen (evidence/screens/27-profile-boots.png), with a gold signature model. SVG pitch with event dots and an xG timeline. No emoji
+L2	pass	evidence/screens/10-inbox.png	FM-style inbox with choices, full match stats (evidence/screens/21-report.png), career-mode framing, headline-tone news (evidence/screens/10-news.png)
+L3	pass	evidence/play.png	2D dashboard screens, no camera
+F1	pass	evidence/screens/02-creator.png	Creator with name, DOB, two nationalities, height, foot, weak foot, positions, style, personality sliders, look, shirt number; six stages (js/player.js:12). The soak ran all six stages
+F2	pass	evidence/screens/10-profile.png	1-100 attributes in five groups (js/data.js:157); growth from training (js/player.js:143), minutes (js/player.js:203), age and decline (js/player.js:194)
+F3	pass	evidence/screens/21-report.png	Lineups, formations, subs (js/match.js:294), xG, shots, passes, tackles, cards (js/match.js:272), injuries, ratings. Measured 2.38 goals, 3.06 yellows and 0.22 reds per match over 32 matches
+F4	pass	evidence/screens/10-world.png	11 leagues of fictional clubs (js/data.js:84) with stadiums, facilities, finances, managers, styles, rivals (js/world.js:81); cups, continental cups (js/competitions.js:138), internationals and tournaments (js/intl.js:48); AI transfers (js/transfers.js:378) and development (js/world.js:289)
+F5	pass	evidence/screens/10-transfers.png	Valuation (js/transfers.js:32), bids and rejections (js/transfers.js:120), deadline day (js/transfers.js:29), failed medicals (js/transfers.js:223), loans, release clause, image rights, bonuses, agents with styles (js/transfers.js:10)
+F6	pass	evidence/screens/23-social.png	Named journalists with credibility (js/media.js:13), paparazzi (js/media.js:181), controversy with respond/deny/apologise/silent/clarify (js/media.js:226), social posts, comments, followers, trends, DMs (js/social.js:102, js/social.js:207)
+F7	pass	evidence/screens/10-lifestyle.png	Relationships with memory (js/life.js:32), shop for property, cars and watches (js/data.js:277), bank and tax (evidence/screens/10-finance.png), investments and businesses (js/life.js:229), sponsors (js/life.js:254), charity and events (js/life.js:316)
+F8	pass	evidence/screens/10-awards.png	Golden Ball, Boot and Boy plus teams of the season (js/awards.js:87); trophy cabinet, history, records, legacy score (js/awards.js:170). The fuzz run reached retirement in 2045 with awards shown
+F9	pass	evidence/screens/24-save.png	Calendar (evidence/screens/10-calendar.png), inbox, toasts, 3 slots plus autosave in IndexedDB with a localStorage fallback (js/save.js:11). Save, advance, load restored the same day in the browser; export/import round-trip worked
+S1	pass	evidence/screens/02-creator.png	Creator and six stages; all six started and soaked 6 seasons in node with no crash
+S2	pass	evidence/screens/10-training.png	Weekly training plan with intensity, then development report (js/time.js:92)
+S3	pass	evidence/screens/25-live-rating.png	Live replay with commentary, pitch dots, xG race and your rating updating; full report afterwards
+S4	pass	evidence/screens/10-club.png	Club screen, league tables, cups, world screen; managers sacked and takeovers happen (js/world.js:266, js/world.js:277)
+S5	pass	evidence/screens/10-transfers.png	Offers, negotiation and counter (js/transfers.js:170), agents to hire (js/transfers.js:361), renewal, find-a-club for free agents
+S6	pass	evidence/screens/10-news.png	Paparazzi stories by fame and night-out choices (js/media.js:181)
+S7	pass	evidence/screens/22-inbox.png	Controversy inbox items with five responses; a denial can be exposed later (js/story.js:55)
+S8	pass	evidence/screens/23-social.png	Post, reply, like, follow, DMs on fictional platforms; followers track fame (js/social.js:50)
+S9	pass	evidence/screens/10-finance.png	Sponsor offers by marketability and brand fit, promos, terminations after scandals (js/life.js:244-296)
+S10	pass	evidence/screens/10-relations.png	Family, partner, teammates and journalists with relationship values and remembered events
+S11	pass	evidence/screens/10-lifestyle.png	Buy and sell items, staff, investments, businesses; living costs capped by income
+S12	pass	evidence/screens/10-profile.png	Match and training injuries from fatigue and workload (js/player.js:218), rehab, injury history used by medicals
+S13	pass	evidence/screens/10-club.png	Teammate relations, weekly dressing-room events (js/life.js:81), manager talks (js/story.js:78), manager changes (js/story.js:107)
+S14	pass	evidence/screens/10-news.png	News tabs with outlet, journalist and credibility label; journalists remember past dealings (js/media.js:24, js/media.js:74)
+S15	pass	evidence/screens/10-national.png	Call-ups by rank (js/intl.js:156), nation choice for dual nationals (js/story.js:128), tournaments with winners recorded
+S16	pass	evidence/screens/10-career.png	Career history, trophies, awards, legacy score; retirement screen reached in the fuzz run
+S17	pass	evidence/screens/10-news.png	Takeovers, manager sackings, club trouble, rivals emerging (js/story.js:182, js/story.js:187)
+S18	pass	evidence/screens/10-calendar.png	Day-by-day time from 1 Jul 2026; Continue stops on important items, matches and negotiations (js/time.js:243)
+S19	pass	evidence/screens/22-inbox.png	Scheduled story beats remember earlier choices: exposed denials, broken pledges, feuds and comebacks (js/story.js:52)
+S20	pass	evidence/screens/24-save.png	Fully offline, no network requests; 3 slots, autosave, export and import, all exercised in the browser
+S21	pass	evidence/screens/25-live-rating.png	Thin stand-in as the brief guessed: CSS transitions, toasts, ticking live feed, sound with mute
+M1	pass	evidence/screens/03-home.png	Creator, then a stage pick, then the dashboard; the first inbox item at every stage is the manager's welcome with 3 choices, and training is on its own screen
+M2	pass	evidence/screens/25-live-rating.png	Live feed ticks with your rating: 6.3 at minute 20, settling on the final 7.1. Journalists ask for quotes (6 in the first 60 days at the lower stage) and their memory of your answers comes back later (js/media.js:74)
+C1	pass	evidence/screens/20-live.png	Starting lower-league and established players were on the bench in early matches; selection uses form, trust and training (js/match.js:33)
+C2	pass	evidence/measured.txt	Same seed with and without a nightclub-brawl controversy: reputation 9 -> 3 at once, and 6 vs 11 two weeks later; marketability 47.6 vs 52.7; followers lower. Injury risk per 90 min 1.33% at fatigue 0 vs 3.31% at fatigue 60. Buying the dearest item weekly as a lower-league pro took the bank from 18000 to -2478 by week 26, then forced sales (5 bought, 2 left)
+C3	pass	evidence/measured.txt	From age 31 over 3 seasons pace fell 69 -> 52 and overall 75 -> 73; a named rival for the place appeared; 29 transfer stories; call-ups by national rank (js/intl.js:156)
