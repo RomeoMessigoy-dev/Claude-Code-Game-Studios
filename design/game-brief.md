@@ -1581,6 +1581,274 @@ I want a complete football career experience, not a collection of disconnected s
 
 After play: Now make it so I have the option to pick my talent potential and other players can beef with me and make the animation feel like football legacy
 
+After play: Beef means like they get mad at eachother and maybe get into each others face
+After play: FOOTBALL GAME — ADVANCED PIXEL ANIMATION AND GAMEPLAY SYSTEM
+
+I want you to completely develop the football animation system for my game. The visual inspiration is Football Legacy. I want that same type of detailed, smooth, expressive pixel-art football presentation, but with original characters, animations, environments and assets.
+
+IMPORTANT: Do not just create a pretty football pitch. I need an ACTUALLY PLAYABLE football game.
+
+1. PIXEL ART VISUAL STYLE
+
+* Detailed pixel-art football players.
+* Smooth animation between every movement.
+* Individual player sprites with recognizable appearances.
+* Detailed football kits, boots, socks and hairstyles.
+* Multiple player body types and running styles.
+* Realistic football pitch with grass patterns, lines, goals and corner flags.
+* Animated crowds, managers, substitutes and referees.
+* Stadium lighting and atmospheric effects.
+* Smooth camera tracking.
+* Beautiful match-day presentation.
+
+The game should look like a professionally developed pixel-art football simulator.
+
+2. PLAYER MOVEMENT ANIMATIONS
+
+Create individual animations for:
+
+* Walking.
+* Jogging.
+* Sprinting.
+* Accelerating.
+* Decelerating.
+* Turning left and right.
+* Changing direction.
+* Stopping suddenly.
+* Backpedaling.
+* Side-stepping.
+* Shielding the ball.
+* Running with the ball.
+* Running without the ball.
+* Jumping.
+* Landing.
+* Losing balance.
+* Falling.
+* Getting back up.
+* Celebrating.
+
+Animations must transition naturally instead of abruptly switching between sprites.
+
+3. BALL CONTROL ANIMATIONS
+
+Make ball interactions feel incredibly realistic.
+
+Include:
+
+* First touch.
+* Heavy first touch.
+* Controlled first touch.
+* Inside-foot control.
+* Outside-foot control.
+* Sole control.
+* Ball trapping.
+* Dribbling.
+* Close control.
+* Long touches.
+* Skill moves.
+* Nutmegs.
+* Ball bouncing.
+* Ball spinning.
+* Ball deflections.
+* Ball rolling.
+* Ball stopping.
+* Ball going out of play.
+
+The ball must have independent physics and movement.
+
+4. DRIBBLING ANIMATIONS
+
+Create different dribbling styles:
+
+* Normal dribbling.
+* Fast dribbling.
+* Close-control dribbling.
+* Technical dribbling.
+* Slow controlled movement.
+* Sprint dribbling.
+* Body feints.
+* Stepovers.
+* Fake shots.
+* Dragbacks.
+* Cruyff turns.
+* Elastico-style moves.
+* Roulette turns.
+
+Different players should have different dribbling animations depending on their technical ability and playing style.
+
+5. SHOOTING ANIMATIONS
+
+Create detailed animations for:
+
+* Normal shots.
+* Finesse shots.
+* Power shots.
+* Long-range shots.
+* Volleys.
+* Half-volleys.
+* Headers.
+* Chip shots.
+* Outside-foot shots.
+* Weak-foot shots.
+* First-time shots.
+* Sliding shots.
+
+Every shot should have:
+
+* A preparation animation.
+* A striking animation.
+* Follow-through.
+* Realistic ball trajectory.
+* Different shot power.
+* Different accuracy.
+* Different outcomes.
+
+6. PASSING ANIMATIONS
+
+Include:
+
+* Short passes.
+* Long passes.
+* Through balls.
+* Lofted passes.
+* Crosses.
+* Driven passes.
+* One-touch passes.
+* Backheels.
+* Outside-foot passes.
+* Cross-field switches.
+
+Make passing animations depend on the player’s body positioning and the direction of the intended pass.
+
+7. DEFENDING ANIMATIONS
+
+Include:
+
+* Standing tackles.
+* Sliding tackles.
+* Interceptions.
+* Blocking shots.
+* Blocking crosses.
+* Shoulder challenges.
+* Jockeying.
+* Pressing.
+* Recovering after a failed tackle.
+* Defensive clearances.
+* Aerial challenges.
+
+Players should react differently depending on their defensive attributes.
+
+8. GOALKEEPER ANIMATIONS
+
+Make goalkeepers feel like actual footballers.
+
+Include:
+
+* Ready stance.
+* Position adjustments.
+* Diving left.
+* Diving right.
+* High saves.
+* Low saves.
+* Catching.
+* Parrying.
+* Punching.
+* One-on-one saves.
+* Coming off the line.
+* Claiming crosses.
+* Goal kicks.
+* Throwing.
+* Getting up after a save.
+
+Goalkeepers must react to the ball’s trajectory instead of randomly diving.
+
+9. PHYSICAL PLAYER INTERACTIONS
+
+Add:
+
+* Shoulder-to-shoulder challenges.
+* Players bumping into each other.
+* Players stumbling.
+* Players losing balance.
+* Players colliding.
+* Players falling naturally.
+* Players reacting to being fouled.
+* Players arguing with referees.
+* Players helping teammates up.
+
+Avoid players overlapping or passing through each other.
+
+10. CELEBRATIONS AND EMOTIONS
+
+Add:
+
+* Running celebrations.
+* Sliding celebrations.
+* Knee slides.
+* Pointing to the crowd.
+* Group celebrations.
+* Teammate hugs.
+* Calm celebrations.
+* Emotional celebrations.
+* Disappointed reactions.
+* Frustration.
+* Arguing.
+* Celebrating with substitutes.
+
+11. ANIMATION QUALITY
+
+This is extremely important.
+
+* Use animation state machines.
+* Use smooth transitions.
+* Use sprite sheets with organized animation frames.
+* Avoid stiff movements.
+* Avoid repetitive identical animations.
+* Add anticipation and follow-through.
+* Add realistic weight shifting.
+* Make animations responsive to player input.
+* Prevent animation locking.
+* Make sure the player can transition between movements naturally.
+
+12. ACTUALLY PLAYABLE MATCHES
+
+Implement:
+
+* Full 11v11 football.
+* Controllable players.
+* Passing.
+* Shooting.
+* Dribbling.
+* Tackling.
+* Goalkeeping.
+* Player switching.
+* Teammate AI.
+* Opponent AI.
+* Offside.
+* Fouls.
+* Throw-ins.
+* Corners.
+* Goal kicks.
+* Free kicks.
+* Penalties.
+* Substitutions.
+* Match timer.
+* Scoreboard.
+* Halftime.
+* Full-time.
+
+Players must intelligently move into space, make runs, defend, press, support attacks and react to the ball.
+
+13. FINAL REQUIREMENT
+
+I want this to feel like an actual football game, not a static pixel-art demonstration.
+
+Prioritize animation quality, responsive controls, realistic football movement and satisfying gameplay.
+
+Do not replace existing working systems unnecessarily. Inspect the current project first, identify what is missing, and implement the features while keeping everything functional.
+
+Do not claim something is implemented unless it actually works. Test every animation and gameplay mechanic before considering this system complete.
+
 **Pitch:** Live a pro footballer's whole life — academy to legend — where every match, headline, post, deal and argument feeds the next chapter of your story.
 
 **Genre:** career & life sim (management sim + life sim + choice-driven story) *(inferred (strong))*
@@ -1647,7 +1915,7 @@ From the first month you start on the bench at most stages: minutes must be earn
 - [x] Class shows: above 82 overall your rating gets a lift and bad games are softened, so at 89+ you are 7.0+ in about 75–100% of games (by position) and almost never below 6.5
 - [x] More evening actions: study match film, ice bath and yoga, golf with teammates, stream video games, kids' coaching clinic, podcast guest, mentor a youngster, language lessons (6 make moving abroad easier), private chef night; repeating one within 6 days gives less
 - [x] Playable pixel match: on matchday you choose Play the match or Simulate. You control your own footballer (or Switch to any team-mate) in a 2D pixel-art match with 22 AI players and keepers who read shots, dive, catch and parry. The ball has momentum, friction, height, bounces, wind and post and crossbar hits. Passing, through balls, lofted set pieces, shots with hold-to-charge power and up/down aim, standing and sliding tackles, sprint with stamina, first-time shots and headers. Fouls, yellow and red cards (with a final warning before a second yellow), penalties, offside with a linesman who can miss a tight one and VAR that rules out the goal, throw-ins, corners, goal kicks, free kicks with a wall, injuries, substitutions, added time and extra time. What happens on the pitch becomes the career's match result: score, scorers, your stats, rating, news and everything after it
-- [x] Controls: WASD or arrows, Shift sprint, J/Z pass, L/C through ball, K/X shoot, Space/V tackle, Q/Tab switch, Esc/P pause; on phones a joystick and Shoot, Pass, Thru, Tackle, Sprint and Switch buttons (on by default on touch screens, switchable in the pause menu)
+- [x] Controls: WASD or arrows, Shift sprint, J/Z pass, L/C through ball, K/X shoot, Space/V tackle, E/B skill move, Q/Tab switch, Esc/P pause; hold Shoot and tap Through to chip, tap Skill to fake the shot; on phones a joystick and Shoot, Pass, Thru, Tackle, Sprint, Switch and Skill buttons (on by default on touch screens, switchable in the pause menu)
 - [x] Matchday: before kick-off a dressing room with the manager's team talk (opponent, shape, danger man, your role) and the referee, weather, crowd and kick-off time; then the walk-out from the tunnel and a line-up with camera flashes
 - [x] Pixel stadium and players: original pixel art drawn by the game (no copied assets). Stands sized by crowd with home and away fans who jump for goals, ad boards for fictional brands, nets, floodlight towers, dugouts, technical areas, tunnel, photographers, corner flags; grass patterns per ground; rain, driving rain, snow, heat and night with floodlights. Players have your skin, hair (all 18 styles), beard, build and boots, numbers on their backs, captain's armbands, striped, hooped and sashed kits, away kits when colours clash, goalkeeper kits; referee, linesmen with flags, managers who pace, shout and react, subs warming up in bibs (you, if you are on the bench)
 - [x] Animations: walk, run, sprint, kick, standing and sliding tackles, falling, headers, keeper dives, catches and throws, celebrations (arms up, aeroplane, knee slide, applause), hands on head, shrugs, limping, sitting; a smooth camera that follows the ball and you
@@ -1661,6 +1929,15 @@ From the first month you start on the bench at most stages: minutes must be earn
 - [x] Beefs on the pitch: in a played match players you have beef with carry a red BEEF tag and a ring at their feet; an opponent hunts you down, tackles harder and talks trash; a foul between you starts a scuffle (words, a HANDBAGS! banner, sometimes a booking for him) that the career remembers; a teammate with beef passes to you less
 - [x] Match animation, in the style the brief asked for (original art, nothing copied): an 8-frame running stride with bending knees and swinging arms (sprinters lean and pump their arms), a wind-up while you hold Shoot, a strike and follow-through, a low sliding tackle with grass spray, keepers who launch, fly and land on their side in a puff of dust, stumbles before a fall, headers with a jump, punches; scorers' celebrations (aeroplane, knee slide, backflip, dance, shush, arms up) while team-mates run over and applaud
 - [x] Match effects: dust from sprinting feet and bouncing balls, a 5-pixel ball that spins as it rolls and squashes when it lands, a speed trail on hard shots, screen shake on shots, posts and goals, a short freeze on your big strikes and on goals, the net bulging after a goal, and a slow-motion goal replay with a REPLAY bar (skip with the button, Space or tap; turn replays off in the pause menu)
+
+- [x] Face-offs: when players get mad at each other it shows on the pitch. After a foul the fouled player gets up and storms over, the two go nose to nose with chests out and angry veins, one shoves the other and he staggers back (sometimes he shoves back), a team-mate of each runs in and drags his man away while both keep shouting, and the referee walks in between with his arms out and then books the one who shoved (a straight red for violent conduct in an all-out-war beef) or just has words. A beef with you boils over almost every time he fouls you or you foul him; any hard foul between any two players can start one (more in derbies, more between hot-headed players). The career remembers it: news of the face-off, more heat on the beef, and a new beef can start with a player you went face to face with
+- [x] Tunnel stare-down: if you have beef with someone on the other team, the two of you step out of the line-up at the walk-out and go nose to nose, with a word each
+- [x] Movement: an acceleration lean, skidding stops with dust, a planted foot on sharp turns, backpedalling and side-stepping while facing the ball carrier, jockeying in a low stance, shielding the ball with your arms out when someone is on your back, getting up from the ground in two steps (knee, then rise), landing after headers. Each player has his own running style (standard, upright with high arms, long raking stride, short choppy steps) and cadence. Dribbling has real touches: the ball runs ahead and you catch it up, with longer touches when sprinting and bigger ones for poor ball control
+- [x] Skill moves (E or B on the keyboard, SKILL on touch): stepover, body feint, elastico, drag back, Cruyff turn, roulette, fake shot and nutmeg, chosen by direction. Whether it beats the defender depends on your dribbling against his tackling; beaten defenders are wrong-footed (NUTMEG! and the move's name pop up, the crowd roars), a defender who reads it can nick the ball. Computer players use skills too, more often the better they dribble
+- [x] Shots and passes with their own look and flight: placed side-foot, power (high follow-through), finesse (curls from outside the post back in), chip (hold Shoot, tap Through; the computer chips a keeper off his line), volley and half-volley, sliding finish (sprint into a first-time shot), header; free kicks rise over the wall and dip under the bar; weaker-foot shots are less accurate. Passes: short, one-touch, driven, outside of the foot, backheel, long, switch of play, whipped crosses that bend, keeper throws and punts. Fake a shot by tapping Skill while holding Shoot. Computer players plant and wind up before they strike, so a defender can still nip in
+- [x] Physical play: bodies never overlap; the stronger, heavier player gives less ground; collisions are shoulder to shoulder with a stumble for the one who loses, and a much stronger defender can knock the ball loose with a shoulder charge; carriers shield; defenders throw themselves into the line of a shot; fouled players are helped up by a team-mate; players who fouled argue with the referee, arms out
+- [x] Keepers: a set stance and a side-to-side shuffle when the opposition is near his goal; dives at full stretch for high balls and smothering low ones; comes out and claims crosses (catches or punches), then gets up; rolls the ball out or punts it; kneels after conceding
+- [x] Celebrations and emotions: new celebrations (pointing to the crowd, kissing the badge, calm walk with arms out) alongside the aeroplane, knee slide, flip, dance and shush; team-mates hug the scorer; the substitutes warming up jump for the goal; frustration after a miss (kicking the air), hands on hips and on head; the conceding keeper on his knees. Goal kinds (chip, volley, finesse, sliding finish) are named in the match report
 ## Your systems
 - Player creation & career stages · in the slice
 - Attributes & development / training · in the slice
@@ -1695,6 +1972,7 @@ From the first month you start on the bench at most stages: minutes must be earn
 - Start age and club, rivals and respect, class ratings, evening actions, dressing-room events and life moments · in the slice
 - Playable pixel match (engine, stadium and sprites, controls, matchday, results into the career) · in the slice
 - Talent potential choice, beefs (career and on the pitch), match animation and effects, goal replays · in the slice
+- Face-offs and stare-downs, movement states, skill moves, shot and pass kinds, physical play, keeper claims, celebrations · in the slice
 
 ## Keep
 -
@@ -1716,6 +1994,15 @@ From the first month you start on the bench at most stages: minutes must be earn
 
 ## Bugs and fixes
 Found while testing, and fixed. Each was reproduced before the fix and checked after it.
+
+Iteration 8 (face-offs, animation and gameplay system). Each entry: what went wrong, why, the fix, how it was tested.
+- Goals fell to 2.1 a match: nearly every mid-range shot had become a slow, curling finesse shot that scored about 7% of the time, and free kicks hit the wall 29 times in 29. Cause: the new shot kinds made curl the default for any angled shot, and free kicks had no path over the wall. Fix: an ordinary shot is a placed shot; finesse only from beyond 16 m and no slower than a placed shot; a free kick is solved to clear a 2.3 m wall at 9.15 m and drop under the bar. Tested over 40 matches: 2.83 goals a match (2.88 before this iteration). Aimed corner shots by you: 71 goals in 270 over 11 seeds, against 65 in 270 before.
+- Too many cards and face-offs: 12 red cards in 30 matches and 1.2 face-offs a match. Cause: every fight booked both players and a beef pair could see red at any heat. Fix: a face-off between two computer players never ends in a red and books only the shover; a red needs a beef at heat 80 or more; the fight chance was lowered (tuning value fightChance). Tested over 40 matches: 0.4 to 0.7 face-offs, about 1.4 yellows and 0.1 reds a match.
+- Players squaring up merged into one figure, the camera stayed elsewhere, the speech bubbles overlapped and the fouled player chased the other across the pitch. Fix: the two face each other side by side 1.2 m apart and stop there, the camera centres on the fight, bubbles stack, and the referee steps in from the side. Tested with screenshots of each stage (storm, face, shove, pull apart, referee).
+- The tunnel stare-down was over before the pre-match scene showed it. Fix: it runs from 4.6 to 9.6 seconds into the scene. Tested with a screenshot at 7.9 s.
+- Keepers never came for crosses. Cause: the claim check ran after the dive check, which returned first; the landing point was worked out wrongly; and the keeper gave up halfway. Fix: the claim check runs first, aims where the ball falls to 1.2 m, and once he goes he keeps going. Tested over 20 crosses: 6 catches, 13 headers by attackers, 1 left alone; a screenshot shows a catch.
+- Players skidded on almost every change of pace. Fix: a skid needs a hard stop from above 3 m/s. Checked on the pose sheet and in play.
+- Remaining problems: players still turn in 4 directions; face-offs between two computer players only follow hard fouls; keepers claim crossed passes, not shots; the weak foot shows only in accuracy, not in a different animation; headers rarely score (1 in 19 over 40 matches); free kicks are mostly saved (0 in 37 went in).
 
 Iteration 7 (talent potential, beefs, match animation). Each entry: what went wrong, why, the fix, how it was tested.
 - Beefs never ended: in a three-season test every beef climbed to 100 heat and stayed there. Cause: a running beef escalated more often than it cooled. Fix: escalation is less likely, beefs older than six months fade faster, and a player who loses three rounds to you concedes. Tested: in a career that never answers, 11 beefs started over three seasons; none passed 61 heat and they cooled off on their own (one was still cooling at the end).

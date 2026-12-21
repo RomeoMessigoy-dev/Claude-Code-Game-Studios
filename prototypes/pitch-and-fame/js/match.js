@@ -455,7 +455,7 @@ const Match = (() => {
             const ast = e.ast ? byId(e.ast) : null;
             if (p) { ps(p.id).g++; if (p.user) { U.goals++; U.sot++; } }
             if (ast) { ps(ast.id).a++; if (ast.user) { U.assists++; U.keyPasses++; } }
-            const how = e.kind === 'pen' ? 'from the penalty spot' : e.kind === 'fk' ? 'with a stunning free kick' : e.kind === 'head' ? 'with a thumping header' : Fresh.line('c-how', LINES.how);
+            const how = e.kind === 'pen' ? 'from the penalty spot' : e.kind === 'fk' ? 'with a stunning free kick' : e.kind === 'head' ? 'with a thumping header' : e.kk === 'chip' ? 'with a cheeky chip over the keeper' : e.kk === 'volley' ? 'with a sweet volley' : e.kk === 'finesse' ? 'curling it into the corner' : e.kk === 'slideshot' ? 'sliding in at the far post' : Fresh.line('c-how', LINES.how);
             const txt = e.own ? `GOAL! An own goal by ${e.own} gifts ${sides[i].short} the goal.` : Core.fill(Fresh.line('c-goal', LINES.goal), { p: p ? p.name : sides[i].short, t: sides[i].short, how, how2: Fresh.line('c-how2', LINES.how2) }) + (ast ? ` Assist: ${ast.name}.` : '');
             ev(m, 'goal', i, txt, p ? p.id : null); events[events.length - 1].ast = ast ? ast.id : null;
           } else if (e.t === 'save') {
@@ -490,7 +490,7 @@ const Match = (() => {
       if (!htDone) ev(45, 'ht', -1, `Half-time: ${H.short} ${st.goals[0]}-${st.goals[1]} ${A.short}`);
       st.poss = P.poss.slice(); st.passes = P.passes.slice(); st.passOk = P.passOk.slice();
       const pu = P.user || {};
-      ['passes', 'passOk', 'dribbles', 'dribblesWon', 'tackles', 'interceptions', 'fouls', 'errors', 'beefClash'].forEach(k => { U[k] = pu[k] || 0; });
+      ['passes', 'passOk', 'dribbles', 'dribblesWon', 'tackles', 'interceptions', 'fouls', 'errors', 'beefClash', 'faceoffs', 'skills', 'fightMin'].forEach(k => { U[k] = pu[k] || 0; }); U.fightWith = (pu.fightWith || []).slice();
       U.keyPasses += pu.keyPasses || 0;
       U.mins = pu.mins || 0;
       if (pu.injured) U.injured = true;

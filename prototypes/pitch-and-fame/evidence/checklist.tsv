@@ -36,3 +36,12 @@ M2	pass	evidence/screens/25-live-rating.png	Live feed ticks with your rating: 6.
 C1	pass	evidence/screens/20-live.png	Starting lower-league and established players were on the bench in early matches; selection uses form, trust and training (js/match.js:33)
 C2	pass	evidence/measured.txt	Same seed with and without a nightclub-brawl controversy: reputation 9 -> 3 at once, and 6 vs 11 two weeks later; marketability 47.6 vs 52.7; followers lower. Injury risk per 90 min 1.33% at fatigue 0 vs 3.31% at fatigue 60. Buying the dearest item weekly as a lower-league pro took the bank from 18000 to -2478 by week 26, then forced sales (5 bought, 2 left)
 C3	pass	evidence/measured.txt	From age 31 over 3 seasons pace fell 69 -> 52 and overall 75 -> 73; a named rival for the place appeared; 29 transfer stories; call-ups by national rank (js/intl.js:156)
+F46	pass	evidence/iteration-8-faceoff-shove.png	Storm, square-up, shove, pull-apart and referee stages captured in order (iteration-8-faceoff-storm/face/shove/pull/ref.png); 18-29 face-offs in 40 simulated matches
+F47	pass	evidence/iteration-8-tunnel-staredown.png	Stare-down shown 4.6-9.6 s into the walk-out when you have a beef on the other team
+F48	pass	evidence/iteration-8-jockey.png	Jockey, backpedal, sidestep, shield, skid, turn and two-step get-up poses render without errors on the pose sheet; jockeying defender shown in play
+F49	pass	evidence/iteration-8-nutmeg.png	All 8 moves run without error in the test harness; the nutmeg beat the defender (skills 1, dribbles won 1); 156 AI skill moves in 40 matches, 90 succeeded
+F50	pass	evidence/iteration-8-chip.png	Chip flew at 3.2 m and scored; 40 matches: placed 64 goals in 342, power 40 in 114, finesse 34 shots, free kicks 37, headers 19, penalties 8 in 12
+F51	pass	evidence/iteration-8-handbags.png	2822 shoulder collisions and 23 shoulder-charge steals in 40 matches; no overlapping bodies on screen
+F52	pass	evidence/iteration-8-keeper-claim.png	Keeper caught a cross ('Keeper's!'); 20 test crosses: 6 claims, 13 attacker headers, 1 left alone
+F53	pass	evidence/iteration-8-celebration.png	New celebrations and team-mate hugs after a goal; conceding keeper kneels
+S34	pass	evidence/iteration-8-faceoff-face.png	Every part listed in the slice is shown in the iteration-8 screenshots and checked in the 40-match test

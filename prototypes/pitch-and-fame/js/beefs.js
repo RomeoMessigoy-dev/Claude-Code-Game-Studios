@@ -49,6 +49,7 @@ const Beefs = (() => {
     banter: ['Online banter between {u} and {p} turns nasty', '{p} replies to {u}\u2019s post with a clown emoji'],
     former: ['{p} says {u} "forgot where he came from" after leaving', '{p} on his old teammate {u}: "He only cared about himself."'],
     spotlight: ['{p} is tired of hearing about {u}', '{p} says {u} gets "too much credit for too little"'],
+    faceoff: ['{p} and {u} went nose to nose on the pitch, and it is not over', '{p} after the face-off with {u}: "He wants to get in my face? Fine."'],
   };
   const DISS = [
     '{p} posts a highlight of himself skinning {u}. Caption: "Light work."',
@@ -191,7 +192,8 @@ const Beefs = (() => {
       b.met++; b.lastMet = S.day;
       const o = { p: p.ln, u: u.ln, m: ri(20, 88) };
       if (!played) { if (won === false && lost) heat(b, 4, `${p.ln}\u2019s team beat yours while you watched`); return; }
-      const clash = U.beefClash || 0;
+      const clash = (U.beefClash || 0) + ((U.fightWith || []).includes(p.id) ? 1 : 0);
+      if (played && U.fightMin) o.m = U.fightMin;
       if (clash || (b.heat >= 45 && chance(0.22 + b.heat / 400))) {
         const t = fill(Fresh.line('bf-scuffle', SCUFFLE), o);
         Media.news({ type: 'gossip', cred: 'confirmed', outlet: 'touch', head: t, tags: ['user', 'beef'] });
@@ -203,6 +205,8 @@ const Beefs = (() => {
     });
     // a new beef from this game: you embarrassed someone, or a nasty challenge
     if (!played || !opp || Object.keys(s.list).length >= T.beefMax) return;
+    // a face-off with someone you had no beef with: it may well start one
+    if (Object.keys(s.list).length < T.beefMax) (U.fightWith || []).forEach(id => { const p = S.players[id]; if (p && !s.list[id] && p.club === oppId && chance(0.45)) { start(p, 'faceoff', `after the face-off in the ${U.fightMin || ri(10, 88)}th minute`); Media.news({ type: 'gossip', cred: 'confirmed', outlet: 'touch', head: `${S.user.ln} and ${p.ln} go nose to nose`, body: 'Team-mates had to drag them apart.', tags: ['user', 'beef'] }); } });
     const squad = opp.squad.filter(id => id !== 'U' && S.players[id] && !s.list[id]).map(id => S.players[id]);
     const grp = Data.POS_GROUP[u.pos];
     const facing = squad.filter(p => hot(p) && (grp === 'ATT' || grp === 'MID' ? Data.POS_GROUP[p.pos] === 'DEF' || p.pos === 'CDM' : Data.POS_GROUP[p.pos] !== 'DEF')).sort((a, b) => b.ca - a.ca);

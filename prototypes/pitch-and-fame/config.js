@@ -45,6 +45,10 @@ window.CONFIG = {
   beefMax: { value: 3, min: 1, max: 6, step: 1 },                    // most beefs you can have running at once
   beefWeeklyChance: { value: 0.045, min: 0, max: 0.3, step: 0.005 }, // base weekly chance a new beef starts (fame and temperament add to it)
   beefReachBase: { value: 0.42, min: 0.1, max: 0.9, step: 0.02 },    // base chance reaching out privately ends a beef (heat lowers it)
+  skillBase: { value: 0.4, min: 0.1, max: 0.8, step: 0.02 },        // base chance a skill move beats the nearest defender (dribbling v tackling adds to it)
+  aiSkill: { value: 1, min: 0, max: 3, step: 0.1 },                  // how often computer players try skill moves (0 = never)
+  fightChance: { value: 0.08, min: 0, max: 0.6, step: 0.01 },        // chance a hard foul between any two players turns into a face-off (beefs: much higher)
+  shoulderSteal: { value: 0.18, min: 0, max: 0.6, step: 0.02 },      // chance a much stronger defender knocks the ball loose with a shoulder charge
   // ---- Selection & trust ------------------------------------------------------------------
   benchSubChance: { value: 0.55, min: 0, max: 1, step: 0.05 },        // chance a fit bench player comes on
   trustPerRating: { value: 2.2, min: 0, max: 6, step: 0.1 },          // manager trust change per rating point away from 6.6
