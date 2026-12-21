@@ -111,6 +111,19 @@ const Save = (() => {
     S.lastSave = { slot, day: S.day };
     return local || remote;
   }
+  // The Save button: always this browser (instant, unlimited); the online copy at most once every two minutes,
+  // so pressing it often never piles writes onto the artifact storage. Nothing here talks to Claude.
+  const QUICK_GAP = 120000; let lastCloudQuick = 0;
+  async function quick() {
+    if (!S || !S.user) return { ok: false };
+    const slot = S.lastSave && /^slot[123]$/.test(S.lastSave.slot) ? S.lastSave.slot : 'slot1';
+    const val = { meta: meta(), state: snapshot() };
+    const local = await put(slot, val);
+    let online = 'skip';
+    if (Date.now() - lastCloudQuick > QUICK_GAP) { lastCloudQuick = Date.now(); online = (await cloudPut(slot, val)) ? 'yes' : 'none'; }
+    S.lastSave = { slot, day: S.day };
+    return { ok: local || online === 'yes', slot, local, online, wait: Math.ceil((QUICK_GAP - (Date.now() - lastCloudQuick)) / 1000) };
+  }
   /** Load the newer of the device copy and the artifact copy. */
   async function load(slot) {
     const [l, m] = await Promise.all([get(slot), cloudMeta(slot)]);
@@ -166,5 +179,5 @@ const Save = (() => {
   }
   function importText(t) { const d = JSON.parse(t); if (!d.state || !d.state.user) throw new Error('Not a Pitch & Fame save'); restore(d.state); return true; }
   function importFile(file) { return file.text().then(importText); }
-  return { save, load, list, auto, del: delBoth, exportFile, exportText, importFile, importText, restore, snapshot, inCloud };
+  return { save, quick, load, list, auto, del: delBoth, exportFile, exportText, importFile, importText, restore, snapshot, inCloud };
 })();

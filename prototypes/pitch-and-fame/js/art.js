@@ -50,7 +50,7 @@ const Art = (() => {
 
   const SKIN = ['#f6d7c3', '#e8b896', '#c98e66', '#a26a45', '#7a4b2e', '#4f2f1d'];
   const HAIRC = ['#1b1410', '#3b2416', '#6b4423', '#a8743a', '#d8b46a', '#8c8c8c', '#b23a1e'];
-  const HAIRS = ['Buzz cut', 'Short crop', 'Curly top', 'Long tied', 'Afro', 'Mohawk', 'Bald', 'Side part'];
+  const HAIRS = ['Buzz cut', 'Short crop', 'Curly top', 'Long tied', 'Afro', 'Mohawk', 'Bald', 'Side part', 'Shoulder-length', 'Long flowing', 'Man bun', 'Dreadlocks', 'Long braids', 'Long curls', 'Mullet', 'Slicked back', 'Messy fringe', 'Surfer waves'];
   const BEARDS = ['Clean-shaven', 'Stubble', 'Full beard', 'Goatee'];
   const TATTOOS = ['None', 'Neck script', 'Arm sleeve', 'Neck and both arms'];
   /** The user's avatar: head, hair, beard and kit in club colours with shirt number. */
@@ -58,16 +58,34 @@ const Art = (() => {
     look = look || {}; size = size || 96;
     const skin = SKIN[look.skin || 0], hc = HAIRC[look.hairColor || 0];
     const [k1, k2] = kit || ['#2a6df4', '#ffffff'];
-    const hair = [
-      `<path d="M27 30 C27 17 53 17 53 30 L53 27 C53 20 27 20 27 27 Z" fill="${hc}" opacity=".85"/>`,
-      `<path d="M26 31 C25 14 55 14 54 31 C52 24 47 21 40 21 C33 21 28 24 26 31 Z" fill="${hc}"/>`,
-      `<g fill="${hc}">${[28, 33, 38, 43, 48, 52].map((x, i) => `<circle cx="${x}" cy="${21 + (i % 2) * 2}" r="5.5"/>`).join('')}</g>`,
-      `<path d="M25 33 C23 13 57 13 55 33 C54 25 48 20 40 20 C32 20 26 25 25 33 Z" fill="${hc}"/><circle cx="40" cy="12" r="5" fill="${hc}"/>`,
-      `<ellipse cx="40" cy="22" rx="18" ry="13" fill="${hc}"/>`,
-      `<rect x="36" y="12" width="8" height="16" rx="3" fill="${hc}"/>`,
-      ``,
-      `<path d="M26 31 C25 14 55 14 54 31 C50 22 44 21 36 22 L33 26 C30 26 28 28 26 31 Z" fill="${hc}"/>`,
-    ][(look.hair || 0) % 8];
+    // each style: [behind the head (long hair falls over the shoulders), on top of the head]
+    const F = d => `<path d="${d}" fill="${hc}"/>`;
+    const lock = (xs, y0, y1, w) => xs.map(x => `<path d="M${x} ${y0} C${x - 2.5} ${(y0 + y1) / 2} ${x + 2.5} ${(y0 + y1) / 2} ${x} ${y1}" stroke="${hc}" stroke-width="${w}" stroke-linecap="round" fill="none"/>`).join('');
+    const shade = d => `<path d="${d}" stroke="#000" stroke-opacity=".22" stroke-width="1" fill="none" stroke-linecap="round"/>`;
+    const CAP = 'M25.5 32 C23.5 13 56.5 13 54.5 32 C53 25 48 21 40 21 C32 21 27 25 25.5 32 Z';
+    const CROP = 'M25.5 33 C24 13 56 13 54.5 33 L53 27 C50 22 45 20.5 40 21 C34 20.5 29 22.5 27 27 Z';
+    const curls = (rows) => rows.map(([y, xs, r]) => xs.map(x => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')).join('');
+    const STY = [
+      ['', `<path d="M26.5 31 C26 16 54 16 53.5 31 C53 24 48 20.5 40 20.5 C32 20.5 27 24 26.5 31 Z" fill="${hc}" opacity=".8"/>`],
+      ['', F(CROP) + F('M26 31 L27.6 31 L28 38.5 L26.4 37.5 Z M54 31 L52.4 31 L52 38.5 L53.6 37.5 Z')],
+      ['', `<g fill="${hc}">${curls([[17, [30, 35, 40, 45, 50], 5.2], [21, [26.5, 31, 35.5, 40, 44.5, 49, 53.5], 5.4], [27, [25.5, 54.5], 4.4]])}</g>`],
+      [F('M49 22 C63 26 63 46 58 60 C55 52 54 41 48 31 Z') + shade('M54 30 C57 38 57 48 56 56'), F(CAP) + `<rect x="50" y="22.5" width="4" height="3" rx="1" fill="#000" opacity=".3"/>`],
+      [`<ellipse cx="40" cy="25" rx="22" ry="18" fill="${hc}"/>`, F('M24.5 31 C23 19 30 14.5 40 14.5 C50 14.5 57 19 55.5 31 C52 24 46 22 40 22 C34 22 28 24 24.5 31 Z')],
+      ['', `<path d="${CAP}" fill="${hc}" opacity=".3"/>` + F('M35.5 27 L34.5 9.5 L40 5.5 L45.5 9.5 L44.5 27 Z')],
+      ['', ''],
+      ['', F('M25.5 32 C24 13 56 13 54.5 32 C52 24 47 22 42 22 C38 24.5 32 28 26.5 31 Z') + shade('M43 15.5 C42.5 18 42 20 42 22')],
+      [F('M24 28 C22 12 58 12 56 28 L57.5 53 C52 56 48 55 46 50 L34 50 C32 55 28 56 22.5 53 Z'), F('M25 34 C22 13 58 13 55 34 L55.5 45 C53.5 41 52.5 34 52 28 C48 22 44 21 40 21 C36 21 32 22 28 28 C27.5 34 26.5 41 24.5 45 Z')],
+      [F('M23 28 C20 10 60 10 57 28 L60.5 64 C54 68 48 64 47 57 L33 57 C32 64 26 68 19.5 64 Z') + shade('M24 40 C23 50 22 58 22 64 M56 40 C57 50 58 58 58 64'), F('M24.5 36 C22 12 58 12 55.5 36 L56.5 52 C53.5 46 53 37 52.5 29 C50 23 45 20.5 41 21 L40 23.5 L39 21 C35 20.5 30 23 27.5 29 C27 37 26.5 46 23.5 52 Z') + shade('M40 14 L40 23')],
+      ['', F(CAP) + `<circle cx="40" cy="12.5" r="6.5" fill="${hc}"/><rect x="36" y="17" width="8" height="2" rx="1" fill="#000" opacity=".3"/>`],
+      [F('M23 30 C21 11 59 11 57 30 Z') + lock([24, 28.5, 33, 47, 51.5, 56], 24, 60, 4.4), F(CAP) + lock([27.5, 52.5], 26, 45, 3.6) + shade('M31 18 L32 22 M36 16.5 L36.5 21 M40 16 L40 21 M44 16.5 L43.5 21 M49 18 L48 22')],
+      [lock([27, 31, 49, 53], 30, 62, 2.8) + `<g fill="#d4a017">${[27, 31, 49, 53].map(x => `<circle cx="${x}" cy="62.5" r="1.4"/>`).join('')}</g>`, F('M26 31 C25 15 55 15 54 31 C52 24 47 21 40 21 C33 21 28 24 26 31 Z') + shade('M31 22 L29 30 M35.5 20.5 L34.5 28.5 M40 20 L40 28 M44.5 20.5 L45.5 28.5 M49 22 L51 30')],
+      [`<g fill="${hc}">${curls([[24, [21, 27, 53, 59], 6.2], [32, [20, 26, 54, 60], 6], [40, [21, 26.5, 53.5, 59], 5.8], [48, [22, 27.5, 52.5, 58], 5.5], [54, [24, 30, 50, 56], 5]])}<ellipse cx="40" cy="20" rx="19" ry="11"/></g>`, `<g fill="${hc}">${curls([[16.5, [31, 36, 41, 46, 50], 5], [21, [26, 30.5, 35, 40, 45, 49.5, 54], 5], [29, [25, 55], 4.4], [36, [24.8, 55.2], 3.8]])}</g>`],
+      [F('M27 30 L24.5 57 C29.5 59.5 34 58.5 35 55 L45 55 C46 58.5 50.5 59.5 55.5 57 L53 30 Z'), F(CROP)],
+      ['', F('M26 30 C25 13 55 13 54 30 C53 26 50 22.5 40 22.5 C30 22.5 27 26 26 30 Z') + `<path d="M31.5 18 C36.5 15.5 44 15.5 49 18.5" stroke="#fff" stroke-opacity=".28" stroke-width="1.5" fill="none"/>` + shade('M30 23 C34 19 46 19 50 23')],
+      ['', F('M25.5 33 C23 12 57 12 54.5 33 C53.5 29.5 52.5 27 50.5 27.5 L48.5 23 L45.5 28.5 L42.5 23 L39.5 28.5 L36.5 23 L33.5 28.5 L30.5 24 L28.5 28.5 C27 29.5 26 31 25.5 33 Z')],
+      [F('M24 28 C21 12 59 12 56 28 L58.5 49 C55.5 52 52 50 51 47 L29 47 C28 50 24.5 52 21.5 49 Z') + shade('M24 34 C23 40 25 44 23 48 M56 34 C57 40 55 44 57 48'), F('M25 35 C22 13 58 13 55 35 C54 30 53 27 51 26 C48 28 46 24 43 25 C40 27 38 23 35 25 C32 27 30 24 28 27 C27 29 26 32 25 35 Z')],
+    ];
+    const [hairBack, hair] = STY[(look.hair || 0) % STY.length];
     const beard = [``, `<path d="M30 40 C31 50 49 50 50 40 C48 46 32 46 30 40 Z" fill="${hc}" opacity=".35"/>`,
       `<path d="M29 37 C29 53 51 53 51 37 C50 44 46 47 40 47 C34 47 30 44 29 37 Z" fill="${hc}"/>`,
       `<path d="M36 44 C36 50 44 50 44 44 Z" fill="${hc}"/>`][(look.beard || 0) % 4];
@@ -81,6 +99,7 @@ const Art = (() => {
       <path d="M12 80 C12 62 24 56 40 56 C56 56 68 62 68 80 Z" fill="${k1}"/>
       <path d="M33 56 L40 64 L47 56 Z" fill="${k2}"/>
       <text x="40" y="76" text-anchor="middle" font-size="10" font-weight="800" fill="${k2}" font-family="Inter,system-ui,sans-serif">${num || ''}</text>
+      ${hairBack}
       <rect x="35" y="46" width="10" height="11" fill="${skin}"/>
       <ellipse cx="40" cy="34" rx="13" ry="15" fill="${skin}"/>
       <ellipse cx="27" cy="35" rx="2.5" ry="4" fill="${skin}"/><ellipse cx="53" cy="35" rx="2.5" ry="4" fill="${skin}"/>

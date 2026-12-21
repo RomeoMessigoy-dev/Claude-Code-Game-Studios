@@ -60,6 +60,8 @@ addEventListener('keydown', e => {
   if (!e.repeat) { down.add(e.code); hit.add(e.code); }
   const typing = ['INPUT', 'SELECT', 'TEXTAREA'].includes((document.activeElement || {}).tagName);
   if (!typing && (e.code === 'Space')) e.preventDefault();
+  // Ctrl+S / Cmd+S presses the game's own Save button instead of the browser's save-page
+  if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') { e.preventDefault(); const b = document.querySelector('[data-a="quickSave"]:not([disabled])'); if (b) b.click(); }
 });
 addEventListener('keyup', e => down.delete(e.code));
 addEventListener('pointerdown', () => startAudio());

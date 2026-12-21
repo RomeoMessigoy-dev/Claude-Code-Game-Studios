@@ -1056,6 +1056,8 @@ The final result should feel like a complete football career universe, not a rep
 
 After play: Also add every single real player from those clubs plus and real legends and when I beat a record it tells me (answers: real squads for all 11 leagues; legends in history, the GOAT table and records)
 
+
+After play: Make the hairs longer and add more hairs plus also add a save button but make it so that my usage won't run out
 **Pitch:** Live a pro footballer's whole life — academy to legend — where every match, headline, post, deal and argument feeds the next chapter of your story.
 
 **Genre:** career & life sim (management sim + life sim + choice-driven story) *(inferred (strong))*
@@ -1114,6 +1116,8 @@ From the first month you start on the bench at most stages: minutes must be earn
 - [x] Real players: every top-division club of the 11 leagues starts with its real players as remembered from 2025/26 (2,133 of them, real age, position, nationality and a rating); thin squads are topped up with generated players; summer 2026 transfers are not known. Today's biggest names (Messi, Ronaldo, Lewandowski, Modrić, Kane, Salah, Mbappé, Haaland and others) carry their real careers so far, approximate. Real squads apply to new careers; older saves keep their players
 - [x] Legends: 41 retired greats (Pelé, Maradona, Cruyff, Di Stéfano, Beckenbauer, Puskás, Zidane, Ronaldo Nazário and more) sit in the GOAT table and the generation lists with their approximate careers and real honours
 - [x] Real records: each league's single-season scoring record (Haaland 36, Messi 50, Lewandowski 41…), each real club's all-time top scorer (Henry 228, Messi 672…), and records like Ronaldo's 140 Champions League goals, Klose's 16 World Cup goals, Messi's 91 in a year and 8 Ballon d'Ors. You get a message when one comes into sight, when you equal it and when you break it; a History tab shows every record, its holder and your progress
+- [x] Hair: 18 hairstyles (10 new: shoulder-length, long flowing, man bun, dreadlocks, long braids, long curls, mullet, slicked back, messy fringe, surfer waves); long hair falls behind the head and over the shoulders; the existing styles are fuller and longer. A free Barber on the Lifestyle screen changes hairstyle, colour and facial hair mid-career
+- [x] Save button in the top bar (and Ctrl+S): saves to your current slot in this browser instantly and as often as you like; the online copy in your private artifact storage updates at most once every 2 minutes. Playing and saving never use Claude usage: the game runs entirely in your browser
 - [x] Anti-repetition: commentary, headlines, quotes and verdicts avoid recently used lines; story events have cooldowns; every season opens as a chapter with storylines drawn from where your career is (a new club, a new manager, a contract year, a comeback, a title charge, a rival) that never repeats its main thread, and closes with a review
 
 ## Your systems
@@ -1146,6 +1150,7 @@ From the first month you start on the bench at most stages: minutes must be earn
 - History database, player pages, GOAT legacy · in the slice
 - Anti-repetition memory and season chapters · in the slice
 - Real players, legends and real records · in the slice
+- Hairstyles, barber, quick save · in the slice
 
 ## Keep
 -

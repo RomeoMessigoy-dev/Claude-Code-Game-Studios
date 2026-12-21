@@ -86,6 +86,7 @@ const UI = (() => {
           </div>
           <div class="adv">
             <span class="nextfx">${next ? `Next: ${next.day === S.day ? '<b>TODAY</b>' : shortDate(next.day)} vs ${esc(Comp.sideName(next.h === u.club || next.h === (u.callup && u.callup.nat) ? next.a : next.h))}` : 'No fixtures scheduled'}</span>
+            ${B('quickSave', '', Art.icon('save', 14) + ' Save', 'ghost', liveOn ? 'disabled' : 'title="Save now (Ctrl+S)"')}
             ${B('next', '', Art.icon('play', 14) + ' Next day', 'ghost', liveOn || S.over ? 'disabled' : 'title="Space"')}
             ${B('cont', '', Art.icon('next', 14) + ' Continue', 'primary', liveOn || S.over ? 'disabled' : 'title="N: advance until something needs you"')}
           </div>
@@ -488,6 +489,10 @@ const UI = (() => {
     const dests = ['home with family', 'Dubai', 'Ibiza', 'the Maldives', 'Los Angeles', 'the Alps'];
     return `<div class="grid g3">${card('Tonight', `<p>${free ? '<b class="good">Your evening is free.</b>' : 'Tonight: <b>' + esc(S.life.eveningWhat) + '</b>. One plan per evening.'}</p><div class="opts">${acts.map(([k, l, d]) => `<button class="opt" data-a="activity" data-x="${k}" ${free ? '' : 'disabled'}><b>${l}</b><small>${d}</small></button>`).join('')}</div>`)}
       ${card('Holiday', `<p class="muted">Up to 7 days, only when there is no match in the next 3 days. Mid-season trips cost sharpness and trust.</p><div class="opts">${dests.map(d => `<button class="opt" data-a="holiday" data-x="${esc(d)}"><b>${esc(d[0].toUpperCase() + d.slice(1))}</b></button>`).join('')}</div>`)}
+      ${card('Barber', `<div class="barber">${Art.avatar(u.look, 84, kitOf(), u.shirt)}<div class="grow">
+        <label>Hairstyle <select data-a="barber" data-k="hair">${Art.HAIRS.map((h, i) => `<option value="${i}" ${(u.look.hair || 0) === i ? 'selected' : ''}>${esc(h)}</option>`).join('')}</select></label>
+        <label>Hair colour <select data-a="barber" data-k="hairColor">${['Black', 'Dark brown', 'Brown', 'Light brown', 'Blond', 'Grey', 'Red'].map((h, i) => `<option value="${i}" ${(u.look.hairColor || 0) === i ? 'selected' : ''}>${h}</option>`).join('')}</select></label>
+        <label>Facial hair <select data-a="barber" data-k="beard">${Art.BEARDS.map((h, i) => `<option value="${i}" ${(u.look.beard || 0) === i ? 'selected' : ''}>${esc(h)}</option>`).join('')}</select></label></div></div><p class="muted">Free, and it shows straight away on your avatar.</p>`)}
       ${card('Wellbeing', kv([['Morale', bar(u.morale, 100, '#e2c541')], ['Privacy', bar(u.privacy, 100, '#8fa6d9')], ['Fame', bar(u.fame, 100, '#c77dff')], ['Owned', u.owned.length ? u.owned.map(id => esc((Data.SHOP.find(s => s.id === id) || {}).name || id)).join(', ') : 'Nothing yet'], ['Home', u.home ? esc(u.home) : 'Club-provided flat']]))}</div>${card('Luxury shop', `<div class="grid g2">${shop}</div>`)}`;
   };
 
@@ -722,7 +727,7 @@ const UI = (() => {
     next: () => advance(false), cont: () => advance(true),
     newCareer: () => { S = null; view.creator = defaults(); live = null; screen = 'create'; render(); },
     toTitle: () => { S = null; live = null; screen = 'title'; refreshSlots(); },
-    randomise: () => { const o = defaults(); const rn = (a, b) => a + Math.floor(Math.random() * (b - a + 1)); const nat = Data.NATIONS[rn(0, Data.NATIONS.length - 1)][0]; const grp = (Data.NATIONS.find(n => n[0] === nat) || [])[4] || 'en'; const g = Data.NAMES[grp] || Data.NAMES.en; o.fn = g.f[rn(0, g.f.length - 1)]; o.ln = g.l[rn(0, g.l.length - 1)]; o.nat = nat; o.pos = Data.POSITIONS[rn(0, 13)]; o.style = (Data.PLAY_STYLES[o.pos] || [''])[0]; o.height = rn(168, 196); o.foot = Math.random() < 0.25 ? 'Left' : 'Right'; o.weak = rn(1, 4); Object.keys(o.pers).forEach(k => { o.pers[k] = rn(5, 18); }); o.look = { skin: rn(0, 5), hair: rn(0, 7), hairColor: rn(0, 6), beard: rn(0, 3), tattoo: rn(0, 3), boots: rn(0, 5) }; o.stage = Object.keys(Player.STAGES)[rn(0, 5)]; o.country = Data.LEAGUE_ORDER[rn(0, 10)]; o.age = { youth: 16, amateur: 19, semipro: 21, lower: 22, established: 25, elite: 27 }[o.stage]; o.shirt = rn(2, 30); view.creator = o; render(); },
+    randomise: () => { const o = defaults(); const rn = (a, b) => a + Math.floor(Math.random() * (b - a + 1)); const nat = Data.NATIONS[rn(0, Data.NATIONS.length - 1)][0]; const grp = (Data.NATIONS.find(n => n[0] === nat) || [])[4] || 'en'; const g = Data.NAMES[grp] || Data.NAMES.en; o.fn = g.f[rn(0, g.f.length - 1)]; o.ln = g.l[rn(0, g.l.length - 1)]; o.nat = nat; o.pos = Data.POSITIONS[rn(0, 13)]; o.style = (Data.PLAY_STYLES[o.pos] || [''])[0]; o.height = rn(168, 196); o.foot = Math.random() < 0.25 ? 'Left' : 'Right'; o.weak = rn(1, 4); Object.keys(o.pers).forEach(k => { o.pers[k] = rn(5, 18); }); o.look = { skin: rn(0, 5), hair: rn(0, Art.HAIRS.length - 1), hairColor: rn(0, 6), beard: rn(0, 3), tattoo: rn(0, 3), boots: rn(0, 5) }; o.stage = Object.keys(Player.STAGES)[rn(0, 5)]; o.country = Data.LEAGUE_ORDER[rn(0, 10)]; o.age = { youth: 16, amateur: 19, semipro: 21, lower: 22, established: 25, elite: 27 }[o.stage]; o.shirt = rn(2, 30); view.creator = o; render(); },
     startCareer: () => startCareer(),
     cpos2: x => { const o = view.creator; o.pos2 = o.pos2.includes(x) ? o.pos2.filter(p => p !== x) : o.pos2.concat(x).slice(-2); render(); },
     clook: x => { const [k, v] = x.split(':'); view.creator.look[k] = +v; render(); },
@@ -766,6 +771,11 @@ const UI = (() => {
     clubTab: x => { view.club = x; render(); },
     histTab: x => { view.history = x; render(); },
     calMonth: x => { view.calMonth = x ? P(x) : null; render(); },
+    quickSave: () => { Save.quick().then(r => {
+      if (!r.ok) return toast('Saving failed: this browser\u2019s storage is full or blocked. Try Export save file in Save & Settings.', 'bad');
+      const where = r.slot.replace('slot', 'slot ');
+      toast(r.online === 'yes' ? `Saved to ${where}, in this browser and your online copy.` : r.online === 'skip' ? `Saved to ${where} in this browser. The online copy updates at most every 2 minutes (next in ${r.wait}s).` : `Saved to ${where} in this browser.`, 'good');
+    }); },
     saveSlot: x => { Save.save(x).then(ok => { toast(ok ? 'Saved to ' + x.replace('slot', 'slot ') + '.' : 'Saving failed: storage is full or blocked.', ok ? 'good' : 'bad'); refreshSlots(); }); },
     loadSlot: x => { Save.load(x).then(ok => { if (!ok) { toast('That slot is empty.', 'bad'); return; } live = null; screen = 'home'; toast('Career loaded.', 'good'); refreshSlots(); }); },
     delSlot: x => ask('Delete this save? It cannot be brought back.', 'Delete', () => Save.del(x).then(refreshSlots), true),
@@ -845,6 +855,7 @@ const UI = (() => {
       else { o[k] = ['dobD', 'dobM'].includes(k) ? +v : v; if (k === 'pos') { o.style = (Data.PLAY_STYLES[v] || [''])[0]; o.pos2 = o.pos2.filter(p => p !== v); if (v === 'GK') o.pos2 = []; } if (k === 'nat' && o.nat2 === v) o.nat2 = ''; }
       render();
     } else if (el.dataset.a === 'plan') { S.user.plan[+el.dataset.k] = el.value; toast('Plan updated.'); render(); }
+    else if (el.dataset.a === 'barber') { S.user.look = S.user.look || {}; S.user.look[el.dataset.k] = +el.value; toast(el.dataset.k === 'hair' ? 'New hairstyle: ' + Art.HAIRS[+el.value] + '.' : 'New look.', 'good'); render(); }
     else if (el.dataset.a === 'worldLg') { view.world = el.value; render(); }
     else if (el.dataset.a === 'importFile' && el.files[0]) { Save.importFile(el.files[0]).then(() => { live = null; screen = 'home'; toast('Save imported.', 'good'); window.game && window.game._setScene('play'); render(); }).catch(err => toast('Import failed: ' + err.message, 'bad')); }
   });
