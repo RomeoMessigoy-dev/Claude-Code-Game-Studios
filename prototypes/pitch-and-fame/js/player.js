@@ -18,6 +18,17 @@ const Player = (() => {
     elite: { label: 'Elite superstar', age: 25, base: 86, spread: 3, tier: 1, pa: [0, 0], wage: 0, job: 0, fame: 70, desc: 'One of the best players in the world at a giant club. Every move is watched. Trophies are expected, scandal is one photo away.' },
   };
 
+  /** Talent potential the player can choose in the creator: the hidden ceiling (pa) is drawn from the range. */
+  const TALENT = {
+    random: { label: 'Random', pa: null, desc: 'Let fate decide. Your stage sets the usual range.' },
+    limited: { label: 'Limited', pa: [64, 71], desc: 'A hard worker with a low ceiling. A lower-league career unless you overachieve.' },
+    decent: { label: 'Decent', pa: [72, 78], desc: 'Good enough for a solid professional career.' },
+    good: { label: 'Good', pa: [79, 84], desc: 'Top-flight quality if you keep developing.' },
+    star: { label: 'Star', pa: [85, 89], desc: 'International class. Big clubs will come.' },
+    world: { label: 'World class', pa: [90, 93], desc: 'One of the best in the world at your peak.' },
+    generational: { label: 'Generational', pa: [94, 97], desc: 'Once in a generation. Everyone expects greatness, every week.' },
+  };
+
   const SESSIONS = {
     team: { label: 'Team training', attrs: ['workRate','decisions','positioning','shortPassing','teamwork'], trust: 0.25, desc: 'Work with the squad. Manager trust and chemistry.' },
     tactical: { label: 'Tactical session', attrs: ['decisions','positioning','anticipation','concentration'], trust: 0.2, desc: 'Learn the manager\u2019s system. Tactical familiarity.' },
@@ -111,13 +122,15 @@ const Player = (() => {
     else if (o.stage === 'elite') { target = 86 + r(0, 3); pa = target + r(1, 5); }
     // a few years older helps a little; a late starter is not a hidden star (at most +6), and has less room to grow
     else { target = st.base + gauss(0, 2) + Core.clamp(age - st.age, -4, 3) * 2; pa = r(st.pa[0], st.pa[1]) - Math.max(0, age - 24) * 1.5; }
-    pa += (o.pers.ambition + o.pers.professionalism - 20) * 0.15;
+    const tal = TALENT[o.talent];
+    if (tal && tal.pa) pa = r(tal.pa[0], tal.pa[1]); // the chosen ceiling replaces the stage's roll; it can still drift with your career
+    else pa += (o.pers.ambition + o.pers.professionalism - 20) * 0.15;
     const attrs = buildAttrs(o, target);
     scaleTo(attrs, o.pos, target);
     const u = {
       fn: o.fn, ln: o.ln, nat: o.nat, nat2: o.nat2 || null, dob: dobDay, height: o.height, foot: o.foot, weak: o.weak,
       pos: o.pos, pos2: o.pos2 || [], style: o.style, pers: o.pers, shirt: o.shirt, look: o.look, stage: o.stage,
-      attrs, pa: clamp(pa, target + 1, 98), startOvr: Math.round(target), cur: '\u20ac',
+      attrs, pa: clamp(pa, target + 1, 98), talent: o.talent || 'random', startOvr: Math.round(target), cur: '\u20ac',
       club: null, youth: o.stage === 'youth', contract: null, loan: null,
       fatigue: 0, sharp: 50, morale: 65, conf: 40 + o.pers.confidence * 2.5, ratings: [], inj: null, injHist: [], reinj: 0,
       trust: 45, tact: 30, fame: st.fame, rep: 10, fans: 55, privacy: 50, intlLock: null, intlCaps: 0, intlGoals: 0,
@@ -259,6 +272,6 @@ const Player = (() => {
   }
   function heightLabel(h) { return h + ' cm'; }
 
-  return { STAGES, SESSIONS, INTENSITY, INJURIES, ALL_ATTRS, overall, overallFor, create, train, daily, weeklyAgeing, afterMatch, form, matchInjuryRisk,
+  return { STAGES, TALENT, SESSIONS, INTENSITY, INJURIES, ALL_ATTRS, overall, overallFor, create, train, daily, weeklyAgeing, afterMatch, form, matchInjuryRisk,
     injure, heal, monthlyReport, potentialRange, age, ageFactor, blankSeason, sessionsAllowed, defaultPlan, heightLabel, buildAttrs };
 })();

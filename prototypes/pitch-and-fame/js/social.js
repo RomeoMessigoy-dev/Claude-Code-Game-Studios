@@ -187,7 +187,7 @@ const Social = (() => {
     f.commented = how;
     if (f.kind === 'teammate') Life.relChange(f.whoId, how === 'banter' ? 3 : 2, 'Commented on his post');
     if (f.kind === 'celeb') { S.user.fame += 0.3; if (chance(0.15)) Story.celebLink(Data.CELEBS.find(c => c.name === f.who)); }
-    if (f.kind === 'star' && how === 'banter') S.user.fame += 0.2;
+    if (f.kind === 'star' && how === 'banter') { S.user.fame += 0.2; const r = typeof Beefs !== 'undefined' && f.whoId ? Beefs.banter(f.whoId) : null; if (r) return r; }
     return 'Commented.';
   }
   function toggleFollow(whoId, name, kind) {

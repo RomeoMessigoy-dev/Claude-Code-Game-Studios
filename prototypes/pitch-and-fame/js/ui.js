@@ -109,7 +109,7 @@ const UI = (() => {
 
   function defaults() {
     return { fn: 'Leo', ln: 'Marsh', nat: 'ENG', nat2: '', age: 17, dobM: 3, dobD: 14, height: 180, foot: 'Right', weak: 2, pos: 'ST', pos2: [], style: 'Complete forward',
-      pers: { temperament: 10, ambition: 14, confidence: 12, professionalism: 13, loyalty: 10, leadership: 9, media: 10 }, shirt: 9, look: { skin: 1, hair: 1, hairColor: 1, beard: 0 }, stage: 'youth', country: 'ENG', seed: '' };
+      pers: { temperament: 10, ambition: 14, confidence: 12, professionalism: 13, loyalty: 10, leadership: 9, media: 10 }, shirt: 9, look: { skin: 1, hair: 1, hairColor: 1, beard: 0 }, stage: 'youth', country: 'ENG', seed: '', talent: 'random' };
   }
   const PERS_LABEL = { temperament: 'Temperament (calm to fiery)', ambition: 'Ambition', confidence: 'Confidence', professionalism: 'Professionalism', loyalty: 'Loyalty', leadership: 'Leadership', media: 'Media skill' };
   /** Starting-age range and whether the club can be chosen, per starting stage. */
@@ -152,8 +152,19 @@ const UI = (() => {
         <p class="muted">${esc(st.label)}: ages ${aMin} to ${aMax}. ${o.age <= 18 ? 'Young: years of growth ahead.' : o.age >= 31 ? 'A late starter: less time to grow, but you can still make a name.' : o.age >= 26 ? 'Your peak years start now.' : 'Room to grow and time to peak.'}</p>
         <label>Starting club${pickClub ? sel('club', [['', 'Random (fits your stage)']].concat(clubs.map(r => [r[0], r[0] + ' (' + r[2] + ')'])), o.club) : '<select disabled><option>Random ' + (o.stage === 'amateur' ? 'regional' : o.stage === 'semipro' ? 'semi-pro' : 'third-tier') + ' club</option></select>'}</label>
         <p class="muted">${pickClub ? (o.stage === 'youth' ? 'You join the academy of the club you pick.' : 'Pick any club in ' + esc(Data.LEAGUES[o.country].top) + '. A giant expects more and gives fewer minutes.') : 'Lower-league clubs are new in every world, so they are chosen for you. Pick Youth academy, Established or Elite to choose your club.'}</p>`)}
+      ${card('Talent potential', `<div class="stages tal">${Object.entries(Player.TALENT).map(([k, t]) => `<button class="stage ${(o.talent || 'random') === k ? 'on' : ''}" data-a="ctalent" data-x="${k}"><b>${t.label}${t.pa ? ' <small>' + t.pa[0] + '-' + t.pa[1] + '</small>' : ''}</b><small>${t.desc}</small></button>`).join('')}</div>
+        <p class="muted">${talentNote(o)}</p>`)}
       ${card('Football country', `<div class="frow"><label>League system${sel('country', Data.LEAGUE_ORDER.map(c => [c, Data.LEAGUES[c].top + ' (' + (Data.NATIONS.find(n => n[0] === c) || [c, c])[1] + ')']), o.country)}</label><label>World seed (optional)<input data-a="cset" data-k="seed" value="${esc(o.seed)}" placeholder="random"></label></div><p class="muted">${esc(st.label)}: ${o.stage === 'youth' ? 'an academy of a top club in' : o.stage === 'amateur' ? 'a regional club in' : o.stage === 'semipro' ? 'a semi-pro club in' : o.stage === 'lower' ? 'a third-tier club in' : o.stage === 'established' ? 'a mid-table top-flight club in' : 'a giant of'} ${esc(Data.LEAGUES[o.country].top.replace(/^/, 'the '))}'s football pyramid.</p>`)}
       </div></div></div>`;
+  }
+  /** What the chosen potential means for this start: stages that begin near the ceiling say so. */
+  function talentNote(o) {
+    const t = Player.TALENT[o.talent || 'random'];
+    const startNear = { youth: 44, amateur: 46, semipro: 52, lower: 62, established: 74, elite: 87 }[o.stage];
+    if (!t.pa) return 'Your potential is hidden and rolled at the start. Coaches only ever give you an estimate.';
+    const late = o.age >= 29 ? ' At ' + o.age + ' you have only a few years to grow, so a high ceiling may never be reached.' : '';
+    if (t.pa[1] <= startNear) return `You start around ${startNear} overall, already at this ceiling: your potential is set just above your current level.` + late;
+    return `Your ceiling will be ${t.pa[0]}-${t.pa[1]}. Reaching it still takes minutes, training and staying fit, and it can rise or fall a little with your career. Coaches only ever give you an estimate.` + late;
   }
   function creatorCareer() {
     const o = view.creator || defaults();
@@ -164,7 +175,7 @@ const UI = (() => {
     const by = 2026 - age - (o.dobM > 7 || (o.dobM === 7 && o.dobD > 1) ? 1 : 0);
     const dob = Core.dayOf(by, +o.dobM, +o.dobD);
     const seed = o.seed ? (String(o.seed).split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7)) : ((Date.now() % 1e9) | 0);
-    return { fn, ln, nat: o.nat, nat2: o.nat2 || null, dob, height: +o.height, foot: o.foot, weak: +o.weak, pos: o.pos, pos2: o.pos2.slice(0, 2), style: o.style, pers: Object.assign({}, o.pers), shirt: clamp(+o.shirt || 9, 1, 99), look: Object.assign({}, o.look), stage: o.stage, country: o.country, club: CLUB_PICK.includes(o.stage) && o.club || '', seed };
+    return { fn, ln, nat: o.nat, nat2: o.nat2 || null, dob, height: +o.height, foot: o.foot, weak: +o.weak, pos: o.pos, pos2: o.pos2.slice(0, 2), style: o.style, talent: o.talent || 'random', pers: Object.assign({}, o.pers), shirt: clamp(+o.shirt || 9, 1, 99), look: Object.assign({}, o.look), stage: o.stage, country: o.country, club: CLUB_PICK.includes(o.stage) && o.club || '', seed };
   }
 
   // ---------------------------------------------------------------- screens
@@ -239,7 +250,7 @@ const UI = (() => {
       ['Name', esc(uname())], ['Age', `${Player.age()} (born ${fmtDate(u.dob, false)})`], ['Nationality', Art.flag(u.nat, 18) + ' ' + esc(S.nations[u.nat].name) + (u.nat2 ? ' / ' + Art.flag(u.nat2, 18) + ' ' + esc(S.nations[u.nat2].name) : '')],
       ['International', u.intlLock ? 'Committed to ' + esc(S.nations[u.intlLock].name) : 'Uncommitted'], ['Height', u.height + ' cm'], ['Foot', `${u.foot} (weak foot ${u.weak}/5)`],
       ['Position', u.pos + (u.pos2.length ? ' / ' + u.pos2.join(', ') : '')], ['Play style', esc(u.style)], ['Shirt', '#' + u.shirt]])}</div></div>`)}
-      ${card('Ratings', `<div class="bigovr"><b style="color:${attrCol(Player.overall())}">${Player.overall()}</b><small>Overall (${u.pos})</small></div>${kv([['Scouted potential', `${pr[0]}-${pr[1]} <small>(an estimate)</small>`], ['Development', `<small>${esc(Dev.userRead())}</small>`], ['Started at', u.startOvr]])}<div class="pills">${ovrs.map(([p, v]) => `<span class="pill">${p} ${v}</span>`).join('')}</div>`)}
+      ${card('Ratings', `<div class="bigovr"><b style="color:${attrCol(Player.overall())}">${Player.overall()}</b><small>Overall (${u.pos})</small></div>${kv([['Scouted potential', `${pr[0]}-${pr[1]} <small>(an estimate)</small>`], ['Development', `<small>${esc(Dev.userRead())}</small>`], ['Started at', u.startOvr]].concat(u.talent && u.talent !== 'random' && Player.TALENT[u.talent] ? [['Talent you chose', Player.TALENT[u.talent].label]] : []))}<div class="pills">${ovrs.map(([p, v]) => `<span class="pill">${p} ${v}</span>`).join('')}</div>`)}
       ${card('Condition', kv([['Fitness', bar(100 - u.fatigue, 100, '#2fd67b')], ['Match sharpness', bar(u.sharp, 100, '#4da3ff')], ['Morale', bar(u.morale, 100, '#e2c541')], ['Confidence', bar(u.conf, 100, '#c77dff')], ['Manager trust', bar(u.trust, 100, '#ff8f5a')], ['Tactical familiarity', bar(u.tact, 100, '#4dd4d4')], ['Manager grades', (u.trainGrades || []).slice(-6).map(x => x.g).join(' ') || 'Graded every Friday'], ['Fan approval', bar(u.fans, 100, '#2fd67b')], ['Reputation', bar(u.rep + 50, 150, '#8fa6d9')],
         ['Injury', u.inj ? `<span class="bad">${esc(u.inj.name)}: ${u.inj.days} days (${u.inj.plan} rehab)</span>` : u.reinj > 0 ? `<span class="warn">Fit, re-injury risk for ${u.reinj} days</span>` : 'Fit']]))}
       ${card('Personality', kv(Object.keys(PERS_LABEL).map(k => [PERS_LABEL[k], bar(u.pers[k], 20, '#8fa6d9')])))}
@@ -532,8 +543,13 @@ const UI = (() => {
     const rv = Rivals.list().map(x => `<div class="rel">${Art.person(x.p.fn + ' ' + x.p.ln, 36)}<div class="grow"><b>${esc(x.p.fn + ' ' + x.p.ln)}</b> <span class="pill">${esc(Rivals.KIND[x.r.kind])}</span> <span class="pill">${esc(S.clubs[x.p.club] ? S.clubs[x.p.club].short : '')} &middot; ${x.p.pos} &middot; ${Math.round(x.p.ca)}</span>
       <small>${esc(x.label)} (${x.r.resp}) &middot; most your record earns: ${x.cap}</small>${bar(x.r.resp + 100, 200, relCol(x.r.resp))}<ul class="mem">${x.r.mem.slice(0, 2).map(m => `<li class="${m.d > 0 ? 'good' : m.d < 0 ? 'bad' : ''}">${esc(m.text)} <small>${shortDate(m.day)}</small></li>`).join('')}</ul></div></div>`).join('');
     const rvCard = card('Rivals', rv ? rv + '<p class="muted">Respect is earned slowly: outplay them head to head and win trophies and big awards. It never rises above what your record earns.</p>' : '<p class="muted">No rivals yet. They appear once you play senior football.</p>');
+    const bf = Beefs.list().map(({ b, p, stage, mate }) => `<div class="rel beef">${Art.person(p.fn + ' ' + p.ln, 36)}<div class="grow"><b>${esc(p.fn + ' ' + p.ln)}</b> <span class="pill ${b.heat >= 70 ? 'bad' : ''}">${esc(stage)}</span> <span class="pill">${mate ? 'Teammate' : esc(S.clubs[p.club] ? S.clubs[p.club].short : 'No club')} &middot; ${p.pos} &middot; ${Math.round(p.ca)}</span>
+      <small>Heat ${b.heat} &middot; since ${shortDate(b.since)} &middot; rounds won ${b.won}, lost ${b.lost}</small>${bar(b.heat, 100, b.heat >= 70 ? '#e5383b' : b.heat >= 35 ? '#ff8a1e' : '#e2c541')}<ul class="mem">${b.log.slice(0, 3).map(m => `<li class="${m.d < 0 ? 'good' : m.d > 0 ? 'bad' : ''}">${esc(m.text)} <small>${shortDate(m.day)}</small></li>`).join('')}</ul>
+      <div class="btnrow">${b.acted === S.day ? '<small class="muted">You answered him today. Again tomorrow.</small>' : B('beefAct', p.id + '|clap', 'Clap back', 'sm') + B('beefAct', p.id + '|ignore', 'Rise above it', 'ghost sm') + B('beefAct', p.id + '|reach', mate ? 'Clear the air' : 'Reach out privately', 'ghost sm')}</div></div></div>`).join('');
+    const ended = (S.beefs && S.beefs.ended || []).slice(0, 3).map(e => `<li>${esc(e.name)}: ${e.how === 'squashed' ? 'squashed' : e.how === 'conceded' ? 'you won it' : 'cooled off'} <small>${shortDate(e.day)}</small></li>`).join('');
+    const bfCard = card(`Beefs <span class="pill">${Beefs.list().length}/${Beefs.MAX}</span>`, (bf || '<p class="muted">Nobody has a problem with you right now. Rivals who don’t respect you, unhappy teammates, defenders you embarrass and banter that goes too far can all start one.</p>') + '<p class="muted">Clapping back wins fans and fame but turns up the heat (and the risk of a scandal). Rising above it cools things down. Reaching out can end it, more easily with leadership and media skill. Head-to-head games decide rounds; in matches you play, he will come looking for you.</p>' + (ended ? `<p><b>Over</b></p><ul class="mem">${ended}</ul>` : ''));
     const mm = S.mgrMem.slice(0, 14).map(m => `<li class="${m.d > 0 ? 'good' : 'bad'}">${esc(m.text)} <small>${esc(m.mgr)} &middot; ${shortDate(m.day)}</small></li>`).join('');
-    return `<div class="grid g2"><div>${card('Family, friends and partner', chars)}${rvCard}</div><div>${card(`Dressing room <span class="pill">Chemistry ${Math.round(Life.teamChem())}</span>`, mates ? `<table class="tbl small"><tbody>${mates}</tbody></table>` : '<p class="muted">No teammates.</p>')}${card('What your managers remember', mm ? `<ul class="list">${mm}</ul>` : '<p class="muted">Nothing notable yet.</p>')}</div></div>`;
+    return `<div class="grid g2"><div>${card('Family, friends and partner', chars)}${bfCard}${rvCard}</div><div>${card(`Dressing room <span class="pill">Chemistry ${Math.round(Life.teamChem())}</span>`, mates ? `<table class="tbl small"><tbody>${mates}</tbody></table>` : '<p class="muted">No teammates.</p>')}${card('What your managers remember', mm ? `<ul class="list">${mm}</ul>` : '<p class="muted">Nothing notable yet.</p>')}</div></div>`;
   };
 
   // -------- Club
@@ -763,6 +779,7 @@ const UI = (() => {
     startCareer: () => startCareer(),
     cpos2: x => { const o = view.creator; o.pos2 = o.pos2.includes(x) ? o.pos2.filter(p => p !== x) : o.pos2.concat(x).slice(-2); render(); },
     clook: x => { const [k, v] = x.split(':'); view.creator.look[k] = +v; render(); },
+    ctalent: x => { if (Player.TALENT[x]) view.creator.talent = x; render(); },
     cstage: x => { const o = view.creator; o.stage = x; const [a, b] = AGE_RANGE[x]; o.age = clamp(o.age, a, b); render(); },
     instr: x => { S.user.instr = x; toast('Instruction: ' + Match.INSTR[x].label); render(); },
     intensity: x => { S.user.intensity = x; render(); },
@@ -785,6 +802,7 @@ const UI = (() => {
     post: () => { const k = $('#pk').value, p = $('#pp').value, c = $('#pc').value; const bl = Social.blocked(k); if (bl) { toast(bl, 'bad'); return; } const r = Social.post(k, p, c); view.social = 'posts'; toast(r && r.post ? `Posted. ${num(r.post.likes)} likes so far.` : (typeof r === 'string' ? r : 'Posted.')); render(); },
     reply: x => { const [id, i, h] = x.split('|'); toast(Social.reply(id, +i, h)); render(); },
     likeFeed: x => { Social.likeFeed(x); render(); },
+    beefAct: x => { const [id, k] = x.split('|'); toast(Acts.beefAct({ id, k }) || 'Done.'); render(); },
     commentFeed: x => { const [id, h] = x.split('|'); toast(Social.commentFeed(id, h)); render(); },
     follow: x => { const [id, name, kind] = P(x); toast(Social.toggleFollow(id, name, kind)); render(); },
     refreshFeed: () => { Social.refreshFeed(); render(); },

@@ -490,7 +490,7 @@ const Match = (() => {
       if (!htDone) ev(45, 'ht', -1, `Half-time: ${H.short} ${st.goals[0]}-${st.goals[1]} ${A.short}`);
       st.poss = P.poss.slice(); st.passes = P.passes.slice(); st.passOk = P.passOk.slice();
       const pu = P.user || {};
-      ['passes', 'passOk', 'dribbles', 'dribblesWon', 'tackles', 'interceptions', 'fouls', 'errors'].forEach(k => { U[k] = pu[k] || 0; });
+      ['passes', 'passOk', 'dribbles', 'dribblesWon', 'tackles', 'interceptions', 'fouls', 'errors', 'beefClash'].forEach(k => { U[k] = pu[k] || 0; });
       U.keyPasses += pu.keyPasses || 0;
       U.mins = pu.mins || 0;
       if (pu.injured) U.injured = true;

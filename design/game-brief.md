@@ -1579,6 +1579,8 @@ Prioritize functionality, immersion, realism and quality over the number of feat
 
 I want a complete football career experience, not a collection of disconnected screens.
 
+After play: Now make it so I have the option to pick my talent potential and other players can beef with me and make the animation feel like football legacy
+
 **Pitch:** Live a pro footballer's whole life — academy to legend — where every match, headline, post, deal and argument feeds the next chapter of your story.
 
 **Genre:** career & life sim (management sim + life sim + choice-driven story) *(inferred (strong))*
@@ -1654,6 +1656,11 @@ From the first month you start on the bench at most stages: minutes must be earn
 - [x] Referee personalities (lenient, fair, strict) for played matches; CF as a playable position
 - [x] More variety: 8 new dressing-room events (pranks, squad fines, birthdays, after-training contests, a young fan at the gate, the music, a new signing eating alone, a one-to-one review) that never repeat back to back and have cooldowns; 9 off-pitch moments (video-game rating reveal, hometown mural, charity match, documentary offer, school visit, kit launch, fan letters…); two to three times as many commentary, result and interview lines
 
+- [x] Talent potential: the creator has a Talent potential card (Random, Limited 64-71, Decent 72-78, Good 79-84, Star 85-89, World class 90-93, Generational 94-97). Your choice sets your hidden ceiling; reaching it still takes minutes, training and fitness, and it can still drift a little. Starts that already sit at the ceiling (an Established or Elite start with a low pick) say so. The Player screen shows the talent you chose
+- [x] Beefs: named players start feuds with you for a reason (a rival who doesn't rate you, a teammate after your minutes, a defender you embarrassed, a bad tackle, banter on his post that went too far, an ex-teammate, a star tired of your spotlight). Heat 0-100 reads as Tension, Beef or All-out war; up to 3 run at once. They post digs, mock you in training and gloat; you can Clap back (fans and fame, more heat, a risk of a scandal), Rise above it (cools it) or Reach out privately (can end it; easier with leadership and media skill). Grudge-match headlines before you meet; after the game you win or lose the round; win enough and he concedes. A teammate beef hurts the dressing room until the manager steps in. All on Relationships, Beefs
+- [x] Beefs on the pitch: in a played match players you have beef with carry a red BEEF tag and a ring at their feet; an opponent hunts you down, tackles harder and talks trash; a foul between you starts a scuffle (words, a HANDBAGS! banner, sometimes a booking for him) that the career remembers; a teammate with beef passes to you less
+- [x] Match animation, in the style the brief asked for (original art, nothing copied): an 8-frame running stride with bending knees and swinging arms (sprinters lean and pump their arms), a wind-up while you hold Shoot, a strike and follow-through, a low sliding tackle with grass spray, keepers who launch, fly and land on their side in a puff of dust, stumbles before a fall, headers with a jump, punches; scorers' celebrations (aeroplane, knee slide, backflip, dance, shush, arms up) while team-mates run over and applaud
+- [x] Match effects: dust from sprinting feet and bouncing balls, a 5-pixel ball that spins as it rolls and squashes when it lands, a speed trail on hard shots, screen shake on shots, posts and goals, a short freeze on your big strikes and on goals, the net bulging after a goal, and a slow-motion goal replay with a REPLAY bar (skip with the button, Space or tap; turn replays off in the pause menu)
 ## Your systems
 - Player creation & career stages · in the slice
 - Attributes & development / training · in the slice
@@ -1687,6 +1694,7 @@ From the first month you start on the bench at most stages: minutes must be earn
 - Hairstyles, barber, quick save · in the slice
 - Start age and club, rivals and respect, class ratings, evening actions, dressing-room events and life moments · in the slice
 - Playable pixel match (engine, stadium and sprites, controls, matchday, results into the career) · in the slice
+- Talent potential choice, beefs (career and on the pitch), match animation and effects, goal replays · in the slice
 
 ## Keep
 -
@@ -1708,6 +1716,12 @@ From the first month you start on the bench at most stages: minutes must be earn
 
 ## Bugs and fixes
 Found while testing, and fixed. Each was reproduced before the fix and checked after it.
+
+Iteration 7 (talent potential, beefs, match animation). Each entry: what went wrong, why, the fix, how it was tested.
+- Beefs never ended: in a three-season test every beef climbed to 100 heat and stayed there. Cause: a running beef escalated more often than it cooled. Fix: escalation is less likely, beefs older than six months fade faster, and a player who loses three rounds to you concedes. Tested: in a career that never answers, 11 beefs started over three seasons; none passed 61 heat and they cooled off on their own (one was still cooling at the end).
+- Reaching out never worked: 0 successes in 38 tries for a player with average leadership and media skill, and each failure added 5 heat, so it made things worse. Cause: the success chance fell below 5% at high heat. Fix: a higher base chance, each failed try makes the next more likely, and a failure adds only 2 heat. Tested: a career that always reaches out squashed 11 of 12 beefs over two seasons.
+- The BEEF tag in a played match seemed to sit on the wrong player: it was drawn high above the head and landed on whoever stood behind. Fix: the tag sits just above the head and a red ring marks the player's feet. Tested with screenshots at 1280x720 and 800x450.
+- Remaining problems: beef rounds only count in competitive games, not friendlies; a keeper you have beef with does not come out to hunt you; players turn in 4 directions (diagonal runs use the nearest one); the look is matched to the brief's reference by its animation features, not compared side by side with that game.
 
 Iteration 6 (the playable match). Each entry: what went wrong, why, the fix, how it was tested.
 - Keepers let in far too many long shots when a match was simulated (Simulate the rest, or skipping from the bench): about 1.2 goals a match from poor chances. Cause: the save check needed the ball within 0.9 m of the keeper, and at the simulation's 30 steps a second a 25 m/s shot moves 0.8 m per step, so it could pass him between steps. Fix: the check accounts for how far the ball moves in a step. Tested over 20 simulated matches: goals from poor chances fell from 1.15 to 0.25 a match; over 40 matches the average is 2.9 goals.

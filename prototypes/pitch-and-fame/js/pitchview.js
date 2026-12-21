@@ -94,19 +94,35 @@ const PitchView = (() => {
     const J = { oy: 0, hy: 0, arms: side ? [[0, 12, -1, 16], [0, 12, 1, 16]] : [[-5, 12, -5, 16], [4, 12, 4, 16]], legs: side ? [[0, 0, 0], [0, 0, 0]] : [[-2, -2, 0], [2, 2, 0]], lean: 0 };
     const cyc = fr % 4;
     if (pose === 'walk' || pose === 'run' || pose === 'sprint' || pose === 'limp') {
-      const amp = pose === 'walk' || pose === 'limp' ? 1 : pose === 'run' ? 2 : 3;
-      const s = [0, 1, 0, -1][cyc];
+      // an 8-frame stride: contact, load, push, toe-off, heel kick, recovery, knee drive, reach (leg B half a cycle behind)
+      const k = pose === 'walk' || pose === 'limp' ? 0.5 : pose === 'run' ? 0.8 : 1;
+      const g = fr % 8, gb = (g + 4) % 8;
+      const FX = [3, 1, -1, -3, -3, -1, 1, 3], LF = [0, 0, 0, 1, 3, 3, 2, 1], KX = [2, 1, 0, -1, -1, 1, 3, 3];
+      const leg = (i, hx) => [hx, Math.round(FX[i] * k), Math.round(LF[i] * (k < 0.6 ? 0.5 : k)), Math.round(KX[i] * k)];
       if (side) {
-        J.legs = [[0, -s * amp, s < 0 ? 1 : 0], [0, s * amp, s > 0 ? 1 : 0]];
-        J.arms = [[0, 12, s * amp, 15], [0, 12, -s * amp, 15]];
+        J.legs = [leg(gb, 0), leg(g, 0)];
+        // arms swing against the legs; sprinting pumps them high
+        const ah = pose === 'sprint' ? 13 : 15;
+        J.arms = [[0, 12, Math.round(FX[g] * k * 0.8), ah + (FX[g] > 0 ? -1 : 0)], [0, 12, Math.round(FX[gb] * k * 0.8), ah + (FX[gb] > 0 ? -1 : 0)]];
         J.lean = pose === 'sprint' ? 1 : 0;
       } else {
-        J.legs = [[-2, -2, s > 0 ? Math.min(2, amp) : 0], [2, 2, s < 0 ? Math.min(2, amp) : 0]];
-        J.arms = [[-5, 12, -5, 15 + (s < 0 ? 1 : -1) * (amp > 1 ? 1 : 0)], [4, 12, 4, 15 + (s > 0 ? 1 : -1) * (amp > 1 ? 1 : 0)]];
+        const LS = [0, 0, 0, 1, 2, 2, 1, 0];
+        const la = Math.round(LS[g] * k * 1.4), lb = Math.round(LS[gb] * k * 1.4);
+        J.legs = [[-2, -2, la, 0], [2, 2, lb, 0]];
+        J.arms = [[-5, 12, -5 - (lb ? 1 : 0), 15 - lb], [4, 12, 4 + (la ? 1 : 0), 15 - la]];
       }
-      J.oy = cyc % 2 ? -1 : 0;
-      if (pose === 'limp') { J.oy = cyc === 1 ? 1 : 0; J.lean = 1; }
-    } else if (pose === 'kick') { J.legs = [[0, -1, 0], [0, 4, 3]]; J.arms = [[0, 12, -3, 14], [0, 12, 3, 13]]; J.lean = -1; }
+      J.oy = k >= 0.8 && (g % 4 === 2 || g % 4 === 3) ? -1 : 0;
+      if (pose === 'limp') { J.oy = g < 4 ? 1 : 0; J.lean = 1; }
+    } else if (pose === 'kick') { J.legs = [[0, -1, 0, 0], [0, 4, 3, 3]]; J.arms = side ? [[0, 12, -4, 12], [0, 12, 3, 14]] : [[-5, 12, -8, 12], [4, 12, 7, 12]]; J.lean = -1; }
+    else if (pose === 'follow') { J.legs = [[0, -1, 0, 0], [0, 3, 5, 3]]; J.arms = side ? [[0, 12, -4, 11], [0, 12, 4, 13]] : [[-5, 12, -8, 11], [4, 12, 7, 11]]; J.lean = -1; J.oy = -1; }
+    else if (pose === 'windup') { J.legs = [[0, 1, 0, 1], [0, -4, 3, -1]]; J.arms = side ? [[0, 12, 4, 12], [0, 12, -3, 12]] : [[-5, 12, -8, 13], [4, 12, 7, 13]]; J.lean = 1; }
+    else if (pose === 'slide') { J.oy = 3; J.legs = [[0, 1, 0, 3], [0, 6, 2, 3]]; J.arms = [[0, 12, -4, 17], [0, 12, 1, 9]]; J.lean = -2; }
+    else if (pose === 'divefly') { J.arms = side ? [[0, 12, 1, 3], [0, 12, 2, 3]] : [[-5, 12, -5, 3], [4, 12, 4, 3]]; J.legs = side ? [[0, -1, 0, 0], [0, 1, 1, 0]] : [[-1, -1, 0, 0], [1, 1, 0, 0]]; }
+    else if (pose === 'punch') { J.oy = -3; J.arms = side ? [[0, 12, -1, 12], [0, 12, 3, 3]] : [[-5, 12, -5, 13], [4, 12, 4, 2]]; J.legs = side ? [[0, -1, 1, 0], [0, 1, 2, 1]] : [[-2, -2, 1, 0], [2, 2, 1, 0]]; }
+    else if (pose === 'stumble') { J.lean = -1; J.arms = side ? [[0, 12, -4, 10], [0, 12, 4, 10]] : [[-5, 12, -9, 10], [4, 12, 8, 10]]; J.legs = side ? [[0, -2, 0, 0], [0, 2, 1, 1]] : [[-2, -3, 0, 0], [2, 3, 1, 0]]; }
+    else if (pose === 'dance') { const u = cyc % 2; J.arms = side ? [[0, 12, -2, u ? 7 : 15], [0, 12, 3, u ? 15 : 7]] : [[-5, 12, -7, u ? 7 : 14], [4, 12, 6, u ? 14 : 7]]; J.legs = side ? [[0, -1, u, 0], [0, 1, 1 - u, 0]] : [[-2, -3, u, 0], [2, 3, 1 - u, 0]]; J.oy = cyc === 1 ? -1 : 0; }
+    else if (pose === 'shush') { J.arms = side ? [[0, 12, -1, 16], [0, 12, 3, 8]] : [[-5, 12, -5, 16], [4, 12, 0, 8]]; }
+    else if (pose === 'kneeslide') { J.arms = side ? [[0, 12, -4, 8], [0, 12, 4, 8]] : [[-5, 12, -9, 9], [4, 12, 8, 9]]; J.oy = 4; J.lean = -1; J.legs = side ? [[0, -4, 0, -1], [0, -2, 0, 1]] : [[-2, -3, 0, 0], [2, 3, 0, 0]]; }
     else if (pose === 'tackle') { J.legs = [[0, -2, 0], [0, 5, 1]]; J.arms = [[0, 12, -3, 13], [0, 12, 2, 15]]; J.lean = 1; J.oy = 1; }
     else if (pose === 'celebrate') { J.arms = side ? [[0, 12, -1, 7], [0, 12, 2, 7]] : [[-5, 12, -6, 7], [4, 12, 5, 7]]; J.oy = cyc < 2 ? -2 : 0; if (!side) J.legs = [[-2, -3, cyc < 2 ? 1 : 0], [2, 3, cyc < 2 ? 1 : 0]]; }
     else if (pose === 'plane') { J.arms = side ? [[0, 12, -4, 12], [0, 12, 4, 12]] : [[-5, 12, -9, 12], [4, 12, 8, 12]]; J.legs = side ? [[0, -2, 0], [0, 2, 1]] : [[-2, -2, cyc % 2], [2, 2, 1 - cyc % 2]]; J.oy = cyc % 2 ? -1 : 0; }
@@ -176,12 +192,17 @@ const PitchView = (() => {
     const sleeve = kit.pat === 4 ? kit.sec : kit.shirt, longSleeve = !!P.longSleeve;
     const armC = (i, n) => i === n ? (P.glove || skin) : i < 2 || longSleeve ? sleeve : skin;
     // legs (back one first in side view)
-    J.legs.forEach(([hx, fx, lift], k) => {
+    J.legs.forEach(([hx, fx, lift, kx], k) => {
       const top = 19 + oy, foot = 22 + Math.min(oy, 2) - lift, back = E && k === 0;
       const sc = back ? shade(sockC, -0.25) : sockC, sk = back ? shade(skin, -0.2) : skin;
-      for (let y = top; y <= foot; y++) { const t = (y - top) / Math.max(1, foot - top), x = Math.round(hx + (fx - hx) * t); const c = y === top ? sk : sc; put(g, x - (E ? 0 : 1), y, c); put(g, x, y, c); }
+      // thigh to the knee, shin to the foot: a lifted foot bends the knee
+      const ky = Math.min(foot, top + (lift >= 2 ? 1 : 2)), kxx = hx + (kx != null ? kx : Math.round((fx - hx) / 2));
+      const col = (i, n, first) => first && i === 0 ? sk : sc;
+      const seg = (x0, y0, x1, y1, first) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n, c = col(i, n, first); put(g, x, y, c); if (!E) put(g, x - 1, y, c); } };
+      seg(hx, top, kxx, ky, true); seg(kxx, ky, fx, foot, false);
       const bc = back ? shade(bootC, -0.2) : bootC;
-      rect(g, fx - (E ? 0 : 1), foot + 1, E ? 3 : 2, 2, bc);
+      if (E && lift >= 3 && fx < 0) rect(g, fx - 1, foot, 2, 2, bc); // heel kicked up behind: sole to the sky
+      else rect(g, fx - (E ? 0 : 1), foot + 1, E ? 3 : 2, 2, bc);
     });
     // back arm in side view
     if (E) { const [sx, sy, hx2, hy2] = J.arms[0]; line(g, sx - 1 + J.lean, sy + oy, hx2 - 1 + J.lean, hy2 + oy, (i, n) => shade(armC(i, n), -0.25)); }
@@ -412,13 +433,13 @@ const PitchView = (() => {
     const st = settings();
     const ref = referee(prep.f);
     const role = prep.sel.role;
-    const m = PE.create(prep.H, prep.A, prep.info, { minutes: st.matchMin || T.matchRealMinutes, weather: prep.info.W, night: prep.night, sound: sfx, subMin: role === 'bench' ? (opts.subMin || 0) : 0, strict: ref.strict, refName: ref.name, assist: st.assist !== false });
+    const m = PE.create(prep.H, prep.A, prep.info, { minutes: st.matchMin || T.matchRealMinutes, weather: prep.info.W, night: prep.night, sound: sfx, subMin: role === 'bench' ? (opts.subMin || 0) : 0, strict: ref.strict, refName: ref.name, assist: st.assist !== false, beef: typeof Beefs !== 'undefined' ? Beefs.matchIds() : {} });
     const K = kits(prep.H, prep.A);
     const rnd = lcg(PE.hash(prep.f.id + 'view'));
     const root = document.createElement('div');
     root.id = 'pv'; root.className = 'pv';
     root.innerHTML = `<canvas class="pv-cv"></canvas>
-      <div class="pv-top"><button data-pv="pause" title="Pause (Esc)">II</button><button data-pv="speed" hidden>1x</button><button data-pv="skip" hidden>Skip</button><button data-pv="intro">Skip intro</button></div>
+      <div class="pv-top"><button data-pv="pause" title="Pause (Esc)">II</button><button data-pv="speed" hidden>1x</button><button data-pv="skip" hidden>Skip</button><button data-pv="rep" hidden>Skip replay</button><button data-pv="intro">Skip intro</button></div>
       <div class="pv-touch" hidden><div class="pv-zone"></div><div class="pv-stick" hidden><div class="pv-knob"></div></div>
         <div class="pv-btns"><button data-k="switch">SWITCH</button><button data-k="sprint">SPRINT</button><button data-k="tackle">TACKLE</button><button data-k="through">THRU</button><button data-k="pass">PASS</button><button data-k="shoot" class="big">SHOOT</button></div></div>
       <div class="pv-panel" hidden></div>`;
@@ -427,6 +448,7 @@ const PitchView = (() => {
     V = { m, prep, onEnd, ref, K, rnd, root, cv, ctx: cv.getContext('2d'), scene: 'room', t: 0, sceneT: 0, fade: 0, cam: { x: LEN / 2, y: WID + 2 }, acc: 0,
       speed: role === 'bench' ? 2 : 1, paused: false, panel: null, keys: new Set(), stick: { x: 0, y: 0, on: false }, once: {}, shootHeld: false, chargeT: 0, shotRelease: null, sprintHeld: false,
       excite: { side: -1, t: 0 }, evN: 0, lastShot: null, wasUser: !!m.user, flashes: [], parts: [], ambT: 0, talk: talk(prep), mgrSay: [null, null], subMin: opts.subMin || 0,
+      dust: [], shake: 0, hitstop: 0, trail: [], net: null, rec: [], recT: 0, replay: null, repAt: 0, repGoalT: 0, ballRot: 0, bz: 0, squash: 0,
       refPos: { x: LEN / 2 + 6, y: CY - 8, vx: 0, vy: 0, face: 0, ph: 0 }, lin: [{ x: LEN * 0.75, y: -1.1, ph: 0 }, { x: LEN * 0.25, y: WID + 1.1, ph: 0 }], last: 0 };
     V.bg = buildStadium(prep, K, lcg(PE.hash(prep.H.id + 'bg')));
     V.crowd = buildCrowd(prep, K, lcg(PE.hash(prep.H.id + 'crowd')));
@@ -487,6 +509,7 @@ const PitchView = (() => {
     if (V.panel) { if (down && !e.repeat) { if (k === 'Escape' && V.panel === 'pause') return togglePause(); if (k === 'Enter' || k === 'Space') { const b = V.root.querySelector('.pv-panel button.primary'); if (b) b.click(); } } return; }
     if (V.scene !== 'match') { if (down && !e.repeat && ['Space', 'Enter', 'KeyJ', 'KeyK', 'KeyZ', 'KeyX', 'Escape'].includes(k)) skipIntro(); return; }
     if (down && !e.repeat && (k === 'Escape' || k === 'KeyP')) return togglePause();
+    if (V.replay) { if (down && !e.repeat && ['Space', 'Enter', 'KeyJ', 'KeyK', 'KeyZ', 'KeyX'].includes(k)) endReplay(); return; }
     if (down) V.keys.add(k); else V.keys.delete(k);
     if (e.repeat) return;
     if (ACT[k] && down) { if (ACT[k] === 'switch') doSwitch(); else V.once[ACT[k]] = true; }
@@ -524,6 +547,8 @@ const PitchView = (() => {
     else if (a === 'intro') skipIntro(true);
     else if (a === 'speed') { V.speed = V.speed === 1 ? 2 : V.speed === 2 ? 4 : 1; }
     else if (a === 'skip') skipAhead();
+    else if (a === 'rep') { if (V.replay) endReplay(); }
+    else if (a === 'replays') { const st = settings(); st.replays = st.replays === false; showPanel('pause'); }
     else if (a === 'resume') { hidePanel(); V.paused = false; }
     else if (a === 'sim') { hidePanel(); simRest(); }
     else if (a === 'half') { hidePanel(); PE.resume(V.m); }
@@ -583,8 +608,13 @@ const PitchView = (() => {
       return;
     }
     const m = V.m;
+    V.shake *= Math.exp(-dt * 9); if (V.shake < 0.2) V.shake = 0;
+    V.root.querySelector('[data-pv="rep"]').hidden = !V.replay;
+    if (V.replay) { if (!V.panel) { replayStep(dt); fxStep(dt); } camera(dt); return; }
+    if (V.repAt && V.t >= V.repAt && !V.panel) { V.repAt = 0; if (m.phase === 'goal') startReplay(); }
     if (V.shootHeld) V.chargeT += dt;
-    if (!V.paused && !V.panel && !m.over) {
+    if (!V.paused && !V.panel && !m.over && V.hitstop > 0) { V.hitstop -= dt; fxStep(dt); }
+    else if (!V.paused && !V.panel && !m.over) {
       V.acc += dt * V.speed;
       let n = 0;
       while (V.acc >= STEP && n < 10 * V.speed) {
@@ -594,7 +624,7 @@ const PitchView = (() => {
         if (m.phase === 'break' || m.over) break;
       }
       if (V.acc > STEP * 4) V.acc = 0;
-      cosmetic(dt);
+      cosmetic(dt); recordSnap(); fxStep(dt);
     }
     if (!m.user && V.wasUser === false && m.players.some(p => p.card.user)) {}
     if (m.user && !V.wasUser) { V.wasUser = true; V.speed = 1; PE.switchCtrl(m, 'me'); }
@@ -613,11 +643,17 @@ const PitchView = (() => {
     // events since last frame: crowd and sound
     for (; V.evN < m.events.length; V.evN++) {
       const e = m.events[V.evN];
+      if (e.t === 'goal') {
+        V.shake = 6; V.hitstop = 0.16; V.net = { gx: b.x < LEN / 2 ? 0 : LEN, y: b.y, t: 1.3 };
+        if (!V.fast && V.speed === 1 && settings().replays !== false) { V.repAt = V.t + 2.7; V.repGoalT = m.t; }
+      }
+      if (e.post) V.shake = Math.max(V.shake, 3);
       if (e.t === 'goal') { V.excite = { side: e.side, t: 4.5 }; for (let i = 0; i < 14; i++) V.flashes.push({ x: b.x + (V.rnd() - 0.5) * 6, y: CY + (V.rnd() - 0.5) * 30, t: 0.05 + V.rnd() * 0.5, cam: true }); }
       if (e.t === 'yellow' || e.t === 'red') { if (window.noise) noise(1.4, 0.1, 300); }
       if (e.t === 'save' || e.t === 'miss' || e.t === 'block') { if (window.noise) noise(1.1, 0.13, 620); }
       if (e.t === 'foul' && e.side === 0 && window.noise) noise(1, 0.06, 260);
     }
+    if (b.shot && b.shot !== V.lastShot) { const pw = Math.hypot(b.vx, b.vy); V.shake = Math.max(V.shake, pw > 22 ? 2.5 : 1.2); if (b.shot.by && b.shot.by.card.user && pw > 18) V.hitstop = 0.06; }
     if (b.shot && b.shot !== V.lastShot) { V.lastShot = b.shot; for (let i = 0; i < 5; i++) V.flashes.push({ x: (m.dir[b.shot.side] > 0 ? LEN + 1.6 : -1.6), y: CY + (V.rnd() - 0.5) * 22, t: 0.04 + V.rnd() * 0.25, cam: true }); }
     V.ambT -= dt; if (V.ambT <= 0) { V.ambT = 2.4; const at = (V.prep.info.CR && V.prep.info.CR.atmos) || 50; if (window.noise) noise(2.8, 0.015 + at / 100 * 0.04, 480); }
     // the referee keeps up with play, a few metres off the ball
@@ -637,7 +673,7 @@ const PitchView = (() => {
     let tx = b.x + b.vx * 0.35, ty = b.y + b.vy * 0.25;
     const c = m.ctrl && !m.ctrl.off ? m.ctrl : null;
     if (c && Math.hypot(c.x - b.x, c.y - b.y) < 28) { tx = tx * 0.78 + c.x * 0.22; ty = ty * 0.78 + c.y * 0.22; }
-    if (m.phase === 'goal' && m.celebrate && m.celebrate.p) { tx = m.celebrate.p.x; ty = m.celebrate.p.y; }
+    if (m.phase === 'goal' && m.celebrate && m.celebrate.p && !V.replay) { tx = m.celebrate.p.x; ty = m.celebrate.p.y; }
     const k = 1 - Math.exp(-dt * 3.2);
     V.cam.x += (tx - V.cam.x) * k; V.cam.y += (ty - V.cam.y) * k;
     clampCam();
@@ -647,14 +683,95 @@ const PitchView = (() => {
     V.cam.x = clamp(V.cam.x, -MX + hw, LEN + MX - hw); V.cam.y = clamp(V.cam.y, -MY + hh, WID + MY - hh);
   }
   function skipAhead() {
+    if (V.replay) endReplay();
     const m = V.m; V.fast = true;
     let n = 0;
     if (!m.user && V.subMin && m.clock < V.subMin) { while (!m.user && !m.over && m.phase !== 'break' && n++ < 200000) PE.step(m, 1 / 30, {}); }
     else PE.simulateRest(m);
     V.fast = false; V.evN = m.events.length;
   }
-  function simRest() { V.fast = true; PE.simulateRest(V.m); V.fast = false; V.evN = V.m.events.length; showPanel('ft'); }
+  function simRest() { if (V.replay) endReplay(); V.repAt = 0; V.fast = true; PE.simulateRest(V.m); V.fast = false; V.evN = V.m.events.length; showPanel('ft'); }
   function finish() { const rec = PE.record(V.m), cb = V.onEnd; close(); if (cb) cb(rec); }
+
+  // ---------- replays and effects ----------
+  /** A light copy of what the camera needs to redraw a moment: positions, animations, the ball. */
+  function snap() {
+    const m = V.m, b = m.ball;
+    return { t: m.t, clock: m.clock, gk: m.gkHold, phase: m.phase, b: [b.x, b.y, b.z, b.vx, b.vy, b.vz, b.owner, b.last, b.kickT, b.shot],
+      ps: m.players.map(p => [p.x, p.y, p.anim, p.animT, p.animPh, p.face, p.vx, p.vy, p.diveDir, p.off, p.leaving]) };
+  }
+  function applySnap(a, c, f) {
+    const m = V.m, b = m.ball, L = (u, v) => u + (v - u) * f;
+    m.t = a.t; m.clock = a.clock; m.gkHold = a.gk; m.phase = a.phase;
+    [b.x, b.y, b.z, b.vx, b.vy, b.vz, b.owner, b.last, b.kickT, b.shot] = a.b;
+    if (c && c !== a) { b.x = L(a.b[0], c.b[0]); b.y = L(a.b[1], c.b[1]); b.z = L(a.b[2], c.b[2]); }
+    m.players.forEach((p, i) => { const s = a.ps[i]; if (!s) return; [p.x, p.y, p.anim, p.animT, p.animPh, p.face, p.vx, p.vy, p.diveDir, p.off, p.leaving] = s;
+      const n = c && c.ps[i]; if (n && c !== a) { p.x = L(s[0], n[0]); p.y = L(s[1], n[1]); p.animPh = L(s[4], n[4]); } });
+  }
+  function recordSnap() {
+    const m = V.m; if (V.fast || m.t - V.recT < 1 / 30) return;
+    V.recT = m.t; V.rec.push(snap()); if (V.rec.length > 200) V.rec.shift();
+  }
+  function startReplay() {
+    const R = V.rec; if (R.length < 20) return;
+    let i0 = R.findIndex(s => s.t >= V.repGoalT - 3.2); if (i0 < 0) i0 = 0;
+    let i1 = R.length - 1; while (i1 > i0 && R[i1].t > V.repGoalT + 0.6) i1--;
+    if (i1 - i0 < 10) return;
+    const m = V.m;
+    V.replay = { k: i0, end: i1, save: snap(), banner: m.banner, bubbles: m.bubbles, cel: m.celebrate, cardShow: m.cardShow };
+    m.banner = null; m.bubbles = []; m.cardShow = null; V.trail = []; V.fade = 0.5;
+    if (window.tone) tone(880, 0.06, 'square', 0.04);
+  }
+  function replayStep(dt) {
+    const R = V.rec, r = V.replay;
+    r.k += dt * 30 * T.replaySpeed;
+    if (r.k >= r.end) { endReplay(); return; }
+    const i = Math.floor(r.k); applySnap(R[i], R[i + 1] || R[i], r.k - i);
+  }
+  function endReplay() {
+    const r = V.replay; if (!r) return;
+    applySnap(r.save, null, 0);
+    const m = V.m; m.banner = r.banner; m.bubbles = r.bubbles; m.celebrate = r.cel; m.cardShow = r.cardShow;
+    V.replay = null; V.trail = []; V.fade = 0.5; V.acc = 0;
+  }
+  /** Dust and grass: puffs that rise, drift and fade. Positions in metres, z in metres. */
+  function puff(x, y, n, kind, vx, vy) {
+    if (V.fast || V.dust.length > 160) return;
+    for (let i = 0; i < n; i++) {
+      const r = V.rnd, grass = kind === 'grass';
+      V.dust.push({ x: x + (r() - 0.5) * 0.6, y: y + (r() - 0.5) * 0.4, z: grass ? 0.1 : 0.05, vx: (vx || 0) + (r() - 0.5) * (grass ? 3 : 1.2), vy: (vy || 0) + (r() - 0.5) * (grass ? 2 : 0.8), vz: grass ? 1.5 + r() * 2.5 : 0.3 + r() * 0.6,
+        t: 0, life: grass ? 0.5 + r() * 0.3 : 0.45 + r() * 0.35, grass, c: grass ? (r() < 0.5 ? '#3f8f3a' : '#6cbf55') : null });
+    }
+  }
+  function fxStep(dt) {
+    V.dust.forEach(d => { d.t += dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z = Math.max(0, d.z + d.vz * dt); d.vz -= (d.grass ? 9 : 0.6) * dt; d.vx *= 0.94; d.vy *= 0.94; });
+    V.dust = V.dust.filter(d => d.t < d.life);
+    if (V.net) { V.net.t -= dt; if (V.net.t <= 0) V.net = null; }
+    V.squash = Math.max(0, V.squash - dt);
+    const b = V.m.ball, spd = Math.hypot(b.vx, b.vy);
+    V.ballRot += spd * dt * 3.2;
+    if (!b.owner && spd > 15 && V.m.phase === 'play') { V.trail.unshift([b.x, b.y, b.z]); if (V.trail.length > 7) V.trail.length = 7; } else if (V.trail.length) V.trail.pop();
+    if (V.bz > 0.45 && b.z < 0.08 && !b.owner) { puff(b.x, b.y, 3, 'dust'); V.squash = 0.08; if (window.tone && !V.fast && V.bz > 1.2) tone(120, 0.04, 'triangle', 0.05); }
+    V.bz = b.z;
+  }
+  function drawDust(c) {
+    V.dust.forEach(d => {
+      const k = 1 - d.t / d.life, X = Math.round(wx(d.x)), Y = Math.round(wy(d.y) - d.z * ZH);
+      if (d.grass) { c.fillStyle = d.c; c.fillRect(X, Y, 1, 1 + (k > 0.5 ? 1 : 0)); return; }
+      const r = Math.round(1 + (1 - k) * 2.5);
+      c.fillStyle = `rgba(232,222,190,${(0.7 * k).toFixed(2)})`; c.fillRect(X - r, Y - r + 1, r * 2, r * 2 - 1); c.fillRect(X - r + 1, Y - r, r * 2 - 2, r * 2 + 1);
+    });
+  }
+  function drawTrail(c) {
+    V.trail.forEach(([x, y, z], i) => { if (!i) return; const a = 0.42 * (1 - i / V.trail.length); c.fillStyle = `rgba(255,255,255,${a.toFixed(2)})`; const s = i < 3 ? 3 : 2; c.fillRect(Math.round(wx(x) - s / 2), Math.round(wy(y) - z * ZH - 3), s, s); });
+  }
+  function drawReplay(c) {
+    const VW = V.vw, VH = V.vh;
+    c.fillStyle = '#000'; c.fillRect(0, 0, VW, 16); c.fillRect(0, VH - 16, VW, 16);
+    if (Math.floor(V.t * 2) % 2) { c.fillStyle = '#e5383b'; c.fillRect(8, 5, 6, 6); }
+    text(c, 'REPLAY', 18, 5, '#ffffff');
+    const t = 'TAP SKIP REPLAY OR PRESS SPACE'; text(c, t, VW - tw(t) - 8, VH - 11, '#9aa4b2', 1);
+  }
 
   // ---------- sound ----------
   function sfx(k) {
@@ -683,39 +800,79 @@ const PitchView = (() => {
   function poseOf(p, m) {
     const a = p.anim, b = m.ball;
     let pose = 'idle', fr = 0, rot = 0, lift = 0, view = null;
-    const ph = Math.floor(p.animPh || 0);
-    if (a === 'walk' || a === 'run' || a === 'sprint') { pose = p.limp ? 'limp' : a; fr = ph % 4; }
+    const ph = Math.floor((p.animPh || 0) * 2), sp = Math.hypot(p.vx || 0, p.vy || 0);
+    const side = () => Math.cos(p.face) >= 0 ? 'E' : 'W';
+    if (a === 'walk' || a === 'run' || a === 'sprint') { pose = p.limp ? 'limp' : a; fr = ph % 8; }
     else if (a === 'idle') pose = 'idle';
-    else if (a === 'kick' || a === 'tackle') { pose = a; }
-    else if (a === 'celebrate') { const k = PE.hash(p.id + 'cel' + m.score.join()); pose = k < 0.4 ? 'celebrate' : k < 0.65 ? 'plane' : k < 0.82 ? 'knee' : 'clap'; fr = Math.floor(V.t * 6) % 4; view = 'S'; if (pose === 'plane' || pose === 'celebrate') { fr = ph % 4; view = null; } }
+    else if (a === 'kick') { pose = p.animT > 0.2 ? 'kick' : 'follow'; }
+    else if (a === 'tackle') pose = 'tackle';
+    else if (a === 'stumble') { pose = 'stumble'; }
+    else if (a === 'celebrate') {
+      const cel = m.celebrate, me = cel && cel.p === p;
+      if (me) {
+        const kind = ['plane', 'kneeslide', 'flip', 'dance', 'shush', 'celebrate'][Math.floor(PE.hash(p.id + 'cel' + m.score.join()) * 6)];
+        const corner = Math.hypot((p.x < LEN / 2 ? 2 : LEN - 2) - p.x, (p.y < CY ? 2 : WID - 2) - p.y);
+        if (sp > 2.2) {
+          if (kind === 'kneeslide' && corner < 7) { pose = 'kneeslide'; view = side(); }
+          else if (kind === 'plane') { pose = 'plane'; fr = ph % 4; }
+          else { pose = 'celebrate'; fr = ph % 4; }
+        } else {
+          const t = V.t;
+          if (kind === 'flip') { const k = (t % 1.4) / 0.6; if (k < 1) { pose = 'divefly'; view = 'E'; rot = k * Math.PI * 2; lift = Math.sin(k * Math.PI) * 9; } else { pose = 'celebrate'; view = 'S'; fr = Math.floor(t * 6) % 4; } }
+          else if (kind === 'dance') { pose = 'dance'; view = 'S'; fr = Math.floor(t * 5) % 4; }
+          else if (kind === 'shush') { pose = 'shush'; view = 'S'; }
+          else if (kind === 'kneeslide') { pose = 'knee'; view = 'S'; fr = Math.floor(t * 6) % 4; }
+          else { pose = kind === 'plane' ? 'plane' : 'celebrate'; view = 'S'; fr = Math.floor(t * 6) % 4; }
+        }
+      } else if (sp > 2.2) { pose = sp > 5.5 ? 'sprint' : 'run'; fr = ph % 8; }
+      else { pose = PE.hash(p.id + 'mate') < 0.6 ? 'celebrate' : 'clap'; fr = Math.floor(V.t * 6) % 4; view = 'S'; }
+    }
     else if (a === 'headhands' || a === 'sad' || a === 'shrug') { pose = a; view = 'S'; }
-    else if (a === 'header') { pose = 'header'; }
+    else if (a === 'header') { pose = 'header'; const e = clamp(0.5 - (p.animT || 0), 0, 0.5); lift = Math.round(Math.sin(e / 0.5 * Math.PI) * 6); }
     else if (a === 'catch') { pose = 'hold'; }
     else if (a === 'throw') { pose = 'throw'; }
-    else if (a === 'dive') { pose = 'reach'; const dd = p.diveDir || 1; view = 'S'; rot = dd < 0 ? (Math.cos(p.face) > 0 ? -0.35 : 0.35) : (Math.cos(p.face) > 0 ? Math.PI - 0.5 : Math.PI + 0.5); lift = 4; }
-    else if (a === 'slide') { pose = 'tackle'; rot = Math.cos(p.face) >= 0 ? -Math.PI / 2 : Math.PI / 2; view = Math.cos(p.face) >= 0 ? 'E' : 'W'; }
-    else if (a === 'down' || a === 'fall') { pose = 'shrug'; view = 'S'; rot = PE.hash(p.id + Math.floor(m.t)) < 0.5 ? Math.PI / 2 : -Math.PI / 2; }
+    else if (a === 'punch') { pose = 'punch'; lift = 3; }
+    else if (a === 'dive') {
+      // launch, flight, landing: the keeper leaves the ground, stretches, and lands on his side
+      const dd = p.diveDir || 1, e = 0.8 - (p.animT || 0), fw = Math.cos(p.face) > 0 ? 1 : -1;
+      const fly = dd < 0 ? -0.3 * fw : Math.PI + 0.3 * fw;
+      view = 'S';
+      if (e < 0.12) { pose = 'reach'; rot = fly * (e / 0.12) * 0.5; lift = 2; }
+      else if (e < 0.55) { pose = 'divefly'; rot = fly; lift = Math.round(3 + Math.sin((e - 0.12) / 0.43 * Math.PI) * 5); }
+      else { pose = 'divefly'; rot = dd < 0 ? -Math.PI / 2 * fw : Math.PI / 2 * fw; lift = 0; }
+    }
+    else if (a === 'slide') { pose = 'slide'; view = side(); }
+    else if (a === 'down' || a === 'fall') {
+      if (a === 'fall' && (p.animT || 0) > 0.8) { pose = 'stumble'; view = side(); }
+      else { pose = 'shrug'; view = 'S'; rot = PE.hash(p.id + Math.floor(m.t)) < 0.5 ? Math.PI / 2 : -Math.PI / 2; }
+    }
     if (b.owner === p && p.gk && m.gkHold > 0) pose = 'hold';
-    if (b.last === p && m.t - b.kickT < 0.16 && !b.owner && pose !== 'throw' && pose !== 'header' && !rot) pose = 'kick';
+    if (b.last === p && m.t - b.kickT < 0.08 && !b.owner && pose !== 'throw' && pose !== 'header' && pose !== 'follow' && !rot) pose = 'kick';
+    if (p === m.ctrl && V.shootHeld && b.owner === p && !p.gk) pose = 'windup';
     if (p.limp && pose === 'idle') pose = 'sad';
     if (!view) {
       let ang = p.face;
       if ((pose === 'idle' || pose === 'hold') && !(b.owner === p)) ang = Math.atan2(b.y - p.y, b.x - p.x);
       view = viewOf(ang)[0];
-      if ((pose === 'kick' || pose === 'tackle') && (view === 'N' || view === 'S')) view = Math.cos(p.face) >= 0 ? 'E' : 'W';
+      if (['kick', 'follow', 'windup', 'tackle', 'slide', 'stumble'].includes(pose) && (view === 'N' || view === 'S')) view = side();
     }
     return { pose, fr, view, rot, lift };
   }
+  // a 5-pixel ball with a rolling pattern, a highlight, a shadow that shrinks with height and a squash on landing
+  const BALL = [[0, 1, 1, 1, 0], [1, 1, 1, 1, 1], [1, 1, 1, 1, 1], [1, 1, 1, 1, 1], [0, 1, 1, 1, 0]];
+  const PATCH = [[[1, 1], [3, 3]], [[2, 1], [1, 3]], [[3, 1], [1, 2]], [[3, 2], [2, 3]]];
   function drawBall(c, b, m) {
     let x = wx(b.x), y = wy(b.y), z = b.z * ZH;
     const o = b.owner;
     if (o && o.gk && m.gkHold > 0) { x = wx(o.x) + (Math.cos(o.face) >= 0 ? 2 : -2); z = 11; }
-    shadow(c, x, y, z > 6 ? 3 : 4);
-    const yy = Math.round(y - z - 2), xx = Math.round(x - 1);
-    c.fillStyle = OUT; c.fillRect(xx - 1, yy - 1, 5, 5);
-    c.fillStyle = '#ffffff'; c.fillRect(xx, yy, 3, 3);
-    const ph = Math.floor((b.x + b.y) * 2.4) & 3;
-    c.fillStyle = '#3a3f4a'; c.fillRect(xx + [0, 2, 2, 0][ph], yy + [0, 0, 2, 2][ph], 1, 1); c.fillRect(xx + 1, yy + 1, 1, 1);
+    const sw = Math.max(3, Math.round(6 - b.z * 0.9));
+    c.fillStyle = `rgba(0,0,0,${Math.max(0.12, 0.32 - b.z * 0.04).toFixed(2)})`; c.fillRect(Math.round(x - sw / 2), Math.round(y - 1), sw, 2); c.fillRect(Math.round(x - sw / 2 + 1), Math.round(y - 2), Math.max(1, sw - 2), 3);
+    const xx = Math.round(x - 2), yy = Math.round(y - z - 4);
+    if (V.squash > 0) { c.fillStyle = OUT; c.fillRect(xx - 2, yy + 1, 9, 5); c.fillStyle = '#ffffff'; c.fillRect(xx - 1, yy + 2, 7, 3); c.fillStyle = '#3a3f4a'; c.fillRect(xx + 1, yy + 3, 1, 1); c.fillRect(xx + 4, yy + 3, 1, 1); return; }
+    c.fillStyle = OUT; c.fillRect(xx, yy - 1, 5, 7); c.fillRect(xx - 1, yy, 7, 5);
+    BALL.forEach((row, j) => row.forEach((v, i) => { if (v) { c.fillStyle = j >= 3 && i >= 2 ? '#d6dbe4' : '#ffffff'; c.fillRect(xx + i, yy + j, 1, 1); } }));
+    c.fillStyle = '#2b2f38'; PATCH[Math.floor(V.ballRot) & 3].forEach(([i, j]) => c.fillRect(xx + i, yy + j, 1, 1));
+    c.fillStyle = '#ffffff'; c.fillRect(xx + 1, yy, 1, 1);
   }
   function drawGoal(c, gx, part) {
     const d = gx ? 1 : -1, X = wx(gx), Xb = wx(gx + d * 2), Hh = Math.round(GOAL_H * ZH), Hb = Math.round(GOAL_H * 0.7 * ZH);
@@ -725,7 +882,9 @@ const PitchView = (() => {
       c.fillStyle = 'rgba(235,240,245,.33)';
       for (let y = y0 - Hh; y <= y1 - Hb; y += 3) c.fillRect(Math.min(X, Xb), y, Math.abs(Xb - X), 1);
       for (let x = Math.min(X, Xb); x <= Math.max(X, Xb); x += 3) c.fillRect(x, y0 - Hh, 1, y1 - y0 + Hh - Hb + (y1 - y0 > 0 ? 0 : 0));
-      c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(Xb, y0 - Hb, 1, y1 - y0); // the back bar
+      const N = V.net && V.net.gx === gx ? V.net : null;
+      c.fillStyle = 'rgba(255,255,255,.5)';
+      for (let yy = y0 - Hb; yy < y1 - Hb; yy++) { const k = N ? Math.max(0, 1 - Math.abs(yy + Hb - wy(N.y)) / 16) * Math.sin(N.t * 14) * N.t * 3 : 0; c.fillRect(Xb + Math.round(d * Math.abs(k)), yy, 1, 1); if (k) { c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(Math.min(X, Xb + Math.round(d * Math.abs(k))), yy, Math.abs(Xb + Math.round(d * Math.abs(k)) - X), 1); c.fillStyle = 'rgba(255,255,255,.5)'; } } // the back bar, bulging after a goal
       // far post and the crossbar
       c.fillStyle = OUT; c.fillRect(X - 2, y0 - Hh - 1, 4, Hh + 2); c.fillRect(X - 2, y0 - Hh - 1, 4, y1 - y0 + 2);
       c.fillStyle = '#ffffff'; c.fillRect(X - 1, y0 - Hh, 2, Hh); c.fillRect(X - 1, y0 - Hh, 2, y1 - y0);
@@ -740,7 +899,8 @@ const PitchView = (() => {
     const c = V.ctx, VW = V.vw, VH = V.vh;
     c.imageSmoothingEnabled = false;
     if (V.scene === 'room') { drawRoom(c); return; }
-    const ox = Math.round(wx(V.cam.x) - VW / 2), oy = Math.round(wy(V.cam.y) - VH / 2);
+    const sk = V.shake * T.screenShake, sh = sk ? [Math.round((V.rnd() - 0.5) * 2 * sk), Math.round((V.rnd() - 0.5) * 2 * sk)] : [0, 0];
+    const ox = Math.round(wx(V.cam.x) - VW / 2) + sh[0], oy = Math.round(wy(V.cam.y) - VH / 2) + sh[1];
     c.fillStyle = '#000'; c.fillRect(0, 0, VW, VH);
     c.drawImage(V.bg, ox, oy, VW, VH, 0, 0, VW, VH);
     const cf = V.excite.t > 0 ? (Math.floor(V.t * 5) % 2 ? (V.excite.side === 0 ? 2 : 3) : 1) : V.scene === 'tunnel' && V.sceneT > 3 ? (Math.floor(V.t * 3) % 2 ? 1 : 2) : Math.floor(V.t * 1.2) % 2;
@@ -758,7 +918,7 @@ const PitchView = (() => {
     if (V.scene === 'match') {
       [0, 1].forEach(s => {
         const bx = LEN / 2 + (s ? 12 : -12), x = bx + Math.sin(V.t * 0.35 + s * 2) * 2.5, y = WID + 1.6;
-        let pose = 'idle', view = Math.cos(V.t * 0.35 + s * 2) > 0 ? 'E' : 'W', fr = Math.floor(V.t * 3) % 4;
+        let pose = 'idle', view = Math.cos(V.t * 0.35 + s * 2) > 0 ? 'E' : 'W', fr = Math.floor(V.t * 6) % 8;
         if (Math.abs(Math.cos(V.t * 0.35 + s * 2)) > 0.3) pose = 'walk';
         if (m.phase === 'goal' && m.celebrate) { pose = m.celebrate.side === s ? 'celebrate' : 'headhands'; view = 'S'; }
         else if (V.mgrSay[s]) { pose = 'point'; view = 'N'; }
@@ -769,25 +929,34 @@ const PitchView = (() => {
           const P = V.warmP = V.warmP || {}; const key = card.id;
           if (!P[key]) P[key] = Object.assign(lookP({ id: card.id + 'w', look: PE_look(card), side: s, gk: card.pos === 'GK', num: null, captain: false }, V.K), { prop: 'bib', bibC: s ? '#3dd6ff' : '#ff8a1e' });
           const facing = Math.cos(V.t * 0.6 + i * 1.7 + s) > 0 ? 'E' : 'W';
-          add(wyv, () => { shadow(c, wx(wxm), wy(wyv), 8); drawFig(c, P[key], 'run', Math.floor(V.t * 7 + i) % 4, facing, wx(wxm), wy(wyv)); if (card.user) { text(c, 'YOU', wx(wxm) - 5, wy(wyv) - 34, '#ffd23f', 1); } });
+          add(wyv, () => { shadow(c, wx(wxm), wy(wyv), 8); drawFig(c, P[key], 'run', Math.floor(V.t * 14 + i) % 8, facing, wx(wxm), wy(wyv)); if (card.user) { text(c, 'YOU', wx(wxm) - 5, wy(wyv) - 34, '#ffd23f', 1); } });
         });
       });
     }
     // officials
     if (V.scene === 'match') {
       const r = V.refPos; const rp = r.mv > 0.3 ? (r.mv > 5 ? 'run' : 'walk') : 'idle';
-      add(r.y, () => { shadow(c, wx(r.x), wy(r.y), 8); drawFig(c, V.refP, m.cardShow ? 'flagup' : rp, Math.floor(r.ph) % 4, m.cardShow ? 'S' : viewOf(r.mv > 0.3 ? r.face : Math.atan2(m.ball.y - r.y, m.ball.x - r.x))[0], wx(r.x), wy(r.y)); if (m.cardShow) { const cc = m.cardShow.c === 'red' ? '#e5383b' : '#f2d024'; c.fillStyle = OUT; c.fillRect(wx(r.x) + 4, wy(r.y) - 30, 6, 8); c.fillStyle = cc; c.fillRect(wx(r.x) + 5, wy(r.y) - 29, 4, 6); } });
-      V.lin.forEach((L, i) => { const flag = m.flag && ((m.dir[m.flag.side] > 0) === (i === 0)); add(L.y, () => { drawFig(c, V.linP[i], flag ? 'flagup' : L.mv > 0.3 ? 'run' : 'idle', Math.floor(L.ph) % 4, flag ? 'S' : L.mv > 0.3 ? (Math.cos(L.face) > 0 ? 'E' : 'W') : (i ? 'N' : 'S'), wx(L.x), wy(L.y)); }); });
+      add(r.y, () => { shadow(c, wx(r.x), wy(r.y), 8); drawFig(c, V.refP, m.cardShow ? 'flagup' : rp, Math.floor(r.ph * 2) % 8, m.cardShow ? 'S' : viewOf(r.mv > 0.3 ? r.face : Math.atan2(m.ball.y - r.y, m.ball.x - r.x))[0], wx(r.x), wy(r.y)); if (m.cardShow) { const cc = m.cardShow.c === 'red' ? '#e5383b' : '#f2d024'; c.fillStyle = OUT; c.fillRect(wx(r.x) + 4, wy(r.y) - 30, 6, 8); c.fillStyle = cc; c.fillRect(wx(r.x) + 5, wy(r.y) - 29, 4, 6); } });
+      V.lin.forEach((L, i) => { const flag = m.flag && ((m.dir[m.flag.side] > 0) === (i === 0)); add(L.y, () => { drawFig(c, V.linP[i], flag ? 'flagup' : L.mv > 0.3 ? 'run' : 'idle', Math.floor(L.ph * 2) % 8, flag ? 'S' : L.mv > 0.3 ? (Math.cos(L.face) > 0 ? 'E' : 'W') : (i ? 'N' : 'S'), wx(L.x), wy(L.y)); }); });
       // the players
       m.players.forEach(p => {
         if (p.off && (!p.leaving || p.y > WID + 2.8)) return;
         const P = p.view || (p.view = lookP(p, V.K));
         const ps = poseOf(p, m);
+        if (V.scene === 'match' && !V.paused && !V.panel) {
+          if (ps.pose === 'sprint' && (ps.fr === 0 || ps.fr === 4) && p._lf !== ps.fr) puff(p.x - Math.cos(p.face) * 0.4, p.y, 1, 'dust');
+          if (ps.pose === 'slide' || ps.pose === 'kneeslide') { if (V.rnd() < 0.7) puff(p.x + Math.cos(p.face) * 0.6, p.y, 1, 'grass', Math.cos(p.face) * 2, Math.sin(p.face) * 2); if (V.rnd() < 0.4) puff(p.x, p.y, 1, 'dust'); }
+          if (ps.pose === 'divefly' && ps.lift === 0 && !p._landed) { p._landed = true; puff(p.x, p.y, 6, 'dust'); puff(p.x, p.y, 3, 'grass'); }
+          if (p.anim !== 'dive') p._landed = false;
+          p._lf = ps.fr;
+        }
         add(p.y, () => {
           const X = wx(p.x), Y = wy(p.y);
           shadow(c, X, Y, ps.rot ? 14 : 8);
+          if (p.beef && !p.off) { c.fillStyle = '#e5383b'; c.fillRect(X - 6, Y + 1, 12, 1); c.fillRect(X - 6, Y - 3, 12, 1); c.fillRect(X - 7, Y - 2, 1, 3); c.fillRect(X + 6, Y - 2, 1, 3); }
           drawFig(c, P, ps.pose, ps.fr, ps.view, X, Y, ps.rot, ps.lift);
           if (p === m.ctrl && !p.off) marker(c, X, Y - 32, p);
+          if (p.beef && !p.off && p !== m.ctrl) { const t = p.side === m.userSide ? 'BEEF (MATE)' : 'BEEF'; box(c, X - tw(t) / 2 - 2, Y - 36, tw(t) + 4, 9, 'rgba(160,20,30,.88)'); text(c, t, X - tw(t) / 2, Y - 34, '#fff', 1); }
         });
       });
       add(m.ball.y + 0.02, () => drawBall(c, m.ball, m));
@@ -799,12 +968,14 @@ const PitchView = (() => {
           const P = w.ref === 0 ? V.refP : w.ref != null ? V.linP[w.ref - 1] : (w.p.view || (w.p.view = lookP(w.p, V.K)));
           const pose = w.moving ? 'walk' : (w.p && V.sceneT > 7 ? 'clap' : 'idle');
           const view = w.moving ? viewOf(w.face)[0] : 'S';
-          shadow(c, wx(w.x), wy(w.y), 8); drawFig(c, P, pose, w.moving ? Math.floor(w.ph) % 4 : Math.floor(V.t * 5) % 4, view, wx(w.x), wy(w.y));
+          shadow(c, wx(w.x), wy(w.y), 8); drawFig(c, P, pose, w.moving ? Math.floor(w.ph * 2) % 8 : Math.floor(V.t * 5) % 4, view, wx(w.x), wy(w.y));
           if (w.p && w.p.card.user) text(c, 'YOU', wx(w.x) - 5, wy(w.y) - 33, '#ffd23f', 1);
         });
       });
     }
+    if (V.scene === 'match') drawDust(c);
     items.sort((a, b) => a[0] - b[0]).forEach(it => it[1]());
+    if (V.scene === 'match') drawTrail(c);
     // high ball over everything, speech bubbles, flashes
     if (V.scene === 'match') {
       if (m.ball.z > 2.2) drawBall(c, m.ball, m);
@@ -824,7 +995,7 @@ const PitchView = (() => {
       });
       c.globalCompositeOperation = 'source-over';
     }
-    if (V.scene === 'match') hud(c);
+    if (V.scene === 'match') { if (V.replay) drawReplay(c); else hud(c); }
     else { const t1 = V.prep.H.name + ' v ' + V.prep.A.name; box(c, VW / 2 - tw(t1) / 2 - 6, 6, tw(t1) + 12, 24); text(c, t1, VW / 2 - tw(t1) / 2, 10, '#fff'); text(c, 'SPACE / TAP: KICK OFF', VW / 2 - tw('SPACE / TAP: KICK OFF') / 2, 20, '#ffd23f', 1); }
     if (V.fade > 0) { c.fillStyle = `rgba(0,0,0,${V.fade})`; c.fillRect(0, 0, VW, VH); }
   }
@@ -984,6 +1155,7 @@ const PitchView = (() => {
           <button data-pv="touch">Touch controls: ${V.touch ? 'on' : 'off'}</button>
           <button data-pv="sound">Sound: ${window.isMuted && isMuted() ? 'off' : 'on'}</button>
           <button data-pv="zoom">Camera: ${['close', 'normal', 'wide'][st.zoom == null ? 1 : st.zoom]}</button>
+          <button data-pv="replays">Goal replays: ${st.replays === false ? 'off' : 'on'}</button>
           <button data-pv="len">Match length: ${mm} min${mm !== Math.round(m.len / 60) ? ' (next match)' : ''}</button>
         </div>
         <p class="pv-help"><b>Keys:</b> WASD or arrows move · Shift sprint · J/Z pass · L/C through ball · K/X shoot (hold for power, aim with up/down) · Space/V tackle (hold a direction and sprint to slide) · Q/Tab switch player · Esc/P pause. Off the ball, Pass calls for it and Through asks for the run in behind; when defending, Pass sends a team-mate to press.</p>`;

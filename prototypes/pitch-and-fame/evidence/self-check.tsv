@@ -1,4 +1,4 @@
-time	2026-12-21 11:31:04
+time	2026-12-21 18:31:38
 keep	lines	0	pinned	0
 briefword	a basic football	shown	evidence/play.png
 briefword	the player is	shown	evidence/play.png
@@ -12,6 +12,7 @@ briefword	an actual pixel-art	unlisted
 briefword	an actual football	unlisted
 briefword	PIXEL ART	unlisted
 briefword	living the life	unlisted
+briefword	football legacy	unlisted
 checklist	L1	pass	evidence/figures.png	Look: premium modern football broadcast style — dark navy pitch-night background, floodlight-white type scale, club-colour accent per team, electric-lime highlight for positive change; drawn SVG shield crests, a drawn SVG player avatar built from the creator's choices (skin, hair, facial hair, tattoos, boots), and a drawn SVG pitch with live event dots plus an xG timeline in the match centre. Every figure drawn, no emoji, no plain circles.	Navy broadcast theme; SVG shield crests (js/art.js:12); an avatar built from creator choices: skin, hair, facial hair, tattoos (js/art.js:57). Boots are a creator colour choice drawn as an SVG boot (js/art.js:94) on the Player screen (evidence/screens/27-profile-boots.png), with a gold signature model. SVG pitch with event dots and an xG timeline. No emoji
 checklist	L2	pass	evidence/screens/10-inbox.png	References: Football Manager (depth, inbox, match stats), EA FC Career Mode (player-career framing, growth), real sports journalism (headline tone).	FM-style inbox with choices, full match stats (evidence/screens/21-report.png), career-mode framing, headline-tone news (evidence/screens/10-news.png)
 checklist	L3	pass	evidence/play.png	View: 2D UI · Camera: none (dashboard screens).	2D dashboard screens, no camera
@@ -55,6 +56,11 @@ checklist	F37	unlisted	-	On the pitch: scoreboard with clock and added time, rad
 checklist	F38	unlisted	-	Pause menu: resume, simulate the rest, control your player or the whole team, auto-positioning, touch controls, sound, camera zoom, match length; half-time and full-time panels with stats and the manager's words. From the bench you can watch at 1x/2x/4x or skip to your entry	
 checklist	F39	unlisted	-	Referee personalities (lenient, fair, strict) for played matches; CF as a playable position	
 checklist	F40	unlisted	-	More variety: 8 new dressing-room events (pranks, squad fines, birthdays, after-training contests, a young fan at the gate, the music, a new signing eating alone, a one-to-one review) that never repeat back to back and have cooldowns; 9 off-pitch moments (video-game rating reveal, hometown mural, charity match, documentary offer, school visit, kit launch, fan letters…); two to three times as many commentary, result and interview lines	
+checklist	F41	unlisted	-	Talent potential: the creator has a Talent potential card (Random, Limited 64-71, Decent 72-78, Good 79-84, Star 85-89, World class 90-93, Generational 94-97). Your choice sets your hidden ceiling; reaching it still takes minutes, training and fitness, and it can still drift a little. Starts that already sit at the ceiling (an Established or Elite start with a low pick) say so. The Player screen shows the talent you chose	
+checklist	F42	unlisted	-	Beefs: named players start feuds with you for a reason (a rival who doesn't rate you, a teammate after your minutes, a defender you embarrassed, a bad tackle, banter on his post that went too far, an ex-teammate, a star tired of your spotlight). Heat 0-100 reads as Tension, Beef or All-out war; up to 3 run at once. They post digs, mock you in training and gloat; you can Clap back (fans and fame, more heat, a risk of a scandal), Rise above it (cools it) or Reach out privately (can end it; easier with leadership and media skill). Grudge-match headlines before you meet; after the game you win or lose the round; win enough and he concedes. A teammate beef hurts the dressing room until the manager steps in. All on Relationships, Beefs	
+checklist	F43	unlisted	-	Beefs on the pitch: in a played match players you have beef with carry a red BEEF tag and a ring at their feet; an opponent hunts you down, tackles harder and talks trash; a foul between you starts a scuffle (words, a HANDBAGS! banner, sometimes a booking for him) that the career remembers; a teammate with beef passes to you less	
+checklist	F44	unlisted	-	Match animation, in the style the brief asked for (original art, nothing copied): an 8-frame running stride with bending knees and swinging arms (sprinters lean and pump their arms), a wind-up while you hold Shoot, a strike and follow-through, a low sliding tackle with grass spray, keepers who launch, fly and land on their side in a puff of dust, stumbles before a fall, headers with a jump, punches; scorers' celebrations (aeroplane, knee slide, backflip, dance, shush, arms up) while team-mates run over and applaud	
+checklist	F45	unlisted	-	Match effects: dust from sprinting feet and bouncing balls, a 5-pixel ball that spins as it rolls and squashes when it lands, a speed trail on hard shots, screen shake on shots, posts and goals, a short freeze on your big strikes and on goals, the net bulging after a goal, and a slow-motion goal replay with a REPLAY bar (skip with the button, Space or tap; turn replays off in the pause menu)	
 checklist	S1	pass	evidence/screens/02-creator.png	Player creation & career stages · in the slice	Creator and six stages; all six started and soaked 6 seasons in node with no crash
 checklist	S2	pass	evidence/screens/10-training.png	Attributes & development / training · in the slice	Weekly training plan with intensity, then development report (js/time.js:92)
 checklist	S3	pass	evidence/screens/25-live-rating.png	Match simulation & statistics · in the slice	Live replay with commentary, pitch dots, xG race and your rating updating; full report afterwards
@@ -87,6 +93,7 @@ checklist	S29	unlisted	-	Real players, legends and real records · in the slice
 checklist	S30	unlisted	-	Hairstyles, barber, quick save · in the slice	
 checklist	S31	unlisted	-	Start age and club, rivals and respect, class ratings, evening actions, dressing-room events and life moments · in the slice	
 checklist	S32	unlisted	-	Playable pixel match (engine, stadium and sprites, controls, matchday, results into the career) · in the slice	
+checklist	S33	unlisted	-	Talent potential choice, beefs (career and on the pitch), match animation and effects, goal replays · in the slice	
 checklist	M1	pass	evidence/screens/03-home.png	Build your footballer in the creator (name, two nationalities, position, foot, personality sliders, look), pick a starting stage, land on the dashboard with your first inbox message from your manager and a training choice for the week.	Creator, then a stage pick, then the dashboard; the first inbox item at every stage is the manager's welcome with 3 choices, and training is on its own screen
 checklist	M2	pass	evidence/screens/25-live-rating.png	Advance to matchday, watch the live match feed tick through with your rating updating, then the first headline about you lands and a journalist asks for a quote — the choice you make there shows up again later.	Live feed ticks with your rating: 6.3 at minute 20, settling on the final 7.1. Journalists ask for quotes (6 in the first 60 days at the lower stage) and their memory of your answers comes back later (js/media.js:74)
 checklist	C1	pass	evidence/screens/20-live.png	From the first month you start on the bench at most stages: minutes must be earned through training, form and manager trust.	Starting lower-league and established players were on the bench in early matches; selection uses form, trust and training (js/match.js:33)
@@ -97,8 +104,8 @@ saved	play	0	indexeddb	pitch-and-fame
 scene	play	0	title
 scene	play	1	create
 scene	play	35	play
-measure	step-time	play	0.665	213.300	410
-lane	play	stop	6.8	340
+measure	step-time	play	0.866	277.700	410
+lane	play	stop	6.8	448
 uncaught	play	0
 text	play	html	46,11,107,30	15.0	19.42	inside	PITCH
 text	play	html	107,11,120,30	15.0	5.86	inside	&

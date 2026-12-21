@@ -39,6 +39,12 @@ window.CONFIG = {
   keeperBase: { value: 0.42, min: 0.2, max: 0.8, step: 0.02 },        // a keeper's base chance to stop a shot he gets to (played matches)
   placedShot: { value: 0.45, min: 0, max: 0.9, step: 0.05 },          // how much less often keepers stop a shot placed right inside the post
   matchRealMinutes: { value: 6, min: 2, max: 20, step: 1 },          // real minutes a played 90-minute match lasts
+  replaySpeed: { value: 0.55, min: 0.25, max: 1, step: 0.05 },       // goal replays play at this fraction of real speed
+  screenShake: { value: 1, min: 0, max: 2, step: 0.1 },              // strength of screen shake on shots, posts and goals (0 turns it off)
+  // ---- Beefs ------------------------------------------------------------------------------
+  beefMax: { value: 3, min: 1, max: 6, step: 1 },                    // most beefs you can have running at once
+  beefWeeklyChance: { value: 0.045, min: 0, max: 0.3, step: 0.005 }, // base weekly chance a new beef starts (fame and temperament add to it)
+  beefReachBase: { value: 0.42, min: 0.1, max: 0.9, step: 0.02 },    // base chance reaching out privately ends a beef (heat lowers it)
   // ---- Selection & trust ------------------------------------------------------------------
   benchSubChance: { value: 0.55, min: 0, max: 1, step: 0.05 },        // chance a fit bench player comes on
   trustPerRating: { value: 2.2, min: 0, max: 6, step: 0.1 },          // manager trust change per rating point away from 6.6

@@ -22,7 +22,7 @@ const Time = (() => {
     // daily systems
     Player.daily(!fx.length && isTrainingDay(d));
     Object.values(S.players).forEach(p => { if (p.inj > 0) p.inj--; });
-    Media.daily(); Social.daily(); Life.daily(); Story.daily(); Rivals.preMatch(); Transfers.daily(); NT.checkCallups();
+    Media.daily(); Social.daily(); Life.daily(); Story.daily(); Rivals.preMatch(); Beefs.preMatch(); Transfers.daily(); NT.checkCallups();
     if (u.callup && u.callup.until < d) u.callup = null;
     Inbox.daily();
     settleFame(fame0);
@@ -66,7 +66,7 @@ const Time = (() => {
   function dayStart() {
     const t = dateOf(S.day), u = S.user;
     if (t.m === 7 && t.d === 1) { seasonRoll(); u.fame = clamp(u.fame, 0, 100); return; }
-    if (t.wd === 1) { World.weekly(); Story.weekly(); Rivals.weekly(); Life.weeklyDressingRoom(); Life.weeklyMoments(); Player.weeklyAgeing(); Media.interviewOffer(); Media.punditWeek(); Save.auto(); }
+    if (t.wd === 1) { World.weekly(); Story.weekly(); Rivals.weekly(); Beefs.weekly(); Life.weeklyDressingRoom(); Life.weeklyMoments(); Player.weeklyAgeing(); Media.interviewOffer(); Media.punditWeek(); Save.auto(); }
     if ((t.d === 1 || t.d === 15) && u.club) Media.contextual();
     if (t.wd === 5) { Life.weeklyPay(); if (u.club && !u.youth) Boss.weeklyGrade(); }
     if (t.d === 1) {
@@ -208,7 +208,7 @@ const Time = (() => {
     if (played && U.goals && !u.flags.firstGoalPro && c.kind !== 'youth' && c.kind !== 'friendly') { u.flags.firstGoalPro = S.day; Media.news({ type: 'milestone', cred: 'confirmed', outlet: 'clubtv', head: `First senior goal for ${u.fn} ${u.ln}!`, body: 'A moment he will never forget.', tags: ['user'] }); Life.charEvent('family', 'debut'); }
     if (played && !u.flags.debut && c.kind !== 'youth' && c.kind !== 'friendly') { u.flags.debut = S.day; Media.news({ type: 'milestone', cred: 'confirmed', outlet: 'clubtv', head: `${u.fn} ${u.ln} makes his senior competitive debut`, body: `Against ${mine === 0 ? res.away.name : res.home.name}.`, tags: ['user'] }); }
     if (c.kind !== 'friendly') { Awards.milestones(); Records.afterMatch(res, c); }
-    if (c.kind !== 'friendly' && c.kind !== 'intl' && c.kind !== 'youth') Rivals.afterMatch(res, f, U || {}, mine === 0 ? res.away.id : res.home.id, won, lost, played);
+    if (c.kind !== 'friendly' && c.kind !== 'intl' && c.kind !== 'youth') { Rivals.afterMatch(res, f, U || {}, mine === 0 ? res.away.id : res.home.id, won, lost, played); Beefs.afterMatch(res, f, U || {}, mine === 0 ? res.away.id : res.home.id, won, lost, played); }
     if (played && c.kind !== 'friendly' && c.kind !== 'youth') Awards.cupFinal(f, res);
     if (c.kind !== 'intl') Story.selectionResult(sel, played);
     S.lastResult = { day: S.day, rating: played ? U.rating : 0, goals: played ? U.goals : 0, mins: played ? U.mins : 0, lost, won, id: null };

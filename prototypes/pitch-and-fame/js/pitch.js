@@ -74,6 +74,9 @@ const PitchEngine = (() => {
     [0, 1].forEach(si => { const ps = m.players.filter(p => p.side === si); const u = ps.find(p => p.card.user && S.user.captain === 2 && sides[si].kind === 'club');
       const c = u || ps.filter(p => !p.gk && !p.card.user).sort((a, q) => (q.card.ca || 0) - (a.card.ca || 0))[0]; if (c) c.captain = true; });
     m.user = m.players.find(p => p.card.user) || null;
+    // players with beef against you: marked, and they come looking for you
+    const bf = opts.beef || {};
+    m.players.forEach(p => { if (!p.card.user && bf[p.id]) p.beef = bf[p.id]; });
     m.ctrl = m.user;
     m.T = { kick: 0 };
     kickoff(m, 0);
@@ -210,6 +213,7 @@ const PitchEngine = (() => {
       opp.forEach(o => { lane = Math.min(lane, segDist(o, p, q)); });
       const mark = Math.min(...opp.map(o => dist(o, q)));
       sc += Math.min(lane, 5) * 3 + Math.min(mark, 6) * 1.5 - (lane < 3 ? (3 - lane) * 9 : 0);
+      if (q.card.user && p.beef) sc -= 6 + p.beef / 8; // a teammate with beef freezes you out
       if (q.card.user && m.t - q.callT < 2.5) sc += 18;
       if (q.gk) sc -= 25;
       // offside receivers are poor targets
@@ -290,7 +294,7 @@ const PitchEngine = (() => {
     // from behind? (tackler is behind the carrier relative to the carrier's direction)
     const behind = (Math.cos(o.face) * (p.x - o.x) + Math.sin(o.face) * (p.y - o.y)) < -0.3;
     const win = clamp(0.42 + (p.ab.tackle - o.ab.drib) / 110 + (slide ? 0.08 : 0) - (behind ? 0.18 : 0), 0.1, 0.9);
-    const foulP = clamp((slide ? 0.18 : 0.08) + (behind ? 0.3 : 0) + (p.ab.aggr - 50) / 400 - (p.ab.tackle - 60) / 300, 0.02, 0.65) * m.ref.strict * (inPenaltyArea(m, o, p.side) && !p.card.user ? 0.4 : 1);
+    const foulP = clamp((slide ? 0.18 : 0.08) + (behind ? 0.3 : 0) + (p.ab.aggr - 50) / 400 - (p.ab.tackle - 60) / 300 + (p.beef && o.card.user ? p.beef / 600 : 0), 0.02, 0.65) * m.ref.strict * (inPenaltyArea(m, o, p.side) && !p.card.user ? 0.4 : 1);
     if (o.card.user) m.U.dribbles++;
     if (chance(foulP)) { foul(m, p, o, slide, behind); return true; }
     if (chance(win)) {
@@ -390,11 +394,21 @@ const PitchEngine = (() => {
     if (card === 'yellow') { by.yellow++; if (by.yellow >= 2) card = 'second'; else { ev(m, 'yellow', by.side, by.id); if (by.card.user) m.U.yellow++; m.cardShow = { c: 'yellow', p: by, t: 1.6 }; } }
     if (card === 'red' || card === 'second') { if (by.card.user) { m.U.red = 1; m.U.off = minute(m); } ev(m, 'red', by.side, by.id, { why: card === 'second' ? 'second' : 'red' }); m.cardShow = { c: 'red', p: by, t: 1.8 }; sendOff(m, by); }
     if (!card && chance(0.3)) say(m, by, pick(['I got the ball!', 'Never a foul!', 'Ref!', 'Come on!']), 1.4);
+    if ((by.beef && victim.card.user) || (by.card.user && victim.beef)) scuffle(m, by.beef ? by : victim, by.card.user ? by : victim, card);
     // an injury from a bad challenge
     if (sev > 0.9 && chance(0.08)) injure(m, victim);
     m.stoppage += card ? 0.5 : 0.15;
     if (inBox) { ev(m, 'pen', victim.side, victim.id); banner(m, 'PENALTY!', 2, victim.name + ' brought down'); setRestart(m, 'penalty', victim.side, attackX(m, victim.side) - m.dir[victim.side] * 11, CY); }
     else setRestart(m, 'freekick', victim.side, victim.x, victim.y);
+  }
+  /** You and a player you have beef with clash after a foul: words, a shove, maybe a booking for him. */
+  function scuffle(m, foe, me, card) {
+    m.U.beefClash = (m.U.beefClash || 0) + 1;
+    say(m, foe, pick(['Get up!', 'Diver!', 'Not so loud now!', 'Cry to the ref!', 'Again? I\u2019ll do it again.']), 1.8);
+    say(m, me, pick(['Is that all?', 'Back off!', 'Scoreboard.', 'You\u2019re done!']), 1.8);
+    foe.face = Math.atan2(me.y - foe.y, me.x - foe.x);
+    if (!card) banner(m, 'HANDBAGS!', 1.4, foe.name + ' and ' + me.name + ' square up');
+    if (!card && !foe.yellow && foe.beef >= 50 && chance(0.3 * m.ref.strict)) { foe.yellow = 1; ev(m, 'yellow', foe.side, foe.id, { why: 'dissent' }); m.cardShow = { c: 'yellow', p: foe, t: 1.6 }; }
   }
   function isLastMan(m, by, victim) { const d = m.dir[victim.side]; return team(m, by.side).filter(q => !q.gk && (q.x - victim.x) * d > 0).length === 0; }
   function inPenaltyArea(m, p, defSide) { const gx = ownX(m, defSide); return Math.abs(p.x - gx) < BOX_D && Math.abs(p.y - CY) < BOX_W; }
@@ -552,15 +566,17 @@ const PitchEngine = (() => {
       const press = (m.sides[p.side].tac || {}).press;
       const n = press === 'High' ? 2 : 1;
       const ix = mates.findIndex(x => x.q === p);
-      if (ix >= 0 && ix < n) {
+      if (ix >= 0 && ix < n || (p.beef && b.owner.card.user && dist(p, b.owner) < 9 && ix < n + 1)) {
         const o = b.owner, gx = ownX(m, p.side);
+        const grudge = p.beef && o.card.user ? 1 + p.beef / 60 : 1, lead = ix === 0 || grudge > 1;
         // stand between carrier and goal, then close in
         const ang = Math.atan2(CY - o.y, gx - o.x);
-        const tx = ix === 0 ? o.x + Math.cos(ang) * 1.0 : o.x + Math.cos(ang) * 5, ty = ix === 0 ? o.y + Math.sin(ang) * 1.0 : o.y + Math.sin(ang) * 5;
-        moveTo(m, p, tx, ty, dt, ix === 0 ? 1 : 0.85);
-        p.sprint = ix === 0 && dist(p, o) > 4;
-        if (ix === 0 && p.cool <= 0 && dist(p, o) < 1.5 && chance(dt * (0.55 + p.ab.aggr / 160))) tryTackle(m, p, false);
-        else if (ix === 0 && p.cool <= 0 && dist(p, o) < 2.4 && dist(p, o) > 1.4 && chance(dt * 0.25 * (p.ab.aggr / 60))) tryTackle(m, p, true);
+        const tx = lead ? o.x + Math.cos(ang) * 1.0 : o.x + Math.cos(ang) * 5, ty = lead ? o.y + Math.sin(ang) * 1.0 : o.y + Math.sin(ang) * 5;
+        moveTo(m, p, tx, ty, dt, lead ? 1 : 0.85);
+        p.sprint = lead && dist(p, o) > 4;
+        if (grudge > 1 && !p.talked && dist(p, o) < 4) { p.talked = true; say(m, p, pick(['Not today.', 'Remember me?', 'You\u2019re finished.', 'Too slow!', 'Come on then!']), 1.6); }
+        if (lead && p.cool <= 0 && dist(p, o) < 1.5 && chance(dt * (0.55 + p.ab.aggr / 160) * grudge)) tryTackle(m, p, false);
+        else if (lead && p.cool <= 0 && dist(p, o) < 2.4 && dist(p, o) > 1.4 && chance(dt * 0.25 * (p.ab.aggr / 60) * grudge)) tryTackle(m, p, true);
         return;
       }
       // mark the nearest attacker in my zone
