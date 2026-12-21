@@ -169,9 +169,12 @@ const World = (() => {
     });
   }
 
-  function makeYouthLeague(country) {
-    // Academy league: the U18 sides of the country's top two tiers.
-    const clubs = shuffle(S.leagues[country + '1'].clubs.slice()).slice(0, 8).concat(shuffle((S.leagues[country + '2'] || { clubs: [] }).clubs.slice()).slice(0, 4));
+  function makeYouthLeague(country, want) {
+    // Academy league: the U18 sides of the country's top two tiers. A club the player chose always takes part.
+    let top = shuffle(S.leagues[country + '1'].clubs.slice());
+    const wid = want && top.find(id => S.clubs[id].name === want);
+    if (wid) top = [wid].concat(top.filter(id => id !== wid));
+    const clubs = top.slice(0, 8).concat(shuffle((S.leagues[country + '2'] || { clubs: [] }).clubs.slice()).slice(0, 4));
     const lg = { id: country + 'Y', country, tier: 9, name: Data.LEAGUES[country].top + ' U18 Academy League', clubs, table: {}, hist: [], youth: true };
     S.leagues[lg.id] = lg;
     clubs.forEach(cid => {
@@ -208,7 +211,7 @@ const World = (() => {
     const sc = opts.country;
     const lowerSizes = [0, 0, 18, 16, 16, 14];
     for (let t = 2; t <= 5; t++) makeLeague(sc, t, lowerSizes[t]);
-    if (opts.stage === 'youth') makeYouthLeague(sc);
+    if (opts.stage === 'youth') makeYouthLeague(sc, opts.club);
     Data.NATIONS.forEach(n => makeVirtualPool(n[0]));
     delete S._usedNames;
     Object.values(S.clubs).forEach(c => { recalcStrength(c); });

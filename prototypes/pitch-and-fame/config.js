@@ -32,6 +32,9 @@ window.CONFIG = {
   atmosphereWeight: { value: 1, min: 0, max: 2, step: 0.1 },          // how much the crowd amplifies home advantage
   momentumWeight: { value: 0.3, min: 0, max: 1, step: 0.05 },         // how much a spell of pressure feeds the next chance
   playerInvolvement: { value: 1.0, min: 0.3, max: 2, step: 0.05 },    // scales the user's on-ball actions
+  classFrom: { value: 82, min: 70, max: 95, step: 1 },                // overall above which class lifts the user's match rating
+  classLift: { value: 0.05, min: 0, max: 0.3, step: 0.01 },           // rating points added per overall point above classFrom
+  classSteady: { value: 0.1, min: 0, max: 0.15, step: 0.01 },        // share of a bad game's damage removed per overall point above classFrom (at most 75%)
   // ---- Selection & trust ------------------------------------------------------------------
   benchSubChance: { value: 0.55, min: 0, max: 1, step: 0.05 },        // chance a fit bench player comes on
   trustPerRating: { value: 2.2, min: 0, max: 6, step: 0.1 },          // manager trust change per rating point away from 6.6

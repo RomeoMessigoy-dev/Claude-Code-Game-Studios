@@ -109,7 +109,8 @@ const Player = (() => {
     if (o.stage === 'lower') { target = L.avg - World.TIER_DROP[3] + 2 + gauss(0, 1.5); pa = target + r(6, 16); }
     else if (o.stage === 'established') { target = L.avg - 1 + gauss(0, 1.5); pa = target + r(3, 9); }
     else if (o.stage === 'elite') { target = 86 + r(0, 3); pa = target + r(1, 5); }
-    else { target = st.base + gauss(0, 2) + (age - st.age) * 2; pa = r(st.pa[0], st.pa[1]); }
+    // a few years older helps a little; a late starter is not a hidden star (at most +6), and has less room to grow
+    else { target = st.base + gauss(0, 2) + Core.clamp(age - st.age, -4, 3) * 2; pa = r(st.pa[0], st.pa[1]) - Math.max(0, age - 24) * 1.5; }
     pa += (o.pers.ambition + o.pers.professionalism - 20) * 0.15;
     const attrs = buildAttrs(o, target);
     scaleTo(attrs, o.pos, target);

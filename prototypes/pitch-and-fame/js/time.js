@@ -22,7 +22,7 @@ const Time = (() => {
     // daily systems
     Player.daily(!fx.length && isTrainingDay(d));
     Object.values(S.players).forEach(p => { if (p.inj > 0) p.inj--; });
-    Media.daily(); Social.daily(); Life.daily(); Story.daily(); Transfers.daily(); NT.checkCallups();
+    Media.daily(); Social.daily(); Life.daily(); Story.daily(); Rivals.preMatch(); Transfers.daily(); NT.checkCallups();
     if (u.callup && u.callup.until < d) u.callup = null;
     Inbox.daily();
     settleFame(fame0);
@@ -66,7 +66,7 @@ const Time = (() => {
   function dayStart() {
     const t = dateOf(S.day), u = S.user;
     if (t.m === 7 && t.d === 1) { seasonRoll(); u.fame = clamp(u.fame, 0, 100); return; }
-    if (t.wd === 1) { World.weekly(); Story.weekly(); Life.weeklyDressingRoom(); Player.weeklyAgeing(); Media.interviewOffer(); Media.punditWeek(); Save.auto(); }
+    if (t.wd === 1) { World.weekly(); Story.weekly(); Rivals.weekly(); Life.weeklyDressingRoom(); Life.weeklyMoments(); Player.weeklyAgeing(); Media.interviewOffer(); Media.punditWeek(); Save.auto(); }
     if ((t.d === 1 || t.d === 15) && u.club) Media.contextual();
     if (t.wd === 5) { Life.weeklyPay(); if (u.club && !u.youth) Boss.weeklyGrade(); }
     if (t.d === 1) {
@@ -192,6 +192,7 @@ const Time = (() => {
     if (played && U.goals && !u.flags.firstGoalPro && c.kind !== 'youth' && c.kind !== 'friendly') { u.flags.firstGoalPro = S.day; Media.news({ type: 'milestone', cred: 'confirmed', outlet: 'clubtv', head: `First senior goal for ${u.fn} ${u.ln}!`, body: 'A moment he will never forget.', tags: ['user'] }); Life.charEvent('family', 'debut'); }
     if (played && !u.flags.debut && c.kind !== 'youth' && c.kind !== 'friendly') { u.flags.debut = S.day; Media.news({ type: 'milestone', cred: 'confirmed', outlet: 'clubtv', head: `${u.fn} ${u.ln} makes his senior competitive debut`, body: `Against ${mine === 0 ? res.away.name : res.home.name}.`, tags: ['user'] }); }
     if (c.kind !== 'friendly') { Awards.milestones(); Records.afterMatch(res, c); }
+    if (c.kind !== 'friendly' && c.kind !== 'intl' && c.kind !== 'youth') Rivals.afterMatch(res, f, U || {}, mine === 0 ? res.away.id : res.home.id, won, lost, played);
     if (played && c.kind !== 'friendly' && c.kind !== 'youth') Awards.cupFinal(f, res);
     if (c.kind !== 'intl') Story.selectionResult(sel, played);
     S.lastResult = { day: S.day, rating: played ? U.rating : 0, goals: played ? U.goals : 0, mins: played ? U.mins : 0, lost, won, id: null };
@@ -281,8 +282,8 @@ const Game = (() => {
   function newCareer(o) {
     S = { v: 1, day: 0, season: 2026, nextId: 1, matches: [], fixtures: [], comps: {}, cal: [], news: [], inbox: [], created: Date.now(), name: o.fn + ' ' + o.ln };
     Core.seed(o.seed || ((Date.now() % 1e9) | 0));
-    World.generate({ country: o.country, stage: o.stage });
-    Media.init(); Awards.init(); Story.init(); Transfers.init(); Records.ensure();
+    World.generate({ country: o.country, stage: o.stage, club: o.club });
+    Media.init(); Awards.init(); Story.init(); Transfers.init(); Records.ensure(); S.rivals = null;
     const u = Player.create(o);
     Social.init(u.fame);
     Life.init(o.stage);
@@ -315,11 +316,16 @@ const Game = (() => {
     const u = S.user, cc = o.country;
     const grp = Data.POS_GROUP[u.pos];
     // goals scored before the game starts: strikers many, midfielders some, defenders few, keepers none
-    const startGoals = (a1, a2, m1, m2) => grp === 'ATT' ? Core.ri(a1, a2) : grp === 'MID' ? Core.ri(m1, m2) : grp === 'DEF' ? Core.ri(0, Math.ceil(m2 / 3)) : 0;
+    // a career so far that fits the starting age: a 17-year-old elite player has a few seasons behind them, a 34-year-old many
+    const yrs = Core.clamp((Player.age() - 16) / Math.max(1, Player.STAGES[o.stage].age - 16), 0.15, 1.8);
+    const sc = n => Math.round(n * yrs);
+    const startGoals = (a1, a2, m1, m2) => sc(grp === 'ATT' ? Core.ri(a1, a2) : grp === 'MID' ? Core.ri(m1, m2) : grp === 'DEF' ? Core.ri(0, Math.ceil(m2 / 3)) : 0);
     let club;
     const byTier = t => S.leagues[cc + t].clubs.map(id => S.clubs[id]).sort((a, b) => b.str - a.str);
-    if (o.stage === 'youth') { const yl = S.leagues[cc + 'Y']; club = yl.clubs.map(id => S.clubs[id]).sort((a, b) => b.youthFac - a.youthFac)[Core.ri(0, 3)]; club.youth.push('U'); u.club = club.id; u.contract = { club: club.id, wage: 120, start: S.season, end: S.season + 2, signOn: 0, goal: 0, assist: 0, app: 0, loyalty: 0, clause: 0, image: 100, role: 'Academy scholar', signed: 0 }; return; }
-    if (o.stage === 'amateur') club = Core.pick(byTier(5).slice(3, 10));
+    const chosen = o.club && Object.values(S.clubs).find(c => c.name === o.club && c.country === cc);
+    if (o.stage === 'youth') { const yl = S.leagues[cc + 'Y']; club = chosen && yl.clubs.includes(chosen.id) ? chosen : yl.clubs.map(id => S.clubs[id]).sort((a, b) => b.youthFac - a.youthFac)[Core.ri(0, 3)]; club.youth.push('U'); u.club = club.id; u.contract = { club: club.id, wage: 120, start: S.season, end: S.season + 2, signOn: 0, goal: 0, assist: 0, app: 0, loyalty: 0, clause: 0, image: 100, role: 'Academy scholar', signed: 0 }; return; }
+    if (chosen && (o.stage === 'established' || o.stage === 'elite')) club = chosen;
+    else if (o.stage === 'amateur') club = Core.pick(byTier(5).slice(3, 10));
     else if (o.stage === 'semipro') club = Core.pick(byTier(4).slice(3, 10));
     else if (o.stage === 'lower') club = Core.pick(byTier(3).slice(2, 10));
     else if (o.stage === 'established') club = Core.pick(byTier(1).slice(6, 13));
@@ -328,9 +334,9 @@ const Game = (() => {
     const off = Transfers.makeOffer(club, 'renewal');
     u.contract = { club: club.id, wage: o.stage === 'amateur' ? 40 : o.stage === 'semipro' ? Math.max(250, off.wage) : off.wage, start: S.season, end: S.season + (o.stage === 'elite' ? 3 : 1), signOn: 0, goal: off.goal, assist: off.assist, app: off.app, loyalty: off.loyalty, clause: off.clause, image: off.image, role: off.role, signed: 0 };
     if (o.stage === 'established' || o.stage === 'elite' || o.stage === 'lower') S.transfer.agent = o.stage === 'elite' ? 'a1' : 'a4';
-    if (o.stage === 'elite') { u.trust = 70; u.tact = 70; u.rep = 30; u.intlCaps = Core.ri(25, 50); u.intlGoals = startGoals(8, 25, 0, 6); u.intlLock = u.nat; u.career.apps = Core.ri(220, 300); u.career.goals = startGoals(90, 150, 10, 40); u.career.assists = Core.ri(30, 70); u.career.ratingSum = u.career.apps * 7.3; }
-    if (o.stage === 'established') { u.trust = 55; u.tact = 50; u.career.apps = Core.ri(90, 140); u.career.goals = startGoals(25, 45, 3, 12); u.career.ratingSum = u.career.apps * 6.8; }
-    if (o.stage === 'lower') { u.trust = 50; u.tact = 40; u.career.apps = Core.ri(30, 60); u.career.goals = startGoals(6, 18, 0, 4); u.career.ratingSum = u.career.apps * 6.7; }
+    if (o.stage === 'elite') { u.trust = 70; u.tact = 70; u.rep = 30; u.intlCaps = sc(Core.ri(25, 50)); u.intlGoals = startGoals(8, 25, 0, 6); u.intlLock = u.nat; u.career.apps = sc(Core.ri(220, 300)); u.career.goals = startGoals(90, 150, 10, 40); u.career.assists = sc(Core.ri(30, 70)); u.career.ratingSum = u.career.apps * 7.3; }
+    if (o.stage === 'established') { u.trust = 55; u.tact = 50; u.career.apps = sc(Core.ri(90, 140)); u.career.goals = startGoals(25, 45, 3, 12); u.career.ratingSum = u.career.apps * 6.8; }
+    if (o.stage === 'lower') { u.trust = 50; u.tact = 40; u.career.apps = sc(Core.ri(30, 60)); u.career.goals = startGoals(6, 18, 0, 4); u.career.ratingSum = u.career.apps * 6.7; }
   }
   return { newCareer };
 })();

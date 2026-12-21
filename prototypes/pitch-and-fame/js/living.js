@@ -150,7 +150,7 @@ const Living = (() => {
   }
   /** Move a generated player between clubs, with money, history and news. */
   function move(p, from, to, fee, why) {
-    from.squad = from.squad.filter(x => x !== p.id); to.squad.push(p.id); p.club = to.id;
+    from.squad = from.squad.filter(x => x !== p.id); to.squad.push(p.id); p.club = to.id; p.joined = S.day;
     p.wage = World.wageFor(p.ca, to.country, to.tier); p.cend = S.season + ri(2, 4);
     from.bal += fee; to.bal -= fee;
     log({ p, from, to, fee, why });

@@ -1058,6 +1058,8 @@ After play: Also add every single real player from those clubs plus and real leg
 
 
 After play: Make the hairs longer and add more hairs plus also add a save button but make it so that my usage won't run out
+
+After play: Make more actions and make me be able to pick the age I start off my career sane for club and also make it so that rivals won't respect me as much and the better I'm for example if I'm 89+ I should be playing good almost every game also add more too it so it doesn't feel super repetitive
 **Pitch:** Live a pro footballer's whole life — academy to legend — where every match, headline, post, deal and argument feeds the next chapter of your story.
 
 **Genre:** career & life sim (management sim + life sim + choice-driven story) *(inferred (strong))*
@@ -1119,6 +1121,11 @@ From the first month you start on the bench at most stages: minutes must be earn
 - [x] Hair: 18 hairstyles (10 new: shoulder-length, long flowing, man bun, dreadlocks, long braids, long curls, mullet, slicked back, messy fringe, surfer waves); long hair falls behind the head and over the shoulders; the existing styles are fuller and longer. A free Barber on the Lifestyle screen changes hairstyle, colour and facial hair mid-career
 - [x] Save button in the top bar (and Ctrl+S): saves to your current slot in this browser instantly and as often as you like; the online copy in your private artifact storage updates at most once every 2 minutes. Playing and saving never use Claude usage: the game runs entirely in your browser
 - [x] Anti-repetition: commentary, headlines, quotes and verdicts avoid recently used lines; story events have cooldowns; every season opens as a chapter with storylines drawn from where your career is (a new club, a new manager, a contract year, a comeback, a title charge, a rival) that never repeats its main thread, and closes with a review
+- [x] Your start: pick your starting age with a slider (wider ranges per stage, e.g. elite 17–36) and your starting club (any top-flight club of your country for youth academy, established and elite; lower-league clubs are new in each world, so they are chosen for you); the career so far scales with your age
+- [x] Rivals: the teammate after your shirt, your derby rivals' best player and the best players in your position in the league. They start dismissive, take digs before games (you choose: let your football talk, hit back, kill them with kindness, ignore), gloat after quiet games and wave away your awards. Respect rises slowly, only by outplaying them head to head and winning trophies and big awards, and never above what your record earns. Shown on Relationships
+- [x] Class shows: above 82 overall your rating gets a lift and bad games are softened, so at 89+ you are 7.0+ in about 75–100% of games (by position) and almost never below 6.5
+- [x] More evening actions: study match film, ice bath and yoga, golf with teammates, stream video games, kids' coaching clinic, podcast guest, mentor a youngster, language lessons (6 make moving abroad easier), private chef night; repeating one within 6 days gives less
+- [x] More variety: 8 new dressing-room events (pranks, squad fines, birthdays, after-training contests, a young fan at the gate, the music, a new signing eating alone, a one-to-one review) that never repeat back to back and have cooldowns; 9 off-pitch moments (video-game rating reveal, hometown mural, charity match, documentary offer, school visit, kit launch, fan letters…); two to three times as many commentary, result and interview lines
 
 ## Your systems
 - Player creation & career stages · in the slice
@@ -1151,6 +1158,7 @@ From the first month you start on the bench at most stages: minutes must be earn
 - Anti-repetition memory and season chapters · in the slice
 - Real players, legends and real records · in the slice
 - Hairstyles, barber, quick save · in the slice
+- Start age and club, rivals and respect, class ratings, evening actions, dressing-room events and life moments · in the slice
 
 ## Keep
 -
@@ -1171,6 +1179,13 @@ From the first month you start on the bench at most stages: minutes must be earn
 
 ## Bugs and fixes
 Found while testing, and fixed. Each was reproduced before the fix and checked after it.
+
+Iteration 5 (start age and club, rivals, actions, variety):
+- A 34-year-old amateur started at 79 overall, better than most pros: age added ability without limit. A later start now adds at most a few points and lowers potential.
+- A 17-year-old elite player started with 260 career games. Pre-career games, goals and caps now scale with the starting age.
+- A rival's pre-match dig named his own club as the opponent ("Saka ahead of Arsenal"). It now names yours.
+- The Lifestyle card showed the raw action key ("Tonight: film"). Each action now has its name; the late-for-training check no longer treats a night in as a night out.
+- A rival news item and two new stories used an outlet that does not exist and a controversy kind with no headline; both now use real ones.
 
 Iteration 3 (real players, legends, records):
 - Record messages repeated: a record broken on the first day of a career was logged with day 0, which counted as "not yet". Flags now start from 1.

@@ -58,7 +58,7 @@ const Media = (() => {
     else if (played && U.errors && lost) head = fill('Costly error from {ln} as {my} fall to {opp}', o);
     else if (late && won) head = fill(Fresh.line('mh5', ['Late drama! {my} snatch it against {opp}', 'Stoppage-time joy for {my}']), o);
     else if (late && lost) head = fill('Late heartbreak for {my} against {opp}', o);
-    else if (won) head = fill(Fresh.line('mh6', ['{my} beat {opp} {s}', '{my} see off {opp}', 'Comfortable night for {my}']), o);
+    else if (won) head = fill(Fresh.line('mh6', ['{my} beat {opp} {s}', '{my} see off {opp}', 'Comfortable night for {my}', '{my} too strong for {opp}', 'Three points for {my} against {opp}', '{my} get the job done against {opp}', '{my} take care of {opp} {s}']), o);
     else if (lost) head = fill(Fresh.line('mh7', ['{my} beaten {s} by {opp}', '{opp} stun {my}', 'Frustration for {my} against {opp}']), o);
     else head = fill(Fresh.line('mh8', ['{my} and {opp} share the points', 'Stalemate between {my} and {opp}']), o);
     if (res.pens) head += ` (${res.pens[mine]}-${res.pens[1 - mine]} pens)`;
@@ -177,10 +177,10 @@ const Media = (() => {
       u.fame += 2 + o.rel; j.rel += 10; u.rep += u.pers.media >= 12 ? 3 : -1;
       remember(j, 'openup', 'Gave an open interview');
       const risky = u.pers.media < 9 && chance(0.3);
-      news({ type: 'interview', cred: 'confirmed', journo: j, head: risky ? `${u.ln} opens up \u2014 and raises eyebrows` : `${u.ln}: my life, my football and what comes next`, body: risky ? `${u.ln}\u2019s candid remarks about his manager\u2019s tactics will not go down well at the training ground.` : `A revealing interview with ${o.name}, covering ${u.ln}\u2019s family, ambitions and the pressure of fame.`, tags: ['user', 'interview'] });
+      news({ type: 'interview', cred: 'confirmed', journo: j, head: risky ? `${u.ln} opens up \u2014 and raises eyebrows` : Fresh.line('int-open', [`${u.ln}: my life, my football and what comes next`, `${u.ln} opens up on the pressure of the game`, `${u.ln}: "I play for the people who believed in me"`, `Inside the mind of ${u.ln}`, `${u.ln} on family, fame and the next step`]), body: risky ? `${u.ln}\u2019s candid remarks about his manager\u2019s tactics will not go down well at the training ground.` : `A revealing interview with ${o.name}, covering ${u.ln}\u2019s family, ambitions and the pressure of fame.`, tags: ['user', 'interview'] });
       if (risky) { u.trust -= 6; Life.memo('manager', -8, 'Criticised tactics in an interview'); }
       Social.reactTo('praise', 'interview');
-    } else { u.fame += 1; j.rel += 5; news({ type: 'interview', cred: 'confirmed', journo: j, head: `${u.ln} on hard work and ambition`, body: `A measured interview with ${o.name}.`, tags: ['user', 'interview'] }); }
+    } else { u.fame += 1; j.rel += 5; news({ type: 'interview', cred: 'confirmed', journo: j, head: Fresh.line('int-safe', [`${u.ln} on hard work and ambition`, `${u.ln}: "Every day is a chance to improve"`, `${u.ln} talks targets for the season`, `A measured ${u.ln} keeps his focus on the pitch`, `${u.ln}: "The team comes first"`]), body: `A measured interview with ${o.name}.`, tags: ['user', 'interview'] }); }
     return 'Interview done.';
   };
 
@@ -365,7 +365,7 @@ const Media = (() => {
     let head, take;
     if (played.length <= 1) { head = `${p.name}: why is ${u.ln} not playing?`; take = harsh ? `"If he was good enough he would play. Simple."` : `"I would want to know what is going on behind the scenes."`; }
     else if (avg >= 7.3) { head = Fresh.line('pw-hot', [`${p.name}: ${u.ln} is the form player right now`, `${p.name} picks out ${u.ln}`, `${p.name}: ${u.ln} is a step above`]); take = harsh ? `"I have been hard on him before. Credit where it is due."` : `"He is doing it week after week. That is the difference between good and very good."`; }
-    else if (avg && avg < 6.3) { head = Fresh.line('pw-cold', [`${p.name}: ${u.ln} has gone missing`, `${p.name} worried by ${u.ln} slump`, `${p.name}: ${u.ln} needs a reset`]); take = harsh ? `"He has been a passenger. ${u.fame > 60 ? 'Big name, small contribution.' : 'Not at this level.'}"` : `"Every player has a dip. It is how he comes out of it."`; }
+    else if (avg && avg < 6.3) { head = Fresh.line('pw-cold', [`${p.name}: ${u.ln} has gone missing`, `${p.name} worried by ${u.ln} slump`, `${p.name}: ${u.ln} needs a reset`, `${p.name}: where has the real ${u.ln} gone?`, `${p.name} on ${u.ln}: "Something is not right"`]); take = harsh ? `"He has been a passenger. ${u.fame > 60 ? 'Big name, small contribution.' : 'Not at this level.'}"` : `"Every player has a dip. It is how he comes out of it."`; }
     else { head = Fresh.line('pw-mid', [`${p.name} on ${u.ln}: steady, but is it enough?`, `${p.name}: what next for ${u.ln}?`]); take = `"Solid. But ${u.fame > 55 ? 'with his profile people want more' : 'he has more in him'}."`; }
     news({ type: 'pundit', cred: 'confirmed', journo: p, head, body: `${p.name} on the last five: ${facts}. ${take}`, tags: ['user', 'opinion'] });
     // a second pundit sometimes disagrees on air

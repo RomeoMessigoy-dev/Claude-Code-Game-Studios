@@ -139,6 +139,7 @@ const Save = (() => {
     if (typeof Living !== 'undefined') Living.ensureAll();
     if (S.nations) World.ensureNations();
     if (typeof Records !== 'undefined') Records.ensure();
+    if (typeof Rivals !== 'undefined' && S.user) Rivals.ensure();
     Object.values(S.leagues || {}).forEach(lg => {
       const L = Data.LEAGUES[lg.country]; if (!L) return;
       const name = lg.youth ? L.top + ' U18 Academy League' : lg.tier === 1 ? L.top : L.lower[lg.tier - 2];

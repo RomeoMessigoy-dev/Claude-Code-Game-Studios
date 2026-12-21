@@ -112,6 +112,9 @@ const UI = (() => {
       pers: { temperament: 10, ambition: 14, confidence: 12, professionalism: 13, loyalty: 10, leadership: 9, media: 10 }, shirt: 9, look: { skin: 1, hair: 1, hairColor: 1, beard: 0 }, stage: 'youth', country: 'ENG', seed: '' };
   }
   const PERS_LABEL = { temperament: 'Temperament (calm to fiery)', ambition: 'Ambition', confidence: 'Confidence', professionalism: 'Professionalism', loyalty: 'Loyalty', leadership: 'Leadership', media: 'Media skill' };
+  /** Starting-age range and whether the club can be chosen, per starting stage. */
+  const AGE_RANGE = { youth: [15, 18], amateur: [16, 34], semipro: [16, 34], lower: [16, 35], established: [17, 35], elite: [17, 36] };
+  const CLUB_PICK = ['youth', 'established', 'elite'];
   function creator() {
     const o = view.creator || (view.creator = defaults());
     const st = Player.STAGES[o.stage];
@@ -119,14 +122,18 @@ const UI = (() => {
     const nats = Data.NATIONS.map(n => [n[0], n[1]]).sort((a, b) => a[1].localeCompare(b[1]));
     const styles = Data.PLAY_STYLES[o.pos] || [];
     if (!styles.includes(o.style)) o.style = styles[0];
-    const ageNote = `${o.stage === 'youth' ? '15-17' : o.stage === 'amateur' ? '16-24' : o.stage === 'semipro' ? '17-27' : o.stage === 'lower' ? '18-30' : o.stage === 'established' ? '21-31' : '23-32'}`;
+    const [aMin, aMax] = AGE_RANGE[o.stage];
+    o.age = clamp(+o.age || 17, aMin, aMax);
+    const pickClub = CLUB_PICK.includes(o.stage);
+    const clubs = (Clubs.REAL[o.country] || []).slice().sort((a, b) => b[8] - a[8] || a[0].localeCompare(b[0]));
+    if (!pickClub || !clubs.some(r => r[0] === o.club)) o.club = '';
     const kit = ['#c8102e', '#ffffff'];
     return `<div class="creator"><header class="chead"><h2>Create your footballer</h2><div>${B('toTitle', '', 'Back', 'ghost')}${B('randomise', '', 'Randomise', 'ghost')}${B('startCareer', '', 'Start career', 'primary', 'id="btn-start"')}</div></header>
     <div class="cgrid">
       <div class="cpanel">${card('Identity', `
         <div class="frow"><label>First name<input data-a="cset" data-k="fn" value="${esc(o.fn)}" maxlength="16"></label><label>Last name<input data-a="cset" data-k="ln" value="${esc(o.ln)}" maxlength="18"></label></div>
         <div class="frow"><label>Nationality${sel('nat', nats, o.nat)}</label><label>Second nationality${sel('nat2', [['', 'None']].concat(nats.filter(n => n[0] !== o.nat)), o.nat2)}</label></div>
-        <div class="frow"><label>Age (${ageNote})<input type="number" data-a="cset" data-k="age" min="15" max="34" value="${o.age}"></label><label>Birthday${sel('dobD', Array.from({ length: 28 }, (_, i) => [i + 1, i + 1]), o.dobD)}</label><label>&nbsp;${sel('dobM', Core.MONTHS.map((m, i) => [i + 1, m]), o.dobM)}</label></div>
+        <div class="frow"><label>Birthday${sel('dobD', Array.from({ length: 28 }, (_, i) => [i + 1, i + 1]), o.dobD)}</label><label>&nbsp;${sel('dobM', Core.MONTHS.map((m, i) => [i + 1, m]), o.dobM)}</label></div>
         <div class="frow"><label>Height: ${o.height} cm<input type="range" data-a="cset" data-k="height" min="160" max="203" value="${o.height}"></label><label>Shirt number<input type="number" data-a="cset" data-k="shirt" min="1" max="99" value="${o.shirt}"></label></div>
         <div class="frow"><label>Preferred foot${sel('foot', [['Right', 'Right'], ['Left', 'Left'], ['Both', 'Both']], o.foot)}</label><label>Weak foot: ${o.weak}/5<input type="range" data-a="cset" data-k="weak" min="1" max="5" value="${o.weak}"></label></div>`)}
       ${card('Position & style', `
@@ -141,19 +148,23 @@ const UI = (() => {
         <label>Tattoos${sel('look.tattoo', Art.TATTOOS.map((h, i) => [i, h]), o.look.tattoo || 0)}</label>
         <label>Boots</label><div class="sw">${Art.BOOTS.map((b, i) => `<button class="swatch ${(o.look.boots || 0) === i ? 'on' : ''}" style="background:${b[1]}" data-a="clook" data-x="boots:${i}" aria-label="${b[0]} boots"></button>`).join('')}</div>${Art.boot(o.look, 90)}</div></div>`)}
       ${card('Starting stage', `<div class="stages">${Object.entries(Player.STAGES).map(([k, s]) => `<button class="stage ${o.stage === k ? 'on' : ''}" data-a="cstage" data-x="${k}"><b>${s.label}</b><small>${s.desc}</small></button>`).join('')}</div>`)}
+      ${card('Your start', `<label class="slider big">Starting age <b>${o.age}</b><input type="range" data-a="cset" data-k="age" min="${aMin}" max="${aMax}" value="${o.age}"></label>
+        <p class="muted">${esc(st.label)}: ages ${aMin} to ${aMax}. ${o.age <= 18 ? 'Young: years of growth ahead.' : o.age >= 31 ? 'A late starter: less time to grow, but you can still make a name.' : o.age >= 26 ? 'Your peak years start now.' : 'Room to grow and time to peak.'}</p>
+        <label>Starting club${pickClub ? sel('club', [['', 'Random (fits your stage)']].concat(clubs.map(r => [r[0], r[0] + ' (' + r[2] + ')'])), o.club) : '<select disabled><option>Random ' + (o.stage === 'amateur' ? 'regional' : o.stage === 'semipro' ? 'semi-pro' : 'third-tier') + ' club</option></select>'}</label>
+        <p class="muted">${pickClub ? (o.stage === 'youth' ? 'You join the academy of the club you pick.' : 'Pick any club in ' + esc(Data.LEAGUES[o.country].top) + '. A giant expects more and gives fewer minutes.') : 'Lower-league clubs are new in every world, so they are chosen for you. Pick Youth academy, Established or Elite to choose your club.'}</p>`)}
       ${card('Football country', `<div class="frow"><label>League system${sel('country', Data.LEAGUE_ORDER.map(c => [c, Data.LEAGUES[c].top + ' (' + (Data.NATIONS.find(n => n[0] === c) || [c, c])[1] + ')']), o.country)}</label><label>World seed (optional)<input data-a="cset" data-k="seed" value="${esc(o.seed)}" placeholder="random"></label></div><p class="muted">${esc(st.label)}: ${o.stage === 'youth' ? 'an academy of a top club in' : o.stage === 'amateur' ? 'a regional club in' : o.stage === 'semipro' ? 'a semi-pro club in' : o.stage === 'lower' ? 'a third-tier club in' : o.stage === 'established' ? 'a mid-table top-flight club in' : 'a giant of'} ${esc(Data.LEAGUES[o.country].top.replace(/^/, 'the '))}'s football pyramid.</p>`)}
       </div></div></div>`;
   }
   function creatorCareer() {
     const o = view.creator || defaults();
     const fn = (o.fn || '').trim() || 'Leo', ln = (o.ln || '').trim() || 'Marsh';
-    const ranges = { youth: [15, 17], amateur: [16, 24], semipro: [17, 27], lower: [18, 30], established: [21, 31], elite: [23, 32] }[o.stage];
+    const ranges = AGE_RANGE[o.stage];
     const age = clamp(+o.age || 17, ranges[0], ranges[1]);
     // day 0 is 1 Jul 2026; birthday in (2026 - age)
     const by = 2026 - age - (o.dobM > 7 || (o.dobM === 7 && o.dobD > 1) ? 1 : 0);
     const dob = Core.dayOf(by, +o.dobM, +o.dobD);
     const seed = o.seed ? (String(o.seed).split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7)) : ((Date.now() % 1e9) | 0);
-    return { fn, ln, nat: o.nat, nat2: o.nat2 || null, dob, height: +o.height, foot: o.foot, weak: +o.weak, pos: o.pos, pos2: o.pos2.slice(0, 2), style: o.style, pers: Object.assign({}, o.pers), shirt: clamp(+o.shirt || 9, 1, 99), look: Object.assign({}, o.look), stage: o.stage, country: o.country, seed };
+    return { fn, ln, nat: o.nat, nat2: o.nat2 || null, dob, height: +o.height, foot: o.foot, weak: +o.weak, pos: o.pos, pos2: o.pos2.slice(0, 2), style: o.style, pers: Object.assign({}, o.pers), shirt: clamp(+o.shirt || 9, 1, 99), look: Object.assign({}, o.look), stage: o.stage, country: o.country, club: CLUB_PICK.includes(o.stage) && o.club || '', seed };
   }
 
   // ---------------------------------------------------------------- screens
@@ -484,7 +495,9 @@ const UI = (() => {
   // -------- Lifestyle
   screens.lifestyle = () => {
     const u = S.user, free = Life.eveningFree();
-    const acts = [['restaurant', 'Dinner out', 'Relax, maybe get photographed.'], ['restaurant|quiet', 'Quiet dinner', 'Low-key venue, fewer cameras.'], ['nightlife', 'Night out', 'Fun, tiring, risky the night before a game.'], ['event', 'Celebrity event', 'Fame, networking, maybe romance.'], ['shopping', 'Shopping', 'Treat yourself.'], ['charity', 'Charity visit', 'Reputation and goodwill.'], ['family', 'Family dinner', 'Your family will remember it.'], ['rest', 'Night in', 'Recover. Nobody writes about it.']];
+    const acts = [['restaurant', 'Dinner out', 'Relax, maybe get photographed.'], ['restaurant|quiet', 'Quiet dinner', 'Low-key venue, fewer cameras.'], ['nightlife', 'Night out', 'Fun, tiring, risky the night before a game.'], ['event', 'Celebrity event', 'Fame, networking, maybe romance.'], ['shopping', 'Shopping', 'Treat yourself.'], ['charity', 'Charity visit', 'Reputation and goodwill.'], ['family', 'Family dinner', 'Your family will remember it.'], ['rest', 'Night in', 'Recover. Nobody writes about it.'],
+      ['film', 'Study match film', 'Tactical understanding and reading of the game.'], ['recovery', 'Ice bath and yoga', 'Clears fatigue faster than a night in.'], ['golf', 'Golf with teammates', 'Dressing-room bonds.'], ['stream', 'Stream video games', 'Followers and fun. Mind your temper.'],
+      ['clinic', 'Kids\u2019 coaching clinic', 'Reputation and fans. Tiring.'], ['podcast', 'Podcast guest', 'Fame. Risky with poor media skill.'], ['mentor', 'Mentor a youngster', 'Helps a young teammate grow. Leadership.'], ['language', 'Language lesson', 'Settle in abroad. Six lessons to get fluent.'], ['chef', 'Private chef night', 'Stamina and natural fitness, a little.']];
     const shop = Data.SHOP.map(i => { const own = u.owned.includes(i.id); return `<div class="dec"><div><b>${esc(i.name)}</b> <span class="pill">${esc(i.cat)}</span><small>${money(i.price)}${i.upkeep ? ' &middot; upkeep ' + money(i.upkeep) + '/month' : ''}</small></div>${own ? B('sell', i.id, 'Sell', 'ghost sm') : B('buy', i.id, 'Buy', 'sm')}</div>`; }).join('');
     const dests = ['home with family', 'Dubai', 'Ibiza', 'the Maldives', 'Los Angeles', 'the Alps'];
     return `<div class="grid g3">${card('Tonight', `<p>${free ? '<b class="good">Your evening is free.</b>' : 'Tonight: <b>' + esc(S.life.eveningWhat) + '</b>. One plan per evening.'}</p><div class="opts">${acts.map(([k, l, d]) => `<button class="opt" data-a="activity" data-x="${k}" ${free ? '' : 'disabled'}><b>${l}</b><small>${d}</small></button>`).join('')}</div>`)}
@@ -503,8 +516,11 @@ const UI = (() => {
       <ul class="mem">${(c.mem || []).slice(0, 3).map(m => `<li>${esc(m.text || m)} <small>${m.day != null ? shortDate(m.day) : ''}</small></li>`).join('')}</ul>
       <div class="btnrow">${B('interact', c.id + '|call', 'Call', 'ghost sm')}${B('interact', c.id + '|meet', 'Spend the evening', 'ghost sm')}${B('interact', c.id + '|gift', 'Gift', 'ghost sm')}${B('interact', c.id + '|tickets', 'Match tickets', 'ghost sm')}${c.goal && !c.goal.done ? B('interact', c.id + '|help', 'Help', 'sm') + B('interact', c.id + '|refuse', 'Say no', 'ghost sm') : ''}</div></div></div>`).join('');
     const mates = Life.teammates().sort((a, b) => b.rel - a.rel).map(t => `<tr><td class="l">${Art.person(t.name, 22)} ${esc(t.name)}</td><td>${t.pos}</td><td>${esc(t.pers || '')}</td><td style="color:${relCol(t.rel)}">${Math.round(t.rel)}</td><td><small>${t.mem && t.mem.length ? esc(t.mem[0].text || '') : ''}</small></td><td>${B('follow', JSON.stringify([t.id, t.name, 'teammate']), S.social.following.some(x => x.id === t.id) ? 'Unfollow' : 'Follow', 'ghost xs')}</td></tr>`).join('');
+    const rv = Rivals.list().map(x => `<div class="rel">${Art.person(x.p.fn + ' ' + x.p.ln, 36)}<div class="grow"><b>${esc(x.p.fn + ' ' + x.p.ln)}</b> <span class="pill">${esc(Rivals.KIND[x.r.kind])}</span> <span class="pill">${esc(S.clubs[x.p.club] ? S.clubs[x.p.club].short : '')} &middot; ${x.p.pos} &middot; ${Math.round(x.p.ca)}</span>
+      <small>${esc(x.label)} (${x.r.resp}) &middot; most your record earns: ${x.cap}</small>${bar(x.r.resp + 100, 200, relCol(x.r.resp))}<ul class="mem">${x.r.mem.slice(0, 2).map(m => `<li class="${m.d > 0 ? 'good' : m.d < 0 ? 'bad' : ''}">${esc(m.text)} <small>${shortDate(m.day)}</small></li>`).join('')}</ul></div></div>`).join('');
+    const rvCard = card('Rivals', rv ? rv + '<p class="muted">Respect is earned slowly: outplay them head to head and win trophies and big awards. It never rises above what your record earns.</p>' : '<p class="muted">No rivals yet. They appear once you play senior football.</p>');
     const mm = S.mgrMem.slice(0, 14).map(m => `<li class="${m.d > 0 ? 'good' : 'bad'}">${esc(m.text)} <small>${esc(m.mgr)} &middot; ${shortDate(m.day)}</small></li>`).join('');
-    return `<div class="grid g2">${card('Family, friends and partner', chars)}<div>${card(`Dressing room <span class="pill">Chemistry ${Math.round(Life.teamChem())}</span>`, mates ? `<table class="tbl small"><tbody>${mates}</tbody></table>` : '<p class="muted">No teammates.</p>')}${card('What your managers remember', mm ? `<ul class="list">${mm}</ul>` : '<p class="muted">Nothing notable yet.</p>')}</div></div>`;
+    return `<div class="grid g2"><div>${card('Family, friends and partner', chars)}${rvCard}</div><div>${card(`Dressing room <span class="pill">Chemistry ${Math.round(Life.teamChem())}</span>`, mates ? `<table class="tbl small"><tbody>${mates}</tbody></table>` : '<p class="muted">No teammates.</p>')}${card('What your managers remember', mm ? `<ul class="list">${mm}</ul>` : '<p class="muted">Nothing notable yet.</p>')}</div></div>`;
   };
 
   // -------- Club
@@ -731,7 +747,7 @@ const UI = (() => {
     startCareer: () => startCareer(),
     cpos2: x => { const o = view.creator; o.pos2 = o.pos2.includes(x) ? o.pos2.filter(p => p !== x) : o.pos2.concat(x).slice(-2); render(); },
     clook: x => { const [k, v] = x.split(':'); view.creator.look[k] = +v; render(); },
-    cstage: x => { const o = view.creator; o.stage = x; o.age = { youth: 16, amateur: 19, semipro: 21, lower: 22, established: 25, elite: 27 }[x]; render(); },
+    cstage: x => { const o = view.creator; o.stage = x; const [a, b] = AGE_RANGE[x]; o.age = clamp(o.age, a, b); render(); },
     instr: x => { S.user.instr = x; toast('Instruction: ' + Match.INSTR[x].label); render(); },
     intensity: x => { S.user.intensity = x; render(); },
     viewMatch: x => go('match', x),

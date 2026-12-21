@@ -410,7 +410,7 @@ const Transfers = (() => {
     const seller = S.clubs[t.club];
     const fee = World.value(t.ca, t.pa, t.age, seller.tier, t.cend - S.season, t.form);
     if (fee > b.bal * 0.6) return;
-    seller.squad = seller.squad.filter(x => x !== t.id); b.squad.push(t.id); t.club = b.id; t.wage = World.wageFor(t.ca, b.country, b.tier); t.cend = S.season + ri(3, 5);
+    seller.squad = seller.squad.filter(x => x !== t.id); b.squad.push(t.id); t.club = b.id; t.joined = S.day; t.wage = World.wageFor(t.ca, b.country, b.tier); t.cend = S.season + ri(3, 5);
     Living.log({ p: t, from: seller, to: b, fee, why: 'buy' });
     seller.bal += fee; b.bal -= fee;
     // sell the weakest to keep squad sizes

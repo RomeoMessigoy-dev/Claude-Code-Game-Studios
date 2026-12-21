@@ -128,23 +128,23 @@ const Match = (() => {
   }
 
   const LINES = {
-    goal: ['GOAL! {p} finishes {how}.', 'GOAL! {p} {how2} and it\u2019s in!', 'GOAL for {t}! {p} makes no mistake.', '{p} scores! {how}.'],
-    how: ['low into the corner','with a curler into the top corner','from close range','with a thumping header','with a cool side-foot','on the volley','after rounding the keeper','with a deflected strike','from the edge of the box','with a delicate chip'],
-    how2: ['cuts inside and shoots','smashes it first time','glances a header','slots it under the keeper','bends one around the wall'],
-    save: ['{k} saves from {p}.', 'Big stop by {k} to deny {p}!', '{p} forces a save from {k}.', '{k} tips {p}\u2019s effort over.'],
-    miss: ['{p} fires wide.', '{p} blazes over.', '{p} drags it past the post.', '{p} heads just wide.', 'Off the woodwork! {p} hits the post.'],
-    block: ['{p}\u2019s shot is blocked.', 'Brave block to stop {p}.'],
-    bigmiss: ['{p} misses a sitter!', 'How has {p} missed that?!'],
-    yellow: ['Yellow card for {p} after a cynical foul.', '{p} is booked.', '{p} goes into the book for dissent.'],
+    goal: ['GOAL! {p} finishes {how}.', 'GOAL! {p} {how2} and it\u2019s in!', 'GOAL for {t}! {p} makes no mistake.', '{p} scores! {how}.', 'It\u2019s in! {p} for {t}, {how}.', '{p}! What a finish, {how}.', 'The net bulges: {p} {how2}.', '{t} lead the celebrations after {p} scores {how}.', 'Clinical. {p} {how2}.', 'Nobody picks up {p} and he scores {how}.'],
+    how: ['low into the corner','with a curler into the top corner','from close range','with a thumping header','with a cool side-foot','on the volley','after rounding the keeper','with a deflected strike','from the edge of the box','with a delicate chip','with a scuffed shot that creeps in','with a near-post flick','with a rocket into the roof of the net','at the second attempt','with a diving header','through the keeper\u2019s legs','with a first-time half-volley','off the underside of the bar','with a backheel','after a lovely one-two'],
+    how2: ['cuts inside and shoots','smashes it first time','glances a header','slots it under the keeper','bends one around the wall','pounces on the rebound','taps in at the back post','lifts it over the keeper','drills it across goal','finds the bottom corner'],
+    save: ['{k} saves from {p}.', 'Big stop by {k} to deny {p}!', '{p} forces a save from {k}.', '{k} tips {p}\u2019s effort over.', '{k} gets down well to keep out {p}.', 'Strong hands from {k} against {p}.', '{k} spreads himself and blocks {p}\u2019s shot.', '{p} goes for goal, {k} is equal to it.', 'Fingertips! {k} turns {p}\u2019s shot round the post.', '{k} stays big and denies {p} one-on-one.', 'Straight at {k}: {p} should have done better.', '{k} parries {p}\u2019s strike to safety.'],
+    miss: ['{p} fires wide.', '{p} blazes over.', '{p} drags it past the post.', '{p} heads just wide.', 'Off the woodwork! {p} hits the post.', '{p} snatches at it and it flies off target.', '{p} curls it just past the far post.', '{p} leans back and sends it into the stands.', 'Crossbar! {p} so close.', '{p} gets under it and the header loops over.', '{p} tries his luck from distance. Not close.', '{p} slices it wide from a good position.'],
+    block: ['{p}\u2019s shot is blocked.', 'Brave block to stop {p}.', 'A defender throws himself in front of {p}\u2019s shot.', '{p} shoots, and it cannons off a body.', 'Last-ditch block on {p}!', '{p}\u2019s effort is charged down.', 'Bodies on the line to stop {p}.'],
+    bigmiss: ['{p} misses a sitter!', 'How has {p} missed that?!', '{p} has an open goal and hits the post!', 'Unbelievable! {p} puts it over from two yards.', '{p} will see that one in his sleep.', 'The whole stadium had it in the net. {p} didn\u2019t.'],
+    yellow: ['Yellow card for {p} after a cynical foul.', '{p} is booked.', '{p} goes into the book for dissent.', '{p} is booked for a late challenge.', 'Yellow for {p}, who pulls back his man.', '{p} goes into the book for time-wasting.', 'A caution for {p} after a clumsy tackle.', '{p} sees yellow for a shirt pull.'],
     red: ['RED CARD! {p} is sent off!', '{p} sees red for a reckless lunge!'],
     pen: ['Penalty to {t}! {p} is brought down.', 'The referee points to the spot! Foul on {p}.'],
-    sub: ['Substitution for {t}: {p} replaces {q}.'],
-    inj: ['{p} goes down injured and cannot continue.'],
+    sub: ['Substitution for {t}: {p} replaces {q}.', '{t} make a change: {q} off, {p} on.', '{q} is replaced by {p} for {t}.', 'Fresh legs for {t}: {p} comes on for {q}.', '{p} is on for {t}, {q} makes way.', 'Change for {t}: {q} gives way to {p}.'],
+    inj: ['{p} goes down injured and cannot continue.', '{p} pulls up and signals to the bench.', 'Bad news for {p}: he limps off.', '{p} is helped off by the physios.'],
     tactic: ['{m} changes shape: {t} go {how}.'],
-    dribble: ['{p} skips past two defenders.', 'Lovely footwork from {p}.', '{p} beats his man on the outside.'],
-    tackle: ['Superb tackle from {p}.', '{p} reads it and intercepts.'],
-    offside: ['{p} is caught offside.'],
-    corner: ['Corner to {t}.'],
+    dribble: ['{p} skips past two defenders.', 'Lovely footwork from {p}.', '{p} beats his man on the outside.', '{p} nutmegs his marker!', '{p} glides away from a challenge.', 'A drop of the shoulder and {p} is gone.'],
+    tackle: ['Superb tackle from {p}.', '{p} reads it and intercepts.', 'Perfectly timed challenge from {p}.', '{p} steps in and wins it cleanly.', '{p} snuffs out the danger.'],
+    offside: ['{p} is caught offside.', 'The flag goes up against {p}.', '{p} mistimes his run and is offside.'],
+    corner: ['Corner to {t}.', '{t} win a corner.', 'Another corner for {t}.'],
     press: ['{t} press high and {p} is robbed on the edge of the box!', '{p} dwells on it and {t} pounce.', 'The trap springs: {t} win it back high up the pitch from {p}.', '{p} is hounded into a mistake by the {t} press.'],
     counter: ['{t} break at pace into the space behind {o}\u2019s high line!', 'Lightning counter from {t}: three passes and they are through.', '{o} are caught pushed up and {t} race clear.', '{t} spring forward the moment they win it.'],
     spell: ['{t} are camped in the {o} half.', 'Wave after wave from {t}.', '{o} cannot get out: {t} are all over them.', 'All {t} now: {o} are hanging on.'],
@@ -492,6 +492,13 @@ const Match = (() => {
         + (U.passes ? (U.passOk / U.passes - 0.8) * 2 : 0) + gauss(0, 0.2);
       const conc = st.goals[1 - U.side];
       if (g === 'DEF' || g === 'GK') rt += conc === 0 && U.mins >= 60 ? 0.5 : -conc * 0.2;
+      // class: a world-class player shapes the game even when the numbers are quiet, and rarely has a shocker
+      const above = Math.max(0, Player.overall() - T.classFrom);
+      if (above > 0) {
+        rt += above * T.classLift * (g === 'GK' ? 2.2 : g === 'DEF' ? 1.6 : 1); // defenders' class shows less in the numbers
+        const par = 7.1;
+        if (rt < par) rt = par - (par - rt) * (1 - Math.min(0.75, above * T.classSteady));
+      }
       if (U.mins < 30) rt = 6.2 + (rt - 6.2) * 0.8;
       U.rating = clamp(Math.round(rt * 10) / 10, 3.5, 10);
       ratings.push({ id: 'U', name: S.user.fn + ' ' + S.user.ln, side: U.side, rating: U.rating });
