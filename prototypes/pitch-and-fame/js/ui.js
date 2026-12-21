@@ -7,8 +7,8 @@
 
 const UI = (() => {
   const { money, num, esc, fmtDate, shortDate, dateOf, seasonLabel, clamp } = Core;
-  let screen = 'home', arg = null, live = null, toasts = [], busy = false;
-  const view = { news: 'all', world: null, calMonth: null, social: 'posts', inboxSel: null, club: 'table', match: null, slots: null, fin: 'overview', creator: null };
+  let screen = 'home', arg = null, live = null, toasts = [], busy = false, dialog = null;
+  const view = { news: 'all', world: null, calMonth: null, social: 'posts', inboxSel: null, club: 'table', match: null, slots: null, fin: 'overview', creator: null, cloud: false };
   const $ = s => document.querySelector(s);
   const NAV = [
     ['home', 'Home'], ['profile', 'Player'], ['match', 'Match Centre'], ['training', 'Training'], ['transfers', 'Transfers'], ['inbox', 'Inbox'],
@@ -43,10 +43,18 @@ const UI = (() => {
   }
   function paint() {
     const root = $('#app');
-    if (!S || !S.user) { root.innerHTML = screen === 'create' ? creator() : title(); afterPaint(); return; }
+    if (!S || !S.user) { root.innerHTML = (screen === 'create' ? creator() : title()) + dialogHTML(); afterPaint(); return; }
     if (S.over && screen !== 'save' && screen !== 'career' && screen !== 'awards' && screen !== 'retired') screen = 'retired';
-    root.innerHTML = shell();
+    root.innerHTML = shell() + dialogHTML();
     afterPaint();
+  }
+  /** In-game dialog (the artifact frame refuses confirm and prompt). */
+  function ask(text, yes, run, danger) { dialog = { text, yes, run, danger }; render(); }
+  function dialogHTML() {
+    if (!dialog) return '';
+    const d = dialog;
+    return `<div class="dlgbg"><div class="dlg" role="dialog" aria-modal="true"><p>${esc(d.text)}</p>${d.body || ''}
+      <div class="btnrow">${d.paste ? B('importPaste', '', 'Load this career', 'primary') : ''}${d.run ? B('dlgYes', '', esc(d.yes || 'Yes'), d.danger ? 'danger' : 'primary') : ''}${B('dlgNo', '', d.run || d.paste ? 'Cancel' : 'Close', 'ghost')}</div></div></div>`;
   }
   function afterPaint() { paintToasts(); const m = $('#main'); if (m && UI._scrollTop) { m.scrollTop = 0; UI._scrollTop = false; } }
   function go(s, a) { screen = s; arg = a == null ? null : a; UI._scrollTop = true; if (s === 'inbox' && a) view.inboxSel = a; if (s === 'save') refreshSlots(); render(); }
@@ -91,8 +99,8 @@ const UI = (() => {
       <div class="tcard"><div class="logo">${Art.icon('ball', 46)}<h1>PITCH <em>&amp;</em> FAME</h1><p>A football career and life simulator. From academy hopeful to global icon, every week on and off the pitch.</p></div>
       <div class="tbtns">${B('newCareer', '', 'New career', 'primary big', 'id="btn-new"')}
       ${any ? Object.entries(slots).filter(([, m]) => m).map(([k, m]) => B('loadSlot', k, `<b>${k === 'auto' ? 'Continue (autosave)' : 'Load ' + k.replace('slot', 'slot ')}</b><small>${esc(m.name)} &middot; ${esc(m.club)} &middot; ${esc(m.date)}</small>`, 'big')).join('') : ''}
-      <label class="btn big ghost">Import save file<input type="file" accept=".json,application/json" data-a="importFile" hidden></label></div>
-      <p class="hint">Enter: new career &middot; Space: next day &middot; N: continue &middot; M: mute &middot; Fully offline. Saves stay on this device.</p></div></div>`;
+      <div class="btnrow c"><label class="btn ghost">Import save file<input type="file" accept=".json,application/json" data-a="importFile" hidden></label>${B('pasteSave', '', 'Paste save code', 'ghost')}</div></div>
+      <p class="hint">Enter: new career &middot; Space: next day &middot; N: continue &middot; M: mute &middot; ${view.cloud ? 'Saves are kept in your private storage for this artifact, on any device.' : 'Fully offline. Saves stay in this browser.'}</p></div></div>`;
   }
 
   function defaults() {
@@ -512,8 +520,8 @@ const UI = (() => {
   screens.save = () => {
     const sl = view.slots || {};
     const row = k => { const m = sl[k]; return `<div class="dec"><div><b>${k === 'auto' ? 'Autosave' : 'Slot ' + k.slice(4)}</b><small>${m ? `${esc(m.name)} &middot; ${esc(m.club)} &middot; ${esc(m.date)} &middot; overall ${m.ovr} &middot; saved ${new Date(m.savedAt).toLocaleString()}` : 'Empty'}</small></div><div class="btnrow">${k !== 'auto' ? B('saveSlot', k, 'Save here', 'sm') : ''}${m ? B('loadSlot', k, 'Load', 'ghost sm') + B('delSlot', k, 'Delete', 'danger sm') : ''}</div></div>`; };
-    return `<div class="grid g2">${card('Saves', ['slot1', 'slot2', 'slot3', 'auto'].map(row).join('') + `<p class="muted">The game autosaves every Monday and at the start of each season. Saves stay in this browser (IndexedDB).</p>`)}
-      ${card('Backup', `<div class="btnrow">${B('exportSave', '', 'Export save file', '')}<label class="btn ghost">Import save file<input type="file" accept=".json,application/json" data-a="importFile" hidden></label></div><p class="muted">Export downloads your whole career as a file you can import on any device.</p>`)}
+    return `<div class="grid g2">${card('Saves', ['slot1', 'slot2', 'slot3', 'auto'].map(row).join('') + `<p class="muted">The game autosaves every Monday and at the start of each season. ${view.cloud ? 'Saves are kept in this browser and in your private storage for this artifact, so they follow you to other devices (the autosave there at most once a minute).' : 'Saves stay in this browser (IndexedDB).'}</p>`)}
+      ${card('Backup', `<div class="btnrow">${B('exportSave', '', 'Export save file', '')}<label class="btn ghost">Import save file<input type="file" accept=".json,application/json" data-a="importFile" hidden></label></div><div class="btnrow">${B('copySave', '', 'Copy save code', 'ghost')}${B('pasteSave', '', 'Paste save code', 'ghost')}</div><p class="muted">Export saves your whole career as a file; the save code is the same career as text, for pasting on any device.</p>`)}
       ${card('Settings', `<div class="btnrow">${B('mute', '', window.isMuted && window.isMuted() ? 'Sound: off' : 'Sound: on', 'ghost')}${B('speed', '', 'Live match length: ' + T.liveMatchSeconds + ' s', 'ghost')}</div>`)}
       ${card('Career', `<div class="btnrow">${B('toTitle', '', 'Quit to title (unsaved progress since the last save is lost)', 'danger')}</div>`)}</div>`;
   };
@@ -547,7 +555,7 @@ const UI = (() => {
     agent: x => { toast(Transfers.hireAgent(x)); render(); },
     askRenewal: () => { toast(Transfers.askRenewal()); render(); },
     findClub: () => { toast(Transfers.findClub()); render(); },
-    reqTransfer: () => { if (!confirm('Hand in a transfer request? Your manager, teammates and fans will not forget it.')) return; toast(Transfers.requestTransfer()); render(); },
+    reqTransfer: () => ask('Hand in a transfer request? Your manager, teammates and fans will not forget it.', 'Hand it in', () => { toast(Transfers.requestTransfer()); render(); }, true),
     counter: () => { const ask = {}; document.querySelectorAll('.neg[data-k]').forEach(el => { ask[el.dataset.k] = el.dataset.k === 'role' ? el.value : Math.max(0, +el.value || 0); }); const r = Transfers.counter(ask); toast(r === 'accepted' ? 'They accept your terms. Sign to complete.' : r === 'walked' ? 'They walked away from the table.' : 'They have made a counter-offer.', r === 'walked' ? 'bad' : ''); render(); },
     acceptNeg: () => { const r = Transfers.accept(); toast(r === 'medical' ? 'The medical failed. The deal is off.' : r === 'hijack' ? 'Another club is trying to hijack the deal: check your inbox.' : 'Signed.', r === 'medical' ? 'bad' : 'good'); render(); },
     walkAway: () => { Transfers.walkAway(); toast('You walked away.'); render(); },
@@ -573,13 +581,28 @@ const UI = (() => {
     buy: x => { toast(Life.buy(x)); render(); },
     sell: x => { toast(Life.sell(x)); render(); },
     interact: x => { const [id, a] = x.split('|'); toast(Life.interact(id, a)); render(); },
-    talk: x => { if ((x === 'confront' || x === 'public') && !confirm(x === 'public' ? 'Go public with your frustration? This cannot be taken back.' : 'Confront the manager? He will remember it.')) return; toast(Story.talkManager(x)); render(); },
+    talk: x => { const run = () => { toast(Story.talkManager(x)); render(); }; if (x === 'confront' || x === 'public') ask(x === 'public' ? 'Go public with your frustration? This cannot be taken back.' : 'Confront the manager? He will remember it.', x === 'public' ? 'Go public' : 'Confront him', run, true); else run(); },
     clubTab: x => { view.club = x; render(); },
     calMonth: x => { view.calMonth = x ? P(x) : null; render(); },
     saveSlot: x => { Save.save(x).then(ok => { toast(ok ? 'Saved to ' + x.replace('slot', 'slot ') + '.' : 'Saving failed: storage is full or blocked.', ok ? 'good' : 'bad'); refreshSlots(); }); },
     loadSlot: x => { Save.load(x).then(ok => { if (!ok) { toast('That slot is empty.', 'bad'); return; } live = null; screen = 'home'; toast('Career loaded.', 'good'); refreshSlots(); }); },
-    delSlot: x => { if (!confirm('Delete this save?')) return; Save.del(x).then(refreshSlots); },
-    exportSave: () => { Save.exportFile(); toast('Save file downloaded.'); },
+    delSlot: x => ask('Delete this save? It cannot be brought back.', 'Delete', () => Save.del(x).then(refreshSlots), true),
+    dlgYes: () => { const d = dialog; dialog = null; render(); if (d && d.run) d.run(); },
+    dlgNo: () => { dialog = null; render(); },
+    copySave: () => {
+      let text = ''; try { text = Save.exportText(); } catch (e) { toast('No career to copy.', 'bad'); return; }
+      const ok = () => toast('Save code copied. Paste it into "Paste save code" on any device.', 'good');
+      const fail = () => { dialog = { text: 'Copying was blocked here. Select all the text below and copy it yourself.', body: `<textarea class="savecode" readonly>${esc(text)}</textarea>` }; render(); };
+      try { navigator.clipboard.writeText(text).then(ok, fail); } catch (e) { fail(); }
+    },
+    pasteSave: () => { dialog = { text: 'Paste a save code (from "Copy save code") below.', body: '<textarea class="savecode" id="pasteCode" placeholder="Paste here"></textarea>', paste: true }; render(); },
+    importPaste: () => {
+      const el = $('#pasteCode'); const t = el ? el.value.trim() : '';
+      if (!t) { toast('Paste a save code first.', 'bad'); return; }
+      try { Save.importText(t); dialog = null; live = null; screen = 'home'; toast('Save imported.', 'good'); window.game && window.game._setScene('play'); render(); }
+      catch (e) { toast('That is not a Pitch & Fame save code.', 'bad'); }
+    },
+    exportSave: () => { Save.exportFile().then(r => { if (r === 'saved') toast('Save file ready.', 'good'); else if (r === 'declined') toast('Download cancelled.'); else ACT.copySave(); }); },
     mute: () => { if (window.toggleMute) window.toggleMute(); render(); },
     speed: () => { const opts = [6, 12, 18, 30, 45]; const i = opts.indexOf(T.liveMatchSeconds); CONFIG.liveMatchSeconds.value = opts[(i + 1) % opts.length]; render(); },
   };
@@ -619,6 +642,8 @@ const UI = (() => {
     setTimeout(tick, 250);
   }
   function refreshSlots() { Save.list().then(l => { view.slots = l; render(); }).catch(() => render()); }
+  // inside an artifact, storage answers later: show its saves once it does
+  Save.inCloud().then(c => { if (c) { view.cloud = true; refreshSlots(); } });
 
   // ---------------------------------------------------------------- events
   document.addEventListener('click', e => {
@@ -646,6 +671,7 @@ const UI = (() => {
   /** Keyboard: Enter on title starts a new career; Enter in the creator starts with current choices. */
   function key(code) {
     const typing = document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName);
+    if (dialog) { if (code === 'Escape') ACT.dlgNo(); return; }
     if (!S || !S.user) {
       if (code === 'Enter' && screen !== 'create' && !typing) ACT.newCareer();
       else if (code === 'Enter' && screen === 'create' && !typing) startCareer();

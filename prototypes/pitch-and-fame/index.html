@@ -7,6 +7,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pitch &amp; Fame</title>
+<meta name="claude:search" content="Pitch &amp; Fame is a football career and life simulator: create a footballer, train, play minute-by-minute matches with live ratings, handle transfers, the press, social media, sponsors, money and relationships, and chase awards across a whole career. Navy broadcast-style dashboard with drawn crests, avatars and a live pitch. A soccer management and player-career game.">
+<link rel="artifact-thumbnail" href="thumb.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -98,7 +100,7 @@ function figures() {
 }
 // ---- Loop: fixed step; keys are delivered to the UI ---------------------------------------
 function step() {
-  if (hit.has('KeyM')) setMuted(!muted);
+  if (hit.has('KeyM') && !['INPUT', 'SELECT', 'TEXTAREA'].includes((document.activeElement || {}).tagName)) setMuted(!muted);
   if (scene !== 'figures') for (const k of hit) if (k !== 'KeyM') UI.key(k);
   hit.clear();
   const now = sceneNow();
