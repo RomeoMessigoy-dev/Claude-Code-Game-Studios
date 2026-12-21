@@ -834,6 +834,8 @@ My reputation, fame, relationships, money, social media, controversies, lifestyl
 
 Make this game ridiculously detailed, immersive, unpredictable and replayable.
 
+After play: Make it look better and add every single club and Ucl conference league and Europa also add every single individual award and team trophy
+
 **Pitch:** Live a pro footballer's whole life — academy to legend — where every match, headline, post, deal and argument feeds the next chapter of your story.
 
 **Genre:** career & life sim (management sim + life sim + choice-driven story) *(inferred (strong))*
@@ -871,11 +873,15 @@ From the first month you start on the bench at most stages: minutes must be earn
 - [x] Player creator with every field listed and six starting stages with different clubs, wages, reputation and expectations
 - [x] 1–100 attributes (technical, physical, mental, defensive, goalkeeping) with growth from training, minutes, coaching and age
 - [x] Match engine: lineups, formations, subs, xG, shots, passes, tackles, cards, injuries, ratings; upsets and late goals
-- [x] Generated world: ~11 leagues of fictional clubs in real cities with stadiums, facilities, finances, managers, styles and rivals; cups, continental cups, internationals, World Cup cycle; AI clubs and players develop on their own
+- [x] Real top divisions: every top-flight club of the 11 leagues with real names, cities, stadiums and colours (crests drawn by the game, no real logos); lower divisions stay generated
+- [x] Real competitions: UEFA Champions League, Europa League, Conference League, CONMEBOL Libertadores and Sudamericana, UEFA Super Cup, FIFA Intercontinental Cup, CONMEBOL Recopa, every domestic cup, league cup and super cup by its real name
+- [x] Generated world: lower leagues of fictional clubs in real cities with stadiums, facilities, finances, managers, styles and rivals; cups, continental cups, internationals, World Cup cycle; AI clubs and players develop on their own
 - [x] Transfers & contracts: AI valuation, offers, rumours, rejections, deadline day, failed medicals, loans, clauses, bonuses, image rights, agents with personalities
 - [x] Media: news network with named journalists and credibility (rumour vs confirmed), paparazzi, controversy engine with respond/deny/apologise/silent, social app with posts, comments, followers, trends, DMs
 - [x] Life: relationships with memory, lifestyle shop (property, cars, watches), bank and transactions, tax, investments, businesses, sponsorships, charity and award events
-- [x] Awards & legacy: Golden Ball, Golden Boot, Golden Boy, teams of the season, trophy cabinet, history, records, legacy score
+- [x] Awards & legacy: Ballon d'Or with ranking, Kopa, Yashin and Gerd Müller trophies, European Golden Shoe, Golden Boy, The Best FIFA Men's Player and Goalkeeper, FIFPRO World 11, FIFA Puskás Award, Player of the Month, league Player and Young Player of the Season, Golden Boot, Golden Glove, Team of the Season, UCL/UEL/UECL/Libertadores player awards, UCL top scorer and young player, cup final Player of the Match, tournament Golden Ball/Boot/Glove; trophy cabinet, history, records, legacy score
+- [x] Match centre: broadcast scorebug in club colours with scorers, live stats strip, attacking momentum chart, goal flash, live pitch ripples
+- [x] Dashboard: club-colour hero with crest watermark and honours, next-match spotlight, stat tiles, cards with depth, screen transitions
 - [x] Calendar, inbox, notifications; save/load with 3 local slots and autosave
 
 ## Your systems
@@ -910,11 +916,12 @@ From the first month you start on the bench at most stages: minutes must be earn
 - Automatic superstar; unrealistic attribute jumps; meaningless money
 - Repetitive random events with no cause
 - Any online service or API — everything generated locally
-- Real players' names, real club crests and brands: clubs, people, sponsors and social apps are fictional and real-inspired; countries and cities are real *(guessed: avoids misusing real people and trademarks)*
+- Real players' names, real club crests and logos, real brands: players, people, sponsors and social apps stay fictional; real club, league, cup and award names are used (you chose them), crests are drawn in club colours; keep it private or among friends
 
 ## Out of scope
 - A 3D or visual match (the match is a text and stats feed on a drawn pitch): change it after play
-- Real licensed players and clubs: not built (fictional generated world instead)
+- Real players: not built (fictional players at real clubs)
+- AFC and CONCACAF club cups, the FIFA Club World Cup and MLS Cup playoffs: not built (their other leagues are not simulated)
 
 ## Build order
 1. The slice: creator → a full season loop (training, matches, table, news, social, decisions, money) → save/load.

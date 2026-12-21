@@ -64,7 +64,7 @@ const World = (() => {
     const L = Data.LEAGUES[country];
     for (let k = 0; k < 40; k++) {
       const n = Core.fill(pick(L.pat), { c: city });
-      if (!used.has(n) && !Data.BLOCKED.includes(n)) { used.add(n); return n; }
+      if (!used.has(n) && !Data.BLOCKED.includes(n) && !Clubs.NAMES.has(n)) { used.add(n); return n; }
     }
     const n = city + ' ' + ri(1900, 1990); used.add(n); return n;
   }
@@ -77,25 +77,28 @@ const World = (() => {
     return Core.fill(pick(pats[country] || ['{c} Stadium']), { c: city, s: sur });
   }
 
-  /** Make one club with its squad. quality: offset from the tier's average ability. */
-  function makeClub(country, tier, lgId, city, used, quality) {
+  /** Make one club with its squad. quality: offset from the tier's average ability.
+   *  real: a row of Clubs.REAL, for a real top-division club (name, colours, stadium, founding). */
+  function makeClub(country, tier, lgId, city, used, quality, real) {
     const id = 'c' + (S.cid = (S.cid || 0) + 1).toString(36);
     const L = Data.LEAGUES[country];
     const level = L.avg - TIER_DROP[tier] + quality;
-    const name = makeClubName(country, city, used);
-    const cols = shuffle(PALETTE.slice()).slice(0, 2);
+    const name = real ? real[0] : makeClubName(country, city, used);
+    if (real) used.add(name);
+    const cols = real ? [real[3], real[4]] : shuffle(PALETTE.slice()).slice(0, 2);
     const rep = clamp(Math.round((level - 35) * 1.6 + L.prestige * 10), 1, 100);
     const style = pick(Data.STYLES);
     const mgrNat = chance(0.65) ? Data.NAT_OF_LEAGUE[country] : pick(Data.NATIONS)[0];
     const mn = personName(mgrNat);
     const c = { id, name, short: name.replace(/^(FC|AC|AS|SC|CD|UD|SD|US|SS|GD|VV|SV|TSV|VfB|VfL|EA|CF|AFC|1\. FC|Club|Club Atlético|Deportivo|Sportivo|Racing|Sporting|Atlético|Unión|União|Union|Olympique|Stade|Eintracht|Fortuna|Viktoria|Rot-Weiss|Virtus|Polisportiva|Real Vicus|Vitória|Esporte Clube|Sport|América|Clube|Associação|Gimnasia de|Estudiantes de|Defensores de|Sparta|Achilles|Quick|Al-\w+) /, '').replace(/ (United|City|Town|Rovers|Athletic|Albion|Wanderers|County|Borough|Rangers|Corinthians|CF|Calcio|EC|FC|SC|Club|Breakers|Pioneers|Mariners|Stars|’07)$/, ''),
       city, country, tier, lg: lgId, level, rep, col: cols, crest: ri(0, 4), pat: ri(0, 4),
-      stadium: { name: stadiumName(country, city, name), cap: Math.round(clamp((level - 30) * (level - 30) * 22 * (tier === 1 ? 1 : 0.6), 800, 82000) / 100) * 100 },
+      stadium: real ? { name: real[5], cap: real[6] } : { name: stadiumName(country, city, name), cap: Math.round(clamp((level - 30) * (level - 30) * 22 * (tier === 1 ? 1 : 0.6), 800, 82000) / 100) * 100 },
       fac: clamp(Math.round((level - 40) / 5 + r(-1, 1)), 1, 10), youthFac: clamp(Math.round((level - 40) / 5 + r(-2, 2)), 1, 10),
       bal: Math.round(Math.pow(1.17, level - 50) * 2e5 * L.wage * (0.6 + rng())), owner: pick(Data.OWNERS), sd: (o => o.fn + ' ' + o.ln)(personName(Data.NAT_OF_LEAGUE[country])),
-      founded: ri(1870, 1975), titles: { league: 0, cup: 0, cont: 0 }, rivals: [], style, fans: 60, squad: [], youth: [],
+      founded: real ? real[7] : ri(1870, 1975), real: real ? 1 : 0, titles: { league: 0, cup: 0, cont: 0 }, rivals: [], style, fans: 60, squad: [], youth: [],
       mgr: { name: mn.fn + ' ' + mn.ln, nat: mgrNat, age: ri(38, 66), style, form: pick(Data.STYLE_FORM[style]), type: pick(Data.MANAGER_TYPES), job: 65, since: S.season },
       chem: 60, exp: 10, morale: 60, str: level };
+    if (real) c.short = real[1];
     S.clubs[id] = c;
     SQUAD.forEach((pos, i) => {
       const age = clamp(Math.round(gauss(26, 4.2)), 17, 36);
@@ -119,6 +122,12 @@ const World = (() => {
     S.leagues[id] = lg;
     const cities = shuffle(L.cities.slice());
     const used = S._usedNames;
+    const real = tier === 1 && Clubs.REAL[country];
+    if (real) {
+      // the real clubs of the top division, each a little above or below its usual strength this year
+      real.forEach(row => { const c = makeClub(country, 1, id, row[2], used, row[8] + gauss(0, 1.2), row); lg.clubs.push(c.id); });
+      size = 0;
+    }
     for (let i = 0; i < size; i++) {
       const quality = tier === 1 ? (7.5 - i * (14 / size)) + gauss(0, 1.2) : (5 - i * (10 / size)) + gauss(0, 1.2);
       const city = i < cities.length ? cities[i] : cities[i % cities.length];

@@ -119,7 +119,17 @@ const Save = (() => {
     if (!d) return false;
     restore(d.state); return true;
   }
-  function restore(state) { S = state; Core.seed(S.rs || 1); Comp.index(); }
+  function restore(state) { S = state; Core.seed(S.rs || 1); migrate(); Comp.index(); }
+  /** Careers saved before the real competition names: rename their leagues (the clubs stay as they were). */
+  function migrate() {
+    Object.values(S.leagues || {}).forEach(lg => {
+      const L = Data.LEAGUES[lg.country]; if (!L) return;
+      const name = lg.youth ? L.top + ' U18 Academy League' : lg.tier === 1 ? L.top : L.lower[lg.tier - 2];
+      if (!name || name === lg.name) return;
+      lg.name = name;
+      if (S.comps && S.comps[lg.id]) S.comps[lg.id].name = name;
+    });
+  }
   async function list() {
     const out = {};
     for (const k of ['slot1', 'slot2', 'slot3', 'auto']) {

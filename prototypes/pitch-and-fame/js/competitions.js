@@ -8,10 +8,11 @@
 const Comp = (() => {
   const { ri, pick, chance, shuffle, dayOf, nextWd, dateOf } = Core;
   const CONT = {
-    CC: { name: 'Champions Cup', alloc: { ENG: 3, ESP: 3, GER: 3, ITA: 3, FRA: 2, POR: 1, NED: 1 }, wd: 2, prestige: 3 },
-    EC: { name: 'Continental Cup', alloc: { ENG: 3, ESP: 3, GER: 2, ITA: 2, FRA: 2, POR: 2, NED: 2 }, wd: 4, prestige: 1.8 },
-    CT: { name: 'Conference Trophy', alloc: { ENG: 1, ESP: 1, GER: 1, ITA: 1, FRA: 2, POR: 1, NED: 1 }, wd: 4, prestige: 1.2 },
-    SAC: { name: 'South American Champions Cup', alloc: { BRA: 4, ARG: 4 }, wd: 3, prestige: 1.8 },
+    CC: { name: 'UEFA Champions League', alloc: { ENG: 3, ESP: 3, GER: 3, ITA: 3, FRA: 2, POR: 1, NED: 1 }, wd: 2, prestige: 3 },
+    EC: { name: 'UEFA Europa League', alloc: { ENG: 3, ESP: 3, GER: 2, ITA: 2, FRA: 2, POR: 2, NED: 2 }, wd: 4, prestige: 1.8 },
+    CT: { name: 'UEFA Conference League', alloc: { ENG: 1, ESP: 1, GER: 1, ITA: 1, FRA: 2, POR: 1, NED: 1 }, wd: 4, prestige: 1.2 },
+    SAC: { name: 'CONMEBOL Libertadores', alloc: { BRA: 4, ARG: 4 }, wd: 3, prestige: 1.8 },
+    SUD: { name: 'CONMEBOL Sudamericana', alloc: { BRA: 4, ARG: 4 }, wd: 4, prestige: 1.1 },
   };
 
   let byDay = null; // index rebuilt on load; never saved
@@ -19,7 +20,7 @@ const Comp = (() => {
   function on(day) { if (!byDay) index(); return byDay.get(day) || []; }
   function add(f) { f.id = 'f' + (S.fid = (S.fid || 0) + 1).toString(36); S.fixtures.push(f); if (!byDay) index(); if (!byDay.has(f.day)) byDay.set(f.day, []); byDay.get(f.day).push(f); return f; }
 
-  function roundRobin(ids) {
+  function roundRobin(ids, once) {
     const t = ids.slice(); if (t.length % 2) t.push(null);
     const n = t.length, rounds = [];
     for (let r = 0; r < n - 1; r++) {
@@ -28,7 +29,7 @@ const Comp = (() => {
       rounds.push(pairs);
       t.splice(1, 0, t.pop());
     }
-    return rounds.concat(rounds.map(rd => rd.map(([a, b]) => [b, a])));
+    return once ? rounds : rounds.concat(rounds.map(rd => rd.map(([a, b]) => [b, a])));
   }
 
   /** Dates of the international windows for season y: [fri, mon] pairs. */
@@ -44,7 +45,7 @@ const Comp = (() => {
     Object.values(S.leagues).forEach(lg => {
       lg.table = {}; lg.clubs.forEach(c => { lg.table[c] = { id: c, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, form: '' }; });
       S.comps[lg.id] = { id: lg.id, kind: lg.youth ? 'youth' : 'league', name: lg.name, country: lg.country, tier: lg.tier, youth: !!lg.youth, importance: 1 };
-      const rounds = shuffle(roundRobin(lg.clubs));
+      const rounds = shuffle(roundRobin(lg.clubs, lg.clubs.length > 20));
       const sats = [];
       const skip = new Set(windowSaturdays(y));
       for (let d = nextWd(dayOf(y, 8, 13), 6); d < dayOf(y + 1, 5, 27); d += 7) if (!skip.has(d)) sats.push(d);
@@ -55,8 +56,9 @@ const Comp = (() => {
       const use = days.length > rounds.length ? rounds.map((_, i) => days[Math.floor(i * days.length / rounds.length)]) : days;
       rounds.forEach((rd, i) => rd.forEach(([h, a]) => add({ day: use[i], c: lg.id, h, a, rnd: i + 1 })));
     });
-    Data.LEAGUE_ORDER.forEach(cc => { buildCup(cc, y); buildSuper(cc, y); });
+    Data.LEAGUE_ORDER.forEach(cc => { buildCup(cc, y); buildSuper(cc, y); if (Data.LEAGUES[cc].lcup) buildLeagueCup(cc, y); });
     buildContinental(y);
+    buildClubFinals(y);
     NT.buildSeason(y);
     // calendar events
     const ev = (day, kind, title) => S.cal.push({ day, kind, title });
@@ -66,8 +68,9 @@ const Comp = (() => {
     ev(dayOf(y + 1, 1, 1), 'window', 'Winter transfer window opens');
     ev(dayOf(y + 1, 1, 31), 'window', 'Winter deadline day');
     intlWindows(y).forEach(w => ev(w[0] - 3, 'intl', 'International break'));
-    ev(nextWd(dayOf(y, 10, 26), 1), 'award', 'Golden Ball & Golden Boy ceremony');
-    ev(nextWd(dayOf(y + 1, 1, 15), 1), 'award', 'World Player of the Year & Team of the Year');
+    ev(nextWd(dayOf(y, 10, 26), 1), 'award', "Ballon d'Or ceremony (Kopa, Yashin and Gerd Müller trophies)");
+    ev(nextWd(dayOf(y, 12, 14), 1), 'award', 'Golden Boy award');
+    ev(nextWd(dayOf(y + 1, 1, 15), 1), 'award', "The Best FIFA Football Awards & FIFPRO World 11");
     ev(dayOf(y + 1, 5, 30), 'award', 'End-of-season awards night');
     ev(dayOf(y + 1, 6, 1), 'season', 'Summer break begins');
     ev(dayOf(y, 12, 24), 'life', 'Christmas Eve');
@@ -89,6 +92,34 @@ const Comp = (() => {
     const byes = Math.pow(2, R) - entrants.length;
     S.comps[id] = { id, kind: 'cup', name: L.cup, country: cc, rdays, round: 0, alive: seeded.slice(0, byes), pending: [], R, importance: 1.1, knockout: true };
     drawRound(id, seeded.slice(byes));
+  }
+  /** Second domestic cup (EFL Cup, Taça da Liga, Leagues Cup): top divisions down to tier 4, midweek rounds, final in late February. */
+  function buildLeagueCup(cc, y) {
+    const L = Data.LEAGUES[cc];
+    const entrants = Object.values(S.leagues).filter(l => l.country === cc && !l.youth && l.tier <= 4).flatMap(l => l.clubs);
+    const R = Math.ceil(Math.log2(entrants.length));
+    const dates = [[y, 8, 12], [y, 9, 2], [y, 10, 7], [y, 11, 4], [y, 12, 16], [y + 1, 1, 27]].map(([a, b, c]) => nextWd(dayOf(a, b, c), 2));
+    const rdays = dates.slice(Math.max(0, dates.length - (R - 1))).concat([nextWd(dayOf(y + 1, 2, 22), 0)]);
+    const id = 'LC' + cc;
+    const seeded = entrants.slice().sort((a, b) => (S.clubs[a].tier - S.clubs[b].tier) || (S.clubs[b].str - S.clubs[a].str));
+    const byes = Math.pow(2, R) - entrants.length;
+    S.comps[id] = { id, kind: 'cup', lcup: 1, name: L.lcup, country: cc, rdays, round: 0, alive: seeded.slice(0, byes), pending: [], R, importance: 1, knockout: true };
+    drawRound(id, seeded.slice(byes));
+  }
+  /** One-off finals between continental winners: UEFA Super Cup (Aug), Intercontinental Cup (Dec), Recopa Sudamericana (Feb). */
+  function buildClubFinals(y) {
+    const w = S.contWinners || {};
+    const best = (cc, not) => S.leagues[cc + '1'].clubs.filter(x => x !== not).sort((a, b) => S.clubs[b].str - S.clubs[a].str)[0];
+    const pairs = [
+      ['USC', 'UEFA Super Cup', w.CC || best('ESP'), w.EC || best('ENG', w.CC), dayOf(y, 8, 13), 1.2],
+      ['ICC', 'FIFA Intercontinental Cup', w.CC || best('ESP'), w.SAC || best('BRA'), nextWd(dayOf(y, 12, 16), 3), 1.4],
+      ['REC', 'CONMEBOL Recopa', w.SAC || best('BRA'), w.SUD || best('ARG', w.SAC), nextWd(dayOf(y + 1, 2, 18), 3), 1.1],
+    ];
+    pairs.forEach(([id, name, h, a, day, imp]) => {
+      if (!h || !a || h === a || !S.clubs[h] || !S.clubs[a]) return;
+      S.comps[id] = { id, kind: 'super', intlClub: 1, name, importance: imp, knockout: true };
+      add({ day, c: id, h, a, ko: 1, neutral: 1, stage: 'Final' });
+    });
   }
   function roundName(n) { return n === 2 ? 'Final' : n === 4 ? 'Semi-final' : n === 8 ? 'Quarter-final' : n === 16 ? 'Round of 16' : 'Round of ' + n; }
   function drawRound(id, teams) {
@@ -130,7 +161,8 @@ const Comp = (() => {
     const cupW = S.lastCupWinners && S.lastCupWinners[cc];
     let other = cupW && cupW !== champ ? cupW : lg.clubs.slice().sort((a, b) => S.clubs[b].str - S.clubs[a].str).find(x => x !== champ);
     const id = 'SUP' + cc;
-    S.comps[id] = { id, kind: 'super', name: Data.LEAGUES[cc].top + ' Super Cup', country: cc, importance: 1.1, knockout: true };
+    if (!Data.LEAGUES[cc].sup) return;
+    S.comps[id] = { id, kind: 'super', name: Data.LEAGUES[cc].sup, country: cc, importance: 1.1, knockout: true };
     add({ day: nextWd(dayOf(y, 8, 6), 6), c: id, h: champ, a: other, ko: 1, neutral: 1, stage: 'Final' });
   }
 
@@ -152,7 +184,7 @@ const Comp = (() => {
       const gdays = [[y, 9, 14], [y, 9, 28], [y, 10, 19], [y, 11, 2], [y, 11, 23], [y, 12, 7]].map(([a, b, c]) => nextWd(dayOf(a, b, c), wd));
       const comp = { id: cid, kind: 'cont', name: def.name, groups: groups.map((ts, i) => ({ name: String.fromCharCode(65 + i), teams: ts, table: Object.fromEntries(ts.map(t => [t, { id: t, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, form: '' }])) })), stage: 'group', importance: def.prestige >= 3 ? 1.5 : 1.25, prestige: def.prestige,
         kodays: { 8: [nextWd(dayOf(y + 1, 3, 8), wd), nextWd(dayOf(y + 1, 3, 15), wd)], 4: [nextWd(dayOf(y + 1, 4, 12), wd), nextWd(dayOf(y + 1, 4, 26), wd)], 2: [nextWd(dayOf(y + 1, 5, 27), 6)] } };
-      if (cid === 'CT' || cid === 'SAC') comp.kodays = { 4: [nextWd(dayOf(y + 1, 4, 12), wd), nextWd(dayOf(y + 1, 4, 26), wd)], 2: [nextWd(dayOf(y + 1, 5, 27), cid === 'SAC' ? 0 : 6) + (cid === 'SAC' ? 0 : 0)] };
+      if (cid === 'CT' || cid === 'SAC' || cid === 'SUD') comp.kodays = { 4: [nextWd(dayOf(y + 1, 4, 12), wd), nextWd(dayOf(y + 1, 4, 26), wd)], 2: [nextWd(dayOf(y + 1, 5, 27), cid === 'SAC' ? 0 : 6) + (cid === 'SAC' ? 0 : 0)] };
       if (cid === 'CT') comp.kodays[2] = [nextWd(dayOf(y + 1, 5, 25), 3)];
       S.comps[cid] = comp;
       comp.groups.forEach((gr, gi) => {
@@ -273,8 +305,8 @@ const Comp = (() => {
   function trophy(cid, clubId) {
     const c = S.comps[cid], cl = S.clubs[clubId];
     if (!cl) return;
-    if (c.kind === 'cup') { cl.titles.cup++; S.lastCupWinners = S.lastCupWinners || {}; S.lastCupWinners[c.country] = clubId; }
-    if (c.kind === 'cont') cl.titles.cont++;
+    if (c.kind === 'cup') { cl.titles.cup++; if (!c.lcup) { S.lastCupWinners = S.lastCupWinners || {}; S.lastCupWinners[c.country] = clubId; } }
+    if (c.kind === 'cont') { cl.titles.cont++; S.contWinners = S.contWinners || {}; S.contWinners[cid] = clubId; }
     Media.news({ type: 'match', cred: 'confirmed', outlet: 'wire', head: `${cl.name} win the ${c.name}`, body: `${cl.name} lift the ${c.name} for the ${Core.ordinal((c.kind === 'cont' ? cl.titles.cont : c.kind === 'cup' ? cl.titles.cup : 1))} time${c.kind === 'super' ? ' this decade' : ''}. Manager ${cl.mgr.name} called it "a night for the supporters".`, tags: ['club:' + clubId] });
     Awards.clubTrophy(c, clubId);
   }
@@ -310,7 +342,7 @@ const Comp = (() => {
   function topScorer(lg) {
     let best = null;
     lg.clubs.forEach(cid => (lg.youth ? S.clubs[cid].youth : S.clubs[cid].squad).forEach(id => {
-      const g = id === 'U' ? (S.user.season.comps[lg.id] || {}).goals || 0 : (S.players[id] ? S.players[id].s.g : 0);
+      const g = id === 'U' ? S.user.season.goals : (S.players[id] ? S.players[id].s.g : 0); // all competitions, as for everyone else
       if (!best || g > best.g) best = { id, g, name: id === 'U' ? S.user.fn + ' ' + S.user.ln : S.players[id].fn + ' ' + S.players[id].ln };
     }));
     return best;

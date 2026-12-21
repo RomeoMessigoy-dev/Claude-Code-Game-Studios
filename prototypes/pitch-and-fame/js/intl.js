@@ -71,7 +71,7 @@ const NT = (() => {
       const slots = { EU: 13, SA: 5, NA: 4, AF: 5, AS: 5 };
       const teams = [];
       Object.entries(slots).forEach(([c, n]) => rank(byCont[c]).slice(0, n).forEach(x => teams.push(x.code)));
-      make('WC' + y, 'World Cup', teams, 4);
+      make('WC' + y, 'FIFA World Cup', teams, 4);
     } else {
       Object.entries(byCont).forEach(([c, list]) => {
         const n = c === 'EU' ? 16 : Math.min(8, list.length);

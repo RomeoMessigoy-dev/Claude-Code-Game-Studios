@@ -16,6 +16,7 @@
 <script src="config.js"></script>
 <script src="js/core.js"></script>
 <script src="js/data.js"></script>
+<script src="js/clubs.js"></script>
 <script src="js/world.js"></script>
 <script src="js/player.js"></script>
 <script src="js/match.js"></script>
@@ -93,7 +94,7 @@ function figures() {
     ['Pentagon crest', Art.crest(fake('f4', 'Sporting', 'Sporting Lusa', ['#0b6e3d', '#ffffff'], 3, 4), 96)],
     ['Pennant crest', Art.crest(fake('f5', 'Union', 'Union Berg', ['#111111', '#e5383b'], 4, 0), 96)],
     ['Person (family, journalists)', Art.person('figure', 96)],
-    ['League trophy', Art.trophy('league', 96)], ['Cup', Art.trophy('cup', 96)], ['Individual award', Art.trophy('award', 96)],
+    ['League trophy', Art.trophy('league', 96)], ['Cup', Art.trophy('cup', 96)], ['Individual award', Art.trophy('award', 96)], ['Ballon d\'Or', Art.trophy('ball', 96)], ['Golden Boot', Art.trophy('boot', 96)], ['Golden Glove', Art.trophy('glove', 96)],
     ['Fitness meter', Art.ring(78, 'Fitness', '#2fd67b', 96)],
   ].concat(['home', 'match', 'training', 'transfers', 'news', 'social', 'finance', 'relations', 'club', 'national', 'calendar', 'awards'].map(k => ['Icon: ' + k, `<span style="color:#e8eefc">${Art.icon(k, 64)}</span>`]));
   document.getElementById('app').innerHTML = `<div class="figs">${items.map(([n, svg]) => `<div class="fig">${svg}<b>${n}</b></div>`).join('')}<div class="fig" style="grid-column:span 2">${Art.pitch({ events: [{ m: 10, t: 'goal', side: 0, pid: 'U', text: '' }, { m: 30, t: 'save', side: 1, text: '' }, { m: 55, t: 'miss', side: 0, text: '' }], home: { col: ['#c8102e'] }, away: { col: ['#ffd34d'] }, timeline: [] })}<b>Match pitch with shot markers</b></div></div>`;

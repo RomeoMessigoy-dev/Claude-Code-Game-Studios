@@ -74,13 +74,15 @@ const Time = (() => {
       const c = S.clubs[u.club];
       if (c) Inbox.add({ from: (u.youth ? 'Academy coach' : 'First-team coach') + ' (' + c.short + ')', subj: 'Monthly development report', body: devReport(diffs) });
       if (u.flags.injured && !u.inj) u.flags.injured = 0;
+      if (t.m !== 7 && t.m !== 8) Awards.playerOfMonth();
     }
     if (t.m === 4 && t.d === 1) NT.createTournament();
     if (t.m === 5 && t.d === 1 && Player.age() >= 33 && !u.flags.retireAsked) { u.flags.retireAsked = S.season; Inbox.add({ from: 'Your thoughts', subj: 'Is this the end?', body: `You are ${Player.age()}. Your body is telling you things. Retire at the end of the season?`, choices: [{ label: 'Retire this summer', act: 'retire', args: { yes: 1 } }, { label: 'One more year', act: 'retire', args: { yes: 0 } }], expires: S.day + 20, def: 1, important: 1 }); }
     // ceremonies
     S.cal.filter(e => e.day === S.day && e.kind === 'award').forEach(e => {
-      if (/Golden Ball/.test(e.title)) { Awards.invite('gb'); Awards.goldenBall(); }
-      else if (/World Player/.test(e.title)) Awards.worldAwards();
+      if (/Golden Ball|Ballon/.test(e.title)) { Awards.invite('gb'); Awards.goldenBall(); }
+      else if (/^Golden Boy/.test(e.title)) Awards.goldenBoy();
+      else if (/World Player|The Best/.test(e.title)) Awards.worldAwards();
       else if (/End-of-season/.test(e.title)) { Awards.seasonAwards(); Awards.invite('night'); }
     });
     if (t.m === 6 && t.d === 30) Awards.snapshot();
@@ -186,6 +188,7 @@ const Time = (() => {
     if (played && U.goals && !u.flags.firstGoalPro && c.kind !== 'youth' && c.kind !== 'friendly') { u.flags.firstGoalPro = S.day; Media.news({ type: 'milestone', cred: 'confirmed', outlet: 'clubtv', head: `First senior goal for ${u.fn} ${u.ln}!`, body: 'A moment he will never forget.', tags: ['user'] }); Life.charEvent('family', 'debut'); }
     if (played && !u.flags.debut && c.kind !== 'youth' && c.kind !== 'friendly') { u.flags.debut = S.day; Media.news({ type: 'milestone', cred: 'confirmed', outlet: 'clubtv', head: `${u.fn} ${u.ln} makes his senior competitive debut`, body: `Against ${mine === 0 ? res.away.name : res.home.name}.`, tags: ['user'] }); }
     if (c.kind !== 'friendly') Awards.milestones();
+    if (played && c.kind !== 'friendly' && c.kind !== 'youth') Awards.cupFinal(f, res);
     if (c.kind !== 'intl') Story.selectionResult(sel, played);
     S.lastResult = { day: S.day, rating: played ? U.rating : 0, goals: played ? U.goals : 0, mins: played ? U.mins : 0, lost, won, id: null };
     if (S.clubs[u.club]) World.recalcStrength(S.clubs[u.club]);
@@ -216,7 +219,7 @@ const Time = (() => {
     if (u.flags.retiring || Player.age() >= 40) { retire(); return; }
     Transfers.seasonEnd();
     World.seasonRoll();
-    Object.values(S.players).forEach(p => { p.s = { a: 0, g: 0, as: 0, r: 0, cs: 0 }; });
+    Object.values(S.players).forEach(p => { p.s = { a: 0, g: 0, as: 0, r: 0, cs: 0 }; delete p.cg; });
     u.season = Player.blankSeason();
     u.yellowsTally = 0;
     Object.values(S.leagues).forEach(l => { delete l.surprise; });

@@ -6,14 +6,25 @@
 
 const Awards = (() => {
   const { pick, chance, ri, clamp, money } = Core;
-  const TROPHY_PTS = { league: 20, cup: 8, super: 2, cont: 15, CC: 35, intl: 40, youth: 2 };
-  const AWARD_PTS = { 'Golden Ball': 60, 'World Player of the Year': 50, 'Golden Boy': 15, 'Golden Boot': 15, 'Player of the Season': 20, 'Young Player of the Season': 8, 'Team of the Season': 6, 'Team of the Year': 10, 'Champions Cup Player of the Season': 20, 'Tournament Golden Ball': 25, 'Tournament Golden Boot': 15, 'Tournament Best Young Player': 8, 'Domestic cup Player of the Final': 5 };
+  const TROPHY_PTS = { league: 20, cup: 8, lcup: 5, super: 2, csuper: 6, cont: 15, CC: 35, intl: 40, youth: 2 };
+  // Legacy points per award. Old names stay so careers saved before the real names still score.
+  const AWARD_PTS = {
+    "Ballon d'Or": 60, 'Golden Ball': 60, "The Best FIFA Men's Player": 50, 'World Player of the Year': 50, 'The Best FIFA Goalkeeper': 30,
+    'FIFPRO World 11': 10, 'Team of the Year': 10, 'Kopa Trophy': 15, 'Yashin Trophy': 25, 'Gerd Müller Trophy': 20, 'European Golden Shoe': 25,
+    'FIFA Puskás Award': 10, 'Golden Boy': 15, 'Golden Boot': 15, 'Golden Glove': 10, 'Player of the Season': 20, 'Young Player of the Season': 8,
+    'Team of the Season': 6, 'Player of the Month': 3, 'UEFA Champions League Player of the Season': 20, 'Champions Cup Player of the Season': 20,
+    'UEFA Champions League Young Player of the Season': 8, 'UEFA Champions League Top Scorer': 12, 'UEFA Europa League Player of the Season': 10,
+    'UEFA Conference League Player of the Season': 6, 'CONMEBOL Libertadores Best Player': 12, 'Cup Final Player of the Match': 4,
+    'Tournament Golden Ball': 25, 'Tournament Golden Boot': 15, 'Tournament Golden Glove': 12, 'Tournament Best Young Player': 8 };
+  /** Continental club competitions with their own end-of-season awards. */
+  const CONT_AWARDS = { CC: 'UEFA Champions League Player of the Season', EC: 'UEFA Europa League Player of the Season', CT: 'UEFA Conference League Player of the Season', SAC: 'CONMEBOL Libertadores Best Player' };
 
   function init() { S.awards = { hist: [], snap: null }; S.records = { lgSeason: {}, broken: [] }; }
   const uname = () => S.user.fn + ' ' + S.user.ln;
-  function give(name, detail) {
+  /** The user wins an individual award; `season` names the season it honours when that is not the current one. */
+  function give(name, detail, season) {
     const u = S.user;
-    u.career.awards.push({ season: S.season, name, detail: detail || '' });
+    u.career.awards.push({ season: season == null ? S.season : season, name, detail: detail || '' });
     u.flags.lastAchievement = { day: S.day, text: name };
     u.fame += (AWARD_PTS[name] || 5) / 6;
     Media.news({ type: 'award', cred: 'confirmed', outlet: 'wire', head: `${uname()} wins ${name}${detail ? ' (' + detail + ')' : ''}`, body: `A landmark moment in ${u.ln}\u2019s career.`, tags: ['user', 'award'] });
@@ -31,7 +42,7 @@ const Awards = (() => {
     const youth = c.kind === 'youth';
     if (youth !== !!u.youth) return;
     if ((c.kind === 'league' && (comps.apps || 0) < 5) || (c.kind !== 'league' && !(comps.apps || 0) && !(comps.squad || 0))) { Media.news({ type: 'club', cred: 'confirmed', outlet: 'clubtv', head: `${S.clubs[clubId].short} celebrate, but ${u.ln} was a bystander`, body: `${u.ln} did not play enough to feel part of it.`, tags: ['user'] }); return; }
-    const kind = c.kind === 'cont' && c.id === 'CC' ? 'CC' : c.kind;
+    const kind = c.kind === 'cont' && c.id === 'CC' ? 'CC' : c.kind === 'cup' && c.lcup ? 'lcup' : c.kind === 'super' && c.intlClub ? 'csuper' : c.kind;
     u.career.trophies.push({ season: S.season, name: c.name, club: S.clubs[clubId].name, kind });
     u.flags.lastAchievement = { day: S.day, text: c.name };
     u.fame += (TROPHY_PTS[kind] || 3) / 5 * (S.clubs[clubId].tier === 1 ? 1 : 0.4);
@@ -58,6 +69,7 @@ const Awards = (() => {
     if (st.goals) goals.push({ id: 'U', g: st.goals, name: uname() });
     goals.sort((a, b) => b.g - a.g);
     if (goals[0]) { if (goals[0].id === 'U') give('Tournament Golden Boot', c.name + ', ' + st.goals + ' goals'); else Media.news({ type: 'intl', cred: 'confirmed', outlet: 'wire', head: `${goals[0].name} wins the ${c.name} Golden Boot`, body: `${goals[0].g} goals at the tournament.`, tags: [] }); }
+    if (st.apps >= 3 && S.user.pos === 'GK' && (st.cleanSheets || 0) >= 2 && (c.winner === nat || st.ratingSum / st.apps >= 7.3)) give('Tournament Golden Glove', c.name);
     if (st.apps >= 3 && st.ratingSum / st.apps >= 7.5 && c.winner === nat) give('Tournament Golden Ball', c.name);
     else if (st.apps >= 3 && Player.age() <= 21 && st.ratingSum / st.apps >= 7.0) give('Tournament Best Young Player', c.name);
   }
@@ -68,13 +80,18 @@ const Awards = (() => {
     Object.values(S.players).forEach(p => {
       if (p.ret || !p.club || p.s.a < 15 || p.ca < 72) return;
       const cl = S.clubs[p.club];
-      list.push({ id: p.id, name: p.fn + ' ' + p.ln, club: cl.name, ca: p.ca, age: p.age, apps: p.s.a, g: p.s.g, a: p.s.as, avg: p.s.r / p.s.a, tro: trophyPts(p.club), tier: cl.tier, fame: (p.ca - 60) * 1.5 });
+      list.push({ id: p.id, name: p.fn + ' ' + p.ln, club: cl.name, pos: p.pos, cs: p.s.cs, country: cl.country, ca: p.ca, age: p.age, apps: p.s.a, g: p.s.g, a: p.s.as, avg: p.s.r / p.s.a, tro: trophyPts(p.club), tier: cl.tier, fame: (p.ca - 60) * 1.5 });
     });
     const u = S.user, s = u.season;
-    if (s.apps >= 10 && u.club) list.push({ id: 'U', name: uname(), club: S.clubs[u.club].name, ca: Player.overall(), age: Player.age(), apps: s.apps, g: s.goals, a: s.assists, avg: s.ratingSum / s.apps, tro: u.career.trophies.filter(t => t.season === S.season).reduce((x, t) => x + (TROPHY_PTS[t.kind] || 3), 0), tier: S.clubs[u.club].tier, fame: u.fame });
+    if (s.apps >= 10 && u.club) list.push({ id: 'U', name: uname(), club: S.clubs[u.club].name, pos: u.pos, cs: s.cleanSheets, country: S.clubs[u.club].country, ca: Player.overall(), age: Player.age(), apps: s.apps, g: s.goals, a: s.assists, avg: s.ratingSum / s.apps, tro: u.career.trophies.filter(t => t.season === S.season).reduce((x, t) => x + (TROPHY_PTS[t.kind] || 3), 0), tier: S.clubs[u.club].tier, fame: u.fame });
     list.forEach(c => { c.score = c.ca * 0.55 + (c.avg - 6.5) * 9 + c.g * 0.55 + c.a * 0.35 + c.tro * 0.5 + c.fame * 0.08 - (c.tier - 1) * 15; });
     list.sort((a, b) => b.score - a.score);
-    S.awards.snap = { season: S.season, list: list.slice(0, 40), young: list.filter(c => c.age <= 21).slice(0, 10) };
+    const gkScore = c => c.ca * 0.6 + (c.avg - 6.5) * 10 + (c.cs || 0) * 0.8 + c.tro * 0.4 - (c.tier - 1) * 15;
+    const gks = list.filter(c => c.pos === 'GK').sort((a, b) => gkScore(b) - gkScore(a));
+    const scorers = list.slice().sort((a, b) => b.g - a.g);
+    const EU5 = ['ENG', 'ESP', 'GER', 'ITA', 'FRA'], EU = EU5.concat(['POR', 'NED']);
+    const shoe = list.filter(c => EU.includes(c.country) && c.tier === 1).map(c => ({ ...c, pts: c.g * (EU5.includes(c.country) ? 2 : 1.5) })).sort((a, b) => b.pts - a.pts);
+    S.awards.snap = { season: S.season, list: list.slice(0, 40), young: list.filter(c => c.age <= 21).slice(0, 10), gk: gks.slice(0, 5), scorer: scorers[0] || null, shoe: shoe[0] || null };
   }
   function trophyPts(clubId) {
     let p = 0;
@@ -89,8 +106,8 @@ const Awards = (() => {
     Object.values(S.leagues).filter(l => !l.youth && (l.tier === 1 || (u.club && S.clubs[u.club] && S.clubs[u.club].lg === l.id))).forEach(lg => {
       const ps = [];
       lg.clubs.forEach(cid => S.clubs[cid].squad.forEach(id => {
-        if (id === 'U') { const st = u.season.comps[lg.id]; if (st && st.apps >= 12) ps.push({ id, name: uname(), pos: u.pos, apps: st.apps, g: st.goals, a: st.assists, avg: st.ratingSum / st.apps, age: Player.age() }); return; }
-        const p = S.players[id]; if (p && p.s.a >= 12) ps.push({ id, name: p.fn + ' ' + p.ln, pos: p.pos, apps: p.s.a, g: p.s.g, a: p.s.as, avg: p.s.r / p.s.a, age: p.age });
+        if (id === 'U') { const st = u.season.comps[lg.id]; if (st && st.apps >= 12) ps.push({ id, name: uname(), pos: u.pos, apps: st.apps, g: st.goals, a: st.assists, avg: st.ratingSum / st.apps, age: Player.age(), cs: st.cleanSheets || 0 }); return; }
+        const p = S.players[id]; if (p && p.s.a >= 12) ps.push({ id, name: p.fn + ' ' + p.ln, pos: p.pos, apps: p.s.a, g: p.s.g, a: p.s.as, avg: p.s.r / p.s.a, age: p.age, cs: p.s.cs || 0 });
       }));
       if (!ps.length) return;
       const sc = x => x.avg * 10 + x.g * 0.6 + x.a * 0.4;
@@ -103,44 +120,98 @@ const Awards = (() => {
       if (pots.id === 'U') give('Player of the Season', lg.name); else if (lg.tier === 1) Media.news({ type: 'award', cred: 'confirmed', outlet: 'wire', head: `${pots.name} named ${lg.name} Player of the Season`, body: `${pots.g} goals, ${pots.a} assists, average rating ${pots.avg.toFixed(2)}.`, tags: [] });
       if (young && young.id === 'U') give('Young Player of the Season', lg.name);
       if (boot.id === 'U') give('Golden Boot', lg.name + ', ' + boot.g + ' goals'); else if (lg.tier === 1) Media.news({ type: 'award', cred: 'confirmed', outlet: 'wire', head: `${boot.name} wins the ${lg.name} Golden Boot`, body: `${boot.g} goals this season.`, tags: [] });
+      const glove = ps.filter(x => x.pos === 'GK').sort((a, b) => b.cs - a.cs || b.avg - a.avg)[0];
+      if (glove && glove.id === 'U') give('Golden Glove', lg.name + ', ' + glove.cs + ' clean sheets'); else if (glove && lg.tier === 1) Media.news({ type: 'award', cred: 'confirmed', outlet: 'wire', head: `${glove.name} wins the ${lg.name} Golden Glove`, body: `${glove.cs} clean sheets this season.`, tags: [] });
       if (tots.some(x => x.id === 'U')) give('Team of the Season', lg.name);
-      S.awards.hist.push({ season: S.season, league: lg.name, pots: pots.name, young: young ? young.name : '\u2014', boot: boot.name + ' (' + boot.g + ')', tots: tots.map(x => x.name) });
+      S.awards.hist.push({ season: S.season, league: lg.name, pots: pots.name, young: young ? young.name : '\u2014', boot: boot.name + ' (' + boot.g + ')', glove: glove ? glove.name + ' (' + glove.cs + ')' : '\u2014', tots: tots.map(x => x.name) });
       if (mine && !u.season.awardsNight && (u.fame >= 15 || tots.some(x => x.id === 'U') || pots.id === 'U')) u.season.awardsNight = 1;
     });
-    // continental player of the season
-    const cc = S.comps.CC;
-    if (cc && u.club && (u.season.comps.CC || {}).apps >= 6) { const st = u.season.comps.CC; if (st.ratingSum / st.apps >= 7.4 && (cc.winner === u.club || st.goals >= 6)) give('Champions Cup Player of the Season'); }
+    // continental awards: player of the season, the Champions League's young player and top scorer
+    Object.entries(CONT_AWARDS).forEach(([cid, award]) => {
+      const c = S.comps[cid]; if (!c) return;
+      const st = u.club ? u.season.comps[cid] : null;
+      const field = [];
+      Object.values(S.players).forEach(p => { if (p.cg && p.cg[cid] && !p.ret) field.push({ id: p.id, name: p.fn + ' ' + p.ln, g: p.cg[cid], age: p.age, club: p.club }); });
+      if (st && st.apps) field.push({ id: 'U', name: uname(), g: st.goals, age: Player.age(), club: u.club });
+      const top = field.sort((a, b) => b.g - a.g)[0];
+      const mine = st && st.apps >= 5 && st.ratingSum / st.apps >= 7.3 && (c.winner === u.club || st.goals + st.assists >= 7);
+      if (mine) give(award, c.name);
+      if (cid === 'CC') {
+        if (st && st.apps >= 5 && Player.age() <= 21 && st.ratingSum / st.apps >= 7.0) give('UEFA Champions League Young Player of the Season');
+        if (top && top.g > 0) { if (top.id === 'U') give('UEFA Champions League Top Scorer', top.g + ' goals'); else Media.news({ type: 'award', cred: 'confirmed', outlet: 'wire', head: `${top.name} finishes as Champions League top scorer`, body: `${top.g} goals in the competition.`, tags: [] }); }
+      }
+    });
     if (S.awards.hist.length > 80) S.awards.hist.splice(0, S.awards.hist.length - 80);
   }
 
-  /** October: Golden Ball and Golden Boy from last season's snapshot. */
+  /** October: the Ballon d'Or with the Kopa (best under-21), Yashin (best goalkeeper) and Gerd Müller (top scorer) trophies, from last season's snapshot. */
   function goldenBall() {
     const sn = S.awards.snap; if (!sn || !sn.list.length) return;
-    const top = sn.list[0], young = sn.young[0];
+    const top = sn.list[0], young = sn.young[0], gk = (sn.gk || [])[0], sc = sn.scorer;
     const uRank = sn.list.findIndex(c => c.id === 'U');
-    const yRank = sn.young.findIndex(c => c.id === 'U');
-    S.awards.hist.push({ season: sn.season, golden: top.name, goldenBoy: young ? young.name : '\u2014', top10: sn.list.slice(0, 10).map(c => c.name) });
+    S.awards.hist.push({ season: sn.season, golden: top.name, kopa: young ? young.name : '\u2014', yashin: gk ? gk.name : '\u2014', muller: sc ? sc.name + ' (' + sc.g + ')' : '\u2014', top10: sn.list.slice(0, 10).map(c => c.name) });
     if (uRank >= 0 && uRank < 30) {
-      S.user.career.awards.push({ season: sn.season, name: 'Golden Ball ranking', detail: Core.ordinal(uRank + 1) + ' place', rank: uRank + 1 });
-      if (uRank > 0) Media.news({ type: 'award', cred: 'confirmed', outlet: 'wire', head: `${uname()} finishes ${Core.ordinal(uRank + 1)} in the Golden Ball`, body: `${top.name} (${top.club}) won.`, tags: ['user', 'award'] });
+      S.user.career.awards.push({ season: sn.season, name: "Ballon d'Or ranking", detail: Core.ordinal(uRank + 1) + ' place', rank: uRank + 1 });
+      if (uRank > 0) Media.news({ type: 'award', cred: 'confirmed', outlet: 'wire', head: `${uname()} finishes ${Core.ordinal(uRank + 1)} in the Ballon d'Or`, body: `${top.name} (${top.club}) won.`, tags: ['user', 'award'] });
     }
-    if (top.id === 'U') give('Golden Ball', Core.seasonLabel(sn.season)); else Media.news({ type: 'award', cred: 'confirmed', outlet: 'wire', head: `${top.name} wins the Golden Ball`, body: `The ${top.club} star was the best player in the world in ${Core.seasonLabel(sn.season)}. Top three: ${sn.list.slice(0, 3).map(c => c.name).join(', ')}.`, tags: [] });
-    if (young) { if (young.id === 'U') give('Golden Boy', Core.seasonLabel(sn.season)); else Media.news({ type: 'award', cred: 'confirmed', outlet: 'wire', head: `${young.name} wins the Golden Boy`, body: `The best player under 21 in the world.`, tags: [] }); }
+    if (top.id === 'U') give("Ballon d'Or", '', sn.season); else Media.news({ type: 'award', cred: 'confirmed', outlet: 'wire', head: `${top.name} wins the Ballon d'Or`, body: `The ${top.club} star was the best player in the world in ${Core.seasonLabel(sn.season)}. Top three: ${sn.list.slice(0, 3).map(c => c.name).join(', ')}.`, tags: [] });
+    const side = (award, c, body) => { if (!c) return; if (c.id === 'U') give(award, '', sn.season); else Media.news({ type: 'award', cred: 'confirmed', outlet: 'wire', head: `${c.name} wins the ${award}`, body, tags: [] }); };
+    side('Kopa Trophy', young, 'The best player under 21 in the world.');
+    side('Yashin Trophy', gk, 'The best goalkeeper in the world.');
+    side('Gerd Müller Trophy', sc, sc ? `${sc.g} goals for club and country last season.` : '');
+    side('European Golden Shoe', sn.shoe, sn.shoe ? `${sn.shoe.g} league goals, the most in Europe once league strength is weighted.` : '');
+  }
+  /** December: the Golden Boy, voted by journalists for the best under-21 in Europe. */
+  function goldenBoy() {
+    const sn = S.awards.snap; if (!sn) return;
+    const eu = sn.young.filter(c => ['ENG', 'ESP', 'GER', 'ITA', 'FRA', 'POR', 'NED'].includes(c.country));
+    const w = eu[0] || sn.young[0]; if (!w) return;
+    const h = S.awards.hist.slice().reverse().find(x => x.golden && x.season === sn.season); if (h) h.goldenBoy = w.name;
+    const yRank = eu.findIndex(c => c.id === 'U');
+    if (w.id === 'U') give('Golden Boy', '', sn.season); else Media.news({ type: 'award', cred: 'confirmed', outlet: 'wire', head: `${w.name} wins the Golden Boy`, body: 'The best young player in Europe.', tags: [] });
     if (yRank > 0 && yRank < 10) Media.news({ type: 'award', cred: 'confirmed', outlet: 'wire', head: `${uname()} ${Core.ordinal(yRank + 1)} in the Golden Boy vote`, body: '', tags: ['user'] });
   }
-  /** January: World Player of the Year and Team of the Year. */
+  /** January: The Best FIFA Football Awards (player, goalkeeper, Puskás) and the FIFPRO World 11. */
   function worldAwards() {
     const sn = S.awards.snap; if (!sn || !sn.list.length) return;
     const l = sn.list.slice().sort((a, b) => (b.score + b.avg * 3) - (a.score + a.avg * 3));
-    if (l[0].id === 'U') give('World Player of the Year', Core.seasonLabel(sn.season)); else Media.news({ type: 'award', cred: 'confirmed', outlet: 'wire', head: `${l[0].name} is World Player of the Year`, body: '', tags: [] });
-    if (l.slice(0, 11).some(c => c.id === 'U')) give('Team of the Year', Core.seasonLabel(sn.season));
+    if (l[0].id === 'U') give("The Best FIFA Men's Player", '', sn.season); else Media.news({ type: 'award', cred: 'confirmed', outlet: 'wire', head: `${l[0].name} wins The Best FIFA Men's Player`, body: '', tags: [] });
+    const gk = (sn.gk || [])[1] && chance(0.3) ? sn.gk[1] : (sn.gk || [])[0];
+    if (gk) { if (gk.id === 'U') give('The Best FIFA Goalkeeper', '', sn.season); else Media.news({ type: 'award', cred: 'confirmed', outlet: 'wire', head: `${gk.name} named The Best FIFA Goalkeeper`, body: '', tags: [] }); }
+    const xi = [];
+    ['GK', 'DEF', 'MID', 'ATT'].forEach(g => l.filter(c => Data.POS_GROUP[c.pos] === g).slice(0, g === 'GK' ? 1 : g === 'DEF' ? 4 : 3).forEach(c => xi.push(c)));
+    if (xi.some(c => c.id === 'U')) give('FIFPRO World 11', '', sn.season);
+    // Puskás: a spectacular goal from last season, nominated by the public
+    const w = (S.user.flags.wonder || []).filter(x => x.season === sn.season);
+    if (w.length) { if (chance(0.08 + 0.04 * Math.min(3, w.length - 1) + S.user.fame / 1000)) give('FIFA Puskás Award', `A ${w[0].kind} in the ${w[0].comp}`, sn.season); else Media.news({ type: 'award', cred: 'confirmed', outlet: 'wire', head: `${uname()}\u2019s ${w[0].kind} nominated for the Puskás Award`, body: 'It did not win the public vote.', tags: ['user'] }); }
+    S.user.flags.wonder = (S.user.flags.wonder || []).filter(x => x.season > sn.season);
+  }
+  /** A month's league form: the user can be Player of the Month in their division. */
+  function playerOfMonth() {
+    const u = S.user; if (!u || !u.club || u.youth) return;
+    const lgId = S.clubs[u.club].lg, st = u.season.comps[lgId] || { apps: 0, goals: 0, assists: 0, ratingSum: 0 };
+    const was = u.flags.potm || { lg: lgId, apps: 0, goals: 0, assists: 0, ratingSum: 0 };
+    const d = was.lg === lgId ? { apps: st.apps - was.apps, g: st.goals - was.goals, a: st.assists - was.assists, r: st.ratingSum - was.ratingSum } : { apps: 0, g: 0, a: 0, r: 0 };
+    u.flags.potm = { lg: lgId, apps: st.apps, goals: st.goals, assists: st.assists, ratingSum: st.ratingSum };
+    if (d.apps < 3) return;
+    const avg = d.r / d.apps, impact = d.g + d.a * 0.7;
+    if (avg >= 7.7 && (impact >= 5 || u.pos === 'GK' && avg >= 7.9) && chance(0.2 + (avg - 7.7) * 0.5)) {
+      const m = Core.dateOf(S.day - 2).m;
+      give('Player of the Month', `${S.leagues[lgId].name}, ${['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m]}`);
+    }
+  }
+  /** A cup final the user starred in. */
+  function cupFinal(f, res) {
+    const c = S.comps[f.c];
+    if (!c || f.stage !== 'Final' || !res || !res.user || !res.user.motm) return;
+    give('Cup Final Player of the Match', c.name);
   }
   /** Invitation to a ceremony when nominated. */
   function invite(kind) {
     const sn = S.awards.snap, u = S.user;
     const nominated = kind === 'gb' ? sn && sn.list.slice(0, 30).some(c => c.id === 'U') || sn && sn.young.slice(0, 10).some(c => c.id === 'U') : u.season.awardsNight;
     if (!nominated) return false;
-    Inbox.add({ from: 'Awards committee', subj: kind === 'gb' ? 'You are nominated: Golden Ball ceremony' : 'Invitation: end-of-season awards night', body: 'The ceremony is tonight. Will you attend?', choices: [{ label: 'Attend in a sharp suit', act: 'ceremony', args: { k: kind } }, { label: 'Skip it', act: 'ceremony', args: { k: kind, no: 1 } }], expires: S.day, def: 0, important: 1 });
+    Inbox.add({ from: 'Awards committee', subj: kind === 'gb' ? "You are nominated: Ballon d'Or ceremony" : 'Invitation: end-of-season awards night', body: 'The ceremony is tonight. Will you attend?', choices: [{ label: 'Attend in a sharp suit', act: 'ceremony', args: { k: kind } }, { label: 'Skip it', act: 'ceremony', args: { k: kind, no: 1 } }], expires: S.day, def: 0, important: 1 });
     return true;
   }
   Acts.ceremony = a => { const u = S.user; if (a.no) { u.fame -= 0.3; Media.news({ type: 'gossip', cred: 'gossip', outlet: 'starwatch', head: `${u.ln} skips awards ceremony`, body: 'His absence was noticed.', tags: ['user'] }); return 'You stayed home.'; } if (!Life.useEvening('Awards ceremony')) return 'You were already busy tonight.'; u.fame += 1.2; Media.paparazzi({ kind: 'event', venue: 'the awards ceremony' }); return 'Red carpet, flashbulbs, a night to remember.'; };
@@ -198,5 +269,5 @@ const Awards = (() => {
     u.seasons.push({ season: S.season, club: c ? c.name : '\u2014', clubId: c ? c.id : null, league: lg ? lg.name : '', pos, apps: s.apps, starts: s.starts, goals: s.goals, assists: s.assists, avg: s.apps ? s.ratingSum / s.apps : 0, mins: s.mins, motm: s.motm, yellows: s.yellows, reds: s.reds, ovr: Player.overall(), age: Player.age(), value: Transfers.userValue(), trophies: u.career.trophies.filter(t => t.season === S.season).map(t => t.name), awards: u.career.awards.filter(a => a.season === S.season && !a.rank).map(a => a.name), loan: !!u.loan });
   }
 
-  return { init, clubTrophy, tournamentEnd, snapshot, seasonAwards, goldenBall, worldAwards, invite, milestones, legacy, allTimeScorers, seasonLog, give, TROPHY_PTS, AWARD_PTS };
+  return { init, clubTrophy, tournamentEnd, snapshot, seasonAwards, goldenBall, goldenBoy, worldAwards, playerOfMonth, cupFinal, invite, milestones, legacy, allTimeScorers, seasonLog, give, TROPHY_PTS, AWARD_PTS };
 })();

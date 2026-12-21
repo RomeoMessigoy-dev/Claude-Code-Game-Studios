@@ -214,7 +214,7 @@ const Match = (() => {
         let ast = null;
         if (kind !== 'pen' && kind !== 'fk' && chance(0.74)) { ast = pickAssist(s, shooter); ps(ast.id).a++; if (ast.user) { U.assists++; U.keyPasses++; } }
         ps(shooter.id).g++;
-        if (shooter.user) { U.goals++; U.sot++; }
+        if (shooter.user) { U.goals++; U.sot++; if (kind !== 'pen' && xg < 0.07 && comp.kind !== 'friendly') { const w = S.user.flags.wonder || (S.user.flags.wonder = []); w.push({ season: S.season, comp: comp.name, kind: kind === 'fk' ? 'free kick' : 'long-range strike' }); if (w.length > 6) w.shift(); } }
         const how = kind === 'pen' ? 'from the penalty spot' : kind === 'fk' ? 'with a stunning free kick' : pick(LINES.how);
         ev(m, 'goal', i, Core.fill(pick(LINES.goal), { p: shooter.name, t: s.short, how, how2: pick(LINES.how2) }) + (ast ? ` Assist: ${ast.name}.` : ''), shooter.id);
         events[events.length - 1].ast = ast ? ast.id : null;
@@ -434,6 +434,7 @@ const Match = (() => {
         if (!inSide) return;
         if (comp.kind === 'friendly') return;
         p.s.a++; p.t.a++; p.s.g += x.g; p.t.g += x.g; p.s.as += x.a; p.t.as += x.a; p.s.r += x.rating || 6.5;
+        if (x.g && Comp.CONT[comp.id]) { p.cg = p.cg || {}; p.cg[comp.id] = (p.cg[comp.id] || 0) + x.g; }
         if (comp.kind === 'intl') { p.caps++; p.ig += x.g; }
         if (conc === 0 && (p.pos === 'GK')) p.s.cs++;
         p.form = p.form * 0.8 + (x.rating || 6.5) * 0.2;
@@ -479,19 +480,21 @@ const Match = (() => {
     let hs = poisson(lh), as = poisson(la);
     let pens = null;
     const scorers = [];
-    const credit = (club, n, nat) => {
+    const credit = (club, n, conc) => {
       const pool = nationMode ? NT.squadPool(club.code).slice(0, 18) : (squadOf(club.id)).map(id => id === 'U' ? null : S.players[id]).filter(p => p && !p.inj);
       if (!pool.length) return;
-      const xi = pool.slice().sort((x, y) => y.ca - x.ca).slice(0, 14);
+      const gk = pool.filter(p => p.pos === 'GK').sort((x, y) => y.ca - x.ca)[0];
+      const xi = (gk ? [gk] : []).concat(pool.filter(p => p !== gk).sort((x, y) => y.ca - x.ca).slice(0, gk ? 13 : 14));
       for (let i = 0; i < n; i++) {
         const sc = wpick(xi, p => (SHOOT_W[p.pos] || 1) * Math.pow(p.ca / 70, 3));
         sc.s.g++; sc.t.g++; if (nationMode) sc.ig++;
+        if (Comp.CONT[comp.id]) { sc.cg = sc.cg || {}; sc.cg[comp.id] = (sc.cg[comp.id] || 0) + 1; }
         scorers.push(sc.id);
         if (chance(0.74)) { const ap = wpick(xi.filter(p => p !== sc), p => (ASSIST_W[p.pos] || 1) * Math.pow(p.ca / 70, 2.5)); if (ap) { ap.s.as++; ap.t.as++; } }
       }
-      if (comp.kind !== 'friendly') xi.slice(0, 12).forEach(p => { p.s.a++; p.t.a++; if (nationMode) p.caps++; const rt = 6.4 + gauss(0, 0.5) + (p.ca - 70) * 0.02; p.s.r += rt; p.form = p.form * 0.8 + rt * 0.2; if (chance(0.012)) p.inj = ri(3, 40); });
+      if (comp.kind !== 'friendly') xi.slice(0, 12).forEach(p => { p.s.a++; p.t.a++; if (!conc && p.pos === 'GK') p.s.cs++; if (nationMode) p.caps++; const rt = 6.4 + gauss(0, 0.5) + (p.ca - 70) * 0.02; p.s.r += rt; p.form = p.form * 0.8 + rt * 0.2; if (chance(0.012)) p.inj = ri(3, 40); });
     };
-    credit(h, hs); credit(a, as);
+    credit(h, hs, as); credit(a, as, hs);
     if (comp.knockout && !comp.firstLeg) {
       const agg = comp.aggregate ? [comp.aggregate[0] + hs, comp.aggregate[1] + as] : [hs, as];
       if (agg[0] === agg[1]) { if (chance(0.3)) { if (chance(sh / (sh + sa))) hs++; else as++; } else { pens = chance(0.5 + (sh - sa) * 0.01) ? [ri(4, 5), ri(2, 4)] : [ri(2, 4), ri(4, 5)]; if (pens[0] === pens[1]) pens[0]++; } }

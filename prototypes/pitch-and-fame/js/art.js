@@ -156,7 +156,7 @@ const Art = (() => {
   }
 
   /** The pitch with markers for shots and goals in a match. */
-  function pitch(res, upto) {
+  function pitch(res, upto, fx) {
     const W = 340, H = 220;
     let marks = '';
     const ev = res.events.filter(e => e.m <= (upto == null ? 200 : upto) && ['goal', 'save', 'miss', 'block'].includes(e.t));
@@ -167,7 +167,8 @@ const Art = (() => {
       const col = e.side === 0 ? (res.home.col || ['#fff'])[0] : (res.away.col || ['#fff'])[0];
       const isU = e.pid === 'U';
       if (e.t === 'goal') marks += `<circle cx="${x}" cy="${y}" r="7" fill="${col}" stroke="#fff" stroke-width="2"/>${isU ? `<circle cx="${x}" cy="${y}" r="11" fill="none" stroke="#ffd34d" stroke-width="2"/>` : ''}`;
-      else marks += `<circle cx="${x}" cy="${y}" r="3.5" fill="none" stroke="${col}" stroke-width="1.6" opacity=".85"/>${isU ? `<circle cx="${x}" cy="${y}" r="6" fill="none" stroke="#ffd34d" stroke-width="1"/>` : ''}`;
+      else marks += `<circle cx="${x}" cy="${y}" r="3.5" fill="none" stroke="${col}" stroke-width="1.6" opacity=".85"/>${isU ? `<circle cx="${x}" cy="${y}" r="6" fill="none" stroke="#ffd34d" stroke-width="1"/>` : ''}`;      // the latest chance in a live match: a ring that ripples out from where it happened
+      if (fx && fx.last === e && fx.ago < 2400) marks += `<circle class="ping" cx="${x}" cy="${y}" r="5" fill="none" stroke="${e.t === 'goal' ? '#ffd34d' : '#fff'}" stroke-width="2" style="animation-delay:-${Math.max(0, fx.ago).toFixed(0)}ms"/>`;
     });
     return `<svg class="pitch" viewBox="0 0 ${W} ${H}" aria-label="Pitch with shots">
       <defs><pattern id="stripes" width="40" height="${H}" patternUnits="userSpaceOnUse"><rect width="20" height="${H}" fill="#1f6b3a"/><rect x="20" width="20" height="${H}" fill="#237541"/></pattern></defs>
@@ -207,9 +208,17 @@ const Art = (() => {
     return `<svg class="ring" width="${size}" height="${label ? Math.round(size * 78 / 64) : size}" viewBox="0 0 64 ${label ? 78 : 64}"><circle cx="32" cy="32" r="${r}" stroke="#1f2a44" stroke-width="7" fill="none"/><circle cx="32" cy="32" r="${r}" stroke="${col || '#4da3ff'}" stroke-width="7" fill="none" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 32 32)" stroke-linecap="round"/><text x="32" y="37.5" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">${Math.round(v)}</text>${label ? `<text x="32" y="75" text-anchor="middle" font-size="10" font-weight="600" fill="#a9b6d3">${esc(label)}</text>` : ''}</svg>`;
   }
   /** Trophy figure: cup, shield or ball by trophy kind. */
-  function trophy(kind, size) {
+  /** A trophy or award drawing. Awards: 'ball' (player of the year), 'boot' (scoring), 'glove' (goalkeeping) or 'award' (medal); `tone` gold, silver or bronze. */
+  function trophy(kind, size, tone) {
     size = size || 44;
-    const gold = kind === 'league' || kind === 'cont' || kind === 'wc' ? '#f2c14e' : kind === 'cup' ? '#d9dde6' : '#e0a45a';
+    const TONE = { gold: ['#f2c14e', '#b8860b'], silver: ['#d9dde6', '#8a93a6'], bronze: ['#e0a45a', '#9a5b22'] };
+    const [t1, t2] = TONE[tone] || TONE.gold;
+    const base = `<path d="M13 33 H27 L29 38 H11 Z" fill="#2a3550"/><rect x="16" y="29" width="8" height="5" fill="${t2}"/>`;
+    if (kind === 'ball') return `<svg class="trophy" width="${size}" height="${size}" viewBox="0 0 40 40"><circle cx="20" cy="16" r="12" fill="${t1}" stroke="${t2}" stroke-width="1.2"/><path d="M20 10 L25 13.5 L23 19.5 H17 L15 13.5 Z" fill="${t2}"/><path d="M20 4 V10 M25 13.5 L31 11 M23 19.5 L26.5 25 M17 19.5 L13.5 25 M15 13.5 L9 11" stroke="${t2}" stroke-width="1.2"/>${base}</svg>`;
+    if (kind === 'boot') return `<svg class="trophy" width="${size}" height="${size}" viewBox="0 0 40 40"><path d="M12 5 H21 V15 C21 17 23 18 26 19 C31 20.5 33 22 33 25 V27 H9 C8 27 8 26 9 24 L12 17 Z" fill="${t1}" stroke="${t2}" stroke-width="1.2"/><path d="M12 11 H21 M10.5 22 H33" stroke="${t2}" stroke-width="1.1"/><circle cx="13" cy="29" r="1.6" fill="${t2}"/><circle cx="20" cy="29" r="1.6" fill="${t2}"/><circle cx="28" cy="29" r="1.6" fill="${t2}"/>${base.replace('y="29"', 'y="31"').replace('height="5"', 'height="3"')}</svg>`;
+    if (kind === 'glove') return `<svg class="trophy" width="${size}" height="${size}" viewBox="0 0 40 40"><path d="M11 27 V13 C11 11 14 11 14 13 V8 C14 6 17 6 17 8 V6 C17 4 20 4 20 6 V7 C20 5 23 5 23 7 V9 C23 7 26 7 26 9 V18 L29 14 C30.5 12.5 32.5 14 31.5 16 L26 26 V28 H11 Z" fill="${t1}" stroke="${t2}" stroke-width="1.2" stroke-linejoin="round"/><rect x="11" y="24" width="15" height="4" fill="${t2}"/>${base}</svg>`;
+    if (kind === 'award') return `<svg class="trophy" width="${size}" height="${size}" viewBox="0 0 40 40"><path d="M13 3 L20 14 L27 3 H22 L20 7 L18 3 Z" fill="#3d8bff"/><circle cx="20" cy="23" r="11" fill="${t1}" stroke="${t2}" stroke-width="1.5"/><circle cx="20" cy="23" r="7" fill="none" stroke="${t2}" stroke-width="1"/><path d="M20 18.5 L21.4 21.6 L24.7 21.8 L22.2 24 L23 27.3 L20 25.5 L17 27.3 L17.8 24 L15.3 21.8 L18.6 21.6 Z" fill="${t2}"/></svg>`;
+    const gold = kind === 'league' || kind === 'cont' || kind === 'CC' || kind === 'wc' || kind === 'intl' ? '#f2c14e' : kind === 'cup' || kind === 'lcup' || kind === 'csuper' ? '#d9dde6' : '#e0a45a';
     if (kind === 'award' || kind === 'ball') return `<svg class="trophy" width="${size}" height="${size}" viewBox="0 0 40 40"><circle cx="20" cy="17" r="11" fill="${gold}"/><path d="M20 9 L24 12 L22.5 17 H17.5 L16 12 Z" fill="#8a6a1a" opacity=".6"/><rect x="14" y="30" width="12" height="4" rx="1" fill="#6b5320"/><rect x="18" y="27" width="4" height="4" fill="${gold}"/></svg>`;
     if (kind === 'league') return `<svg class="trophy" width="${size}" height="${size}" viewBox="0 0 40 40"><path d="M11 5 H29 V12 C29 19 24 23 20 23 C16 23 11 19 11 12 Z" fill="${gold}"/><path d="M11 7 H6 C6 13 8 15 11 15 M29 7 H34 C34 13 32 15 29 15" stroke="${gold}" stroke-width="2" fill="none"/><rect x="18" y="23" width="4" height="7" fill="${gold}"/><rect x="12" y="30" width="16" height="5" rx="1" fill="#6b5320"/></svg>`;
     return `<svg class="trophy" width="${size}" height="${size}" viewBox="0 0 40 40"><path d="M13 4 H27 L25 16 C24 20 22 22 20 22 C18 22 16 20 15 16 Z" fill="${gold}"/><path d="M13 6 C7 6 7 13 14 14 M27 6 C33 6 33 13 26 14" stroke="${gold}" stroke-width="2" fill="none"/><rect x="18" y="22" width="4" height="8" fill="${gold}"/><path d="M12 30 H28 L26 36 H14 Z" fill="#6b5320"/></svg>`;
