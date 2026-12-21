@@ -313,3 +313,26 @@ main.enter { animation: enter .28s ease-out; }
 @media (max-width: 520px) { .pv-btns { grid-template-columns: repeat(3, 56px); grid-auto-rows: 46px; } }
 .pv [hidden] { display: none !important; }
 @media (max-height: 520px) { .pv-card { padding: 8px 12px; } .pv-card h2 { font-size: 14px; margin: 0; } .pv-score { margin: 2px 0; } .pv-score b { font-size: 18px; } .pv-st { font-size: 10.5px; margin: 2px 0; } .pv-st td, .pv-st th { padding: 0; line-height: 1.25; } .pv-you, .pv-talk, .pv-help { margin: 3px 0; font-size: 11px; } .pv-grid { margin-top: 6px; gap: 6px; } .pv-grid button { padding: 7px; } }
+/* town (js/town.js) */
+.tw .pv-zone { width: 100%; bottom: 76px; }
+.tw-top { left: auto; right: max(8px, env(safe-area-inset-right)); transform: none; }
+.tw-badge { font-style: normal; background: #e5484d; color: #fff; border-radius: 8px; padding: 1px 5px; margin-left: 5px; font-size: 10px; }
+.tw-prompt { position: absolute; bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 4; }
+.tw-prompt button { font: 700 14px/1 ui-monospace, Menlo, Consolas, monospace; color: #111; background: var(--gold); border: 2px solid #fff; border-radius: 8px; padding: 10px 16px; cursor: pointer; box-shadow: 0 3px 0 rgba(0,0,0,.4); }
+.tw-msg { position: absolute; top: 84px; left: 50%; transform: translateX(-50%); z-index: 4; max-width: min(520px, 92vw); background: rgba(8,12,24,.85); color: #fff; border: 2px solid rgba(255,255,255,.3); border-radius: 8px; padding: 8px 12px; font: 13px/1.35 ui-monospace, Menlo, Consolas, monospace; pointer-events: none; text-align: center; }
+.tw-card .tw-clock { color: var(--mut); font-size: 12px; margin-bottom: 6px; }
+.tw-card .tw-res { background: rgba(242,193,78,.12); border-left: 3px solid var(--gold); padding: 6px 10px; margin: 6px 0; font-size: 13px; }
+.tw-card .pv-talk { white-space: pre-line; }
+.tw-btns { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.tw-btns button { font: 600 13px/1.25 ui-monospace, Menlo, Consolas, monospace; text-align: left; padding: 9px 12px; border-radius: 6px; border: 2px solid var(--line); background: var(--card2); color: var(--text); cursor: pointer; }
+.tw-btns button:hover:not([disabled]), .tw-btns button:focus-visible { border-color: var(--gold); }
+.tw-btns button.primary { background: var(--acc); border-color: var(--acc2); color: #fff; }
+.tw-btns button[disabled] { opacity: .5; cursor: not-allowed; }
+.tw-btns button small { display: block; color: var(--mut); font-weight: 400; font-size: 11px; margin-top: 2px; }
+.chat { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow: auto; margin: 6px 0; }
+.chat .msg { align-self: flex-start; max-width: 85%; background: var(--card2); border: 1px solid var(--line); border-radius: 10px 10px 10px 2px; padding: 6px 10px; font-size: 13px; }
+.chat .msg.me { align-self: flex-end; background: rgba(61,139,255,.18); border-radius: 10px 10px 2px 10px; }
+.chat .msg small { display: block; color: var(--mut); font-size: 10px; margin-top: 2px; }
+.opts.col { display: flex; flex-direction: column; gap: 6px; }
+.opts.col .opt small { display: block; color: var(--mut); font-weight: 400; }
+.opts.col .opt.on { border-color: var(--gold); }

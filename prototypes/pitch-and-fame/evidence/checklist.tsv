@@ -51,3 +51,47 @@ F56	pass	evidence/iteration-9-lifestyle-age20.png	31 evening options listed; all
 F57	pass	evidence/iteration-9-lifestyle-age31.png	The new moments fired in the test careers (wedding, reunion, auction, magazine, street football, neighbour, legend, pitch name, birthday call, esports, wallet) and every choice ran
 F58	pass	evidence/iteration-9-lifestyle-age31.png	Shirt swaps, away end, mascot, referee, crowd and young team-mate choices fired after played matches; 3-4 shirts collected per two seasons
 S35	pass	evidence/iteration-9-inbox-age31.png	Each part is in the test careers and screenshots above
+F59	pass	evidence/iteration-10-town-bedroom.png	Day starts 07:30 at home with a clock; Go out opens the town; walking, travel and actions cost time; skipping the town still advances the day as before (soaks)
+F60	pass	evidence/iteration-10-town-street.png	Walked with the keyboard, entered home, training ground, cafe, shopping centre, stadium by door and by travel (car); closed places refuse with their hours
+F61	pass	evidence/iteration-10-town-coach.png	Kitchen, wardrobe, coach session, team-mate chat, bed sleep used in the browser; every spot and choice exercised headless over 700-day lives at ages 16, 24, 34 with no empty results
+F62	pass	evidence/iteration-10-phone-screen.png	Invite accepted, missed plan got a reply with apology choices; texts, invites, favours, drift tested headless
+F63	pass	evidence/iteration-10-town-training.png	Over two seasons the director staged 50 scenes for a 16-year-old (trial, legend, office, rival, family, dispute, sponsor, friend in trouble) and 104-108 for pros at 24 and 31 (adds journo and gala); mentor and friend invitations in the town lives; quiet weeks after busy ones
+F64	pass	evidence/iteration-10-town-teammate.png	Post-match interview requests only after notable games; unhappy players sold in windows (soaks)
+F65	pass	evidence/iteration-10-lifestyle-identity.png	Outfit, hobbies, decor and favourites shown on Lifestyle
+S36	pass	evidence/iteration-10-town-to-match.png	Matchday from the town opens the pitch view; regression soaks, button check, old save, fuzz clean
+F10	pass	evidence/screens/10-awards.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F11	pass	evidence/screens/20-live.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F12	pass	evidence/screens/10-home.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F13	pass	evidence/screens/10-calendar.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F14	pass	evidence/screens/10-profile.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F15	pass	evidence/screens/10-career.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F16	pass	evidence/screens/10-world.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F17	pass	evidence/iteration-2-manager.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F18	pass	evidence/iteration-2-report.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F19	pass	evidence/iteration-6-night-rain.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F20	pass	evidence/iteration-2-prematch.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F21	pass	evidence/iteration-2-player-page.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F22	pass	evidence/iteration-3-squad.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F23	pass	evidence/iteration-3-goat.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F24	pass	evidence/iteration-3-records.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F25	pass	evidence/iteration-4-hairstyles.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F26	pass	evidence/screens/24-save.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F27	pass	evidence/iteration-2-chapters.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F28	pass	evidence/iteration-5-creator-start.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F29	pass	evidence/iteration-5-rivals.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F30	pass	evidence/screens/25-live-rating.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F31	pass	evidence/iteration-5-actions.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F32	pass	evidence/iteration-6-play.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F33	pass	evidence/iteration-6-pause.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F34	pass	evidence/iteration-6-dressing-room.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F35	pass	evidence/iteration-6-stadium.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F36	pass	evidence/iteration-7-sprint.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F37	pass	evidence/iteration-6-goal.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F38	pass	evidence/iteration-6-pause.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F39	pass	evidence/iteration-6-report.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F40	pass	evidence/iteration-6-dressing-room.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F41	pass	evidence/iteration-7-talent.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F42	pass	evidence/iteration-7-beefs.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F43	pass	evidence/iteration-7-beef-match.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F44	pass	evidence/iteration-7-celebration.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+F45	pass	evidence/iteration-7-replay.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean

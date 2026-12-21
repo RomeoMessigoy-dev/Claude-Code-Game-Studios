@@ -7,3 +7,23 @@ a basic football	Avoided as asked ("must NOT feel like a basic football manageme
 the player is	You are the footballer ("feel like the player is actually living the life"): your own avatar, contract, bank, family, partner, evenings and press questions (js/ui.js home, lifestyle and relationships screens)	evidence/play.png
 I am actually	"feel like I am actually a professional footballer": every match is about your minutes, rating and personal instruction; the manager picks you or not (js/match.js selection)	evidence/play.png
 a living football	"a constantly evolving football world": 250 generated clubs and 6,700 players develop, transfer, retire and win titles without you; managers are sacked, takeovers and title races make news (js/world.js weekly, monthly and seasonRoll)	evidence/play.png
+a new chapter	Every season opens with a chapter title and themes drawn from your situation (Career screen, season chapters)	evidence/iteration-2-chapters.png
+a complete football	A whole football world that runs without you: 11 real leagues, cups and continental competitions, AI transfers, managers, generations, awards and history	evidence/screens/10-world.png
+2D pixel-art	The playable match is 2D pixel art drawn by the game: stadium, crowd, players, ball, weather	evidence/iteration-6-play.png
+an actual pixel-art	Pixel stadiums, players and crowds in the match, and now a pixel town with interiors you walk around	evidence/iteration-10-town-street.png
+an actual football	The ball rolls, spins, bounces and squashes; passes and shots have their own flight	evidence/iteration-8-chip.png
+PIXEL ART	Original pixel art (nothing copied): match, stadium, celebrations, and the town	evidence/iteration-7-celebration.png
+living the life	Your day hour by hour in the town: train in person, eat, shop, meet friends, see the physio or the manager, sleep	evidence/iteration-10-town-training.png
+football legacy	The look and feel the person named, with original art only: 8-frame strides, dust, replays, celebrations, and a walkable pixel world	evidence/iteration-7-sprint.png
+they get mad	Beefs and face-offs: players square up, shove and get pulled apart	evidence/iteration-8-faceoff-shove.png
+a professionally developed	Polished screens, pixel match and town with consistent HUDs; built and tested in a browser	evidence/iteration-10-home-yourday.png
+actual footballers	Keepers set, shuffle, claim, dive, catch and throw like players	evidence/iteration-8-keeper-claim.png
+that also add	More actions: 11 training-ground moments, 15 evening actions, 12 life moments (iteration 9), and the town's places and people (iteration 10)	evidence/iteration-9-lifestyle-age31.png
+my character only	Your character now has a life outside matches: a home, clothes, hobbies, friends who text first, plans and scenes you attend in person	evidence/iteration-10-phone-screen.png
+actual workplaces	The training ground as a workplace: the coach, physio, manager's office, press officer, sporting director, kit man, scout, academy, canteen and team-mates you walk up to	evidence/iteration-10-town-training.png
+an individual	Identity: outfit style, hairstyle, boots, home decoration, hobbies with levels and favourite things that come from what you do	evidence/iteration-10-lifestyle-identity.png
+a combination of	Career sim (matches, transfers), life sim (day clock, home, money), social sim (phone, friends, plans), football ecosystem (living world) and open-world RPG feel (walkable town)	evidence/iteration-10-town-street.png
+I am living	You live the day yourself: walk to training, choose the session, eat, see friends, and go to bed to end it	evidence/iteration-10-town-coach.png
+2D	The match and the town are 2D views drawn by the game: pitch, stadium, crowd, street, rooms and people	evidence/iteration-10-town-street.png
+pixel-art	Everything in the match and the town is pixel art drawn by the game in code, no outside assets	evidence/iteration-10-town-street.png
+actual workplaces and	The training ground as a workplace: coach, physio, manager office, press officer, kit man and team-mates you walk up to	evidence/iteration-10-town-training.png

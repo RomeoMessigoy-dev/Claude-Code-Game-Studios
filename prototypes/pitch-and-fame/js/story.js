@@ -140,7 +140,7 @@ const Story = (() => {
 
   // ---- Romance ----
   function romance(celeb) {
-    if (S.partner || S.story.romance) return;
+    if (S.partner || S.story.romance || Player.age() < 18) return;
     S.story.romance = { name: celeb.name, role: celeb.role, stage: 0, day: S.day };
     Social.dm(celeb.name, 'celeb', 'Great meeting you the other night. Dinner sometime?', { choices: [{ label: 'I\u2019d love that', act: 'romance', args: { k: 'yes' } }, { label: 'Keep it friendly', act: 'romance', args: { k: 'no' } }] });
   }

@@ -93,6 +93,10 @@ const Media = (() => {
   function postMatchInterview(res) {
     const u = S.user, U = res.user;
     if (!U || U.mins < 20) return;
+    // reporters want you after games that say something, not after every one
+    const notable = U.goals || U.assists || U.red || U.rating >= 7.5 || U.rating <= 5.8 || res.big || (S.transfer && S.transfer.saga && S.transfer.saga.heat > 30);
+    if (!notable && !(Fresh.ok('pmi', 6) && chance(0.25))) return;
+    Fresh.mark && Fresh.mark('pmi');
     const mine = U.side, gf = mine === 0 ? res.hs : res.as, ga = mine === 0 ? res.as : res.hs;
     const j = journoFor(chance(0.5) ? 'match' : 'pundit');
     const saga = S.transfer && S.transfer.saga && S.transfer.saga.heat > 30;

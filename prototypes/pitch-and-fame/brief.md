@@ -1851,6 +1851,308 @@ Do not claim something is implemented unless it actually works. Test every anima
 
 After play: Make it for players to ask advice I have to be 30+ because if I'm 20 and somebody 19 asks for advice it shouldn't be like that also add way more actions because it feels repetitive
 
+After play: I tested the current game and there is a major problem: it feels repetitive, and it feels like my character only exists to play football matches.
+
+I want you to fundamentally expand the game into a realistic footballer’s life simulator.
+
+DO NOT simply add more matches, more menus or more repetitive dialogue. I want an interconnected world with meaningful activities, unexpected events, relationships, consequences and things to do outside football.
+
+Keep the existing game and improve it instead of unnecessarily rebuilding everything.
+
+1. ACTUAL LIFE OUTSIDE FOOTBALL
+
+My player needs a life outside the pitch.
+
+Add:
+
+* A fully explorable home or apartment.
+* Bedroom customization.
+* Wardrobe and clothing.
+* Personal finances.
+* Shopping.
+* Restaurants and cafés.
+* Gyms.
+* Parks.
+* Cinemas.
+* Shopping centres.
+* Nightlife appropriate to the character’s age.
+* Hobbies.
+* Personal activities.
+* Family interactions.
+* Friends.
+* Neighbours.
+* Phone and messaging.
+* Social media.
+* Personal transportation.
+* Holidays and vacations.
+* Birthday celebrations.
+* Special occasions.
+
+These should be interactive locations and activities, not just buttons that display text.
+
+2. SOCIAL LIFE AND RELATIONSHIPS
+
+Create an actual social system.
+
+Include:
+
+* Making friends.
+* Meeting other footballers.
+* Meeting people outside football.
+* Maintaining friendships.
+* Losing friendships.
+* Family relationships.
+* Teammate relationships.
+* Rivalries.
+* Mentors.
+* Former teammates.
+* Dating appropriate to the character’s age.
+* Group activities.
+* Invitations.
+* Social gatherings.
+* Arguments.
+* Apologies.
+* Personal conversations.
+
+NPCs should remember previous interactions and respond differently depending on the relationship.
+
+Characters should sometimes contact the player first.
+
+3. A LIVING FOOTBALL WORLD
+
+The world must continue developing even when I am not playing.
+
+Add:
+
+* Transfers happening around the world.
+* Other players developing.
+* Players declining.
+* Managers getting fired.
+* Managers getting hired.
+* Clubs changing their playing styles.
+* Clubs experiencing financial problems.
+* New wonderkids appearing.
+* Retirements.
+* Unexpected breakout players.
+* Players becoming unhappy.
+* Contract disputes.
+* Dressing-room conflicts.
+* Players changing clubs.
+* International call-ups.
+* Injuries affecting careers.
+* Club rivalries.
+
+Make the football world feel independent of my character.
+
+4. MEDIA AND CELEBRITY SYSTEM
+
+Create a detailed media ecosystem.
+
+Include:
+
+* Football journalists.
+* Paparazzi.
+* Interviews.
+* Press conferences.
+* Rumours.
+* Transfer speculation.
+* Newspaper headlines.
+* Football podcasts.
+* Social media reactions.
+* Fan accounts.
+* Viral clips.
+* Controversies.
+* Public criticism.
+* Praise.
+* Player comparisons.
+* Media pressure.
+* Sponsorship offers.
+* Brand deals.
+* Advertisements.
+
+My actions should sometimes become news stories.
+
+Do not make every event about me. Other footballers should also receive attention.
+
+5. RANDOM EVENTS AND UNEXPECTED MOMENTS
+
+The game must stop feeling predictable.
+
+Generate believable situations such as:
+
+* A teammate inviting me somewhere.
+* A manager unexpectedly calling me into their office.
+* A journalist asking uncomfortable questions.
+* A former teammate contacting me.
+* A transfer rumour appearing.
+* A sponsor approaching me.
+* A club changing its manager.
+* An unexpected opportunity to train with the first team.
+* A disagreement with a teammate.
+* A fan recognizing me in public.
+* A family event.
+* A personal celebration.
+* A football legend visiting training.
+* A rival challenging me.
+* A surprise invitation to an event.
+
+Events must have different outcomes and consequences.
+
+6. REALISTIC CAREER PROGRESSION
+
+Do not make becoming a superstar easy.
+
+I want:
+
+* Training sessions.
+* Youth academy progression.
+* Reserve teams.
+* First-team opportunities.
+* Competition for positions.
+* Managers with different preferences.
+* Tactical development.
+* Playing-time struggles.
+* Loan offers.
+* Contract negotiations.
+* Transfer decisions.
+* Bench periods.
+* Breakthrough seasons.
+* Bad seasons.
+* Confidence fluctuations.
+* Form fluctuations.
+* Pressure to perform.
+
+A player should not become the best in the world just because they played several matches.
+
+7. DAILY LIFE SYSTEM
+
+Introduce a proper calendar.
+
+Each day should have different possibilities.
+
+Examples:
+
+* Wake up.
+* Eat breakfast.
+* Go to training.
+* Visit friends.
+* Go shopping.
+* Attend an event.
+* Spend time with family.
+* Rest.
+* Work on personal hobbies.
+* Attend media obligations.
+* Travel.
+* Play a match.
+
+Give the player freedom to choose how to spend their time.
+
+Do not force the player to repeat the same routine every day.
+
+8. CLUB ENVIRONMENT
+
+Make football clubs feel like actual workplaces and communities.
+
+Add:
+
+* Training facilities.
+* Locker rooms.
+* Cafeterias.
+* Medical facilities.
+* Gyms.
+* Manager offices.
+* Press rooms.
+* Youth academy facilities.
+* Club staff.
+* Coaches.
+* Physiotherapists.
+* Sporting directors.
+* Scouts.
+* Kit managers.
+
+Allow interactions with staff and teammates outside matches.
+
+9. PERSONAL IDENTITY
+
+Let the player develop their own identity.
+
+Add:
+
+* Different clothing styles.
+* Hairstyles.
+* Accessories.
+* Homes.
+* Cars and transportation.
+* Personal interests.
+* Favourite activities.
+* Public image.
+* Social media personality.
+* Reputation.
+* Lifestyle choices.
+
+My character should feel like an individual, not just a football rating.
+
+10. MAKE EVERY SYSTEM CONNECTED
+
+This is the most important requirement.
+
+Everything must influence other systems.
+
+Examples:
+
+* Poor performances can affect confidence and media coverage.
+* Strong performances can attract sponsors.
+* Relationships with teammates can influence dressing-room atmosphere.
+* Training can influence development and fatigue.
+* Manager relationships can influence opportunities.
+* Media controversies can influence public reputation.
+* Transfers can change friendships and rivalries.
+* Personal decisions can affect schedule availability.
+* Poor time management can affect preparation.
+* Good performances can increase attention from bigger clubs.
+
+Do not make these isolated features.
+
+11. STOP REPETITIVE GAMEPLAY
+
+Create a dynamic event director.
+
+It should:
+
+* Track recent events.
+* Avoid repeating identical scenarios.
+* Generate different situations.
+* Consider the player’s current circumstances.
+* Introduce unexpected opportunities.
+* Allow quiet periods.
+* Make major events feel special.
+* Give NPCs their own motivations.
+* Create long-running storylines.
+
+Do not generate random nonsense just to fill time. Events must make sense in the world.
+
+12. IMPLEMENTATION REQUIREMENTS
+
+Before coding, inspect the current game and identify why it feels repetitive.
+
+Preserve existing working mechanics.
+
+Build these systems in stages, making sure each one actually works.
+
+Do not create fake interactive buttons, placeholder locations or menus that lead nowhere.
+
+I want to be able to physically explore locations, interact with people, make decisions and experience different situations.
+
+The final result should feel like a combination of:
+
+* A football career simulator.
+* A life simulator.
+* A social simulator.
+* A football management ecosystem.
+* An open-world RPG.
+
+The goal is to make me feel like I am living the life of a footballer, not just controlling a player who participates in matches.
+
 **Pitch:** Live a pro footballer's whole life — academy to legend — where every match, headline, post, deal and argument feeds the next chapter of your story.
 
 **Genre:** career & life sim (management sim + life sim + choice-driven story) *(inferred (strong))*
@@ -1945,6 +2247,13 @@ From the first month you start on the bench at most stages: minutes must be earn
 - [x] More evening actions: extra shooting or goalkeeping drills, sports psychologist, boxing, dance class, chess, scouting your next opponent from the stands, date night (with a partner), video call home, fan signing session, karaoke, cooking at home, children's hospital visit, recording studio, cinema, fishing trip; dinner with a senior pro before 30, mentoring after
 - [x] More life moments: testimonial invitations, a fan's wedding, school reunion, charity auction, magazine cover, street football in the park, a complaining neighbour, lunch with a club legend, a youth pitch named after you, a sick boy's birthday call, an esports offer, a returned wallet
 - [x] After the final whistle: now and then a choice after a game you played: swap shirts with the opponent's best player (your collection shows on Lifestyle), applaud or give your shirt to the away end after a defeat, the mascot, having it out with the referee (can bring a fine), throwing your shirt into the crowd, and after 30 talking a young team-mate through his mistakes## Your systems
+- [x] Your day, hour by hour: each day starts at 07:30 at home and has a clock. Go out (button on the top bar and on Home, or G) opens a walkable pixel town; walking outside, travelling and everything you do costs time. Days you do not go out are lived for you as before
+- [x] The town: a street with your home, a café, a restaurant, a gym, a cinema, your family's home (only if you play in your own country), the training ground, the stadium, a shopping centre, a nightclub (18+ only) and a park, each with opening hours. Walk with WASD, the arrows or a touch stick; E or the on-screen button uses what you stand next to. Travel by car (if you own one), taxi (a fare) or on foot
+- [x] Inside every place, things and people you walk up to. Home: bed (ends the day), wardrobe, mirror, computer (post, study film, chess, stream), TV, kitchen, trophy cabinet, hobby corner, garden. Training ground: the coach (train in person, choosing the session; late after 10:00 costs trust; skipping it while out in town is a fine), club gym, canteen, physio, the manager's office, press officer, sporting director (contract, loan, leave), kit man, scout (opposition report), academy, and the team-mates who are around. Stadium: dressing room on matchday, club shop, museum. Shops sell clothes, furniture, instruments and luxury items. Café, restaurant, gym, cinema, nightclub and park each have their own things to do, fans who recognise you and strangers you can talk to
+- [x] People with their own lives (Phone screen and an in-town phone): friends, neighbours, footballer friends, former team-mates, a mentor and acquaintances you meet in town. They text first, invite you out, ask favours (loans they may or may not repay), share bad news, get jealous, and drift away after weeks of silence. You text, invite (coffee, lunch, dinner, the gym, cinema, shopping, a kickabout, a walk, video games, a night out at 18+, dates at 18+ with someone 18+ within a few years of your age), and turn up in person at the time and place. Missing a plan has consequences that depend on the person
+- [x] An event director: it remembers what happened lately, keeps a busy fortnight followed by a quieter week, never repeats the same kind of scene back to back and gives each kind a cooldown. Scenes are appointments you go to in person: the manager wants you in his office (about form, praise, discipline or your contract), a club legend visits training, a first-team training chance for academy players, a reporter waiting at the gate, a sponsor lunch, running into a rival in town, family occasions (a video call when you play abroad), a dressing-room row, a premiere or gala, a mentor's lessons, a friend's invitation, a friend in trouble who later asks for money. Missing one has consequences
+- [x] The world talks about other people too: players unhappy at their clubs (and then sold), contract disputes, bust-ups at other clubs, star injuries, podcast debates, viral clips and comparisons between other players and you. Post-match interview requests now come after games that say something (goals, assists, very good or bad ratings, red cards, big matches, transfer sagas), not after every game
+- [x] Identity: outfits with styles (the public and the papers react to them), hairstyles at the mirror, boots from the kit man, home decoration (walls, beds that help you sleep, rugs, posters, a console, books, a guitar, a camera, a home gym), hobbies with levels (guitar, reading, photography, cooking, gaming, chess), and favourite things that come from what you actually do. Shown on Lifestyle
 - Player creation & career stages · in the slice
 - Attributes & development / training · in the slice
 - Match simulation & statistics · in the slice
@@ -1980,6 +2289,7 @@ From the first month you start on the bench at most stages: minutes must be earn
 - Talent potential choice, beefs (career and on the pitch), match animation and effects, goal replays · in the slice
 - Face-offs and stare-downs, movement states, skill moves, shot and pass kinds, physical play, keeper claims, celebrations · in the slice
 - Advice by age, more training-ground moments, evening actions, life moments and post-match choices · in the slice
+- Day clock, walkable town and interiors, people and phone, event director, other players' stories, identity · in the slice
 
 ## Keep
 -
@@ -2001,6 +2311,19 @@ From the first month you start on the bench at most stages: minutes must be earn
 
 ## Bugs and fixes
 Found while testing, and fixed. Each was reproduced before the fix and checked after it.
+
+Iteration 10 (a footballer's life: town, people, event director). Each entry: what went wrong, why, the fix, how it was tested.
+- Why it felt repetitive (looked at before building): the whole game was pressing Next day; life off the pitch was one-click inbox cards and toasts; there was no place to be, no clock and nobody who contacted you first; and the post-match interview request was the most common inbox item (85 of about 330 over two seasons, plus about 35 feature-interview requests). Fix: the day clock, the town, people with their own lives and the event director above; post-match interviews only after games that say something.
+- In the first long test the event director almost never staged a scene (1 in 200 days). Cause: everyday things (meeting people, missed plans, missed training) counted towards how busy your life was, so nearly every week was declared a quiet week. Fix: only scenes count towards that. Tested: 13 to 17 scenes in 300 days, at ages 16, 22 and 33.
+- Saying "keep to yourself" to a stranger asked the club to sell you, and watching a film at the cinema studied match film. Cause: two choices shared an id with another place's choice. Fix: unique ids, and the test now prints every result text so clashes show.
+- Meeting strangers filled the phone with 48 acquaintances in 120 days. Fix: most chats stay chats, at most 8 new numbers at a time, and acquaintances you never follow up fade out after five weeks.
+- A new career crashed the first time you walked into a public place, because the phone and plans had not been set up yet. Fix: the day sets them up. Tested on new careers and old saves.
+- Shops showed nothing to do once you had bought everything there. Fix: you can always browse. Plans at home read "at the home"; now "at your place".
+- The clock HUD showed "?" for the separator dot, which the pixel font does not have. Now a dash.
+- On a phone-sized screen the town's clock sat under the Phone, Travel and Menus buttons, and the view was zoomed in so far that only a few metres of the room showed. Fix: on narrow screens the clock is smaller and sits below the buttons, and the view shows at least about 190 game pixels across. The touch-stick area also stops above the Use button. Tested at 390 by 664 with touch: the stick walks, and tapping the button opens the panel.
+- The browser fuzz test (thousands of random clicks) left the town open and then could not reach the menus. It was not a game bug, but the fuzz test now also walks, uses things, presses panel buttons, opens the phone and travel, and leaves the town at random.
+- Over two seasons the director staged about one scene a week for a professional (104 and 108 at ages 24 and 31) and one every two weeks for an academy player (50). A family occasion came up 38 times in six seasons, so its cooldown went from 45 to 60 days.
+- Remaining problems: the town is one street, the same in every city; people in town stand still rather than walk around; scenes you accept from the inbox ("go now") resolve without walking there; the family home only exists when you play in your own country.
 
 Iteration 9 (advice by age, more actions). Each entry: what went wrong, why, the fix, how it was tested.
 - Younger players asked you for advice when you were barely older than them (you at 20, him at 19). Cause: the advice moment picked any team-mate 20 or under, whatever your age, and the Mentor evening had no age check. Fix: you must be 30 (adviceAge) and he at least 6 years younger and 23 or under; before 30 senior pros advise you instead, and Mentor a youngster only shows from 30. Tested over two-season careers: starting at 20, no one asked you for advice and senior pros advised you 4 times; starting at 31, 12 advice requests (every one from a player 23 or under) and no senior-pro advice; a career from 16 to 22 had no advice requests. Screenshots of Lifestyle and the inbox at 20 and 31.

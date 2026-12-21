@@ -133,6 +133,8 @@ const Art = (() => {
 
   // Navigation and UI icons, stroked line art.
   const ICONS = {
+    phone: 'M8 2 H16 A1.5 1.5 0 0 1 17.5 3.5 V20.5 A1.5 1.5 0 0 1 16 22 H8 A1.5 1.5 0 0 1 6.5 20.5 V3.5 A1.5 1.5 0 0 1 8 2 M11 19 H13',
+    town: 'M3 21 V10 L8 6 L13 10 V21 M13 21 V4 H21 V21 M2 21 H22 M6 14 H10 M16 8 H18 M16 12 H18 M16 16 H18',
     home: 'M4 11 L12 4 L20 11 M6 10 V20 H18 V10',
     profile: 'M12 12 A4 4 0 1 0 12 4 A4 4 0 1 0 12 12 M4 21 C4 16 8 14 12 14 C16 14 20 16 20 21',
     match: 'M12 3 A9 9 0 1 0 12.01 3 M12 7 L15.5 9.5 L14 13.5 H10 L8.5 9.5 Z',

@@ -22,8 +22,9 @@ const Time = (() => {
     // daily systems
     Player.daily(!fx.length && isTrainingDay(d));
     Object.values(S.players).forEach(p => { if (p.inj > 0) p.inj--; });
-    Media.daily(); Social.daily(); Life.daily(); Story.daily(); Rivals.preMatch(); Beefs.preMatch(); Transfers.daily(); NT.checkCallups();
+    Media.daily(); Social.daily(); Life.daily(); People.daily(); Director.daily(); Story.daily(); Rivals.preMatch(); Beefs.preMatch(); Transfers.daily(); NT.checkCallups();
     if (u.callup && u.callup.until < d) u.callup = null;
+    Places.endOfDay();
     Inbox.daily();
     settleFame(fame0);
     S.day++;
@@ -53,6 +54,8 @@ const Time = (() => {
   function trainingDay(d) {
     const u = S.user, wd = dateOf(d).wd;
     if (!isTrainingDay(d)) return;
+    // trained in person at the training ground, or out in town all morning and skipped it (Places.endOfDay fines that)
+    if (S.today && S.today.day === d && (S.today.trained || (S.today.inTown && S.today.t > 660))) return;
     if (u.callup && d >= u.callup.from - 2 && d <= u.callup.until) { Player.train('team'); return; }
     const yesterday = S.matches.length && S.matches[0].day === d - 1;
     let sess = u.plan[wd - 1] || 'team';
@@ -66,7 +69,7 @@ const Time = (() => {
   function dayStart() {
     const t = dateOf(S.day), u = S.user;
     if (t.m === 7 && t.d === 1) { seasonRoll(); u.fame = clamp(u.fame, 0, 100); return; }
-    if (t.wd === 1) { World.weekly(); Story.weekly(); Rivals.weekly(); Beefs.weekly(); Life.weeklyDressingRoom(); Life.weeklyMoments(); Player.weeklyAgeing(); Media.interviewOffer(); Media.punditWeek(); Save.auto(); }
+    if (t.wd === 1) { World.weekly(); Story.weekly(); Rivals.weekly(); Beefs.weekly(); Director.weekly(); Player.weeklyAgeing(); Media.punditWeek(); Save.auto(); }
     if ((t.d === 1 || t.d === 15) && u.club) Media.contextual();
     if (t.wd === 5) { Life.weeklyPay(); if (u.club && !u.youth) Boss.weeklyGrade(); }
     if (t.d === 1) {
@@ -139,6 +142,7 @@ const Time = (() => {
       H = Match.clubSide(f.h, mineH ? sel : null, info.youth); A = Match.clubSide(f.a, mineH ? null : sel, info.youth);
     }
     const res = Match.play(H, A, played ? Object.assign({}, info, { played }) : info);
+    res.big = ['cont', 'intl', 'super'].includes(c.kind) || !!info.knockout;
     res.id = Core.uid('r'); res.fid = f.id; res.sel = sel; if (played) res.played = 1;
     Comp.record(f, res.hs, res.as, res.pens);
     Comp.afterRound(f.c);

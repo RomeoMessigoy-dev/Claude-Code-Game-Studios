@@ -231,7 +231,7 @@ const Player = (() => {
   /** Chance of injury in a match of some minutes. */
   function matchInjuryRisk(mins) {
     const u = S.user;
-    return T.injuryBaseMatch * (mins / 90) * (1 + u.fatigue / 40) * (1.25 - u.attrs.naturalFitness / 100) * (age() > 30 ? 1.3 : 1) * (u.reinj > 0 ? 2.2 : 1);
+    return T.injuryBaseMatch * (mins / 90) * (1 + u.fatigue / 40) * (1.25 - u.attrs.naturalFitness / 100) * (age() > 30 ? 1.3 : 1) * (u.reinj > 0 ? 2.2 : 1) * (u.flags.prehab != null && S.day - u.flags.prehab <= 7 ? 0.85 : 1);
   }
 
   function injure(where) {

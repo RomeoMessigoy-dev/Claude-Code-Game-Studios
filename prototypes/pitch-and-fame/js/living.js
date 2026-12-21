@@ -137,10 +137,11 @@ const Living = (() => {
   /** In the windows, clubs that must sell (cost-cutting, rebuilding) let senior players go to clubs that can pay. */
   function windowSales() {
     if (!Transfers.inWindow()) return;
-    const sellers = Object.values(S.clubs).filter(c => (c.proj === 'cuts' || c.proj === 'rebuild') && c.tier <= 2);
+    // clubs cutting costs or rebuilding sell, and so does any club with a player who has asked to leave
+    const sellers = Object.values(S.clubs).filter(c => c.tier <= 2 && (c.proj === 'cuts' || c.proj === 'rebuild' || c.squad.some(id => S.players[id] && S.players[id].unhappy)));
     Core.shuffle(sellers).slice(0, 6).forEach(c => {
       const sq = c.squad.map(id => S.players[id]).filter(p => p && !p.inj);
-      const target = c.proj === 'cuts' ? sq.sort((a, b) => b.wage - a.wage)[0] : sq.filter(p => p.age >= 29).sort((a, b) => b.ca - a.ca)[0];
+      const target = sq.find(p => p.unhappy) || (c.proj === 'cuts' ? sq.sort((a, b) => b.wage - a.wage)[0] : sq.filter(p => p.age >= 29).sort((a, b) => b.ca - a.ca)[0]);
       if (!target || c.squad.length <= 18) return;
       const fee = World.value(target.ca, target.pa, target.age, c.tier, target.cend - S.season, target.form) * (c.proj === 'cuts' ? 0.8 : 1);
       const buyers = Object.values(S.clubs).filter(b => b.id !== c.id && b.proj !== 'cuts' && b.bal > fee * 1.6 && b.level >= target.ca - 6 && b.level <= target.ca + 4 && !(S.user && S.user.club === b.id && Data.POS_GROUP[S.user.pos] === Data.POS_GROUP[target.pos] && chance(0.5)));
@@ -150,7 +151,7 @@ const Living = (() => {
   }
   /** Move a generated player between clubs, with money, history and news. */
   function move(p, from, to, fee, why) {
-    from.squad = from.squad.filter(x => x !== p.id); to.squad.push(p.id); p.club = to.id; p.joined = S.day;
+    from.squad = from.squad.filter(x => x !== p.id); to.squad.push(p.id); p.club = to.id; p.joined = S.day; p.unhappy = 0;
     p.wage = World.wageFor(p.ca, to.country, to.tier); p.cend = S.season + ri(2, 4);
     from.bal += fee; to.bal -= fee;
     log({ p, from, to, fee, why });

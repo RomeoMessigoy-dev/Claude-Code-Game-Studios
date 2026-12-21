@@ -12,7 +12,7 @@ const UI = (() => {
   const $ = s => document.querySelector(s);
   const NAV = [
     ['home', 'Home'], ['profile', 'Player'], ['match', 'Match Centre'], ['training', 'Training'], ['transfers', 'Transfers'], ['inbox', 'Inbox'],
-    ['news', 'News'], ['social', 'Social'], ['finance', 'Finances'], ['lifestyle', 'Lifestyle'], ['relations', 'Relationships'],
+    ['news', 'News'], ['social', 'Social'], ['finance', 'Finances'], ['lifestyle', 'Lifestyle'], ['relations', 'Relationships'], ['phone', 'Phone'],
     ['club', 'Club'], ['national', 'National Team'], ['calendar', 'Calendar'], ['awards', 'Awards'], ['career', 'Career'], ['world', 'World'], ['history', 'History'], ['save', 'Save & Settings'],
   ];
 
@@ -67,7 +67,7 @@ const UI = (() => {
     const pend = Inbox.pending().length, unread = Inbox.unread();
     const next = Comp.userFixtures(S.day, 1)[0];
     const fit = 100 - u.fatigue;
-    const nav = NAV.map(([k, l]) => `<button class="nav ${screen === k ? 'on' : ''}" data-a="go" data-x="${k}">${Art.icon(k, 17)}<span>${l}</span>${k === 'inbox' && (pend || unread) ? `<b class="badge ${pend ? 'hot' : ''}">${pend || unread}</b>` : ''}${k === 'news' && S.unreadNews ? `<b class="badge">${Math.min(99, S.unreadNews)}</b>` : ''}</button>`).join('');
+    const nav = NAV.map(([k, l]) => `<button class="nav ${screen === k ? 'on' : ''}" data-a="go" data-x="${k}">${Art.icon(k, 17)}<span>${l}</span>${k === 'inbox' && (pend || unread) ? `<b class="badge ${pend ? 'hot' : ''}">${pend || unread}</b>` : ''}${k === 'news' && S.unreadNews ? `<b class="badge">${Math.min(99, S.unreadNews)}</b>` : ''}${k === 'phone' && People.unread() ? `<b class="badge hot">${People.unread()}</b>` : ''}</button>`).join('');
     const liveOn = live && !live.done;
     return `<div class="shell">
       <aside class="side"><div class="brand">${Art.icon('ball', 22)}<span>PITCH <em>&amp;</em> FAME</span></div>
@@ -87,6 +87,7 @@ const UI = (() => {
           <div class="adv">
             <span class="nextfx">${next ? `Next: ${next.day === S.day ? '<b>TODAY</b>' : shortDate(next.day)} vs ${esc(Comp.sideName(next.h === u.club || next.h === (u.callup && u.callup.nat) ? next.a : next.h))}` : 'No fixtures scheduled'}</span>
             ${B('quickSave', '', Art.icon('save', 14) + ' Save', 'ghost', liveOn ? 'disabled' : 'title="Save now (Ctrl+S)"')}
+            ${B('town', '', Art.icon('town', 14) + ' Go out', 'primary', liveOn || S.over ? 'disabled' : 'title="G: walk around town, train, meet people"')}
             ${B('next', '', Art.icon('play', 14) + ' Next day', 'ghost', liveOn || S.over ? 'disabled' : 'title="Space"')}
             ${B('cont', '', Art.icon('next', 14) + ' Continue', 'primary', liveOn || S.over ? 'disabled' : 'title="N: advance until something needs you"')}
           </div>
@@ -204,6 +205,7 @@ const UI = (() => {
     const tbl = rows.length ? tableHTML(rows, table, u.club, true) : '<p class="muted">No league.</p>';
     const last = S.matches[0];
     return `${hero}<div class="grid g3">
+      ${card('Your day', dayCard(), 'span2 hot', B('town', '', Art.icon('town', 14) + ' Go out', 'primary sm'))}
       ${card('Coming up', (last ? resultLine(last) + `<div class="c">${B('viewMatch', last.id, 'Last match report', 'ghost sm')}</div>` : '') + fx + (u.inj ? `<p class="bad">${Art.icon('injury', 14)} Injured: ${esc(u.inj.name)}, ${u.inj.days} days out.</p>` : ''), '', B('go', 'match', 'Match Centre', 'ghost sm'))}
       ${card(`Decisions <span class="pill">${Inbox.pending().length}</span>`, dec, pend.length ? 'hot' : '', B('go', 'inbox', 'Inbox', 'ghost sm'))}
       ${card('Season & life', tiles + kv([['Starts', s.starts], ['Form (last 5)', Art.spark(u.ratings, 110, 24, 4, 10)], ['Tonight', Life.eveningFree() ? 'Free' : esc(S.life.eveningWhat)], ['Partner', S.partner ? esc(Life.char(S.partner).name) : 'Single'], ['Controversy heat', Math.round(Media.openHeat())], ['Fans online', sentLabel(S.social.sent)], ['Sponsors', Life.sponsorDeals().length]]), '', B('go', 'lifestyle', 'Lifestyle', 'ghost sm'))}
@@ -211,6 +213,18 @@ const UI = (() => {
       ${card(lg ? esc(lg.name) : 'League', tbl, '', B('go', 'club', 'Full table', 'ghost sm'))}
     </div>`;
   };
+  /** Today in town: the clock, what is on, who wants you. */
+  function dayCard() {
+    People.ensure(); const d = Places.today(), mi = Places.matchInfo();
+    const plans = People.upcoming().filter(p => p.day <= S.day + 1), sc = Director.pending().filter(a => a.day <= S.day + 2);
+    const rows = [];
+    rows.push(['Now', `${Core.WD[Core.dateOf(S.day).wd]} ${Places.clockText(d.t)}${d.inTown && d.loc ? ' &middot; ' + esc(Places.LOC[d.loc].name) : ' &middot; at home'}`]);
+    rows.push(['Today', mi && !mi.f.p ? `<b>Match</b> v ${esc(mi.opp)}, kick-off ${Places.clockText(mi.ko)}${mi.away || mi.intl ? ' (bus from the training ground)' : ' at the stadium'}` : Places.isTrainingDay() ? (d.trained ? 'Trained' : 'Training 10:00 at the training ground') : 'Free day']);
+    plans.forEach(p => { const c = People.personOf(p); rows.push(['Plan', `${esc(People.when(p))}: ${esc(People.KINDS[p.kind].label)} with ${esc(c ? c.name : '?')} (${esc(Places.LOC[p.loc].name)})`]); });
+    sc.forEach(a => rows.push(['Be there', `${a.day === S.day ? 'Today' : Core.WD[Core.dateOf(a.day).wd]} ${Places.clockText(a.from)}\u2013${Places.clockText(a.to)}: ${esc(Director.scene(a).title)} (${esc(Places.LOC[a.loc].name)})`]));
+    if (People.unread()) rows.push(['Phone', `<a data-a="go" data-x="phone">${People.unread()} new message${People.unread() > 1 ? 's' : ''}</a>`]);
+    return kv(rows) + '<p class="muted">Go out to walk the town: train in person, eat, shop, meet friends, see the physio or the manager. Days you skip are lived for you.</p>';
+  }
   const sentLabel = v => v > 40 ? 'Adored' : v > 15 ? 'Positive' : v > -15 ? 'Mixed' : v > -40 ? 'Negative' : 'Hostile';
   function fxRow(f) {
     const u = S.user, cmp = S.comps[f.c];
@@ -533,7 +547,29 @@ const UI = (() => {
         <label>Hairstyle <select data-a="barber" data-k="hair">${Art.HAIRS.map((h, i) => `<option value="${i}" ${(u.look.hair || 0) === i ? 'selected' : ''}>${esc(h)}</option>`).join('')}</select></label>
         <label>Hair colour <select data-a="barber" data-k="hairColor">${['Black', 'Dark brown', 'Brown', 'Light brown', 'Blond', 'Grey', 'Red'].map((h, i) => `<option value="${i}" ${(u.look.hairColor || 0) === i ? 'selected' : ''}>${h}</option>`).join('')}</select></label>
         <label>Facial hair <select data-a="barber" data-k="beard">${Art.BEARDS.map((h, i) => `<option value="${i}" ${(u.look.beard || 0) === i ? 'selected' : ''}>${esc(h)}</option>`).join('')}</select></label></div></div><p class="muted">Free, and it shows straight away on your avatar.</p>`)}
+      ${card('Identity', (() => { Places.today(); const hb = Object.keys(Places.HOBBIES).filter(k => Places.lvl(k)).map(k => Places.HOBBIES[k] + ' ' + Places.lvl(k)).join(', '); const dec = u.decor || {}; const dn = id => (Places.DECOR.find(x => x.id === id) || {}).name; return kv([['Style', esc(Places.styleOf()) + ' <small>(' + esc((Places.CLOTHES.find(c => c.id === u.outfit) || {}).name || '') + ')</small>'], ['Wardrobe', (u.wardrobe || []).length + ' outfits'], ['Into', esc(Places.favourites().join(', ') || 'Nothing yet: what you do in town shapes this')], ['Hobbies', esc(hb || 'None yet')], ['Home', esc([dn(dec.wall), dn(dec.bed), dn(dec.rug), dn(dec.poster)].concat((dec.extra || []).map(dn)).filter(Boolean).join(', ') || 'Bare walls')]]) + '<p class="muted">Change clothes at your wardrobe, buy them and things for your home at the Shopping centre. Go out to do it.</p>'; })(), '', B('town', '', 'Go out', 'ghost sm'))}
       ${card('Wellbeing', kv([['Morale', bar(u.morale, 100, '#e2c541')], ['Privacy', bar(u.privacy, 100, '#8fa6d9')], ['Fame', bar(u.fame, 100, '#c77dff')], ['Owned', u.owned.length ? u.owned.map(id => esc((Data.SHOP.find(s => s.id === id) || {}).name || id)).join(', ') : 'Nothing yet'], ['Home', u.home ? esc(u.home) : 'Club-provided flat'], ['Swapped shirts', u.shirts && u.shirts.length ? u.shirts.length + ': ' + u.shirts.slice(0, 4).map(x => esc(x.n)).join(', ') + (u.shirts.length > 4 ? '\u2026' : '') : 'None yet']]))}</div>${card('Luxury shop', `<div class="grid g2">${shop}</div>`)}`;
+  };
+
+  // -------- Phone
+  screens.phone = () => {
+    People.ensure();
+    const th = Object.entries(S.phone.threads).map(([cid, t]) => ({ c: S.chars.find(x => x.id === cid), t })).filter(x => x.c && x.t.length).sort((a, b) => b.t[b.t.length - 1].day - a.t[a.t.length - 1].day);
+    const sel = arg && S.chars.find(x => x.id === arg) ? arg : th[0] && th[0].c.id;
+    People.markRead();
+    const list = th.slice(0, 30).map(x => { const m = x.t[x.t.length - 1], open = x.t.some(y => y.choices && !y.done); return `<button class="opt ${x.c.id === sel ? 'on' : ''}" data-a="go" data-x='${JSON.stringify(['phone', x.c.id])}'><b>${esc(x.c.name)}</b>${open ? ' <span class="pill hot">reply</span>' : ''}<small>${m.from === 'me' ? 'You: ' : ''}${esc(m.text.slice(0, 70))}</small></button>`; }).join('') || '<p class="muted">No messages yet. People text first sometimes; you can text anyone in Contacts.</p>';
+    let conv = '<p class="muted">Pick a conversation.</p>';
+    if (sel) {
+      const c = S.chars.find(x => x.id === sel), t = People.thread(sel).slice(-14);
+      const open = t.filter(m => m.choices && !m.done).pop();
+      conv = `<p><b>${esc(c.name)}</b> <span class="pill">${esc(c.role)}</span>${c.job ? ` <small>${esc(c.job)}</small>` : ''}</p><div class="chat">${t.map(m => `<div class="msg ${m.from === 'me' ? 'me' : ''}">${esc(m.text)}<small>${shortDate(m.day)}</small></div>`).join('') || '<p class="muted">No messages yet.</p>'}</div>
+        ${open ? `<div class="btnrow">${open.choices.map(ch => B('phAns', sel + '|' + open.id + '|' + ch.k, esc(ch.label), 'sm')).join('')}</div>` : ''}
+        <div class="btnrow">${B('phText', sel, 'Text them', 'ghost sm')}</div>
+        <p class="muted">Invite ${esc(c.name.split(' ')[0])}:</p><div class="btnrow">${People.proposals(sel).map(p => B('phInvite', sel + '|' + p.k + '|' + p.day + '|' + p.t, esc(p.label[0].toUpperCase() + p.label.slice(1)) + ' &middot; ' + esc(p.when), 'ghost sm')).join('') || '<small class="muted">No free slot this week.</small>'}</div>`;
+    }
+    const contacts = People.contacts().slice().sort((a, b) => b.rel - a.rel).map(c => `<tr><td class="l"><a data-a="go" data-x='${JSON.stringify(['phone', c.id])}'>${esc(c.name)}</a></td><td>${esc(c.role)}</td><td style="color:${relCol(c.rel)}">${Math.round(c.rel)}</td><td>${c.last != null ? ago(c.last) : ''}</td></tr>`).join('');
+    const plans = People.upcoming().map(p => { const c = People.personOf(p); return `<li>${esc(People.when(p))}: ${esc(People.KINDS[p.kind].label)} with ${esc(c ? c.name : '?')} <small>${esc(Places.LOC[p.loc].name)}</small></li>`; }).join('') + Director.pending().map(a => `<li><b>${a.day === S.day ? 'Today' : Core.WD[Core.dateOf(a.day).wd]} ${Places.clockText(a.from)}\u2013${Places.clockText(a.to)}</b>: ${esc(Director.scene(a).title)} <small>${esc(Places.LOC[a.loc].name)}</small></li>`).join('');
+    return `<div class="grid g3">${card('Messages', `<div class="opts col">${list}</div>`)}${card('Conversation', conv)}<div>${card('Plans', plans ? `<ul class="mem">${plans}</ul><p class="muted">Turn up in person: Go out and walk there around that time.</p>` : '<p class="muted">Nothing planned.</p>', '', B('town', '', 'Go out', 'ghost sm'))}${card('Contacts', contacts ? `<table class="tbl"><thead><tr><th class="l">Name</th><th>Who</th><th>Rel</th><th>Last</th></tr></thead><tbody>${contacts}</tbody></table>` : '<p class="muted">Nobody yet.</p>')}</div></div>`;
   };
 
   // -------- Relationships
@@ -820,6 +856,10 @@ const UI = (() => {
     buy: x => { toast(Life.buy(x)); render(); },
     sell: x => { toast(Life.sell(x)); render(); },
     interact: x => { const [id, a] = x.split('|'); toast(Life.interact(id, a)); render(); },
+    town: () => { if (busy || (live && !live.done) || S.over) return; Town.open(); },
+    phAns: x => { const [c, m, k] = x.split('|'); toast(People.answer(c, m, k) || 'Done.'); render(); },
+    phText: x => { toast(People.text(x)); render(); },
+    phInvite: x => { const [c, k, d, t] = x.split('|'); toast(People.invite(c, k, +d, +t) || 'Sent.'); render(); },
     talk: x => { const run = () => { toast(Story.talkManager(x)); render(); }; if (x === 'confront' || x === 'public') ask(x === 'public' ? 'Go public with your frustration? This cannot be taken back.' : 'Confront the manager? He will remember it.', x === 'public' ? 'Go public' : 'Confront him', run, true); else run(); },
     clubTab: x => { view.club = x; render(); },
     histTab: x => { view.history = x; render(); },
@@ -959,6 +999,7 @@ const UI = (() => {
     if (typing) return;
     if (code === 'Space') advance(false);
     else if (code === 'KeyN') advance(true);
+    else if (code === 'KeyG') ACT.town();
     else if (code === 'Escape' && live && !live.done) ACT.skipLive();
   }
 

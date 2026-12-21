@@ -550,17 +550,20 @@ const Life = (() => {
     if (kind === 'mentor') return age >= T.adviceAge;
     if (kind === 'veteran') return age < T.adviceAge;
     if (kind === 'date') return !!S.partner;
+    if (kind === 'nightlife') return age >= 18;
     return true;
   }
-  function activity(kind, opt) {
+  /** An evening (or, from the town, any-time) activity. town: called from a place in the town, where the clock is the limit, not one plan per evening. */
+  function activity(kind, opt, town) {
     const u = S.user;
     const costs = { restaurant: 450, nightlife: 1800, event: 600, shopping: 6000, charity: 10000, family: 120, rest: 0, recovery: 300, golf: 400, chef: 900, language: 150, veteran: 250, psych: 500, boxing: 120, dance: 100, date: 700, karaoke: 300, cook: 40, studio: 2500, cinema: 60, fishing: 200 };
     if (kind === 'holiday') return holiday(opt);
     if (!eveningOk(kind)) return kind === 'mentor' ? `Team-mates only come to you for advice once you are ${T.adviceAge}.` : kind === 'veteran' ? 'You are the senior pro now.' : 'You need a partner for a date night.';
-    if (!eveningFree()) return 'You have already made plans for this evening.';
+    if (kind === 'nightlife' && Player.age() < 18) return 'You are too young for a night out. Cinema or dinner instead?';
+    if (!town && !eveningFree()) return 'You have already made plans for this evening.';
     const cost = Math.round((costs[kind] || 0) * (1 + u.fame / 60));
     if (cost && !canAfford(cost)) return 'You cannot afford that tonight.';
-    useEvening(EVENING[kind] || kind);
+    if (!town || eveningFree()) useEvening(EVENING[kind] || kind);
     if (cost) pay(-cost, { restaurant: 'Dinner out', nightlife: 'Night out', event: 'Event tickets & outfit', shopping: 'Shopping trip', charity: 'Charity donation', family: 'Family dinner', recovery: 'Ice bath and yoga session', golf: 'Golf with teammates', chef: 'Private chef night', language: 'Language lesson' }[kind], kind === 'charity' ? 'Charity' : 'Lifestyle');
     // doing the same self-improvement every night gives less each time
     const L = S.life.last || (S.life.last = {}); const fresh = L[kind] != null && S.day - L[kind] < 6 ? 0.4 : 1; L[kind] = S.day;
@@ -625,6 +628,7 @@ const Life = (() => {
   // ---------------- Moves ----------------
   function onMove(oldClub, newClub, loan) {
     const u = S.user;
+    if (oldClub && window.People) People.onMove(oldClub.id);
     if (oldClub) teammatesOf(oldClub).forEach(id => { if (S.rels[id]) S.rels[id].mem.unshift({ day: S.day, text: 'You left the club', d: 0 }); });
     S.mgrMem.unshift({ day: S.day, text: 'Joined ' + newClub.name, d: 0, mgr: newClub.mgr.name });
     if (oldClub && oldClub.city !== newClub.city) {
@@ -661,6 +665,6 @@ const Life = (() => {
   };
   Acts.myBday = a => { const u = S.user; if (a.k === 'party') { if (useEvening('Birthday party')) { pay(-Math.round(3000 * (1 + u.fame / 30)), 'Birthday party', 'Lifestyle'); teamRelAll(2); u.morale += 6; Media.paparazzi({ kind: 'event', venue: 'his birthday party' }); } return 'What a night.'; } if (a.k === 'family') { S.chars.forEach(c => charMem(c, 'Spent your birthday with them', 4)); u.morale += 4; return 'Lovely.'; } u.trust += 1; return 'Back to work.'; };
 
-  return { init, chars, char, charMem, charEvent, interact, teammates, relChange, teamRelAll, teamChem, memo, weeklyDressingRoom, weeklyMoments, postMatch, eveningOk, pay, canAfford, weeklyPay, matchBonus, monthly, buy, sell, hire, invest, startBiz, sellBiz,
+  return { init, chars, char, charMem, charEvent, interact, teammates, relChange, teamRelAll, teamChem, memo, weeklyDressingRoom, weeklyMoments, postMatch, eveningOk, useEvening, pay, canAfford, weeklyPay, matchBonus, monthly, buy, sell, hire, invest, startBiz, sellBiz,
     marketability, monthlySponsors, sponsorPosted, sponsorReact, sponsorDeals, attendPromo, signatureBoots, useEvening, eveningFree, activity, onMove, daily, taxRate, relOf };
 })();

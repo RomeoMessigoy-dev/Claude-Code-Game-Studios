@@ -4,7 +4,7 @@
 kind: check-run/1
 engine: web
 browser: "HeadlessChrome/158.0.0.0"
-time: "2026-12-21 01:18:00"
+time: "2026-12-21 18:31:38"
 checks:
   - id: boots
     result: pass
@@ -58,111 +58,251 @@ brief_checklist:
   - id: F4
     result: pass
     evidence: "evidence/screens/10-world.png"
-    item: "Generated world: ~11 leagues of fictional clubs in real cities with stadiums, facilities, finances, managers, styles and rivals; cups, continental cups, internationals, World Cup cycle; AI clubs and players develop on their own"
+    item: "Real top divisions: every top-flight club of the 11 leagues with real names, cities, stadiums and colours (crests drawn by the game, no real logos); lower divisions stay generated"
   - id: F5
     result: pass
     evidence: "evidence/screens/10-transfers.png"
-    item: "Transfers & contracts: AI valuation, offers, rumours, rejections, deadline day, failed medicals, loans, clauses, bonuses, image rights, agents with personalities"
+    item: "Real competitions: UEFA Champions League, Europa League, Conference League, CONMEBOL Libertadores and Sudamericana, UEFA Super Cup, FIFA Intercontinental Cup, CONMEBOL Recopa, every domestic cup, league cup and super cup by its real name"
   - id: F6
     result: pass
     evidence: "evidence/screens/23-social.png"
-    item: "Media: news network with named journalists and credibility (rumour vs confirmed), paparazzi, controversy engine with respond/deny/apologise/silent, social app with posts, comments, followers, trends, DMs"
+    item: "Generated world: lower leagues of fictional clubs in real cities with stadiums, facilities, finances, managers, styles and rivals; cups, continental cups, internationals, World Cup cycle; AI clubs and players develop on their own"
   - id: F7
     result: pass
     evidence: "evidence/screens/10-lifestyle.png"
-    item: "Life: relationships with memory, lifestyle shop (property, cars, watches), bank and transactions, tax, investments, businesses, sponsorships, charity and award events"
+    item: "Transfers & contracts: AI valuation, offers, rumours, rejections, deadline day, failed medicals, loans, clauses, bonuses, image rights, agents with personalities"
   - id: F8
     result: pass
     evidence: "evidence/screens/10-awards.png"
-    item: "Awards & legacy: Golden Ball, Golden Boot, Golden Boy, teams of the season, trophy cabinet, history, records, legacy score"
+    item: "Media: news network with named journalists and credibility (rumour vs confirmed), paparazzi, controversy engine with respond/deny/apologise/silent, social app with posts, comments, followers, trends, DMs"
   - id: F9
     result: pass
     evidence: "evidence/screens/24-save.png"
-    item: "Calendar, inbox, notifications; save/load with 3 local slots and autosave"
-  - id: S1
+    item: "Life: relationships with memory, lifestyle shop (property, cars, watches), bank and transactions, tax, investments, businesses, sponsorships, charity and award events"
+  - id: F10
     result: pass
-    evidence: "evidence/screens/02-creator.png"
-    item: "Player creation & career stages · in the slice"
-  - id: S2
+    evidence: "evidence/screens/10-awards.png"
+    item: "Awards & legacy: Ballon d'Or with ranking, Kopa, Yashin and Gerd Müller trophies, European Golden Shoe, Golden Boy, The Best FIFA Men's Player and Goalkeeper, FIFPRO World 11, FIFA Puskás Award, Player of the Month, league Player and Young Player of the Season, Golden Boot, Golden Glove, Team of the Season, UCL/UEL/UECL/Libertadores player awards, UCL top scorer and young player, cup final Player of the Match, tournament Golden Ball/Boot/Glove; trophy cabinet, history, records, legacy score"
+  - id: F11
     result: pass
-    evidence: "evidence/screens/10-training.png"
-    item: "Attributes & development / training · in the slice"
-  - id: S3
+    evidence: "evidence/screens/20-live.png"
+    item: "Match centre: broadcast scorebug in club colours with scorers, live stats strip, attacking momentum chart, goal flash, live pitch ripples"
+  - id: F12
     result: pass
-    evidence: "evidence/screens/25-live-rating.png"
-    item: "Match simulation & statistics · in the slice"
-  - id: S4
-    result: pass
-    evidence: "evidence/screens/10-club.png"
-    item: "Clubs, leagues, cups, world simulation · in the slice"
-  - id: S5
-    result: pass
-    evidence: "evidence/screens/10-transfers.png"
-    item: "Transfers, contracts, agents · in the slice"
-  - id: S6
-    result: pass
-    evidence: "evidence/screens/10-news.png"
-    item: "Paparazzi & celebrity · in the slice"
-  - id: S7
-    result: pass
-    evidence: "evidence/screens/22-inbox.png"
-    item: "Controversies & responses · in the slice"
-  - id: S8
-    result: pass
-    evidence: "evidence/screens/23-social.png"
-    item: "Social media · in the slice"
-  - id: S9
-    result: pass
-    evidence: "evidence/screens/10-finance.png"
-    item: "Sponsorships · in the slice"
-  - id: S10
-    result: pass
-    evidence: "evidence/screens/10-relations.png"
-    item: "Relationships & personal life · in the slice"
-  - id: S11
-    result: pass
-    evidence: "evidence/screens/10-lifestyle.png"
-    item: "Money, luxury, investments · in the slice"
-  - id: S12
-    result: pass
-    evidence: "evidence/screens/10-profile.png"
-    item: "Injuries & medical · in the slice"
-  - id: S13
-    result: pass
-    evidence: "evidence/screens/10-club.png"
-    item: "Dressing room & managers · in the slice"
-  - id: S14
-    result: pass
-    evidence: "evidence/screens/10-news.png"
-    item: "Journalism / news network · in the slice"
-  - id: S15
-    result: pass
-    evidence: "evidence/screens/10-national.png"
-    item: "International football · in the slice"
-  - id: S16
-    result: pass
-    evidence: "evidence/screens/10-career.png"
-    item: "Awards & legacy · in the slice"
-  - id: S17
-    result: pass
-    evidence: "evidence/screens/10-news.png"
-    item: "Dynamic world events · in the slice"
-  - id: S18
+    evidence: "evidence/screens/10-home.png"
+    item: "Dashboard: club-colour hero with crest watermark and honours, next-match spotlight, stat tiles, cards with depth, screen transitions"
+  - id: F13
     result: pass
     evidence: "evidence/screens/10-calendar.png"
-    item: "Calendar, time, inbox · in the slice"
-  - id: S19
+    item: "Calendar, inbox, notifications; save/load with 3 local slots and autosave"
+  - id: F14
     result: pass
-    evidence: "evidence/screens/22-inbox.png"
-    item: "Storyline engine with memory · in the slice"
-  - id: S20
+    evidence: "evidence/screens/10-profile.png"
+    item: "Realistic development: each player (you and every generated player) has a development type (early, normal, late bloomer, stagnant) with its own peak age and curve; growth depends on minutes, coaching, personality, morale and injuries, slows sharply above 78 overall, and potential is a scouted estimate that drifts with how a season goes"
+  - id: F15
+    result: pass
+    evidence: "evidence/screens/10-career.png"
+    item: "Career path: academy scholarship at 17, first-team call or release at 19 (with a loan when not ready), trials as a free agent that can fail, breakthrough season, prime, decline; phase shown on the dashboard"
+  - id: F16
+    result: pass
+    evidence: "evidence/screens/10-world.png"
+    item: "Living world: managers with reputations, records and careers move between clubs (hot managers poached, sacked ones recycled through a pool, old ones retire); club projects (title, promotion, survival, rebuild, cost-cutting, youth) drive sales and signings; daily AI transfers with a transfer history and world-record fee; youth breakouts push into your position; national-team golden generations and gaps"
+  - id: F17
+    result: pass
+    evidence: "evidence/iteration-2-manager.png"
+    item: "Managers judge you: tactical fit with his press, line, tempo and width (with reasons), weekly training grades A–E, his character against yours, minutes reviews that bring your agent in; all of it feeds selection"
+  - id: F18
+    result: pass
+    evidence: "evidence/iteration-2-report.png"
+    item: "Match tactics: each side plays its manager's press, line, tempo and width; high presses win the ball high and tire, high lines get caught by fast counters, low blocks starve both ends; half-time changes; player traits (finisher, presser, runner, shot-stopper, spill-prone, long-shot taker) change who shoots and scores"
+  - id: F19
+    result: pass
+    evidence: "evidence/iteration-6-night-rain.png"
+    item: "Weather (rain, driving rain, wind, snow, heat, cold) by country and month, crowd size and atmosphere from stadium, fans, derby and stakes, and momentum spells; shown in the match centre with each side's tactics and an opponent scouting line before kick-off"
+  - id: F20
+    result: pass
+    evidence: "evidence/iteration-2-prematch.png"
+    item: "Media depth: four newspapers rate you out of 10 with their own biases, the manager's pre-match press conference quotes his real view of you, pundits review your last five games with the real numbers and argue with each other, misquotes twist what you actually said, controversies arise from causes (tactical misfit while benched, contract stand-off, a sulking rival)"
+  - id: F21
+    result: pass
+    evidence: "evidence/iteration-2-player-page.png"
+    item: "History and legacy: every player keeps honours, individual awards, Ballon d'Or finishes, season-by-season records, transfers and injuries on his own page; a History screen holds league champions, cups and Europe, awards, record transfers, international winners and records; a GOAT table ranks everyone (you included) by a multi-part legacy score where the highest-rated player is not automatically the greatest, with greatest-of-each-generation lists and season-end debates"
+  - id: F22
+    result: pass
+    evidence: "evidence/iteration-3-squad.png"
+    item: "Real players: every top-division club of the 11 leagues starts with its real players as remembered from 2025/26 (2,133 of them, real age, position, nationality and a rating); thin squads are topped up with generated players; summer 2026 transfers are not known. Today's biggest names (Messi, Ronaldo, Lewandowski, Modrić, Kane, Salah, Mbappé, Haaland and others) carry their real careers so far, approximate. Real squads apply to new careers; older saves keep their players"
+  - id: F23
+    result: pass
+    evidence: "evidence/iteration-3-goat.png"
+    item: "Legends: 41 retired greats (Pelé, Maradona, Cruyff, Di Stéfano, Beckenbauer, Puskás, Zidane, Ronaldo Nazário and more) sit in the GOAT table and the generation lists with their approximate careers and real honours"
+  - id: F24
+    result: pass
+    evidence: "evidence/iteration-3-records.png"
+    item: "Real records: each league's single-season scoring record (Haaland 36, Messi 50, Lewandowski 41…), each real club's all-time top scorer (Henry 228, Messi 672…), and records like Ronaldo's 140 Champions League goals, Klose's 16 World Cup goals, Messi's 91 in a year and 8 Ballon d'Ors. You get a message when one comes into sight, when you equal it and when you break it; a History tab shows every record, its holder and your progress"
+  - id: F25
+    result: pass
+    evidence: "evidence/iteration-4-hairstyles.png"
+    item: "Hair: 18 hairstyles (10 new: shoulder-length, long flowing, man bun, dreadlocks, long braids, long curls, mullet, slicked back, messy fringe, surfer waves); long hair falls behind the head and over the shoulders; the existing styles are fuller and longer. A free Barber on the Lifestyle screen changes hairstyle, colour and facial hair mid-career"
+  - id: F26
     result: pass
     evidence: "evidence/screens/24-save.png"
-    item: "Save/load, offline · in the slice"
-  - id: S21
+    item: "Save button in the top bar (and Ctrl+S): saves to your current slot in this browser instantly and as often as you like; the online copy in your private artifact storage updates at most once every 2 minutes. Playing and saving never use Claude usage: the game runs entirely in your browser"
+  - id: F27
+    result: pass
+    evidence: "evidence/iteration-2-chapters.png"
+    item: "Anti-repetition: commentary, headlines, quotes and verdicts avoid recently used lines; story events have cooldowns; every season opens as a chapter with storylines drawn from where your career is (a new club, a new manager, a contract year, a comeback, a title charge, a rival) that never repeats its main thread, and closes with a review"
+  - id: F28
+    result: pass
+    evidence: "evidence/iteration-5-creator-start.png"
+    item: "Your start: pick your starting age with a slider (wider ranges per stage, e.g. elite 17–36) and your starting club (any top-flight club of your country for youth academy, established and elite; lower-league clubs are new in each world, so they are chosen for you); the career so far scales with your age"
+  - id: F29
+    result: pass
+    evidence: "evidence/iteration-5-rivals.png"
+    item: "Rivals: the teammate after your shirt, your derby rivals' best player and the best players in your position in the league. They start dismissive, take digs before games (you choose: let your football talk, hit back, kill them with kindness, ignore), gloat after quiet games and wave away your awards. Respect rises slowly, only by outplaying them head to head and winning trophies and big awards, and never above what your record earns. Shown on Relationships"
+  - id: F30
     result: pass
     evidence: "evidence/screens/25-live-rating.png"
-    item: "Animations & polish · thin stand-in *(guessed)*"
+    item: "Class shows: above 82 overall your rating gets a lift and bad games are softened, so at 89+ you are 7.0+ in about 75–100% of games (by position) and almost never below 6.5"
+  - id: F31
+    result: pass
+    evidence: "evidence/iteration-5-actions.png"
+    item: "More evening actions: study match film, ice bath and yoga, golf with teammates, stream video games, kids' coaching clinic, podcast guest, mentor a youngster, language lessons (6 make moving abroad easier), private chef night; repeating one within 6 days gives less"
+  - id: F32
+    result: pass
+    evidence: "evidence/iteration-6-play.png"
+    item: "Playable pixel match: on matchday you choose Play the match or Simulate. You control your own footballer (or Switch to any team-mate) in a 2D pixel-art match with 22 AI players and keepers who read shots, dive, catch and parry. The ball has momentum, friction, height, bounces, wind and post and crossbar hits. Passing, through balls, lofted set pieces, shots with hold-to-charge power and up/down aim, standing and sliding tackles, sprint with stamina, first-time shots and headers. Fouls, yellow and red cards (with a final warning before a second yellow), penalties, offside with a linesman who can miss a tight one and VAR that rules out the goal, throw-ins, corners, goal kicks, free kicks with a wall, injuries, substitutions, added time and extra time. What happens on the pitch becomes the career's match result: score, scorers, your stats, rating, news and everything after it"
+  - id: F33
+    result: pass
+    evidence: "evidence/iteration-6-pause.png"
+    item: "Controls: WASD or arrows, Shift sprint, J/Z pass, L/C through ball, K/X shoot, Space/V tackle, E/B skill move, Q/Tab switch, Esc/P pause; hold Shoot and tap Through to chip, tap Skill to fake the shot; on phones a joystick and Shoot, Pass, Thru, Tackle, Sprint, Switch and Skill buttons (on by default on touch screens, switchable in the pause menu)"
+  - id: F34
+    result: pass
+    evidence: "evidence/iteration-6-dressing-room.png"
+    item: "Matchday: before kick-off a dressing room with the manager's team talk (opponent, shape, danger man, your role) and the referee, weather, crowd and kick-off time; then the walk-out from the tunnel and a line-up with camera flashes"
+  - id: F35
+    result: pass
+    evidence: "evidence/iteration-6-stadium.png"
+    item: "Pixel stadium and players: original pixel art drawn by the game (no copied assets). Stands sized by crowd with home and away fans who jump for goals, ad boards for fictional brands, nets, floodlight towers, dugouts, technical areas, tunnel, photographers, corner flags; grass patterns per ground; rain, driving rain, snow, heat and night with floodlights. Players have your skin, hair (all 18 styles), beard, build and boots, numbers on their backs, captain's armbands, striped, hooped and sashed kits, away kits when colours clash, goalkeeper kits; referee, linesmen with flags, managers who pace, shout and react, subs warming up in bibs (you, if you are on the bench)"
+  - id: F36
+    result: pass
+    evidence: "evidence/iteration-7-sprint.png"
+    item: "Animations: walk, run, sprint, kick, standing and sliding tackles, falling, headers, keeper dives, catches and throws, celebrations (arms up, aeroplane, knee slide, applause), hands on head, shrugs, limping, sitting; a smooth camera that follows the ball and you"
+  - id: F37
+    result: pass
+    evidence: "evidence/iteration-6-goal.png"
+    item: "On the pitch: scoreboard with clock and added time, radar, banners (goal, penalty, offside, VAR, red card, final warning), the referee showing cards, the fourth official's board, speech bubbles from players and managers, shot power bar, stamina bar, crowd noise that rises with chances and goals"
+  - id: F38
+    result: pass
+    evidence: "evidence/iteration-6-pause.png"
+    item: "Pause menu: resume, simulate the rest, control your player or the whole team, auto-positioning, touch controls, sound, camera zoom, match length; half-time and full-time panels with stats and the manager's words. From the bench you can watch at 1x/2x/4x or skip to your entry"
+  - id: F39
+    result: pass
+    evidence: "evidence/iteration-6-report.png"
+    item: "Referee personalities (lenient, fair, strict) for played matches; CF as a playable position"
+  - id: F40
+    result: pass
+    evidence: "evidence/iteration-6-dressing-room.png"
+    item: "More variety: 8 new dressing-room events (pranks, squad fines, birthdays, after-training contests, a young fan at the gate, the music, a new signing eating alone, a one-to-one review) that never repeat back to back and have cooldowns; 9 off-pitch moments (video-game rating reveal, hometown mural, charity match, documentary offer, school visit, kit launch, fan letters…); two to three times as many commentary, result and interview lines"
+  - id: F41
+    result: pass
+    evidence: "evidence/iteration-7-talent.png"
+    item: "Talent potential: the creator has a Talent potential card (Random, Limited 64-71, Decent 72-78, Good 79-84, Star 85-89, World class 90-93, Generational 94-97). Your choice sets your hidden ceiling; reaching it still takes minutes, training and fitness, and it can still drift a little. Starts that already sit at the ceiling (an Established or Elite start with a low pick) say so. The Player screen shows the talent you chose"
+  - id: F42
+    result: pass
+    evidence: "evidence/iteration-7-beefs.png"
+    item: "Beefs: named players start feuds with you for a reason (a rival who doesn't rate you, a teammate after your minutes, a defender you embarrassed, a bad tackle, banter on his post that went too far, an ex-teammate, a star tired of your spotlight). Heat 0-100 reads as Tension, Beef or All-out war; up to 3 run at once. They post digs, mock you in training and gloat; you can Clap back (fans and fame, more heat, a risk of a scandal), Rise above it (cools it) or Reach out privately (can end it; easier with leadership and media skill). Grudge-match headlines before you meet; after the game you win or lose the round; win enough and he concedes. A teammate beef hurts the dressing room until the manager steps in. All on Relationships, Beefs"
+  - id: F43
+    result: pass
+    evidence: "evidence/iteration-7-beef-match.png"
+    item: "Beefs on the pitch: in a played match players you have beef with carry a red BEEF tag and a ring at their feet; an opponent hunts you down, tackles harder and talks trash; a foul between you starts a scuffle (words, a HANDBAGS! banner, sometimes a booking for him) that the career remembers; a teammate with beef passes to you less"
+  - id: F44
+    result: pass
+    evidence: "evidence/iteration-7-celebration.png"
+    item: "Match animation, in the style the brief asked for (original art, nothing copied): an 8-frame running stride with bending knees and swinging arms (sprinters lean and pump their arms), a wind-up while you hold Shoot, a strike and follow-through, a low sliding tackle with grass spray, keepers who launch, fly and land on their side in a puff of dust, stumbles before a fall, headers with a jump, punches; scorers' celebrations (aeroplane, knee slide, backflip, dance, shush, arms up) while team-mates run over and applaud"
+  - id: F45
+    result: pass
+    evidence: "evidence/iteration-7-replay.png"
+    item: "Match effects: dust from sprinting feet and bouncing balls, a 5-pixel ball that spins as it rolls and squashes when it lands, a speed trail on hard shots, screen shake on shots, posts and goals, a short freeze on your big strikes and on goals, the net bulging after a goal, and a slow-motion goal replay with a REPLAY bar (skip with the button, Space or tap; turn replays off in the pause menu)"
+  - id: F46
+    result: pass
+    evidence: "evidence/iteration-8-faceoff-shove.png"
+    item: "Face-offs: when players get mad at each other it shows on the pitch. After a foul the fouled player gets up and storms over, the two go nose to nose with chests out and angry veins, one shoves the other and he staggers back (sometimes he shoves back), a team-mate of each runs in and drags his man away while both keep shouting, and the referee walks in between with his arms out and then books the one who shoved (a straight red for violent conduct in an all-out-war beef) or just has words. A beef with you boils over almost every time he fouls you or you foul him; any hard foul between any two players can start one (more in derbies, more between hot-headed players). The career remembers it: news of the face-off, more heat on the beef, and a new beef can start with a player you went face to face with"
+  - id: F47
+    result: pass
+    evidence: "evidence/iteration-8-tunnel-staredown.png"
+    item: "Tunnel stare-down: if you have beef with someone on the other team, the two of you step out of the line-up at the walk-out and go nose to nose, with a word each"
+  - id: F48
+    result: pass
+    evidence: "evidence/iteration-8-jockey.png"
+    item: "Movement: an acceleration lean, skidding stops with dust, a planted foot on sharp turns, backpedalling and side-stepping while facing the ball carrier, jockeying in a low stance, shielding the ball with your arms out when someone is on your back, getting up from the ground in two steps (knee, then rise), landing after headers. Each player has his own running style (standard, upright with high arms, long raking stride, short choppy steps) and cadence. Dribbling has real touches: the ball runs ahead and you catch it up, with longer touches when sprinting and bigger ones for poor ball control"
+  - id: F49
+    result: pass
+    evidence: "evidence/iteration-8-nutmeg.png"
+    item: "Skill moves (E or B on the keyboard, SKILL on touch): stepover, body feint, elastico, drag back, Cruyff turn, roulette, fake shot and nutmeg, chosen by direction. Whether it beats the defender depends on your dribbling against his tackling; beaten defenders are wrong-footed (NUTMEG! and the move's name pop up, the crowd roars), a defender who reads it can nick the ball. Computer players use skills too, more often the better they dribble"
+  - id: F50
+    result: pass
+    evidence: "evidence/iteration-8-chip.png"
+    item: "Shots and passes with their own look and flight: placed side-foot, power (high follow-through), finesse (curls from outside the post back in), chip (hold Shoot, tap Through; the computer chips a keeper off his line), volley and half-volley, sliding finish (sprint into a first-time shot), header; free kicks rise over the wall and dip under the bar; weaker-foot shots are less accurate. Passes: short, one-touch, driven, outside of the foot, backheel, long, switch of play, whipped crosses that bend, keeper throws and punts. Fake a shot by tapping Skill while holding Shoot. Computer players plant and wind up before they strike, so a defender can still nip in"
+  - id: F51
+    result: pass
+    evidence: "evidence/iteration-8-handbags.png"
+    item: "Physical play: bodies never overlap; the stronger, heavier player gives less ground; collisions are shoulder to shoulder with a stumble for the one who loses, and a much stronger defender can knock the ball loose with a shoulder charge; carriers shield; defenders throw themselves into the line of a shot; fouled players are helped up by a team-mate; players who fouled argue with the referee, arms out"
+  - id: F52
+    result: pass
+    evidence: "evidence/iteration-8-keeper-claim.png"
+    item: "Keepers: a set stance and a side-to-side shuffle when the opposition is near his goal; dives at full stretch for high balls and smothering low ones; comes out and claims crosses (catches or punches), then gets up; rolls the ball out or punts it; kneels after conceding"
+  - id: F53
+    result: pass
+    evidence: "evidence/iteration-8-celebration.png"
+    item: "Celebrations and emotions: new celebrations (pointing to the crowd, kissing the badge, calm walk with arms out) alongside the aeroplane, knee slide, flip, dance and shush; team-mates hug the scorer; the substitutes warming up jump for the goal; frustration after a miss (kicking the air), hands on hips and on head; the conceding keeper on his knees. Goal kinds (chip, volley, finesse, sliding finish) are named in the match report"
+  - id: F54
+    result: pass
+    evidence: "evidence/iteration-9-inbox-age31.png"
+    item: "Advice by age: team-mates only ask you for advice (and you can only mentor a youngster) once you are 30 (tuning value adviceAge), and only someone at least 6 years younger and 23 or under asks. Before 30 it is the other way round: senior pros of 30+ take you aside to pass on what they know, and you can have dinner with one in the evening"
+  - id: F55
+    result: pass
+    evidence: "evidence/iteration-9-inbox-age20.png"
+    item: "More training-ground moments: a senior pro's advice, demonstrating a drill in front of the squad, visiting an injured team-mate, cards on the team bus, the nutritionist's plan, the leaked line-up, helping a foreign team-mate settle, 7am extra sessions, the gym record board, the kit man's send-off, a video-game tournament (alongside the eleven from before), each with its own choices and cooldown"
+  - id: F56
+    result: pass
+    evidence: "evidence/iteration-9-lifestyle-age20.png"
+    item: "More evening actions: extra shooting or goalkeeping drills, sports psychologist, boxing, dance class, chess, scouting your next opponent from the stands, date night (with a partner), video call home, fan signing session, karaoke, cooking at home, children's hospital visit, recording studio, cinema, fishing trip; dinner with a senior pro before 30, mentoring after"
+  - id: F57
+    result: pass
+    evidence: "evidence/iteration-9-lifestyle-age31.png"
+    item: "More life moments: testimonial invitations, a fan's wedding, school reunion, charity auction, magazine cover, street football in the park, a complaining neighbour, lunch with a club legend, a youth pitch named after you, a sick boy's birthday call, an esports offer, a returned wallet"
+  - id: F58
+    result: pass
+    evidence: "evidence/iteration-9-lifestyle-age31.png"
+    item: "After the final whistle: now and then a choice after a game you played: swap shirts with the opponent's best player (your collection shows on Lifestyle), applaud or give your shirt to the away end after a defeat, the mascot, having it out with the referee (can bring a fine), throwing your shirt into the crowd, and after 30 talking a young team-mate through his mistakes## Your systems"
+  - id: F59
+    result: pass
+    evidence: "evidence/iteration-10-town-bedroom.png"
+    item: "Your day, hour by hour: each day starts at 07:30 at home and has a clock. Go out (button on the top bar and on Home, or G) opens a walkable pixel town; walking outside, travelling and everything you do costs time. Days you do not go out are lived for you as before"
+  - id: F60
+    result: pass
+    evidence: "evidence/iteration-10-town-street.png"
+    item: "The town: a street with your home, a café, a restaurant, a gym, a cinema, your family's home (only if you play in your own country), the training ground, the stadium, a shopping centre, a nightclub (18+ only) and a park, each with opening hours. Walk with WASD, the arrows or a touch stick; E or the on-screen button uses what you stand next to. Travel by car (if you own one), taxi (a fare) or on foot"
+  - id: F61
+    result: pass
+    evidence: "evidence/iteration-10-town-coach.png"
+    item: "Inside every place, things and people you walk up to. Home: bed (ends the day), wardrobe, mirror, computer (post, study film, chess, stream), TV, kitchen, trophy cabinet, hobby corner, garden. Training ground: the coach (train in person, choosing the session; late after 10:00 costs trust; skipping it while out in town is a fine), club gym, canteen, physio, the manager's office, press officer, sporting director (contract, loan, leave), kit man, scout (opposition report), academy, and the team-mates who are around. Stadium: dressing room on matchday, club shop, museum. Shops sell clothes, furniture, instruments and luxury items. Café, restaurant, gym, cinema, nightclub and park each have their own things to do, fans who recognise you and strangers you can talk to"
+  - id: F62
+    result: pass
+    evidence: "evidence/iteration-10-phone-screen.png"
+    item: "People with their own lives (Phone screen and an in-town phone): friends, neighbours, footballer friends, former team-mates, a mentor and acquaintances you meet in town. They text first, invite you out, ask favours (loans they may or may not repay), share bad news, get jealous, and drift away after weeks of silence. You text, invite (coffee, lunch, dinner, the gym, cinema, shopping, a kickabout, a walk, video games, a night out at 18+, dates at 18+ with someone 18+ within a few years of your age), and turn up in person at the time and place. Missing a plan has consequences that depend on the person"
+  - id: F63
+    result: pass
+    evidence: "evidence/iteration-10-town-training.png"
+    item: "An event director: it remembers what happened lately, keeps a busy fortnight followed by a quieter week, never repeats the same kind of scene back to back and gives each kind a cooldown. Scenes are appointments you go to in person: the manager wants you in his office (about form, praise, discipline or your contract), a club legend visits training, a first-team training chance for academy players, a reporter waiting at the gate, a sponsor lunch, running into a rival in town, family occasions (a video call when you play abroad), a dressing-room row, a premiere or gala, a mentor's lessons, a friend's invitation, a friend in trouble who later asks for money. Missing one has consequences"
+  - id: F64
+    result: pass
+    evidence: "evidence/iteration-10-town-teammate.png"
+    item: "The world talks about other people too: players unhappy at their clubs (and then sold), contract disputes, bust-ups at other clubs, star injuries, podcast debates, viral clips and comparisons between other players and you. Post-match interview requests now come after games that say something (goals, assists, very good or bad ratings, red cards, big matches, transfer sagas), not after every game"
+  - id: F65
+    result: pass
+    evidence: "evidence/iteration-10-lifestyle-identity.png"
+    item: "Identity: outfits with styles (the public and the papers react to them), hairstyles at the mirror, boots from the kit man, home decoration (walls, beds that help you sleep, rugs, posters, a console, books, a guitar, a camera, a home gym), hobbies with levels (guitar, reading, photography, cooking, gaming, chess), and favourite things that come from what you actually do. Shown on Lifestyle"
   - id: M1
     result: pass
     evidence: "evidence/screens/03-home.png"
@@ -185,7 +325,7 @@ brief_checklist:
     item: "Later, rivals for your position, transfer pressure, age decline and the national-team call decide whether you ever become a star."
 measures:
   - id: step-time
-    value: 68.700
+    value: 277.700
     unit: ms
     by: browser
-    detail: "mean 0.239 ms, slowest 68.700 ms, 410 steps"
+    detail: "mean 0.866 ms, slowest 277.700 ms, 410 steps"
