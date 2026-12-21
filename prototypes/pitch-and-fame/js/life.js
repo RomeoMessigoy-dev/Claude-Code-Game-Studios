@@ -68,7 +68,7 @@ const Life = (() => {
   function teammates() {
     const u = S.user; if (!u || !u.club) return [];
     const c = S.clubs[u.club];
-    return (u.youth ? c.youth : c.squad).filter(id => id !== 'U' && S.players[id]).map(id => { const p = S.players[id], r0 = relOf(id); return { id, name: p.fn + ' ' + p.ln, pos: p.pos, ca: p.ca, pa: p.pa, age: p.age, pers: p.pers, form: p.form, rel: r0.rel, mem: r0.mem, cend: p.cend, wage: p.wage, inj: p.inj, rival: u.rivalId === id }; });
+    return (u.youth ? c.youth : c.squad).filter(id => id !== 'U' && S.players[id]).map(id => { const p = S.players[id], r0 = relOf(id); return { id, name: (p.fn + ' ' + p.ln).trim(), pos: p.pos, ca: p.ca, pa: p.pa, age: p.age, pers: p.pers, form: p.form, rel: r0.rel, mem: r0.mem, cend: p.cend, wage: p.wage, inj: p.inj, rival: u.rivalId === id }; });
   }
   function relChange(id, d, why) { const r0 = relOf(id); r0.rel = clamp(r0.rel + d, -100, 100); if (why) { r0.mem.unshift({ day: S.day, text: why, d }); if (r0.mem.length > 8) r0.mem.length = 8; } }
   function teamRelAll(d) { teammates().forEach(t => relChange(t.id, d + ri(-2, 2), null)); }
@@ -77,20 +77,58 @@ const Life = (() => {
   Acts.teamOuting = a => { const t = S.players[a.id]; if (!t) return ''; if (a.yes) { if (!useEvening('Night with teammates')) return 'Already busy tonight \u2014 next time!'; relChange(a.id, 6, 'Came out with the lads'); teamRelAll(1); S.user.morale += 2; Media.paparazzi({ kind: 'restaurant', venue: pick(Data.VENUES.restaurant) }); return 'Great night!'; } relChange(a.id, -1, null); return 'No worries.'; };
   Acts.celebInvite = a => { const c = Data.CELEBS.find(x => x.name === a.name); if (a.no) return 'Next time!'; if (!useEvening('Event with ' + a.name)) return 'You were already busy tonight.'; S.user.fame += 1; S.social.seenCelebs.push(a.name); Media.paparazzi({ kind: 'celeb', celeb: c, venue: pick(Data.VENUES.event) }); return 'See you there!'; };
 
+  /** Team-mates who would ask you for advice: only once you are adviceAge or older, and at least 6 years younger and 23 or under. */
+  function juniorsOf(mates, age) { return age < T.adviceAge ? [] : mates.filter(t => t.age <= Math.min(23, age - 6)); }
+  /** Senior team-mates who give a young player advice: 30 or older and at least 6 years older than you. */
+  function eldersOf(mates, age) { return age >= T.adviceAge ? [] : mates.filter(t => t.age >= 30 && t.age - age >= 6); }
   /** Weekly training-ground moments and dressing-room dynamics. */
   function weeklyDressingRoom() {
     const u = S.user; if (!u.club) return;
     const mates = teammates(); if (!mates.length) return;
     // one training-ground moment most weeks, never the same kind twice in a row and each with a cooldown
     const D = S.dressing || (S.dressing = { last: '' });
-    const kinds = [['advice', 3, 28], ['tension', 2, 35], ['meeting', 2, 30], ['prank', 2, 45], ['fines', 1.5, 60], ['birthday', 1.5, 40], ['contest', 2, 35], ['kid', 1.2, 50], ['aux', 1, 70], ['newboy', 1.5, 30], ['review', 1.5, 60]]
-      .filter(([k, w, cd]) => k !== D.last && Fresh.ok('dr-' + k, cd) && (k !== 'newboy' || mates.some(t => S.players[t.id] && S.players[t.id].joined != null && S.day - S.players[t.id].joined < 40)));
+    const age = Player.age(), juniors = juniorsOf(mates, age), elders = eldersOf(mates, age);
+    const club = S.clubs[u.club], foreign = mates.filter(t => S.players[t.id] && club && S.players[t.id].nat !== Data.NAT_OF_LEAGUE[club.country] && S.players[t.id].joined != null && S.day - S.players[t.id].joined < 120);
+    const kinds = [['advice', 3, 28], ['veteran', 3, 28], ['tension', 2, 35], ['meeting', 2, 30], ['prank', 2, 45], ['fines', 1.5, 60], ['birthday', 1.5, 40], ['contest', 2, 35], ['kid', 1.2, 50], ['aux', 1, 70], ['newboy', 1.5, 30], ['review', 1.5, 60],
+      ['demo', 1.5, 45], ['injured', 1.5, 40], ['bus', 1.5, 45], ['diet', 1, 90], ['leak', 1, 120], ['settle', 1.5, 60], ['extra', 2, 35], ['gym', 1.5, 45], ['kitman', 0.6, 365], ['gaming', 1.5, 40]]
+      .filter(([k, w, cd]) => k !== D.last && Fresh.ok('dr-' + k, cd) && (k !== 'newboy' || mates.some(t => S.players[t.id] && S.players[t.id].joined != null && S.day - S.players[t.id].joined < 40))
+        && (k !== 'advice' || juniors.length) && (k !== 'veteran' || elders.length) && (k !== 'injured' || mates.some(t => t.inj)) && (k !== 'settle' || foreign.length));
     if (!kinds.length || !chance(0.6)) return lateAndLeaders();
     const kind = Core.wpick(kinds, x => x[1])[0]; D.last = kind; Fresh.mark('dr-' + kind);
     if (kind === 'advice') {
-      const young = mates.filter(t => t.age <= 20);
-      const t = young.length ? pick(young) : pick(mates);
+      // only a player who has been around long enough gets asked: you must be adviceAge or older, and he clearly younger
+      const t = pick(juniors);
       Inbox.add({ from: 'Training ground', subj: `${t.name} asks for advice`, body: `${t.name} (${t.age}) is struggling for confidence and asks if you can stay behind to help him.`, choices: [{ label: 'Stay behind and help', act: 'tg', args: { id: t.id, k: 'help' } }, { label: 'Tell him to figure it out', act: 'tg', args: { id: t.id, k: 'no' } }], expires: S.day + 2, def: 1 });
+    } else if (kind === 'veteran') {
+      // the other way round: a senior pro takes a young player aside
+      const t = pick(elders);
+      const what = Fresh.line('dr-vet', ['how to look after your body so you last into your thirties', 'how to handle a manager who does not rate you', 'reading a defender\u2019s hips before he commits', 'how to deal with the papers when things go wrong', 'what to do with your first big contract', 'staying calm in front of goal when the crowd is on you']);
+      Inbox.add({ from: 'Training ground', subj: `${t.name} takes you aside`, body: `${t.name} (${t.age}), one of the senior players, pulls you aside after training to talk about ${what}.`, choices: [{ label: 'Listen and take notes', act: 'tg', args: { id: t.id, k: 'listen' } }, { label: 'Ask about his career', act: 'tg', args: { id: t.id, k: 'story' } }, { label: 'Say you know what you are doing', act: 'tg', args: { id: t.id, k: 'brush' } }], expires: S.day + 2, def: 0 });
+    } else if (kind === 'demo') {
+      const drill = Fresh.line('dr-demo', ['a one-touch passing pattern', 'a first-touch turn under pressure', 'a finishing drill from cut-backs', 'a pressing trigger', 'a set-piece routine']);
+      Inbox.add({ from: club.mgr.name + ' (Manager)', subj: 'Show them how it is done', body: `The coaches want you to demonstrate ${drill} in front of the whole squad.`, choices: [{ label: 'Step up and do it', act: 'tg', args: { k: 'demo', g: drill } }, { label: 'Suggest someone else', act: 'tg', args: { k: 'quiet' } }], expires: S.day + 1, def: 0 });
+    } else if (kind === 'injured') {
+      const t = pick(mates.filter(x => x.inj));
+      Inbox.add({ from: 'Training ground', subj: `${t.name} is out injured`, body: `${t.name} is stuck at home with ${t.inj && t.inj.name ? t.inj.name.toLowerCase() : 'an injury'} and has been quiet in the group chat.`, choices: [{ label: 'Go round to see him', act: 'tg', args: { id: t.id, k: 'visit' } }, { label: 'Send him a message', act: 'tg', args: { id: t.id, k: 'msg' } }], expires: S.day + 3, def: 1 });
+    } else if (kind === 'bus') {
+      Inbox.add({ from: 'Team bus', subj: 'Cards at the back of the bus', body: 'The usual card game has started at the back of the bus on the way to the hotel.', choices: [{ label: 'Play for big stakes', act: 'tg', args: { k: 'cardsbig' } }, { label: 'Play for pennies', act: 'tg', args: { k: 'cardssmall' } }, { label: 'Headphones on, sleep', act: 'tg', args: { k: 'sleep' } }], expires: S.day + 1, def: 2 });
+    } else if (kind === 'diet') {
+      Inbox.add({ from: 'Club nutritionist', subj: 'Your body-fat numbers', body: 'The nutritionist says your numbers are fine but could be sharper, and hands you a strict four-week plan.', choices: [{ label: 'Follow it to the gram', act: 'tg', args: { k: 'diet' } }, { label: 'Follow it, except at weekends', act: 'tg', args: { k: 'cheat' } }, { label: 'Bin it', act: 'tg', args: { k: 'bin' } }], expires: S.day + 2, def: 1 });
+    } else if (kind === 'leak') {
+      const t = pick(mates);
+      Inbox.add({ from: club.mgr.name + ' (Manager)', subj: 'The team was leaked', body: `The starting line-up appeared online the night before the game. You saw ${t.name} on his phone with a journalist\u2019s name on the screen. The manager wants to know who did it.`, choices: [{ label: 'Say nothing', act: 'tg', args: { k: 'quiet' } }, { label: `Tell the manager it was ${t.name}`, act: 'tg', args: { id: t.id, k: 'grass' } }, { label: 'Have a private word with him', act: 'tg', args: { id: t.id, k: 'word' } }], expires: S.day + 2, def: 0 });
+    } else if (kind === 'settle') {
+      const t = pick(foreign);
+      Inbox.add({ from: 'Training ground', subj: `${t.name} is struggling to settle`, body: `${t.name} moved here from abroad and is finding the language and the weather hard going.`, choices: [{ label: 'Help him with the language', act: 'tg', args: { id: t.id, k: 'settle' } }, { label: 'Invite him to your family dinner', act: 'tg', args: { id: t.id, k: 'dinner' } }, { label: 'Leave him to it', act: 'tg', args: { id: t.id, k: 'quiet' } }], expires: S.day + 3, def: 2 });
+    } else if (kind === 'extra') {
+      const t = pick(mates);
+      Inbox.add({ from: 'Training ground', subj: `${t.name} wants extra sessions`, body: `${t.name} is doing extra work at 7am before training all week and asks if you want in.`, choices: [{ label: 'Join him every morning', act: 'tg', args: { id: t.id, k: 'extra' } }, { label: 'Sleep in', act: 'tg', args: { id: t.id, k: 'quiet' } }], expires: S.day + 2, def: 1 });
+    } else if (kind === 'gym') {
+      Inbox.add({ from: 'Training ground', subj: 'Gym record board', body: 'Someone has written a new squat record on the gym board and the whole squad is having a go.', choices: [{ label: 'Go for the record', act: 'tg', args: { k: 'gym' } }, { label: 'Spot for the others', act: 'tg', args: { k: 'spot' } }], expires: S.day + 1, def: 1 });
+    } else if (kind === 'kitman') {
+      Inbox.add({ from: 'Dressing room', subj: 'The kit man is retiring', body: 'The kit man is retiring after more than thirty years at the club. The players are planning a send-off.', choices: [{ label: 'Organise a collection (\u20ac1,000)', act: 'tg', args: { k: 'kitman' } }, { label: 'Sign the card', act: 'tg', args: { k: 'card' } }], expires: S.day + 3, def: 1 });
+    } else if (kind === 'gaming') {
+      Inbox.add({ from: 'Dressing room', subj: 'Video-game tournament', body: 'There is a video-game tournament in the players\u2019 lounge this week. The winner gets the best seat on the bus for a month.', choices: [{ label: 'Enter and play to win', act: 'tg', args: { k: 'gaming' } }, { label: 'Commentate instead', act: 'tg', args: { k: 'commentate' } }], expires: S.day + 2, def: 1 });
     } else if (kind === 'tension') {
       const t = mates.find(x => x.rival) || pick(mates);
       Inbox.add({ from: 'Training ground', subj: `Tension with ${t.name}`, body: `${t.name} went in hard on you in a training match. The lads are watching to see how you react.`, choices: [{ label: 'Laugh it off', act: 'tg', args: { id: t.id, k: 'laugh' } }, { label: 'Square up to him', act: 'tg', args: { id: t.id, k: 'fight' } }, { label: 'Answer with your feet: nutmeg him', act: 'tg', args: { id: t.id, k: 'skill' } }], expires: S.day + 2, def: 0 });
@@ -124,6 +162,44 @@ const Life = (() => {
     }
     lateAndLeaders();
   }
+  /** After a match you played: one small choice now and then (swap shirts, the away end, the mascot, the referee, the crowd). */
+  function postMatch(res, won, lost) {
+    const u = S.user, U = res.user; if (!U || U.mins < 30 || !chance(0.4)) return;
+    const mine = U.side, oppId = mine === 0 ? res.away.id : res.home.id, away = mine === 1, gf = mine === 0 ? res.hs : res.as, ga = mine === 0 ? res.as : res.hs;
+    const opp = S.clubs[oppId], star = opp ? opp.squad.map(id => S.players[id]).filter(Boolean).sort((a, b) => b.ca - a.ca)[0] : null;
+    const refBad = res.events.some(e => (e.t === 'pen' && e.side !== mine) || (e.t === 'red' && e.side === mine));
+    const pool = [['swap', !!star && (star.ca >= 75 || U.rating >= 7.5), 20], ['away', away && lost, 25], ['mascot', !away, 30], ['ref', refBad && lost, 30], ['crowd', won && U.rating >= 7.2, 25], ['youth', won && Player.age() >= T.adviceAge, 60]]
+      .filter(([k, ok, cd]) => ok && Fresh.ok('pm-' + k, cd));
+    if (!pool.length) return;
+    const [k] = pick(pool); Fresh.mark('pm-' + k);
+    const box = (subj, body, ch) => Inbox.add({ from: 'Full time', subj, body, choices: ch.map(([label, x, args]) => ({ label, act: 'pm', args: Object.assign({ k: x }, args || {}) })), expires: S.day + 1, def: ch.length - 1 });
+    if (k === 'swap') box(`${star.fn} ${star.ln} wants your shirt`, `At full time ${star.fn} ${star.ln} of ${opp.short} walks over and asks to swap shirts.`, [['Swap shirts', 'swap', { id: star.id, n: `${star.fn} ${star.ln} (${opp.short})` }], ['Say you have promised it to someone', 'noswap']]);
+    if (k === 'away') box('The travelling fans', `${gf}-${ga}. The away end has stayed behind after a long trip.`, [['Go over and applaud them', 'applaud'], ['Give your shirt to a fan at the front', 'shirtfan'], ['Head straight down the tunnel', 'tunnel']]);
+    if (k === 'mascot') box('The match mascot', 'The mascot who walked out with you is waiting by the tunnel with his dad.', [['Give him your shirt', 'mascot'], ['A photo and a high five', 'hifive']]);
+    if (k === 'ref') box('The referee', 'You are furious with the referee. He is walking off ahead of you.', [['Have it out with him in the tunnel', 'refgo'], ['Say it in the interview instead', 'refmedia'], ['Let it go', 'tunnel']]);
+    if (k === 'crowd') box('The crowd is singing your name', 'The whole ground is singing your name as you walk off.', [['Throw your shirt into the crowd', 'throw'], ['Point to the badge', 'badge'], ['Clap and walk off', 'clap']]);
+    if (k === 'youth') { const t = juniorsOf(teammates(), Player.age())[0]; if (t) box(`${t.name} after the game`, `${t.name} (${t.age}) is sitting in the dressing room going over his mistakes from today.`, [['Sit with him and talk it through', 'youth', { id: t.id }], ['Tell him to switch off and rest', 'rest', { id: t.id }]]); }
+  }
+  Acts.pm = a => {
+    const u = S.user;
+    switch (a.k) {
+      case 'swap': (u.shirts || (u.shirts = [])).unshift({ day: S.day, n: a.n }); if (u.shirts.length > 40) u.shirts.length = 40; u.rep += 0.5; return `${a.n}\u2019s shirt goes into your collection (${u.shirts.length}).`;
+      case 'noswap': return 'He nodded. Maybe next time.';
+      case 'applaud': u.fans = clamp(u.fans + 2, 0, 100); return 'They sang your name all the way back to the coaches.';
+      case 'shirtfan': u.fans = clamp(u.fans + 3, 0, 100); u.rep += 0.5; return 'A kid in the front row is still shaking.';
+      case 'tunnel': return '';
+      case 'mascot': u.fans = clamp(u.fans + 1, 0, 100); u.rep += 0.5; return 'He wore it to school the next day, apparently.';
+      case 'hifive': return 'High five, photo, a very happy dad.';
+      case 'refgo': u.rep -= 2; if (chance(0.5)) { pay(-Math.round(10000 * (1 + u.fame / 40)), 'Governing body fine: confronting the referee', 'Fines'); Media.news({ type: 'gossip', cred: 'confirmed', outlet: 'wire', head: `${u.ln} fined for confronting the referee`, tags: ['user'] }); return 'It was in the referee\u2019s report. You have been fined.'; } return 'You said your piece. Nothing came of it this time.';
+      case 'refmedia': u.fans = clamp(u.fans + 1, 0, 100); u.rep -= 1; Media.news({ type: 'match', cred: 'confirmed', outlet: 'dugout', head: `${u.ln} slams the referee after defeat`, tags: ['user'] }); return 'The fans agree with you. The governing body is "looking at it".';
+      case 'throw': u.fans = clamp(u.fans + 2, 0, 100); u.fame += 0.2; return 'Three people caught it. One kept it.';
+      case 'badge': u.fans = clamp(u.fans + 2, 0, 100); return 'The noise doubled.';
+      case 'clap': u.fans = clamp(u.fans + 1, 0, 100); return '';
+      case 'youth': { relChange(a.id, 7, 'Talked him through a bad game'); const p = S.players[a.id]; if (p) p.ca = Math.min(p.pa, p.ca + 0.2); u.attrs.leadership = Math.min(99, u.attrs.leadership + 0.2); return 'Twenty minutes, three clips on your phone. He looked lighter when he left.'; }
+      case 'rest': relChange(a.id, 2, null); return 'He laughed and went home.';
+    }
+    return '';
+  };
   /** Weekly off-pitch moments: a pool of small stories with cooldowns, so the week is not always about the same things. */
   function weeklyMoments() {
     const u = S.user; if (!u || !u.club || !chance(0.35)) return;
@@ -131,6 +207,8 @@ const Life = (() => {
     const pool = [
       ['rating', m === 9 && !u.youth, 300], ['mural', u.fame >= 40, 400], ['charity', (m === 6 || m === 7) && u.fame >= 15, 300], ['fan', u.fame >= 10, 30],
       ['oldcoach', true, 200], ['doc', u.fame >= 60, 500], ['school', true, 120], ['kitlaunch', !u.youth && u.fame >= 20 && (m === 7 || m === 8), 300], ['letter', true, 90],
+      ['testimonial', !u.youth && u.history.length > 0, 200], ['wedding', u.fame >= 20, 180], ['reunion', true, 365], ['auction', u.fame >= 10, 120], ['magazine', u.fame >= 30, 150], ['street', true, 90],
+      ['neighbour', true, 150], ['legend', !u.youth, 200], ['pitchname', u.fame >= 50, 1000], ['callkid', u.fame >= 15, 120], ['esports', u.fame >= 35, 400], ['wallet', true, 300],
     ].filter(([k, ok, cd]) => ok && Fresh.ok('mo-' + k, cd));
     if (!pool.length) return;
     const [k] = pick(pool); Fresh.mark('mo-' + k);
@@ -143,6 +221,18 @@ const Life = (() => {
     if (k === 'doc') box('Documentary offer', 'A streaming service wants to film a behind-the-scenes documentary about your season.', [['Accept: cameras everywhere', 'doc'], ['Decline: keep your privacy', 'quiet']], 'Your agent');
     if (k === 'school') box('School visit request', 'A local school asks if you could visit and talk to the pupils.', [['Visit the school', 'school'], ['Send a video message', 'video']]);
     if (k === 'kitlaunch') box('New kit launch shoot', 'The club wants you as a face of the new kit launch.', [['Do the shoot', 'kit'], ['Let someone else do it', 'quiet']], 'Club media');
+    if (k === 'testimonial') { const h = u.history[u.history.length - 1]; box('Testimonial invitation', `A former team-mate from ${h.club || 'your old club'} is having a testimonial match and wants you to play.`, [['Play in it', 'testi'], ['Send a video message', 'video']]); }
+    if (k === 'wedding') box('A fan\u2019s wedding', 'A fan writes that his bride is your biggest fan, and asks if you could send a message for their wedding day.', [['Turn up as a surprise', 'wedding'], ['Record a video message', 'video'], ['Send a signed shirt', 'photo']]);
+    if (k === 'reunion') box('School reunion', 'Your old school class is having a reunion. Half of them still have your posters up, the other half want tickets.', [['Go', 'reunion'], ['Skip it', 'quiet']]);
+    if (k === 'auction') box('Charity auction', 'A children\u2019s charity is holding an auction and asks for something of yours.', [['Donate your match boots', 'auction'], ['Donate a signed, framed shirt', 'auction2'], ['Decline', 'quiet']]);
+    if (k === 'magazine') box('Magazine cover', 'A magazine wants you on its cover.', [['Fashion shoot', 'mfashion'], ['A long, honest interview', 'minterview'], ['Decline', 'quiet']], 'Your agent');
+    if (k === 'street') box('Street football', 'On the way home you pass kids playing in a cage in the park, using jumpers for posts.', [['Join in', 'street'], ['Honk and wave', 'wave']]);
+    if (k === 'neighbour') box('Your neighbour complains', Fresh.line('mo-nb', ['Your neighbour says your car alarm went off at 4am three nights running.', 'Your neighbour is unhappy about the fans gathering outside your gate.', 'Your neighbour says your party went on too late.']), [['Apologise with a gift', 'nbgift'], ['Ignore it', 'nbignore']]);
+    if (k === 'legend') { const c = S.clubs[u.club]; box('Lunch with a club legend', `One of ${c ? c.short : 'the club'}\u2019s all-time greats invites you for lunch.`, [['Go and listen', 'legend'], ['You are too busy', 'quiet']]); }
+    if (k === 'pitchname') box('A pitch with your name', 'Your hometown club wants to name its new youth pitch after you.', [['Accept and open it yourself', 'pitch'], ['Ask them to name it after your first coach', 'pitchcoach']]);
+    if (k === 'callkid') box('A birthday wish', 'A boy in hospital is turning nine. His parents ask if you could call him.', [['Video call him', 'callkid'], ['Visit him in person', 'visitkid']]);
+    if (k === 'esports') box('Esports offer', 'An esports team wants you as an ambassador and co-owner.', [['Accept', 'esports'], ['Decline', 'quiet']], 'Your agent');
+    if (k === 'wallet') box('Your lost wallet', 'You lost your wallet at the petrol station. A pensioner tracked you down to return it, cash untouched.', [['Reward him and invite him to a game', 'wallet'], ['Thank him warmly', 'thank']]);
     if (k === 'letter') box('A letter from a fan', Fresh.line('mo-letter', ['A girl in hospital writes that watching you play gets her through treatment.', 'An old man writes that he has watched the club for sixty years and you are his favourite.', 'A boy writes that he started playing because of you.', 'A fan writes that your goal on his wedding day made the best day of his life even better.']), [['Write back by hand', 'write'], ['Send a signed photo', 'photo']]);
   }
   Acts.moment = a => {
@@ -163,6 +253,24 @@ const Life = (() => {
       case 'kit': u.fame += 0.8; pay(15000, 'Kit launch appearance', 'Income'); return 'The shoot went out everywhere.';
       case 'write': u.morale += 3; u.rep += 1; return 'You wrote two pages. It meant more than you expected.';
       case 'photo': u.rep += 0.5; return 'Signed and sent.';
+      case 'testi': u.rep += 2; u.morale += 2; u.fatigue = clamp(u.fatigue + 8, 0, 100); return 'Old team-mates, old jokes, and you still got a nutmeg in.';
+      case 'wedding': u.fans = clamp(u.fans + 2, 0, 100); u.rep += 2; u.fame += 0.3; Media.news({ type: 'social', cred: 'confirmed', outlet: 'clubtv', head: `${u.ln} gatecrashes a fan\u2019s wedding`, tags: ['user'] }); return 'The bride screamed. The groom asked for a selfie first.';
+      case 'reunion': u.morale += 3; S.chars.filter(c => c.role === 'Childhood friend').forEach(c => charMem(c, 'Came to the school reunion', 4)); return 'Your old PE teacher still says you should have been a defender.';
+      case 'auction': u.rep += 2; return 'Your boots went for five figures. All to the charity.';
+      case 'auction2': u.rep += 3; return 'The framed shirt was the top lot of the night.';
+      case 'mfashion': u.fame += 1; pay(Math.round(20000 * (1 + u.fame / 40)), 'Magazine cover shoot', 'Income'); return 'Ten outfits, four hours. You look unreal on the cover.';
+      case 'minterview': u.rep += 1.5; u.fame += 0.5; Media.news({ type: 'social', cred: 'confirmed', outlet: 'dugout', head: Fresh.line('mo-int', [`${u.ln}: the interview`, `${u.ln} opens up in a rare long interview`, `"I still have a lot to prove": ${u.ln} speaks`]), tags: ['user'] }); return 'Twelve pages, nothing made up. People liked what they read.';
+      case 'street': u.morale += 3; u.fans = clamp(u.fans + 1, 0, 100); if (chance(0.35)) { u.fame += 0.5; return 'Somebody filmed you scoring through the jumpers. A million views by morning.'; } return 'The kids did not believe it was you until you did the celebration.';
+      case 'nbgift': pay(-300, 'Gift for the neighbours', 'Lifestyle'); u.rep += 0.5; return 'Flowers and match tickets. Peace restored.';
+      case 'nbignore': if (chance(0.25) && u.fame >= 15) { u.rep -= 1; Media.news({ type: 'gossip', cred: 'confirmed', outlet: 'touch', head: `${u.ln} in row with neighbours`, tags: ['user'] }); return 'It ended up in the papers.'; } return 'It blew over.';
+      case 'legend': ['composure', 'decisions'].forEach(k => { u.attrs[k] = Math.min(99, u.attrs[k] + 0.2); }); u.morale += 3; return 'Two hours of stories and one piece of advice you will keep for ever.';
+      case 'pitch': u.rep += 2; u.morale += 4; S.chars.filter(c => ['Mother', 'Father'].includes(c.role)).forEach(c => charMem(c, 'Opened the pitch with your name', 6)); return 'Your name on a sign at the club where it all started.';
+      case 'pitchcoach': u.rep += 3; u.morale += 3; return 'Your first coach could not speak when he saw the sign.';
+      case 'callkid': u.rep += 1; u.morale += 2; return 'He showed you his whole sticker album, page by page.';
+      case 'visitkid': u.rep += 3; u.morale += 3; u.fatigue = clamp(u.fatigue + 2, 0, 100); return 'He was speechless for ten seconds, then did not stop talking.';
+      case 'esports': pay(Math.round(40000 * (1 + u.fame / 50)), 'Esports ambassador deal', 'Income'); u.fame += 0.5; return 'You own a slice of an esports team now.';
+      case 'wallet': pay(-500, 'Reward for returning your wallet', 'Lifestyle'); u.rep += 1; u.fans = clamp(u.fans + 1, 0, 100); Media.news({ type: 'social', cred: 'confirmed', outlet: 'ledger', head: `Honest pensioner returns ${u.ln}\u2019s wallet and gets a seat in the directors\u2019 box`, tags: ['user'] }); return 'He is coming to the next home game as your guest.';
+      case 'thank': return 'He said it was nothing. It was not.';
       case 'quiet': return '';
     }
     return '';
@@ -205,6 +313,28 @@ const Life = (() => {
       case 'aux': if (u.conf > 55 || u.captain) { teamRelAll(1); u.morale += 2; return 'The playlist was a hit. The dressing room is buzzing.'; } teamRelAll(-1); return 'The senior players took the speaker back after one song.';
       case 'welcome': relChange(a.id, 8, 'Showed him around when he arrived'); return 'He has a friend in the dressing room now.';
       case 'improve': u.trust += 1; u.tact = clamp(u.tact + 3, 0, 100); memo('manager', 2, 'Asked how to improve'); return 'Clear notes from the manager. Tactical understanding up.';
+      case 'listen': { relChange(a.id, 6, 'Listened to his advice'); ['composure', 'decisions'].forEach(k => { u.attrs[k] = Math.min(99, u.attrs[k] + 0.3); }); u.tact = clamp(u.tact + 1, 0, 100); return 'You filled two pages of your notes app. Composure and decisions up a little.'; }
+      case 'story': relChange(a.id, 8, 'Asked about his career'); u.morale += 2; return 'An hour of stories: cup finals, bad managers, one very strange transfer. He likes you.';
+      case 'brush': relChange(a.id, -8, 'Brushed off his advice'); if (chance(0.4)) teamRelAll(-1); return 'He shrugged. The senior players noticed.';
+      case 'demo': { const sk = (u.attrs.ballControl + u.attrs.firstTouch + u.attrs.shortPassing) / 3; if (chance(clamp(0.3 + sk / 140, 0.3, 0.92))) { u.trust += 2; u.conf += 3; teamRelAll(1); return `You nailed ${a.g}. The coaches used you as the example all week.`; } u.conf -= 3; return `You fluffed ${a.g} twice. The lads will not let it go.`; }
+      case 'visit': relChange(a.id, 8, 'Came round when he was injured'); u.morale += 1; return 'You brought snacks and played video games all afternoon. He needed that.';
+      case 'cardsbig': { const w = chance(0.45); const amt = Math.round(2000 * (1 + u.fame / 50)); pay(w ? amt : -amt, w ? 'Cards on the team bus' : 'Lost at cards on the team bus', 'Lifestyle'); teamRelAll(w ? 0 : 1); if (chance(0.15) && u.fame >= 20) Media.news({ type: 'gossip', cred: 'rumour', outlet: 'touch', head: `High-stakes card games on the ${S.clubs[u.club].short} team bus`, tags: ['user'] }); return w ? `You cleaned up: +${money(amt)}.` : `You lost ${money(amt)}. The lads loved it.`; }
+      case 'cardssmall': teamRelAll(1); u.morale += 1; return 'Pennies, trash talk and a lot of laughing.';
+      case 'sleep': u.fatigue = clamp(u.fatigue - 4, 0, 100); return 'You slept the whole way. Fresh legs.';
+      case 'diet': ['naturalFitness', 'stamina'].forEach(k => { u.attrs[k] = Math.min(99, u.attrs[k] + 0.4); }); u.morale -= 2; u.trust += 1; return 'Four weeks of chicken and rice. You feel sharper, if slightly miserable.';
+      case 'cheat': u.attrs.naturalFitness = Math.min(99, u.attrs.naturalFitness + 0.15); return 'Weekday saint, weekend sinner. A small gain.';
+      case 'bin': u.trust -= 1; if (chance(0.4)) { u.attrs.stamina = Math.max(1, u.attrs.stamina - 0.3); return 'The nutritionist told the manager. Your numbers slipped.'; } return 'Nobody noticed. This time.';
+      case 'grass': relChange(a.id, -20, 'Told the manager he leaked the team'); teamRelAll(-2); u.trust += 3; memo('manager', 3, 'Helped find who leaked the team'); return 'He was fined and dropped. The dressing room has gone cold on you.';
+      case 'word': relChange(a.id, -2, 'Warned him about the leak'); u.trust += 0; teamRelAll(1); return 'He went red, said it would not happen again, and it did not.';
+      case 'settle': relChange(a.id, 8, 'Helped him settle in'); u.attrs.leadership = Math.min(99, u.attrs.leadership + 0.2); return 'You taught him the important words: the ones for the referee, and "coffee".';
+      case 'dinner': relChange(a.id, 10, 'Invited him to a family dinner'); S.chars.filter(c => ['Mother', 'Father'].includes(c.role)).forEach(c => charMem(c, 'You brought a lonely team-mate to dinner', 2)); return 'Your mum adopted him on the spot.';
+      case 'extra': relChange(a.id, 5, 'Did extra sessions together'); ['finishing', 'firstTouch', 'stamina'].forEach(k => { u.attrs[k] = Math.min(99, u.attrs[k] + 0.25); }); u.fatigue = clamp(u.fatigue + 8, 0, 100); u.trust += 1; return 'A week of 7am starts. The coaches noticed. So did your legs.';
+      case 'gym': if (chance(clamp(0.15 + u.attrs.strength / 130, 0.1, 0.85))) { u.conf += 3; teamRelAll(1); return 'New record. Your name is on the board in marker pen.'; } u.conf -= 1; return 'You got stuck halfway up. The physio is not impressed.';
+      case 'spot': teamRelAll(1); return 'Three records fell with you spotting. Team player.';
+      case 'kitman': pay(-1000, 'Kit man\u2019s send-off', 'Lifestyle'); teamRelAll(2); u.rep += 1; return 'He cried when you handed him the watch. So did half the squad.';
+      case 'card': return 'Signed. "Thanks for all the socks."';
+      case 'gaming': if (chance(0.3 + (u.pers.confidence - 10) / 60)) { u.conf += 2; teamRelAll(1); return 'Champion. Front seat on the bus for a month.'; } teamRelAll(1); return 'Out in the first round to the third-choice keeper.';
+      case 'commentate': teamRelAll(2); u.morale += 2; return 'Your commentary was better than the games. Clips in the group chat.';
       case 'role': if (u.trust >= 60 && Player.form() >= 6.9) { u.trust += 2; memo('manager', 2, 'Asked for a bigger role at the right time'); return '"Keep playing like this and it is yours."'; } u.trust -= 2; memo('manager', -2, 'Asked for more without earning it'); return '"Earn it first."';
     }
     return '';
@@ -412,11 +542,21 @@ const Life = (() => {
   // ---------------- Evenings and lifestyle ----------------
   function useEvening(what) { if (S.life.evening === S.day) return false; S.life.evening = S.day; S.life.eveningWhat = what; return true; }
   function eveningFree() { return S.life.evening !== S.day; }
-  const EVENING = { restaurant: 'Dinner out', nightlife: 'Night out', event: 'Celebrity event', shopping: 'Shopping', charity: 'Charity visit', family: 'Family dinner', rest: 'Night in', film: 'Studying match film', recovery: 'Ice bath and yoga', golf: 'Golf with teammates', stream: 'Streaming video games', clinic: 'Kids\u2019 coaching clinic', podcast: 'Podcast recording', mentor: 'Mentoring a youngster', language: 'Language lesson', chef: 'Private chef night' };
+  const EVENING = { restaurant: 'Dinner out', nightlife: 'Night out', event: 'Celebrity event', shopping: 'Shopping', charity: 'Charity visit', family: 'Family dinner', rest: 'Night in', film: 'Studying match film', recovery: 'Ice bath and yoga', golf: 'Golf with teammates', stream: 'Streaming video games', clinic: 'Kids\u2019 coaching clinic', podcast: 'Podcast recording', mentor: 'Mentoring a youngster', language: 'Language lesson', chef: 'Private chef night',
+    veteran: 'Dinner with a senior pro', drills: 'Extra drills', psych: 'Sports psychologist', boxing: 'Boxing class', dance: 'Dance class', chess: 'Chess night', scout: 'Scouting the next opponent', date: 'Date night', callhome: 'Video call home', signing: 'Fan signing session', karaoke: 'Karaoke with team-mates', cook: 'Cooking at home', hospital: 'Hospital visit', studio: 'Recording studio', cinema: 'Cinema night', fishing: 'Fishing trip' };
+  /** Which evening actions you can pick right now (some depend on your age or your life). */
+  function eveningOk(kind) {
+    const age = Player.age();
+    if (kind === 'mentor') return age >= T.adviceAge;
+    if (kind === 'veteran') return age < T.adviceAge;
+    if (kind === 'date') return !!S.partner;
+    return true;
+  }
   function activity(kind, opt) {
     const u = S.user;
-    const costs = { restaurant: 450, nightlife: 1800, event: 600, shopping: 6000, charity: 10000, family: 120, rest: 0, recovery: 300, golf: 400, chef: 900, language: 150 };
+    const costs = { restaurant: 450, nightlife: 1800, event: 600, shopping: 6000, charity: 10000, family: 120, rest: 0, recovery: 300, golf: 400, chef: 900, language: 150, veteran: 250, psych: 500, boxing: 120, dance: 100, date: 700, karaoke: 300, cook: 40, studio: 2500, cinema: 60, fishing: 200 };
     if (kind === 'holiday') return holiday(opt);
+    if (!eveningOk(kind)) return kind === 'mentor' ? `Team-mates only come to you for advice once you are ${T.adviceAge}.` : kind === 'veteran' ? 'You are the senior pro now.' : 'You need a partner for a date night.';
     if (!eveningFree()) return 'You have already made plans for this evening.';
     const cost = Math.round((costs[kind] || 0) * (1 + u.fame / 60));
     if (cost && !canAfford(cost)) return 'You cannot afford that tonight.';
@@ -439,8 +579,24 @@ const Life = (() => {
       case 'stream': { u.fame += 0.3 * fresh; u.morale += 3; Object.keys(S.social.followers).forEach(k => { S.social.followers[k] = Math.round(S.social.followers[k] * (1 + 0.006 * fresh)); }); if (chance(0.07 * (21 - u.pers.temperament) / 10 + (u.pers.temperament > 14 ? 0.05 : 0))) { Media.controversy({ kind: 'social', title: 'Rage clip goes viral', cause: `${u.ln} lost his temper live on stream`, sev: 1, truth: true }); return 'You lost a ranked game and your temper. Live. Clipped.'; } return 'You streamed video games for three hours. Chat loved it.'; }
       case 'clinic': { u.rep += 3; u.fans = clamp(u.fans + 2, 0, 100); u.morale += 3; u.fatigue = clamp(u.fatigue + 4, 0, 100); Media.news({ type: 'social', cred: 'confirmed', outlet: 'clubtv', head: Fresh.line('clinic', [`${u.ln} surprises local kids with a free coaching session`, `${u.ln} runs a football clinic at his old school`, `Kids get a lesson from ${u.ln}`, `${u.ln} spends his evening with a grassroots club`]), tags: ['user'] }); return 'Forty kids, one ball each, one very tired footballer.'; }
       case 'podcast': { const risk = 0.3 * (21 - u.pers.media) / 20; if (chance(risk)) { Media.controversy({ kind: 'misquote', title: 'Podcast comments', cause: `${u.ln} made unguarded remarks on a podcast`, sev: 1, truth: true }); u.fame += 0.6; return 'It went viral. Not for the right reasons.'; } u.fame += 0.8 * fresh; u.rep += 1; Media.news({ type: 'social', cred: 'confirmed', outlet: 'dugout', head: Fresh.line('podcast', [`${u.ln} opens up on podcast: "I’m not finished yet"`, `${u.ln} reveals his pre-match routine on a podcast`, `${u.ln} names his idols in a candid podcast`, `${u.ln} talks pressure, family and goals on a podcast`]), tags: ['user'] }); return 'Two hours of good stories. Clips everywhere tomorrow.'; }
-      case 'mentor': { const t = teammates().filter(x => x.age <= 21).sort((a, b) => b.pa - a.pa)[0]; if (!t) { grow(['leadership'], 0.1); return 'There is nobody young to mentor right now. You plan sessions for the future.'; } relChange(t.id, 6, 'You mentored him'); const p = S.players[t.id]; if (p) p.ca = Math.min(p.pa, p.ca + 0.3 * fresh); grow(['leadership'], 0.2); return `You spent the evening with ${t.name} (${t.age}). He is a little better, and you are a little more of a leader.`; }
+      case 'mentor': { const t = juniorsOf(teammates(), Player.age()).sort((a, b) => b.pa - a.pa)[0]; if (!t) { grow(['leadership'], 0.1); return 'There is nobody young to mentor right now. You plan sessions for the future.'; } relChange(t.id, 6, 'You mentored him'); const p = S.players[t.id]; if (p) p.ca = Math.min(p.pa, p.ca + 0.3 * fresh); grow(['leadership'], 0.2); return `You spent the evening with ${t.name} (${t.age}). He is a little better, and you are a little more of a leader.`; }
       case 'language': { u.flags.lang = (u.flags.lang || 0) + 1; const abroad = S.clubs[u.club] && S.clubs[u.club].country !== u.nat; if (abroad) { teamRelAll(1); u.trust = clamp(u.trust + 0.5, 0, 100); u.morale += 2; } return u.flags.lang === 6 ? 'You can hold a real conversation now. Moving abroad will be much easier.' : abroad ? 'Your teammates laugh at your accent, but they appreciate the effort.' : `Lesson ${u.flags.lang}. ${u.flags.lang < 6 ? 'At 6 lessons, moving abroad becomes much easier.' : 'You keep it fresh.'}`; }
+      case 'veteran': { const t = eldersOf(teammates(), Player.age()).sort((a, b) => b.age - a.age)[0]; if (!t) { grow(['decisions'], 0.08); return 'There is no senior pro in the squad right now, so you read a legend\u2019s autobiography instead.'; } relChange(t.id, 6, 'Dinner where he gave you advice'); grow(['composure', 'decisions', 'positioning'], 0.15); u.tact = clamp(u.tact + 1, 0, 100); return `Dinner with ${t.name} (${t.age}). ${Fresh.line('ev-vet', ['He told you which habits ended careers he had seen.', 'He drew the shape of the team on a napkin and showed you where the space is.', 'He told you to save half of every pay cheque. Then he paid.', 'He told you about the season he nearly quit, and why he did not.'])}`; }
+      case 'drills': { if (u.pos === 'GK') grow(['gkReflexes', 'gkHandling', 'gkDiving'], 0.12); else grow(['finishing', 'longShots', 'volleys'], 0.12); u.fatigue = clamp(u.fatigue + 6, 0, 100); u.sharp = clamp(u.sharp + 2, 0, 100); return u.pos === 'GK' ? 'Two hundred shots faced under the floodlights. Hands like glue.' : 'Two hundred shots under the floodlights. Your technique feels grooved.'; }
+      case 'psych': { u.conf = clamp(u.conf + 6 * fresh, 0, 100); grow(['composure', 'concentration'], 0.12); return fresh < 1 ? 'Another session. Useful, but you covered most of it last time.' : 'Breathing, visualisation, a plan for when the crowd turns. Confidence up.'; }
+      case 'boxing': { grow(['strength', 'aggression'], 0.12); u.fatigue = clamp(u.fatigue + 6, 0, 100); return 'Pads, ropes and a coach who did not care who you were. Stronger.'; }
+      case 'dance': { grow(['agility', 'balance'], 0.12); u.morale += 1; if (chance(0.15) && u.fame >= 25) { u.fame += 0.3; return 'Somebody filmed it. Your footwork is going viral for the wrong kind of footwork.'; } return 'Hips, rhythm and balance. Your coach would approve.'; }
+      case 'chess': { grow(['decisions', 'concentration', 'vision'], 0.08); return Fresh.line('ev-chess', ['You lost three games in a row, then won the fourth. Thinking two moves ahead.', 'A club chess night. You beat the physio and nobody else.', 'Online chess until midnight. Your rating went up; so did your patience.']); }
+      case 'scout': { const f = Comp.userFixtures(S.day + 1, 1)[0]; if (!f) { grow(['anticipation'], 0.06); return 'No game coming up, so you watched old clips instead.'; } const opp = Comp.sideName(f.h === u.club ? f.a : f.h); u.tact = clamp(u.tact + 2 * fresh, 0, 100); grow(['anticipation', 'positioning'], 0.1); return `You watched ${opp} from the stands. You know which full-back is slow to turn.`; }
+      case 'date': { const p = char(S.partner); charMem(p, Fresh.line('ev-date', ['Date night at a rooftop restaurant', 'A cooking class together', 'A late film and street food', 'A walk by the river after dinner']), 6); u.morale += 4; Media.paparazzi({ kind: 'restaurant', venue: pick(Data.VENUES.restaurant), lowKey: true }); return `A night with ${p.name}. Your phone stayed in your pocket.`; }
+      case 'callhome': { const fam = S.chars.filter(c => ['Mother', 'Father', 'Brother', 'Sister', 'Childhood friend'].includes(c.role)); fam.forEach(c => charMem(c, 'Long video call', 2)); const abroad = S.clubs[u.club] && S.clubs[u.club].country !== u.nat; u.morale += abroad ? 4 : 2; return abroad ? 'An hour on the phone with home. It helped more than you expected.' : 'Everyone talked at once. Your dad asked about your defending again.'; }
+      case 'signing': { u.fans = clamp(u.fans + 2 * fresh, 0, 100); u.fame += 0.2; u.fatigue = clamp(u.fatigue + 2, 0, 100); pay(Math.round(3000 * (1 + u.fame / 40)), 'Club shop signing session', 'Income'); return 'Three hundred shirts signed. Your hand hurts.'; }
+      case 'karaoke': { teamRelAll(2); u.morale += 4; if (chance(0.2) && u.fame >= 15) { u.fame += 0.3; Media.news({ type: 'gossip', cred: 'confirmed', outlet: 'touch', head: Fresh.line('ev-kar', [`Video: ${u.ln} murders a power ballad at team karaoke`, `${u.ln}\u2019s karaoke night goes viral`]), tags: ['user'] }); return 'Somebody posted it. You are trending for your singing.'; } return 'You and the left-back did a duet. The squad will never forget it.'; }
+      case 'cook': { if (chance(0.2)) { u.morale -= 1; return 'Smoke alarm. Takeaway. Next time.'; } grow(['naturalFitness'], 0.04); u.morale += 1; return 'Salmon, rice, greens. Your nutritionist would be proud.'; }
+      case 'hospital': { u.rep += 4; u.morale += 3; Media.news({ type: 'social', cred: 'confirmed', outlet: 'clubtv', head: Fresh.line('ev-hosp', [`${u.ln} spends the evening on a children\u2019s ward`, `${u.ln} surprises young patients with gifts`, `Smiles on the ward as ${u.ln} visits`]), tags: ['user'] }); return 'You went to cheer them up. They cheered you up.'; }
+      case 'studio': { if (chance(0.3)) { u.fans = clamp(u.fans - 1, 0, 100); u.fame += 0.4; Media.news({ type: 'gossip', cred: 'confirmed', outlet: 'starwatch', head: `${u.ln} releases a song. Critics are not kind`, tags: ['user'] }); return 'You released a track. Critics hated it. It got a million plays anyway.'; } u.fame += 0.8; u.morale += 3; return 'You recorded a verse on a friend\u2019s track. It is actually good.'; }
+      case 'cinema': { u.morale += 3; u.fatigue = clamp(u.fatigue - 2, 0, 100); return 'A film, popcorn and two hours of not being a footballer.'; }
+      case 'fishing': { u.morale += 3; u.fatigue = clamp(u.fatigue - 6, 0, 100); grow(['composure'], 0.05); return Fresh.line('ev-fish', ['Six hours, one fish, total calm.', 'You caught nothing and loved every minute.', 'A lake, a flask of tea and no phone signal.']); }
       case 'chef': { grow(['stamina', 'naturalFitness'], 0.08); u.fatigue = clamp(u.fatigue - 4, 0, 100); u.morale += 1; return 'A nutritionist-approved feast. Your body will thank you in the 85th minute.'; }
     }
     return '';
@@ -505,6 +661,6 @@ const Life = (() => {
   };
   Acts.myBday = a => { const u = S.user; if (a.k === 'party') { if (useEvening('Birthday party')) { pay(-Math.round(3000 * (1 + u.fame / 30)), 'Birthday party', 'Lifestyle'); teamRelAll(2); u.morale += 6; Media.paparazzi({ kind: 'event', venue: 'his birthday party' }); } return 'What a night.'; } if (a.k === 'family') { S.chars.forEach(c => charMem(c, 'Spent your birthday with them', 4)); u.morale += 4; return 'Lovely.'; } u.trust += 1; return 'Back to work.'; };
 
-  return { init, chars, char, charMem, charEvent, interact, teammates, relChange, teamRelAll, teamChem, memo, weeklyDressingRoom, weeklyMoments, pay, canAfford, weeklyPay, matchBonus, monthly, buy, sell, hire, invest, startBiz, sellBiz,
+  return { init, chars, char, charMem, charEvent, interact, teammates, relChange, teamRelAll, teamChem, memo, weeklyDressingRoom, weeklyMoments, postMatch, eveningOk, pay, canAfford, weeklyPay, matchBonus, monthly, buy, sell, hire, invest, startBiz, sellBiz,
     marketability, monthlySponsors, sponsorPosted, sponsorReact, sponsorDeals, attendPromo, signatureBoots, useEvening, eveningFree, activity, onMove, daily, taxRate, relOf };
 })();

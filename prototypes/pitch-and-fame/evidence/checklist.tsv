@@ -45,3 +45,9 @@ F51	pass	evidence/iteration-8-handbags.png	2822 shoulder collisions and 23 shoul
 F52	pass	evidence/iteration-8-keeper-claim.png	Keeper caught a cross ('Keeper's!'); 20 test crosses: 6 claims, 13 attacker headers, 1 left alone
 F53	pass	evidence/iteration-8-celebration.png	New celebrations and team-mate hugs after a goal; conceding keeper kneels
 S34	pass	evidence/iteration-8-faceoff-face.png	Every part listed in the slice is shown in the iteration-8 screenshots and checked in the 40-match test
+F54	pass	evidence/iteration-9-inbox-age31.png	At 20 Mentor is hidden and senior pros advise you (iteration-9-inbox-age20.png); at 31 a 21-year-old asks you. Two-season careers: start 20 -> 0 requests, 4 veterans; start 31 -> 12 requests, all from 23 or under; 16 to 22 -> 0
+F55	pass	evidence/iteration-9-inbox-age20.png	All 11 new moments fired and every choice ran in two-season careers with no errors or broken values
+F56	pass	evidence/iteration-9-lifestyle-age20.png	31 evening options listed; all 15 new evenings ran in the test careers; the senior-pro dinner and mentoring toasts in iteration-9-evening-age20/31.png
+F57	pass	evidence/iteration-9-lifestyle-age31.png	The new moments fired in the test careers (wedding, reunion, auction, magazine, street football, neighbour, legend, pitch name, birthday call, esports, wallet) and every choice ran
+F58	pass	evidence/iteration-9-lifestyle-age31.png	Shirt swaps, away end, mascot, referee, crowd and young team-mate choices fired after played matches; 3-4 shirts collected per two seasons
+S35	pass	evidence/iteration-9-inbox-age31.png	Each part is in the test careers and screenshots above

@@ -198,6 +198,7 @@ const Time = (() => {
     // media and social
     Media.matchReport(res, f);
     if (played) Media.postMatchInterview(res);
+    if (played && c.kind !== 'youth') Life.postMatch(res, won, lost);
     Social.reactTo(played ? (U.rating >= 7.3 ? 'praise' : U.rating < 6 ? 'criticism' : 'mixed') : lost ? 'criticism' : 'support', 'match');
     if (played && U.goals > 0 && c.kind !== 'intl') {
       const oppId = mine === 0 ? res.away.id : res.home.id;

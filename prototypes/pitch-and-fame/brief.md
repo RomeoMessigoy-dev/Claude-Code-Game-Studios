@@ -1849,6 +1849,8 @@ Do not replace existing working systems unnecessarily. Inspect the current proje
 
 Do not claim something is implemented unless it actually works. Test every animation and gameplay mechanic before considering this system complete.
 
+After play: Make it for players to ask advice I have to be 30+ because if I'm 20 and somebody 19 asks for advice it shouldn't be like that also add way more actions because it feels repetitive
+
 **Pitch:** Live a pro footballer's whole life — academy to legend — where every match, headline, post, deal and argument feeds the next chapter of your story.
 
 **Genre:** career & life sim (management sim + life sim + choice-driven story) *(inferred (strong))*
@@ -1938,7 +1940,11 @@ From the first month you start on the bench at most stages: minutes must be earn
 - [x] Physical play: bodies never overlap; the stronger, heavier player gives less ground; collisions are shoulder to shoulder with a stumble for the one who loses, and a much stronger defender can knock the ball loose with a shoulder charge; carriers shield; defenders throw themselves into the line of a shot; fouled players are helped up by a team-mate; players who fouled argue with the referee, arms out
 - [x] Keepers: a set stance and a side-to-side shuffle when the opposition is near his goal; dives at full stretch for high balls and smothering low ones; comes out and claims crosses (catches or punches), then gets up; rolls the ball out or punts it; kneels after conceding
 - [x] Celebrations and emotions: new celebrations (pointing to the crowd, kissing the badge, calm walk with arms out) alongside the aeroplane, knee slide, flip, dance and shush; team-mates hug the scorer; the substitutes warming up jump for the goal; frustration after a miss (kicking the air), hands on hips and on head; the conceding keeper on his knees. Goal kinds (chip, volley, finesse, sliding finish) are named in the match report
-## Your systems
+- [x] Advice by age: team-mates only ask you for advice (and you can only mentor a youngster) once you are 30 (tuning value adviceAge), and only someone at least 6 years younger and 23 or under asks. Before 30 it is the other way round: senior pros of 30+ take you aside to pass on what they know, and you can have dinner with one in the evening
+- [x] More training-ground moments: a senior pro's advice, demonstrating a drill in front of the squad, visiting an injured team-mate, cards on the team bus, the nutritionist's plan, the leaked line-up, helping a foreign team-mate settle, 7am extra sessions, the gym record board, the kit man's send-off, a video-game tournament (alongside the eleven from before), each with its own choices and cooldown
+- [x] More evening actions: extra shooting or goalkeeping drills, sports psychologist, boxing, dance class, chess, scouting your next opponent from the stands, date night (with a partner), video call home, fan signing session, karaoke, cooking at home, children's hospital visit, recording studio, cinema, fishing trip; dinner with a senior pro before 30, mentoring after
+- [x] More life moments: testimonial invitations, a fan's wedding, school reunion, charity auction, magazine cover, street football in the park, a complaining neighbour, lunch with a club legend, a youth pitch named after you, a sick boy's birthday call, an esports offer, a returned wallet
+- [x] After the final whistle: now and then a choice after a game you played: swap shirts with the opponent's best player (your collection shows on Lifestyle), applaud or give your shirt to the away end after a defeat, the mascot, having it out with the referee (can bring a fine), throwing your shirt into the crowd, and after 30 talking a young team-mate through his mistakes## Your systems
 - Player creation & career stages · in the slice
 - Attributes & development / training · in the slice
 - Match simulation & statistics · in the slice
@@ -1973,6 +1979,7 @@ From the first month you start on the bench at most stages: minutes must be earn
 - Playable pixel match (engine, stadium and sprites, controls, matchday, results into the career) · in the slice
 - Talent potential choice, beefs (career and on the pitch), match animation and effects, goal replays · in the slice
 - Face-offs and stare-downs, movement states, skill moves, shot and pass kinds, physical play, keeper claims, celebrations · in the slice
+- Advice by age, more training-ground moments, evening actions, life moments and post-match choices · in the slice
 
 ## Keep
 -
@@ -1994,6 +2001,11 @@ From the first month you start on the bench at most stages: minutes must be earn
 
 ## Bugs and fixes
 Found while testing, and fixed. Each was reproduced before the fix and checked after it.
+
+Iteration 9 (advice by age, more actions). Each entry: what went wrong, why, the fix, how it was tested.
+- Younger players asked you for advice when you were barely older than them (you at 20, him at 19). Cause: the advice moment picked any team-mate 20 or under, whatever your age, and the Mentor evening had no age check. Fix: you must be 30 (adviceAge) and he at least 6 years younger and 23 or under; before 30 senior pros advise you instead, and Mentor a youngster only shows from 30. Tested over two-season careers: starting at 20, no one asked you for advice and senior pros advised you 4 times; starting at 31, 12 advice requests (every one from a player 23 or under) and no senior-pro advice; a career from 16 to 22 had no advice requests. Screenshots of Lifestyle and the inbox at 20 and 31.
+- A player with no first name (Casemiro) was written with a double space ("Dinner with  Casemiro"). Fix: the team-mate list trims names. Tested in the browser.
+- Remaining problems: post-match choices come from the inbox, not on the full-time screen; a few new moments (testimonials, a foreign team-mate settling) are rare because they need a past club or a recent foreign signing.
 
 Iteration 8 (face-offs, animation and gameplay system). Each entry: what went wrong, why, the fix, how it was tested.
 - Goals fell to 2.1 a match: nearly every mid-range shot had become a slow, curling finesse shot that scored about 7% of the time, and free kicks hit the wall 29 times in 29. Cause: the new shot kinds made curl the default for any angled shot, and free kicks had no path over the wall. Fix: an ordinary shot is a placed shot; finesse only from beyond 16 m and no slower than a placed shot; a free kick is solved to clear a 2.3 m wall at 9.15 m and drop under the bar. Tested over 40 matches: 2.83 goals a match (2.88 before this iteration). Aimed corner shots by you: 71 goals in 270 over 11 seeds, against 65 in 270 before.

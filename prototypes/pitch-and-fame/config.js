@@ -42,7 +42,8 @@ window.CONFIG = {
   replaySpeed: { value: 0.55, min: 0.25, max: 1, step: 0.05 },       // goal replays play at this fraction of real speed
   screenShake: { value: 1, min: 0, max: 2, step: 0.1 },              // strength of screen shake on shots, posts and goals (0 turns it off)
   // ---- Beefs ------------------------------------------------------------------------------
-  beefMax: { value: 3, min: 1, max: 6, step: 1 },                    // most beefs you can have running at once
+  beefMax: { value: 3, min: 1, max: 6, step: 1 },
+  adviceAge: { value: 30, min: 25, max: 35, step: 1 },                // you must be this old before team-mates ask you for advice or you can mentor; younger, senior pros advise you                    // most beefs you can have running at once
   beefWeeklyChance: { value: 0.045, min: 0, max: 0.3, step: 0.005 }, // base weekly chance a new beef starts (fame and temperament add to it)
   beefReachBase: { value: 0.42, min: 0.1, max: 0.9, step: 0.02 },    // base chance reaching out privately ends a beef (heat lowers it)
   skillBase: { value: 0.4, min: 0.1, max: 0.8, step: 0.02 },        // base chance a skill move beats the nearest defender (dribbling v tackling adds to it)
