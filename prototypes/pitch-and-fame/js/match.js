@@ -27,7 +27,10 @@ const Match = (() => {
     const u = S.user;
     return { id: 'U', name: u.fn + ' ' + u.ln, short: u.ln, pos: u.pos, ca: Player.overall(), user: true };
   }
-  function npcCard(p) { return { id: p.id, name: p.fn + ' ' + p.ln, short: p.ln, pos: p.pos, ca: p.ca, user: false }; }
+  function npcCard(p) { return { id: p.id, name: p.fn + ' ' + p.ln, short: p.ln, pos: p.pos, ca: p.ca, user: false, traits: p.traits || [] }; }
+  /** An NPC injury goes on his record; injury-prone players get hurt more often and for longer. */
+  function injure(p, d) { if (p.fragile) d = Math.round(d * 1.3); p.inj = d; (p.injH = p.injH || []).push({ day: S.day, days: d }); if (p.injH.length > 8) p.injH.shift(); }
+  const has = (p, t) => !!(p && p.traits && p.traits.includes(t));
 
   /** Selection for the user's next match: 'start', 'bench' or 'out', with the reason. */
   function selection(clubId, comp) {
@@ -43,7 +46,7 @@ const Match = (() => {
     const slotPos = slots[bestSlot];
     const ovr = Player.overallFor(u.attrs, slotPos === u.pos ? u.pos : slotPos) * (0.7 + 0.3 * bestF);
     const rotate = comp && (comp.kind === 'cup' && comp.round <= 2 || comp.kind === 'friendly');
-    const mine = ovr + (u.trust - 50) * 0.12 + (Player.form() - 6.6) * 2 + (u.sharp - 60) * 0.03 - Math.max(0, u.fatigue - 30) * 0.08 + (u.tact - 50) * 0.03 + (rotate ? 3 : 0);
+    const mine = ovr + (u.trust - 50) * 0.12 + (Player.form() - 6.6) * 2 + (u.sharp - 60) * 0.03 - Math.max(0, u.fatigue - 30) * 0.08 + (u.tact - 50) * 0.03 + (rotate ? 3 : 0) + Boss.selectionBonus();
     const pool = (comp && comp.youth ? c.youth : c.squad).filter(id => id !== 'U' && S.players[id] && !S.players[id].inj);
     const rivals = pool.map(id => S.players[id]).map(p => ({ p, sc: p.ca * (0.7 + 0.3 * fam(p.pos, slotPos)) + (rotate ? -2 : 0) })).sort((a, b) => b.sc - a.sc);
     const sameSlotCount = slots.filter(s => s === slotPos).length;
@@ -72,7 +75,7 @@ const Match = (() => {
     });
     const bench = pool.filter(p => !used.has(p.id)).sort((a, b) => b.ca - a.ca).slice(0, sel && sel.role === 'bench' ? 6 : 7);
     if (sel && sel.role === 'bench') bench.unshift(Object.assign(userCard(), { slotPos: sel.slotPos }));
-    return { kind: 'club', id: cid, name: c.name, short: c.short, col: c.col, crest: c.crest, form: c.mgr.form, style: c.mgr.style, mgr: c.mgr.name, xi, bench, morale: c.morale, chem: c.chem };
+    return { kind: 'club', id: cid, name: c.name, short: c.short, col: c.col, crest: c.crest, form: c.mgr.form, style: c.mgr.style, tac: c.mgr.tac || Living.TAC[c.mgr.style] || Living.TAC.Balanced, mgr: c.mgr.name, xi, bench, morale: c.morale, chem: c.chem, cap: c.stadium.cap, fans: c.fans || 50, country: c.country };
   }
 
   /** Build a national side from the nation's best available players. */
@@ -92,7 +95,7 @@ const Match = (() => {
     });
     const bench = pool.filter(p => !used.has(p.id)).sort((a, b) => b.ca - a.ca).slice(0, 7);
     if (includeUser && includeUser.role === 'bench') bench.unshift(Object.assign(userCard(), { slotPos: includeUser.slotPos }));
-    return { kind: 'nation', id: code, name: n.name, short: n.name, col: n.col, crest: 0, form, style: n.coach.style, mgr: n.coach.name, xi, bench, morale: 60, chem: 65 };
+    return { kind: 'nation', id: code, name: n.name, short: n.name, col: n.col, crest: 0, form, style: n.coach.style, tac: Living.TAC[n.coach.style] || Living.TAC.Balanced, mgr: n.coach.name, xi, bench, morale: 60, chem: 65, cap: 55000, fans: 70, country: code };
   }
 
   function lineStr(side, group) {
@@ -142,10 +145,60 @@ const Match = (() => {
     tackle: ['Superb tackle from {p}.', '{p} reads it and intercepts.'],
     offside: ['{p} is caught offside.'],
     corner: ['Corner to {t}.'],
+    press: ['{t} press high and {p} is robbed on the edge of the box!', '{p} dwells on it and {t} pounce.', 'The trap springs: {t} win it back high up the pitch from {p}.', '{p} is hounded into a mistake by the {t} press.'],
+    counter: ['{t} break at pace into the space behind {o}\u2019s high line!', 'Lightning counter from {t}: three passes and they are through.', '{o} are caught pushed up and {t} race clear.', '{t} spring forward the moment they win it.'],
+    spell: ['{t} are camped in the {o} half.', 'Wave after wave from {t}.', '{o} cannot get out: {t} are all over them.', 'All {t} now: {o} are hanging on.'],
+    spellHome: ['The crowd roars {t} forward; {o} are pinned back.', 'The noise rises and {t} smell blood.', 'This ground is shaking: {t} pour forward.', 'Every tackle cheered: {t} have {o} on the rack.'],
   };
-  const line = (k, o) => Core.fill(pick(LINES[k]), o);
+  const line = (k, o) => Core.fill(Fresh.line('c-' + k, LINES[k]), o);
 
   /** Play a full match minute by minute. comp: { name, kind, importance, knockout, neutral, youth }. */
+  /** Weather by country and month. Each kind changes passing, chances, shot quality and fatigue. */
+  const WEATHER = {
+    clear: { label: 'Clear', pass: 0, ch: 1, xg: 1, tired: 1 },
+    cloud: { label: 'Overcast', pass: 0, ch: 1, xg: 1, tired: 1 },
+    rain: { label: 'Rain', pass: -0.03, ch: 1.02, xg: 1.05, tired: 1.05, err: 1.3 },
+    storm: { label: 'Driving rain', pass: -0.06, ch: 0.9, xg: 1, tired: 1.15, err: 1.6 },
+    wind: { label: 'Strong wind', pass: -0.04, ch: 0.95, xg: 0.88, tired: 1.05 },
+    snow: { label: 'Snow', pass: -0.06, ch: 0.88, xg: 0.95, tired: 1.2, err: 1.4 },
+    heat: { label: 'Heat', pass: -0.01, ch: 0.93, xg: 1, tired: 1.6 },
+    cold: { label: 'Bitter cold', pass: -0.01, ch: 0.98, xg: 1, tired: 0.95 },
+  };
+  const WARM = ['ESP', 'POR', 'ITA', 'KSA'], SOUTH = ['BRA', 'ARG'];
+  function weather(country, day) {
+    let mo = Core.dateOf(day).m; if (SOUTH.includes(country)) mo = (mo + 5) % 12 + 1;
+    const winter = [12, 1, 2].includes(mo), summer = [6, 7, 8].includes(mo), warm = WARM.includes(country) || SOUTH.includes(country);
+    const w = { clear: 3, cloud: 3, rain: warm ? 1 : 2.5, storm: warm ? 0.2 : 0.6, wind: 0.8 };
+    if (winter && !warm) { w.snow = country === 'GER' || country === 'USA' ? 0.6 : 0.25; w.cold = 1.2; }
+    if (summer || (warm && ![12, 1, 2].includes(mo))) w.heat = warm ? (summer ? 3 : 0.8) : 0.6;
+    if (country === 'KSA') { w.rain = 0.1; w.storm = 0; w.heat = winter ? 0.5 : 4; }
+    const k = Core.wpick(Object.keys(w), x => w[x]);
+    const temp = Math.round(k === 'heat' ? r(29, 38) : k === 'snow' || k === 'cold' ? r(-6, 2) : winter ? r(1, 10) : summer ? r(18, 28) : r(8, 19));
+    return Object.assign({ k, temp }, WEATHER[k]);
+  }
+  /** Crowd: how full, how loud. Derbies, finals and big nights raise it; a sulking fan base lowers it. */
+  function crowd(H, comp) {
+    if (comp.kind === 'friendly' || comp.kind === 'youth') return { n: Math.round((H.cap || 20000) * r(0.1, 0.3)), atmos: 25, label: 'Sparse' };
+    const imp = comp.importance || 1;
+    const fill = clamp(0.62 + (H.fans || 50) / 250 + (imp - 1) * 0.25 + (comp.derby ? 0.12 : 0) + r(-0.05, 0.05), 0.35, 1);
+    const atmos = Math.round(clamp(30 + fill * 35 + (comp.derby ? 18 : 0) + (imp - 1) * 22 + (comp.knockout ? 6 : 0) + Math.log10(Math.max(1000, H.cap || 20000)) * 3 - 12, 10, 100));
+    return { n: Math.round((H.cap || 20000) * fill), atmos, label: atmos >= 85 ? 'Cauldron' : atmos >= 70 ? 'Loud' : atmos >= 50 ? 'Lively' : atmos >= 35 ? 'Quiet' : 'Flat' };
+  }
+  /** One side's tactics read against the other's: what each team gains or gives away. */
+  function matchup(me, op) {
+    const e = T.tacticEffect, a = me.tac || {}, b = op.tac || {};
+    return {
+      squeeze: a.press === 'High' ? 3 * e : a.press === 'Low' ? -1 * e : 0,                     // midfield strength taken off the opponent
+      turnover: a.press === 'High' ? 0.006 * e : a.press === 'Mid' ? 0.002 * e : 0,           // high regains that become chances
+      counter: (b.line === 'High' ? 0.005 : b.line === 'Mid' ? 0.0015 : 0) * (a.tempo === 'Fast' ? 1.6 : 0.8) * (a.line === 'Deep' ? 1.4 : 1) * e,
+      block: a.line === 'Deep' ? 1 - 0.1 * e : 1,                                             // chances the opponent creates against us
+      tempo: a.tempo === 'Fast' ? 1 + 0.06 * e : a.tempo === 'Patient' ? 1 - 0.03 * e : 1,
+      poss: a.tempo === 'Patient' ? 0.04 * e : a.press === 'High' ? 0.02 * e : a.line === 'Deep' ? -0.05 * e : 0,
+      corners: a.width === 'Wide' ? 1.4 : a.width === 'Narrow' ? 0.8 : 1,
+      tiring: a.press === 'High' ? 1.45 : 1,
+    };
+  }
+
   function play(home, away, comp) {
     const H = home, A = away;
     const sides = [H, A];
@@ -156,14 +209,19 @@ const Match = (() => {
     sides.forEach(s => s.xi.forEach(p => { ps(p.id).on = 0; p.off = false; }));
     let tact = [0, 0]; // -1 defensive, 0 normal, 1 attacking
     let subs = [0, 0];
-    const homeAdv = comp.neutral ? 0 : T.homeAdvantage;
+    const W = weather(comp.neutral ? (A.country || H.country) : H.country, S.day), we = T.weatherEffect;
+    const Wx = { pass: W.pass * we, ch: 1 + (W.ch - 1) * we, xg: 1 + (W.xg - 1) * we, tired: 1 + (W.tired - 1) * we, err: 1 + ((W.err || 1) - 1) * we };
+    const CR = comp.neutral ? { n: Math.round(r(0.75, 1) * 60000), atmos: Math.round(r(60, 85)), label: 'Neutral venue' } : crowd(H, comp);
+    const homeAdv = comp.neutral ? 0 : T.homeAdvantage * (1 + (CR.atmos - 55) / 90 * T.atmosphereWeight);
+    const MU = [matchup(H, A), matchup(A, H)];
+    const mom = [0, 0], momLine = [];
     // user tracking
     const U = { inXI: false, side: -1, mins: 0, on: -1, off: 999, goals: 0, assists: 0, shots: 0, sot: 0, xg: 0, keyPasses: 0, dribbles: 0, dribblesWon: 0, tackles: 0, interceptions: 0, passes: 0, passOk: 0, fouls: 0, yellow: 0, red: 0, saves: 0, errors: 0, bigMiss: 0, rating: 6.0, injured: false, subOn: false };
     sides.forEach((s, i) => { if (s.xi.some(p => p.user)) { U.inXI = true; U.side = i; U.on = 0; } else if (s.bench.some(p => p.user)) U.side = i; });
     const uSide = U.side >= 0 ? sides[U.side] : null;
     const uCard = uSide ? (uSide.xi.find(p => p.user) || uSide.bench.find(p => p.user)) : null;
     const I = INSTR[S.user.instr] || INSTR.balanced;
-    const um = uSide ? userMod(uSide, sides[1 - U.side], comp, uCard && uCard.fam) : 1;
+    const um = uSide ? userMod(uSide, sides[1 - U.side], comp, uCard && uCard.fam) * (uSide.kind === 'club' ? 0.95 + Boss.tacticalFit().v * 0.08 : 1) : 1;
     const uOnPitch = () => uSide && uSide.xi.some(p => p.user && !p.off);
     const ev = (m, t, side, text, pid) => events.push({ m, t, side, text, pid });
     const keeper = s => s.xi.find(p => p.slotPos === 'GK' && !p.off) || s.xi[0];
@@ -171,10 +229,11 @@ const Match = (() => {
     const strength = (i, m) => {
       const s = sides[i], o = sides[1 - i];
       const red = st.red[i] * 4;
-      const tired = Math.max(0, m - 60) * 0.03;
+      const tired = Math.max(0, m - 58) * 0.03 * Wx.tired * MU[i].tiring;
+      const sq = m < 65 ? MU[1 - i].squeeze : MU[1 - i].squeeze * 0.4;
       return {
         att: lineStr(s, 'ATT') * 0.6 + lineStr(s, 'MID') * 0.4 - red - tired + tact[i] * 2.5 + (i === 0 ? homeAdv * 10 : 0),
-        mid: lineStr(s, 'MID') - red - tired + (i === 0 ? homeAdv * 8 : 0),
+        mid: lineStr(s, 'MID') - red - tired - sq + (i === 0 ? homeAdv * 8 : 0),
         def: lineStr(s, 'DEF') * 0.7 + lineStr(s, 'GK') * 0.3 - red - tired - tact[i] * 2.5 + (i === 0 ? homeAdv * 6 : 0),
       };
     };
@@ -182,28 +241,32 @@ const Match = (() => {
 
     function pickShooter(s, setPiece) {
       const cands = s.xi.filter(p => !p.off && p.slotPos !== 'GK');
-      return wpick(cands, p => (SHOOT_W[p.slotPos] || 1) * Math.pow(p.ca / 70, 3) * (p.user ? I.att * um * T.playerInvolvement * (S.user.attrs.finishing > 70 ? 1.15 : 1) : 1) * (setPiece && p.user ? (S.user.attrs.freeKicks / 60) : 1));
+      return wpick(cands, p => (SHOOT_W[p.slotPos] || 1) * Math.pow(p.ca / 70, 3) * (has(p, 'Shoots from distance') || has(p, 'Arrives late in the box') ? 1.3 : 1) * (p.user ? I.att * um * T.playerInvolvement * (S.user.attrs.finishing > 70 ? 1.15 : 1) : 1) * (setPiece && p.user ? (S.user.attrs.freeKicks / 60) : 1));
     }
     function pickAssist(s, shooter) {
       const cands = s.xi.filter(p => !p.off && p.id !== shooter.id);
       return wpick(cands, p => (ASSIST_W[p.slotPos] || 1) * Math.pow(p.ca / 70, 2.5) * (p.user ? um * T.playerInvolvement * (0.7 + (S.user.attrs.vision + S.user.attrs.shortPassing) / 200) : 1));
     }
-    function shotQuality(shooter) {
-      const big = chance(0.12);
+    function shotQuality(shooter, kind) {
+      const big = chance(kind === 'counter' ? 0.38 : kind === 'press' ? 0.28 : 0.12);
       let xg = big ? r(0.3, 0.75) : Math.max(0.02, Math.pow(rng(), 2.2) * 0.25);
+      if (has(shooter, 'Shoots from distance') && !big && chance(0.4)) xg = r(0.02, 0.06);
+      xg *= Wx.xg;
       if (shooter.slotPos === 'CB' || shooter.slotPos === 'CDM') xg *= 0.8;
       return { xg, big };
     }
     function finishProb(shooter, xg, gk, side) {
       let fin = shooter.ca;
       if (shooter.user) { const a = S.user.attrs; fin = (a.finishing * 2 + a.composure + a.positioning + (xg < 0.08 ? a.longShots : a.volleys * 0.3 + a.finishing * 0.7)) / 5 * um; }
-      return clamp(xg * (1 + (fin - 65) / 70) * (1 - (gk.ca - 65) / 160), 0.01, 0.95);
+      else fin += has(shooter, 'Clinical finisher') ? 6 : has(shooter, 'Wasteful in front of goal') ? -6 : 0;
+      const gkc = gk.ca + (has(gk, 'Shot-stopper') ? 5 : 0) - (has(gk, 'Prone to spills') ? 5 : 0) - (Wx.err - 1) * 8;
+      return clamp(xg * (1 + (fin - 65) / 70) * (1 - (gkc - 65) / 160), 0.01, 0.95);
     }
 
     function doShot(i, m, kind) {
       const s = sides[i], o = sides[1 - i];
       const shooter = kind === 'pen' ? penTaker(s) : pickShooter(s, kind === 'fk');
-      let { xg, big } = kind === 'pen' ? { xg: 0.78, big: true } : kind === 'fk' ? { xg: r(0.04, 0.1), big: false } : shotQuality(shooter);
+      let { xg, big } = kind === 'pen' ? { xg: 0.78, big: true } : kind === 'fk' ? { xg: r(0.04, 0.1), big: false } : shotQuality(shooter, kind);
       const gk = keeper(o);
       st.shots[i]++; st.xg[i] += xg; ps(shooter.id);
       if (shooter.user) { U.shots++; U.xg += xg; }
@@ -211,17 +274,18 @@ const Match = (() => {
       const onT = chance(Math.min(0.95, p + 0.32));
       if (chance(p)) {
         st.goals[i]++; st.sot[i]++;
+        mom[i] = clamp(mom[i] + 0.55 + (i === 0 ? (CR.atmos - 50) / 250 * T.atmosphereWeight : 0), -1, 1.2); mom[1 - i] = Math.max(0, mom[1 - i] - 0.3);
         let ast = null;
         if (kind !== 'pen' && kind !== 'fk' && chance(0.74)) { ast = pickAssist(s, shooter); ps(ast.id).a++; if (ast.user) { U.assists++; U.keyPasses++; } }
         ps(shooter.id).g++;
         if (shooter.user) { U.goals++; U.sot++; if (kind !== 'pen' && xg < 0.07 && comp.kind !== 'friendly') { const w = S.user.flags.wonder || (S.user.flags.wonder = []); w.push({ season: S.season, comp: comp.name, kind: kind === 'fk' ? 'free kick' : 'long-range strike' }); if (w.length > 6) w.shift(); } }
-        const how = kind === 'pen' ? 'from the penalty spot' : kind === 'fk' ? 'with a stunning free kick' : pick(LINES.how);
-        ev(m, 'goal', i, Core.fill(pick(LINES.goal), { p: shooter.name, t: s.short, how, how2: pick(LINES.how2) }) + (ast ? ` Assist: ${ast.name}.` : ''), shooter.id);
+        const how = kind === 'pen' ? 'from the penalty spot' : kind === 'fk' ? 'with a stunning free kick' : Fresh.line('c-how', LINES.how);
+        ev(m, 'goal', i, Core.fill(Fresh.line('c-goal', LINES.goal), { p: shooter.name, t: s.short, how, how2: Fresh.line('c-how2', LINES.how2) }) + (ast ? ` Assist: ${ast.name}.` : ''), shooter.id);
         events[events.length - 1].ast = ast ? ast.id : null;
         // conceding side: did the user make an error?
         if (uOnPitch() && U.side === 1 - i && ['CB','RB','LB','GK','CDM','RWB','LWB'].includes(uCard.slotPos) && chance(0.12 * (1.6 - (S.user.attrs.concentration + S.user.attrs.decisions) / 140))) { U.errors++; ev(m, 'error', 1 - i, `${uCard.name} was caught out for that one.`, 'U'); }
       } else if (onT) {
-        st.sot[i]++; st.saves[1 - i]++; ps(gk.id).sv++;
+        st.sot[i]++; st.saves[1 - i]++; ps(gk.id).sv++; mom[i] = Math.min(1.2, mom[i] + 0.12);
         if (gk.user) U.saves++;
         if (shooter.user) U.sot++;
         ev(m, 'save', i, line('save', { k: gk.name, p: shooter.name }), shooter.id);
@@ -324,8 +388,9 @@ const Match = (() => {
 
     function minute(m) {
       const sh = strength(0, m), sa = strength(1, m);
-      let possH = 1 / (1 + Math.exp(-(sh.mid - sa.mid) * 0.07)) + (styleP[H.style] || 0) - (styleP[A.style] || 0) - tact[0] * 0.03 + tact[1] * 0.03;
+      let possH = 1 / (1 + Math.exp(-(sh.mid - sa.mid) * 0.07)) + (styleP[H.style] || 0) - (styleP[A.style] || 0) - tact[0] * 0.03 + tact[1] * 0.03 + MU[0].poss - MU[1].poss;
       possH = clamp(possH, 0.25, 0.75);
+      mom[0] *= 0.93; mom[1] *= 0.93;
       st.poss[0] += possH; st.poss[1] += 1 - possH;
       const k = 0.09 * T.upsetFactor / 0.55 * 0.55;
       const late = m > 80 ? 1.15 : 1;
@@ -333,16 +398,24 @@ const Match = (() => {
         const me = i ? sa : sh, them = i ? sh : sa;
         const share = i ? 1 - possH : possH;
         const countersBoost = (sides[i].style === 'Counter-attack' ? 0.15 : 0);
-        const p = T.chanceRate * (share * 2 * 0.65 + 0.35 + countersBoost) * Math.exp((me.att - them.def) * k * 0.6) * late * (1 + tact[i] * 0.12);
+        const momF = 1 + T.momentumWeight * clamp(mom[i] - mom[1 - i], -1, 1);
+        const p = T.chanceRate * (share * 2 * 0.65 + 0.35 + countersBoost) * Math.exp((me.att - them.def) * k * 0.6) * late * (1 + tact[i] * 0.12) * MU[i].tempo * MU[1 - i].block * Wx.ch * momF;
         if (chance(p * 0.5)) doShot(i, m, 'open');
+        // pressing regains and counters: where the two tactics meet
+        const pressers = sides[i].xi.filter(q => !q.off && has(q, 'Presses relentlessly')).length;
+        if (m < 75 && chance(MU[i].turnover * (1 + pressers * 0.25) * (1 - Math.max(0, m - 60) / 40))) { const o = sides[1 - i]; const v = pick(o.xi.filter(q => !q.off && q.slotPos !== 'GK' && !q.user)) || o.xi[1]; ev(m, 'press', i, Core.fill(Fresh.line('m-press', LINES.press), { t: sides[i].short, p: v.name }), v.id); doShot(i, m, 'press'); }
+        const runners = sides[i].xi.filter(q => !q.off && has(q, 'Runs in behind')).length;
+        if (chance(MU[i].counter * (1 + runners * 0.2) * Math.exp((lineStr(sides[i], 'ATT') - lineStr(sides[1 - i], 'DEF')) * 0.03))) { ev(m, 'counter', i, Core.fill(Fresh.line('m-counter', LINES.counter), { t: sides[i].short, o: sides[1 - i].short }), null); doShot(i, m, 'counter'); }
         if (chance(0.0028)) { const vict = pickShooter(sides[i]); ev(m, 'pen', i, line('pen', { t: sides[i].short, p: vict.name }), vict.id); doShot(i, m, 'pen'); }
         if (chance(0.13 * (sides[1 - i].style === 'High press' ? 1.2 : 1))) foul(i, m);
         if (chance(0.025)) { st.off[i]++; if (chance(0.15)) { const pl = pickShooter(sides[i]); ev(m, 'offside', i, line('offside', { p: pl.name }), pl.id); if (pl.user) U.offsides = (U.offsides || 0) + 1; } }
-        if (chance(0.03)) st.corners[i]++;
+        if (chance(0.03 * MU[i].corners)) st.corners[i]++;
         const passes = Math.round(share * r(8, 12));
-        st.passes[i] += passes; st.passOk[i] += Math.round(passes * clamp(0.72 + (me.mid - 65) / 150, 0.6, 0.92));
+        st.passes[i] += passes; st.passOk[i] += Math.round(passes * clamp(0.72 + (me.mid - 65) / 150 + Wx.pass + (MU[i].poss > 0.03 ? 0.02 : 0), 0.55, 0.93));
       });
       userActions(m);
+      if (m % 5 === 0) momLine.push([m, Math.round((mom[0] - mom[1]) * 100) / 100]);
+      [0, 1].forEach(i => { if (mom[i] - mom[1 - i] > 0.75 && m > 10 && m < 88 && !events.some(e => e.t === 'spell' && e.side === i && m - e.m < 20)) ev(m, 'spell', i, Core.fill(Fresh.line('m-spell', i === 0 && CR.atmos >= 60 ? LINES.spellHome : LINES.spell), { t: sides[i].short, o: sides[1 - i].short })); });
       // tactical changes late on
       if (m === 70 || m === 80) [0, 1].forEach(i => {
         const diff = st.goals[i] - st.goals[1 - i];
@@ -353,7 +426,7 @@ const Match = (() => {
       // NPC injury
       if (chance(0.0035)) {
         const i = ri(0, 1); const s = sides[i]; const v = pick(s.xi.filter(p => !p.off && !p.user));
-        if (v && S.players[v.id]) { S.players[v.id].inj = ri(4, 45); ev(m, 'inj', i, line('inj', { p: v.name }), v.id); v.off = true; v.injured = true;
+        if (v && S.players[v.id]) { injure(S.players[v.id], ri(4, 45)); ev(m, 'inj', i, line('inj', { p: v.name }), v.id); v.off = true; v.injured = true;
           const b = s.bench.filter(p => !p.user && (p.pos === 'GK') === (v.slotPos === 'GK'))[0]; if (b && subs[i] < 5) { const idx = s.xi.indexOf(v); s.bench = s.bench.filter(x => x !== b); b.slotPos = v.slotPos; b.fam = fam(b.pos, v.slotPos); s.xi[idx] = b; subs[i]++; ps(b.id).on = m; ev(m, 'sub', i, line('sub', { t: s.short, p: b.name, q: v.name }), b.id); } }
       }
       // user injury
@@ -367,6 +440,18 @@ const Match = (() => {
     const st1 = ri(1, 3), st2 = ri(2, 6);
     for (let m = 1; m <= 45 + st1; m++) minute(Math.min(m, 45));
     ev(45, 'ht', -1, `Half-time: ${H.short} ${st.goals[0]}-${st.goals[1]} ${A.short}`);
+    // half-time: a manager whose side is losing or being overrun changes something
+    [0, 1].forEach(i => {
+      const s = sides[i], o = sides[1 - i], behind = st.goals[i] < st.goals[1 - i], overrun = st.xg[1 - i] - st.xg[i] > 0.8;
+      if (!(behind || overrun) || !chance(0.65)) return;
+      const t = Object.assign({}, s.tac || {});
+      let how;
+      if (t.press !== 'High' && (behind || chance(0.5))) { t.press = 'High'; how = 'press higher'; }
+      else if (t.line === 'High' && o.tac && o.tac.tempo === 'Fast') { t.line = 'Mid'; how = 'drop the line to stop the runs in behind'; }
+      else { t.tempo = 'Fast'; how = 'play quicker and more direct'; }
+      s.tac = t; MU[i] = matchup(s, o); MU[1 - i] = matchup(o, s);
+      ev(46, 'tactic', i, `Half-time change from ${s.mgr}: ${s.short} ${how}.`);
+    });
     for (let m = 46; m <= 90 + st2; m++) minute(Math.min(m, 90));
     let et = false, pens = null;
     if (comp.knockout && st.goals[0] === st.goals[1] && !comp.firstLeg && (!comp.aggregate || comp.aggregate[0] + st.goals[0] === comp.aggregate[1] + st.goals[1])) {
@@ -418,7 +503,8 @@ const Match = (() => {
 
     const res = {
       day: S.day, comp: comp.name, compId: comp.id, kind: comp.kind, home: { id: H.id, name: H.name, short: H.short, col: H.col, kind: H.kind }, away: { id: A.id, name: A.name, short: A.short, col: A.col, kind: A.kind },
-      hs: st.goals[0], as: st.goals[1], et, pens, events, timeline,
+      hs: st.goals[0], as: st.goals[1], et, pens, events, timeline, mom: momLine,
+      cond: { w: W.label, k: W.k, temp: W.temp, crowd: CR.n, atmos: CR.atmos, atmosLabel: CR.label, derby: !!comp.derby }, tac: [H.tac, A.tac], style: [H.style, A.style],
       stats: { poss: [Math.round(st.poss[0] / (st.poss[0] + st.poss[1]) * 100), 0], shots: st.shots, sot: st.sot, xg: st.xg.map(x => Math.round(x * 100) / 100), corners: st.corners, fouls: st.fouls, yel: st.yel, red: st.red, off: st.off, saves: st.saves, passes: st.passes, passAcc: st.passes.map((p, i) => p ? Math.round(st.passOk[i] / p * 100) : 0) },
       lineups: sides.map((s, i) => ({ form: s.form, mgr: s.mgr, xi: s.xi.map(p => ({ id: p.id, name: p.name, pos: p.slotPos, user: !!p.user, rating: p.user ? U.rating : (pstat.get(p.id) || {}).rating, g: (pstat.get(p.id) || {}).g || 0, a: (pstat.get(p.id) || {}).a || 0, subOn: (pstat.get(p.id) || {}).on || 0 })), bench: s.bench.map(p => ({ id: p.id, name: p.name, pos: p.pos, user: !!p.user })) })),
       user: U.side >= 0 ? Object.assign({}, U, { inSquad: true }) : null, motm: motm ? motm.name : '', motmId: motm ? motm.id : null,
@@ -475,8 +561,13 @@ const Match = (() => {
     const sh = h.str, sa = a.str;
     const k = 0.09 * T.upsetFactor / 0.55;
     const adv = comp.neutral ? 0 : T.homeAdvantage;
-    const lh = 1.38 * Math.exp((sh - sa) * k * 0.5) * (1 + adv);
-    const la = 1.12 * Math.exp((sa - sh) * k * 0.5) * (1 - adv * 0.5);
+    // tactics and crowd also shape quick results: a high line against a fast counter leaks, two low blocks bore
+    const tH = h.mgr && h.mgr.tac, tA = a.mgr && a.mgr.tac, e = T.tacticEffect * 0.5;
+    const muH = tH && tA ? matchup({ tac: tH }, { tac: tA }) : null, muA = tH && tA ? matchup({ tac: tA }, { tac: tH }) : null;
+    const crowdF = h.fans != null && !comp.neutral ? 1 + (h.fans - 50) / 400 * T.atmosphereWeight + (comp.derby ? 0.04 : 0) : 1;
+    const tf = (x, y) => x ? (1 + (x.tempo - 1) * e) * (1 + (y.block - 1) * e) * (1 + x.counter * 12 * e) : 1;
+    const lh = 1.38 * Math.exp((sh - sa) * k * 0.5) * (1 + adv * crowdF) * tf(muH, muA);
+    const la = 1.12 * Math.exp((sa - sh) * k * 0.5) * (1 - adv * 0.5 * crowdF) * tf(muA, muH);
     let hs = poisson(lh), as = poisson(la);
     let pens = null;
     const scorers = [];
@@ -492,7 +583,7 @@ const Match = (() => {
         scorers.push(sc.id);
         if (chance(0.74)) { const ap = wpick(xi.filter(p => p !== sc), p => (ASSIST_W[p.pos] || 1) * Math.pow(p.ca / 70, 2.5)); if (ap) { ap.s.as++; ap.t.as++; } }
       }
-      if (comp.kind !== 'friendly') xi.slice(0, 12).forEach(p => { p.s.a++; p.t.a++; if (!conc && p.pos === 'GK') p.s.cs++; if (nationMode) p.caps++; const rt = 6.4 + gauss(0, 0.5) + (p.ca - 70) * 0.02; p.s.r += rt; p.form = p.form * 0.8 + rt * 0.2; if (chance(0.012)) p.inj = ri(3, 40); });
+      if (comp.kind !== 'friendly') xi.slice(0, 12).forEach(p => { p.s.a++; p.t.a++; if (!conc && p.pos === 'GK') p.s.cs++; if (nationMode) p.caps++; const rt = 6.4 + gauss(0, 0.5) + (p.ca - 70) * 0.02; p.s.r += rt; p.form = p.form * 0.8 + rt * 0.2; if (chance(p.fragile ? 0.02 : 0.011)) injure(p, ri(3, 40)); });
     };
     credit(h, hs, as); credit(a, as, hs);
     if (comp.knockout && !comp.firstLeg) {
@@ -502,5 +593,5 @@ const Match = (() => {
     return { hs, as, pens, scorers };
   }
 
-  return { INSTR, play, quick, quickSides, selection, clubSide, nationSide, fam, styleFit };
+  return { WEATHER, weather, crowd, matchup, INSTR, play, quick, quickSides, selection, clubSide, nationSide, fam, styleFit };
 })();

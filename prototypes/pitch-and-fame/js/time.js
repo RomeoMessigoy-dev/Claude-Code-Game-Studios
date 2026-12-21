@@ -66,8 +66,9 @@ const Time = (() => {
   function dayStart() {
     const t = dateOf(S.day), u = S.user;
     if (t.m === 7 && t.d === 1) { seasonRoll(); u.fame = clamp(u.fame, 0, 100); return; }
-    if (t.wd === 1) { World.weekly(); Story.weekly(); Life.weeklyDressingRoom(); Player.weeklyAgeing(); Media.interviewOffer(); Save.auto(); }
-    if (t.wd === 5) Life.weeklyPay();
+    if (t.wd === 1) { World.weekly(); Story.weekly(); Life.weeklyDressingRoom(); Player.weeklyAgeing(); Media.interviewOffer(); Media.punditWeek(); Save.auto(); }
+    if ((t.d === 1 || t.d === 15) && u.club) Media.contextual();
+    if (t.wd === 5) { Life.weeklyPay(); if (u.club && !u.youth) Boss.weeklyGrade(); }
     if (t.d === 1) {
       World.monthly(); Life.monthly(); Life.monthlySponsors(); Transfers.monthly();
       const diffs = Player.monthlyReport();
@@ -75,6 +76,7 @@ const Time = (() => {
       if (c) Inbox.add({ from: (u.youth ? 'Academy coach' : 'First-team coach') + ' (' + c.short + ')', subj: 'Monthly development report', body: devReport(diffs) });
       if (u.flags.injured && !u.inj) u.flags.injured = 0;
       if (t.m !== 7 && t.m !== 8) Awards.playerOfMonth();
+      Boss.minutesReview();
     }
     if (t.m === 4 && t.d === 1) NT.createTournament();
     if (t.m === 5 && t.d === 1 && Player.age() >= 33 && !u.flags.retireAsked) { u.flags.retireAsked = S.season; Inbox.add({ from: 'Your thoughts', subj: 'Is this the end?', body: `You are ${Player.age()}. Your body is telling you things. Retire at the end of the season?`, choices: [{ label: 'Retire this summer', act: 'retire', args: { yes: 1 } }, { label: 'One more year', act: 'retire', args: { yes: 0 } }], expires: S.day + 20, def: 1, important: 1 }); }
@@ -103,6 +105,7 @@ const Time = (() => {
     if (c.kind === 'intl') sel = NT.selection(u.callup.nat); else sel = Match.selection(u.club, Comp.compInfo(f));
     S.nextSel = { fid: f.id, sel };
     const opp = Comp.sideName(f.h === u.club || f.h === (u.callup && u.callup.nat) ? f.a : f.h);
+    if (c.kind !== 'intl' && c.kind !== 'friendly') Media.pressConference(opp);
     Inbox.add({ from: c.kind === 'intl' ? S.nations[u.callup.nat].coach.name : (S.clubs[u.club].mgr.name + ' (Manager)'), subj: `Team news: ${opp} tomorrow`, body: `${sel.role === 'start' ? 'You start.' : sel.role === 'bench' ? 'You are on the bench.' : 'You are not in the squad.'} ${sel.why || ''}. Set your personal instruction in the Match Centre.`, kind: 'teamnews' });
   }
 
@@ -155,6 +158,7 @@ const Time = (() => {
     if (played && U.yellow && c.kind !== 'friendly') { u.yellowsTally = (u.yellowsTally || 0) + 1; if (u.yellowsTally >= 5) { u.yellowsTally = 0; u.susp = (u.susp || 0) + 1; Inbox.add({ from: 'Governing body', subj: 'Suspended: five yellow cards', body: 'You will miss the next match.' }); } }
     // player state
     if (played) Player.afterMatch(U.mins, U.rating); else if (sel.role === 'bench') Player.afterMatch(0, 0);
+    if (played && res.cond && (res.cond.k === 'heat' || res.cond.k === 'storm' || res.cond.k === 'snow')) u.fatigue = Core.clamp(u.fatigue + U.mins / 90 * (res.cond.k === 'heat' ? 7 : 4) * T.weatherEffect, 0, 100);
     if (played && U.injured) {
       const inj = Player.injure('match');
       if (inj) injuryInbox(inj);
@@ -214,9 +218,16 @@ const Time = (() => {
     const y = S.season;
     Awards.seasonLog();
     Story.gradeObjectives();
+    Story.chapterEnd();
     if (u.contract && u.contract.loyalty && u.contract.start < y) Life.pay(u.contract.loyalty, 'Loyalty bonus', 'Bonuses');
     Comp.endSeason();
+    Living.seasonEnd();
+    Legacy.seasonEnd();
     if (u.flags.retiring || Player.age() >= 40) { retire(); return; }
+    // a breakthrough season: the first one where a young player becomes a regular and plays well
+    { const s = u.season, avg = s.apps ? s.ratingSum / s.apps : 0; if (!u.flags.breakthrough && !u.youth && Player.age() <= 23 && s.apps >= 25 && avg >= 7.0) { u.flags.breakthrough = S.season; u.fame += 4; Media.news({ type: 'feature', cred: 'confirmed', outlet: 'ledger', head: `Season review: ${u.fn} ${u.ln}'s breakthrough year`, body: `${s.apps} appearances, ${s.goals} goals, ${s.assists} assists and an average rating of ${avg.toFixed(2)}. A year ago few outside ${u.club ? S.clubs[u.club].name : 'the club'} knew the name.`, tags: ['user'] }); } }
+    const drift = Dev.userSeasonDrift();
+    Inbox.add({ from: 'Development coach', subj: 'End-of-season development review', body: `${Dev.userRead()}${drift.why.length ? ' What shaped this season: ' + drift.why.join(', ') + '.' : ''} ${drift.k > 0.8 ? 'The staff think you have more in you than they believed a year ago.' : drift.k < -0.8 ? 'The staff are less sure how far you will go.' : 'Their view of your ceiling has not changed much.'}` });
     Transfers.seasonEnd();
     World.seasonRoll();
     Object.values(S.players).forEach(p => { p.s = { a: 0, g: 0, as: 0, r: 0, cs: 0 }; delete p.cg; });
@@ -227,9 +238,14 @@ const Time = (() => {
     if (u.club && !u.youth) Comp.addFriendlies(y + 1, u.club);
     World.setExpectations();
     Story.seasonObjectives();
+    Story.chapterStart();
     S.story.benched = 0;
     // a youth player who never made it is released at 19
-    if (u.youth && Player.age() >= 19) { const c = S.clubs[u.club]; c.youth = c.youth.filter(x => x !== 'U'); u.youth = false; u.club = null; u.contract = null; Inbox.add({ from: c.name + ' Academy', subj: 'Released by the academy', body: 'We will not be offering you a professional contract. Other clubs will see what we saw.' }); Media.news({ type: 'transfer', cred: 'confirmed', outlet: 'ledger', head: `${c.name} release academy graduate ${u.ln}`, body: 'Free agent at 19.', tags: ['user'] }); Transfers.freeAgency(); }
+    // academy scholarship at 17: a small wage and a two-year deal
+    if (u.youth && Player.age() === 17 && !u.flags.scholar) { const c = S.clubs[u.club]; u.flags.scholar = { club: c.id, wage: Math.round(Math.max(60, World.wageFor(Player.overall(), c.country, 4) * 0.4) / 10) * 10, start: S.season }; Inbox.add({ from: c.name + ' Academy', subj: 'Academy scholarship contract', body: `You have signed a two-year scholarship: ${Core.money(u.flags.scholar.wage)} a week while you study and train full time. The first-team manager watches the academy games.`, important: 1 }); }
+    // at 19 the academy decides: a professional deal and a loan for those close enough, release for the rest
+    if (u.youth && Player.age() >= 19 && Player.overall() >= S.clubs[u.club].level - 16) { const c = S.clubs[u.club]; Story.firstTeamCall(true); u.flags.scholar = null; if (Player.overall() < c.level - 8) Transfers.offerLoan(true); }
+    if (u.youth && Player.age() >= 19) { const c = S.clubs[u.club]; u.flags.scholar = null; c.youth = c.youth.filter(x => x !== 'U'); u.youth = false; u.club = null; u.contract = null; Inbox.add({ from: c.name + ' Academy', subj: 'Released by the academy', body: 'We will not be offering you a professional contract. Other clubs will see what we saw.' }); Media.news({ type: 'transfer', cred: 'confirmed', outlet: 'ledger', head: `${c.name} release academy graduate ${u.ln}`, body: 'Free agent at 19.', tags: ['user'] }); Transfers.freeAgency(); }
     if (!u.club) Transfers.freeAgency();
     Inbox.add({ from: 'Calendar', subj: `Season ${Core.seasonLabel(y + 1)} begins`, body: 'Pre-season starts today. The summer transfer window is open until 31 August.' });
     Save.auto();
@@ -275,8 +291,10 @@ const Game = (() => {
     if (!u.youth) Comp.addFriendlies(2026, u.club);
     Object.values(S.clubs).forEach(World.recalcStrength);
     World.setExpectations();
+    Living.ensureAll();
     u.clubStats = { clubId: u.club, apps: 0, goals: 0, assists: 0, since: S.season };
     Story.seasonObjectives();
+    Story.chapterStart();
     const c = S.clubs[u.club];
     Inbox.add({ from: c.mgr.name + (u.youth ? ' (Academy director)' : ' (Manager)'), subj: `Welcome to ${c.name}`, body: `${Player.STAGES[o.stage].desc} I play ${c.mgr.form} with a ${c.mgr.style.toLowerCase()} style. ${u.youth ? 'Impress in the U18 league and the first team will notice.' : 'Pre-season starts now: show me what you can do.'} First: what do you want to focus on in training this week?`,
       choices: [{ label: 'Technical work (control, dribbling)', act: 'weekFocus', args: { k: 'technical' } }, { label: 'Physical work (gym, speed)', act: 'weekFocus', args: { k: 'physical' } }, { label: 'Learn the system (tactical)', act: 'weekFocus', args: { k: 'tactical' } }], expires: 6, def: 2, important: 1 });

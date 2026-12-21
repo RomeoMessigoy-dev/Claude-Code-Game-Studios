@@ -122,6 +122,8 @@ const Save = (() => {
   function restore(state) { S = state; Core.seed(S.rs || 1); migrate(); Comp.index(); }
   /** Careers saved before the real competition names: rename their leagues (the clubs stay as they were). */
   function migrate() {
+    if (typeof Dev !== 'undefined') { Dev.ensureAll(); if (S.user) Dev.userDev(); }
+    if (typeof Living !== 'undefined') Living.ensureAll();
     Object.values(S.leagues || {}).forEach(lg => {
       const L = Data.LEAGUES[lg.country]; if (!L) return;
       const name = lg.youth ? L.top + ' U18 Academy League' : lg.tier === 1 ? L.top : L.lower[lg.tier - 2];

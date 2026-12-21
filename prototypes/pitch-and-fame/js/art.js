@@ -131,6 +131,7 @@ const Art = (() => {
     awards: 'M7 4 H17 V8 A5 5 0 0 1 7 8 Z M12 13 V17 M8 20 H16 M7 5 H4 C4 8 5 9 7 9 M17 5 H20 C20 8 19 9 17 9',
     career: 'M4 19 L9 13 L13 16 L20 7 M15 7 H20 V12',
     world: 'M12 3 A9 9 0 1 0 12.01 3 M3 12 H21 M12 3 C8 7 8 17 12 21 C16 17 16 7 12 3',
+    history: 'M4 4 V9 H9 M4.6 9 A8 8 0 1 1 4 13 M12 8 V12 L15 14',
     save: 'M5 4 H16 L20 8 V20 H5 Z M8 4 V9 H15 V4 M8 14 H17 V20 H8 Z',
     next: 'M6 5 L14 12 L6 19 M14 5 L20 12 L14 19',
     play: 'M7 4 L19 12 L7 20 Z',

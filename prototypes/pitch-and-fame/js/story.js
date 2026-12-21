@@ -56,6 +56,13 @@ const Story = (() => {
       case 'denial': { const cl = S.clubs[e.club]; Media.resolveStory(e.story); Media.news({ type: 'transfer', cred: 'confirmed', outlet: 'wire', head: `${cl.name} deny interest in ${u.ln}`, body: `"There is no truth in it," said sporting director ${cl.sd}. The Daily Touchline\u2019s exclusive appears to have been wrong.`, tags: ['user', 'transfer'] }); break; }
       case 'siblingBiz': { const c = Life.char(e.char); if (!c) return; const ok = chance(0.6); Life.charMem(c, ok ? 'The business you funded is thriving' : 'The business you funded failed', ok ? 8 : -2); if (ok) { Life.pay(Math.round(c.goal.amount * 0.5), `${c.name} repays part of the loan`, 'Family'); } Inbox.add({ from: c.name, subj: ok ? 'The shop is doing great!' : 'Bad news about the shop', body: ok ? 'Thanks to you, the barbershop is full every day. Here\u2019s something back.' : 'It didn\u2019t work out. I\u2019m sorry. I\u2019ll pay you back one day.' }); break; }
       case 'friendLeak': { const c = Life.char(e.char); if (!c || c.rel > 25) return; Media.controversy({ kind: 'leak', title: 'Leaked private messages', cause: `Private messages between ${u.ln} and an old friend, ${c.name}, were sold to a tabloid`, sev: 2, truth: chance(0.5) }); Life.charMem(c, 'Sold your messages to the press', -30); break; }
+      case 'trial': { const c = S.clubs[e.club]; S.transfer.trial = null; if (!c || u.club) return;
+        const ovr = Player.overall();
+        // the trial is a week of training games: ability against the club's level, sharpness, confidence and freshness decide it
+        const p = clamp(0.5 + (ovr - c.level) / 12 + (u.sharp - 50) / 250 + (u.conf - 50) / 250 + (u.fatigue < 40 ? 0.05 : -0.08), 0.05, 0.92);
+        if (chance(p)) { Inbox.add({ from: c.mgr.name + ' (Manager, ' + c.short + ')', subj: 'Trial: we want to sign you', body: `You impressed in training and in the behind-closed-doors game. ${c.name} are offering a contract.`, important: 1 }); Transfers.openNeg('free', c.id, 0); Life.memo && Life.memo('manager', 2, 'Impressed on trial'); }
+        else { const why = ovr < c.level - 4 ? 'the level was a step too high for now' : u.sharp < 45 ? 'you looked short of match sharpness' : u.conf < 40 ? 'you looked nervous in the trial game' : 'they went with another player in your position'; S.transfer.trialFails = (S.transfer.trialFails || 0) + 1; Inbox.add({ from: c.name, subj: 'Trial unsuccessful', body: `Thank you for your time. The staff felt ${why}. We will not be offering a contract.` }); if (c.tier <= 2) Media.news({ type: 'transfer', cred: 'reliable', outlet: 'goalmouth', head: `${u.ln} leaves ${c.name} trial without a deal`, body: `Staff felt ${why}.`, tags: ['user'] }); }
+        return; }
       case 'comeback': { if (u.inj) { schedule({ kind: 'comeback', day: S.day + u.inj.days + 1 }); return; } Media.news({ type: 'feature', cred: 'confirmed', outlet: 'ledger', head: `The long road back: inside ${u.ln}\u2019s recovery`, body: 'Months of rehab, doubt and quiet work in an empty gym. Now the hard part: getting back to where he was.', tags: ['user'] }); u.fans = clamp(u.fans + 4, 0, 100); Social.reactTo('support', 'comeback'); Life.charEvent('family', 'comeback'); break; }
       case 'adShoot': { Inbox.add({ from: e.brand, subj: 'Advert shoot', body: `${e.brand} want you on set for a TV advert. It takes an evening.`, choices: [{ label: 'Do the shoot', act: 'adShoot', args: { brand: e.brand } }, { label: 'Reschedule (they won\u2019t love it)', act: 'adShoot', args: { brand: e.brand, no: 1 } }], expires: S.day + 3, def: 1 }); break; }
     }
@@ -112,9 +119,10 @@ const Story = (() => {
   }
   Acts.newMgr = a => { if (a.k === 'intro') { S.user.trust += 4; Life.memo('manager', 3, 'Introduced himself on day one'); return 'He appreciated it.'; } return ''; };
 
-  function firstTeamCall() {
+  function firstTeamCall(atNineteen) {
     const u = S.user, c = S.clubs[u.club];
     if (!u.youth) return;
+    u.flags.scholar = null;
     c.youth = c.youth.filter(x => x !== 'U'); c.squad.push('U');
     u.youth = false; u.trust = 50;
     const off = Transfers.makeOffer(c, 'renewal');
@@ -207,25 +215,75 @@ const Story = (() => {
   function weekly() {
     const u = S.user;
     const enemy = S.media.journalists.filter(j => j.rel < -20).sort((a, b) => a.rel - b.rel)[0];
-    if (enemy && S.lastResult && S.lastResult.rating < 6.4 && chance(0.4)) {
+    if (enemy && S.lastResult && S.lastResult.rating < 6.4 && chance(0.4) && Fresh.once('overrated-' + enemy.id, 50)) {
       const memo = enemy.mem[enemy.mem.length - 1];
-      Media.news({ type: 'opinion', cred: 'confirmed', journo: enemy, head: `${enemy.name}: ${u.ln} is overrated`, body: `${memo ? 'He has not forgotten: ' + memo.text.toLowerCase() + '. ' : ''}"The numbers do not lie."`, tags: ['user', 'opinion'] });
+      Media.news({ type: 'opinion', cred: 'confirmed', journo: enemy, head: Fresh.line('ovr-h', [`${enemy.name}: ${u.ln} is overrated`, `${enemy.name} goes after ${u.ln} again`, `${enemy.name}: the ${u.ln} hype is a myth`, `${enemy.name} unconvinced by ${u.ln}`]), body: `${memo ? 'He has not forgotten: ' + memo.text.toLowerCase() + '. ' : ''}"The numbers do not lie."`, tags: ['user', 'opinion'] });
       if (!S.story.feud) { S.story.feud = enemy.id; Inbox.add({ from: 'Media', subj: `${enemy.name} keeps attacking you`, body: `${enemy.name} (${Media.outlet(enemy.outlet).name}) has written another critical piece.`, choices: [{ label: 'Call them out publicly', act: 'feud', args: { j: enemy.id, k: 'call' } }, { label: 'Offer an exclusive to make peace', act: 'feud', args: { j: enemy.id, k: 'peace' } }, { label: 'Ignore it', act: 'feud', args: { j: enemy.id, k: 'ignore' } }], expires: S.day + 3, def: 2 }); }
     }
     // breakout youngster comparisons
     if (Player.age() <= 23 && chance(0.06)) {
       const kid = Object.values(S.players).filter(p => !p.ret && p.club && p.age <= 22 && Data.POS_GROUP[p.pos] === Data.POS_GROUP[u.pos] && p.s.a >= 5 && p.s.r / p.s.a > 7).sort((a, b) => b.pa - a.pa)[0];
-      if (kid) Media.news({ type: 'opinion', cred: 'confirmed', outlet: 'dugout', head: `Debate: ${u.ln} or ${kid.ln}? The next big thing`, body: `${kid.fn} ${kid.ln} of ${S.clubs[kid.club].name} (${kid.s.g} goals) vs ${u.ln} (${u.season.goals} goals). Fans are split.`, tags: ['user', 'opinion'] });
+      if (kid && Fresh.once('kid-' + kid.id, 365) && Fresh.once('kid-debate', 90)) Media.news({ type: 'opinion', cred: 'confirmed', outlet: 'dugout', head: `Debate: ${u.ln} or ${kid.ln}? The next big thing`, body: `${kid.fn} ${kid.ln} of ${S.clubs[kid.club].name} (${kid.s.g} goals) vs ${u.ln} (${u.season.goals} goals). Fans are split.`, tags: ['user', 'opinion'] });
     }
     // title race pressure in spring
     const t = Core.dateOf(S.day);
     if (u.club && (t.m === 4 || t.m === 3) && chance(0.25)) {
       const c = S.clubs[u.club], tab = Comp.sortedTable(c.lg), pos = tab.findIndex(r2 => r2.id === c.id);
-      if (pos >= 0 && pos <= 1 && tab[0].pts - tab[1].pts <= 4) Media.news({ type: 'match', cred: 'confirmed', outlet: 'pitchside', head: `Title race: ${S.clubs[tab[0].id].short} and ${S.clubs[tab[1].id].short} separated by ${tab[0].pts - tab[1].pts} point${tab[0].pts - tab[1].pts === 1 ? '' : 's'}`, body: `Every game is a final now.`, tags: ['user', 'club'] });
-      if (pos >= tab.length - 3 && pos >= 0) Media.news({ type: 'match', cred: 'confirmed', outlet: 'pitchside', head: `Relegation fear grips ${c.short}`, body: `${c.name} sit ${Core.ordinal(pos + 1)}.`, tags: ['user', 'club'] });
+      if (pos >= 0 && pos <= 1 && tab[0].pts - tab[1].pts <= 4 && Fresh.once('race', 14)) Media.news({ type: 'match', cred: 'confirmed', outlet: 'pitchside', head: `Title race: ${S.clubs[tab[0].id].short} and ${S.clubs[tab[1].id].short} separated by ${tab[0].pts - tab[1].pts} point${tab[0].pts - tab[1].pts === 1 ? '' : 's'}`, body: `Every game is a final now.`, tags: ['user', 'club'] });
+      if (pos >= tab.length - 3 && pos >= 0 && Fresh.once('releg', 21)) Media.news({ type: 'match', cred: 'confirmed', outlet: 'pitchside', head: `Relegation fear grips ${c.short}`, body: `${c.name} sit ${Core.ordinal(pos + 1)}.`, tags: ['user', 'club'] });
     }
   }
   Acts.feud = a => { const j = S.media.journalists.find(x => x.id === a.j); S.story.feud = null; if (a.k === 'call') { j.rel -= 10; S.user.fame += 1; Media.controversy({ kind: 'media', title: `Public feud with ${j.name}`, cause: `${S.user.ln} hit back at ${j.name}`, sev: 1, truth: true }); return 'Gloves off.'; } if (a.k === 'peace') { j.rel += 25; Media.remember(j, 'peace', 'Gave an exclusive to make peace'); Media.news({ type: 'interview', cred: 'confirmed', journo: j, head: `Exclusive: ${S.user.ln} sits down with ${j.name}`, body: 'An honest conversation, and maybe a truce.', tags: ['user', 'interview'] }); return 'A truce.'; } return ''; };
+
+
+  /** Every season is a new chapter: its storylines come from where the career actually is, and the
+   *  main thread is never the same as last season's. Reviewed at the end of the season. */
+  const THREADS = {
+    newclub: c => `A fresh start at ${c.name}`, newmgr: c => `A new manager to convince: ${c.mgr.name}`, comeback: () => 'The road back from injury',
+    contract: () => 'Playing for a new contract', proving: () => 'Fighting for a place', star: c => `Carrying ${c.short}`, young: () => 'The breakthrough season',
+    veteran: () => 'The last dance?', title: () => 'A title charge', survival: () => 'A survival fight', rebuild: () => 'Part of a rebuild',
+    defend: () => 'Defending the title', tournament: () => 'A place in the summer squad', rival: () => 'A rivalry for the shirt', youthproj: () => 'The kids are given the keys',
+  };
+  function chapterStart() {
+    const u = S.user, c = u.club && S.clubs[u.club]; if (!c) return;
+    const th = [], last = (S.story.chapters || []).slice(-1)[0];
+    const phase = Dev.userPhase(), prev = (u.seasons || []).slice(-1)[0];
+    if (u.contract && u.contract.start === S.season && (!prev || prev.clubId !== c.id)) th.push('newclub');
+    if (c.mgr.since === S.season && prev) th.push('newmgr');
+    const inj = (u.injHist || []).slice(-1)[0]; if (inj && inj.days >= 60 && S.day - inj.day < 240) th.push('comeback');
+    if (u.contract && u.contract.end <= S.season && !u.youth) th.push('contract');
+    if (u.trust < 45 || (prev && prev.apps < 15 && !u.youth)) th.push('proving');
+    if (u.contract && u.contract.role === 'Star player') th.push('star');
+    if (/Prospect|Academy/.test(phase)) th.push('young');
+    if (/Veteran|decline/i.test(phase)) th.push('veteran');
+    const pj = c.proj; if (pj === 'title' || pj === 'push') th.push('title'); if (pj === 'survival') th.push('survival'); if (pj === 'rebuild' || pj === 'cuts') th.push('rebuild'); if (pj === 'youth' && Player.age() <= 22) th.push('youthproj');
+    if (prev && prev.pos === 1 && prev.clubId === c.id) th.push('defend');
+    if (NT.tournamentYear(S.season + 1) && (u.intlCaps || 0) > 0) th.push('tournament');
+    if (u.rivalId && S.players[u.rivalId] && c.squad.includes(u.rivalId)) th.push('rival');
+    if (!th.length) th.push(Player.age() <= 24 ? 'young' : 'proving');
+    // never open two seasons in a row with the same main thread
+    if (last && th.length > 1 && th[0] === last.threads[0]) th.push(th.shift());
+    const title = THREADS[th[0]](c);
+    S.story.chapters = S.story.chapters || [];
+    S.story.chapters.push({ season: S.season, club: c.name, title, threads: th.slice(0, 4), review: null });
+    if (S.story.chapters.length > 30) S.story.chapters.shift();
+    const sub = th.slice(1, 4).map(k => THREADS[k](c).toLowerCase());
+    Media.news({ type: 'feature', cred: 'confirmed', outlet: 'ledger', head: `Season preview: ${u.ln} \u2014 ${title.toLowerCase()}`, body: `${Core.seasonLabel(S.season)} for ${u.fn} ${u.ln} at ${c.name}: ${title.toLowerCase()}${sub.length ? '. Also in the story: ' + sub.join('; ') : ''}.`, tags: ['user'] });
+  }
+  function chapterEnd() {
+    const u = S.user, ch = (S.story.chapters || []).slice(-1)[0]; if (!ch || ch.season !== S.season || ch.review) return;
+    const s = u.season, avg = s.apps ? s.ratingSum / s.apps : 0, c = u.club && S.clubs[u.club];
+    const pos = c ? Comp.sortedTable(c.lg).findIndex(r => r.id === c.id) + 1 : 0, won = u.career.trophies.filter(t => t.season === S.season).map(t => t.name);
+    const verdict = k => ({
+      newclub: s.apps >= 20 ? 'settled in quickly' : 'took time to settle', newmgr: u.trust >= 60 ? 'won the new manager over' : 'never quite convinced the new manager',
+      comeback: s.apps >= 15 ? 'came back strongly' : 'the comeback is still going', contract: u.contract && u.contract.end > S.season ? 'earned the new deal' : 'the contract is still unresolved',
+      proving: s.starts >= 15 ? 'won a place' : 'still fighting for minutes', star: avg >= 7.1 ? 'carried them' : 'the weight showed', young: s.apps >= 20 ? 'broke through' : 'the breakthrough waits',
+      veteran: avg >= 6.9 ? 'still has it' : 'the legs are going', title: won.length ? 'delivered silverware' : pos === 1 ? 'champions' : 'fell short of the title', survival: c && pos <= S.leagues[c.lg].clubs.length - 3 ? 'survived' : 'went down',
+      rebuild: 'the rebuild goes on', defend: pos === 1 ? 'defended it' : 'surrendered the crown', tournament: Object.keys(s.comps || {}).some(k => S.comps[k] && S.comps[k].tourn && (s.comps[k].apps || 0) > 0) ? 'made the squad and played' : 'missed out on the tournament', rival: s.starts >= 15 ? 'won the battle for the shirt' : 'lost ground in the battle for the shirt', youthproj: s.apps >= 15 ? 'took the chance' : 'waiting for a chance',
+    })[k];
+    ch.review = `${s.apps} apps, ${s.goals} goals, ${s.assists} assists, average ${avg ? avg.toFixed(2) : '-'}${pos ? ', finished ' + Core.ordinal(pos) : ''}${won.length ? '. Won: ' + won.join(', ') : ''}. ` + ch.threads.map(k => `${THREADS[k](c || { name: ch.club, short: ch.club, mgr: { name: '' } })}: ${verdict(k)}`).join('. ') + '.';
+    Inbox.add({ from: 'Season review', subj: `${Core.seasonLabel(S.season)}: ${ch.title}`, body: ch.review });
+  }
 
   /** Season start: the manager sets objectives; the season end grades them. */
   function seasonObjectives() {
@@ -243,5 +301,5 @@ const Story = (() => {
     if (S.story.objectives.length) { u.trust = clamp(u.trust + (met - 1) * 4, 0, 100); Inbox.add({ from: 'Season review', subj: `You met ${met} of ${S.story.objectives.length} objectives`, body: S.story.objectives.map(o => (o.done ? 'Met: ' : 'Missed: ') + o.label).join('. ') + '.' }); }
   }
 
-  return { init, schedule, daily, weekly, selectionResult, talkManager, newManager, firstTeamCall, nationChoice, romance, celebLink, breakup, resetSaga, uTurn, stintSummary, newRival, clubTrouble, homeMove, celebrationChoice, seasonObjectives, gradeObjectives };
+  return { THREADS, chapterStart, chapterEnd, init, schedule, daily, weekly, selectionResult, talkManager, newManager, firstTeamCall, nationChoice, romance, celebLink, breakup, resetSaga, uTurn, stintSummary, newRival, clubTrouble, homeMove, celebrationChoice, seasonObjectives, gradeObjectives };
 })();

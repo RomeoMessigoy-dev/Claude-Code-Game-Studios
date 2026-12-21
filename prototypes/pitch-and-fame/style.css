@@ -279,3 +279,7 @@ main.enter { animation: enter .28s ease-out; }
 @media (max-width: 800px) { .hwm { display: none; } .tiles { grid-template-columns: repeat(2, 1fr); } }
 @media (prefers-reduced-motion: reduce) { main.enter { animation: none; } }
 .hstats { gap: 12px; } .hstats > div { padding-left: 10px; } .hstats b { font-size: 18px; }
+.cond { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 10px; margin: 6px 0 10px; font-size: 12.5px; color: var(--mut); }
+.cond span { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); border-radius: 999px; padding: 3px 10px; }
+.pr { font-size: 20px; min-width: 28px; text-align: right; } h4.sub { margin: 12px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--mut); }
+.plink { color: inherit; cursor: pointer; border-bottom: 1px dotted rgba(255,255,255,.35); } .plink:hover { color: var(--acc, #4da3ff); }

@@ -101,6 +101,7 @@ const NT = (() => {
       const nat = S.nations[c.winner];
       Media.news({ type: 'intl', cred: 'confirmed', outlet: 'wire', head: `${nat.name} win the ${c.name}!`, body: `${nat.name} are champions. Coach ${nat.coach.name} has delivered.`, tags: [] });
       Awards.tournamentEnd(c);
+      Legacy.natTrophy(c);
       // coaches of big nations that flopped lose their jobs
       c.groups.forEach(g => g.teams.forEach(code => { const nn = S.nations[code]; if (nn.str >= 82 && !S.fixtures.some(f => f.c === cid && f.kos && (f.h === code || f.a === code))) changeCoach(code, `after a group-stage exit at the ${c.name}`); }));
       return;

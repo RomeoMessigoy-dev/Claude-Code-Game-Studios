@@ -252,6 +252,7 @@ const Transfers = (() => {
     u.trust = 45; u.tact = 20; u.rivalId = null; u.captain = 0; S.transfer.interest = {}; S.transfer.listed = 0; S.transfer.neg = null; Story.resetSaga();
     u.fame += Math.min(8, n.fee / 1e7) + (club.tier === 1 ? 1 : 0);
     S.transfer.hist.push({ season: S.season, day: S.day, from: old ? old.name : '\u2014', to: club.name, fee: n.fee, kind: n.kind });
+    Living.log({ p: null, from: old, to: club, fee: n.fee, why: n.kind });
     Media.news({ type: 'transfer', cred: 'confirmed', outlet: 'wire', head: n.fee ? `Done deal: ${u.ln} joins ${club.name} for ${money(n.fee)}` : `${u.ln} joins ${club.name} on a free transfer`, body: `${u.fn} ${u.ln} has signed a ${terms.years}-year contract with ${club.name}${old ? ', leaving ' + old.name : ''}. Medical passed.`, tags: ['user', 'transfer'] });
     Life.onMove(old, club);
     Social.reactTo('transfer', 'move');
@@ -268,7 +269,7 @@ const Transfers = (() => {
   function daily() {
     const n = S.transfer.neg;
     if (n && S.day > n.expires) { Inbox.add({ from: 'Transfer Centre', subj: 'Offer expired', body: `${S.clubs[n.club].name}\u2019s offer lapsed without an answer.` }); walkAway(); }
-    if (inWindow()) { windowDay(); if (chance(deadlineDay() ? 0.9 : 0.06)) aiTransfer(); }
+    if (inWindow()) { windowDay(); const n = Core.poisson(T.aiTransfersPerDay * (deadlineDay() ? 4 : 1)); for (let i = 0; i < n; i++) aiTransfer(); }
   }
   /** Monthly: renewals, loans, scans. */
   function monthly() {
@@ -334,7 +335,11 @@ const Transfers = (() => {
     let cands = Object.values(S.clubs).map(c => ({ c, s: evaluate(c).score })).filter(x => x.s > 0.25).sort((a, b) => b.s - a.s).slice(0, 3).map(x => x.c);
     if (!cands.length) cands = Object.values(S.clubs).filter(c => Math.abs(c.level - Player.overall()) < 6).slice(0, 3);
     if (!cands.length) cands = [Object.values(S.clubs).sort((a, b) => Math.abs(a.level - Player.overall()) - Math.abs(b.level - Player.overall()))[0]];
-    Inbox.add({ from: agent() ? agent().name + ' (Agent)' : 'Free agency', subj: 'Clubs want to sign you on a free', body: `As a free agent, you have offers from: ${cands.map(c => c.name + ' (' + S.leagues[c.lg].name + ')').join(', ')}. Pick one to open talks.`, choices: cands.map(c => ({ label: `Talk to ${c.name}`, act: 'freeTalk', args: { club: c.id } })), expires: S.day + 10, def: 0, important: 1 });
+    // trials: clubs a little above what is offering will take a look, but promise nothing
+    const tried = cands.map(c => c.id);
+    const trials = Object.values(S.clubs).filter(c => !tried.includes(c.id) && c.level >= Player.overall() - 1 && c.level <= Player.overall() + 7 && c.tier <= 4).sort((a, b) => a.level - b.level).slice(0, 12);
+    const tr = Core.shuffle(trials).slice(0, 2);
+    Inbox.add({ from: agent() ? agent().name + ' (Agent)' : 'Free agency', subj: 'Clubs want to sign you on a free', body: `As a free agent, you have offers from: ${cands.map(c => c.name + ' (' + S.leagues[c.lg].name + ')').join(', ')}. Pick one to open talks.`, choices: cands.map(c => ({ label: `Talk to ${c.name}`, act: 'freeTalk', args: { club: c.id } })).concat(tr.map(c => ({ label: `Trial at ${c.name} (${S.leagues[c.lg].name})`, act: 'trial', args: { club: c.id } }))), expires: S.day + 10, def: 0, important: 1 });
   }
   /** A free agent asks around for a club now. Once a week at most. */
   function findClub() {
@@ -345,6 +350,22 @@ const Transfers = (() => {
     S.transfer.lastFind = S.day; freeAgency(); return 'New offers are in your inbox.';
   }
   Acts.freeTalk = (a) => { openNeg('free', a.club, 0); return 'Talks opened.'; };
+  /** A week's trial: nothing is promised, the result comes at the end of it. */
+  Acts.trial = (a) => {
+    const c = S.clubs[a.club]; if (!c || S.user.club) return 'No longer possible.';
+    if (S.transfer.trial) return 'You are already on trial somewhere.';
+    S.transfer.trial = { club: c.id, until: S.day + 6 };
+    Story.schedule({ kind: 'trial', day: S.day + 6, club: c.id });
+    Inbox.add({ from: c.name, subj: `Trial at ${c.name}`, body: `A week of training with the first team and a behind-closed-doors game on the last day. Stay sharp and rested: they decide at the end of the week.` });
+    return `Trial at ${c.name} starts tomorrow.`;
+  };
+  /** The club proposes a loan (forced: as part of a first professional contract). */
+  function offerLoan(forced) {
+    const u = S.user, c = S.clubs[u.club]; if (!c || u.loan) return;
+    const cands = Object.values(S.clubs).filter(x => x.id !== u.club && x.level < c.level - 2 && x.level > Player.overall() - 6 && x.tier <= 4);
+    const lc = pick(cands); if (!lc) return;
+    Inbox.add({ from: c.mgr.name + ' (Manager)', subj: `Loan proposal: ${lc.name}`, body: `${forced ? 'You have your professional contract. Now you need senior football: ' : 'You are not getting minutes here. '}${lc.name} (${S.leagues[lc.lg].name}) want you on loan until the end of the season. It would be good for your development.`, choices: [{ label: `Go on loan to ${lc.name}`, act: 'loan', args: { club: lc.id } }, { label: 'Stay and fight for a place', act: 'loan', args: { r: 'stay' } }], expires: S.day + 14, def: 0, important: 1 });
+  }
 
   /** User asks for a transfer. */
   function requestTransfer() {
@@ -376,20 +397,21 @@ const Transfers = (() => {
 
   /** AI clubs buy NPC players. Big moves become news; signings at your club matter to you. */
   function aiTransfer() {
-    const buyers = Object.values(S.clubs).filter(c => c.bal > 1e7 * Data.LEAGUES[c.country].wage && c.tier <= 2);
+    const buyers = Object.values(S.clubs).filter(c => c.bal > 1e7 * Data.LEAGUES[c.country].wage && c.tier <= 2 && c.proj !== 'cuts');
     if (!buyers.length) return;
     const b = pick(buyers);
     const sq = b.squad.map(id => S.players[id]).filter(Boolean);
     const grp = pick(['DEF','MID','ATT','DEF','ATT']);
     const weakest = sq.filter(p => Data.POS_GROUP[p.pos] === grp).sort((x, y) => x.ca - y.ca)[0];
     if (!weakest) return;
-    const targets = Object.values(S.players).filter(p => p.club && p.club !== b.id && !p.ret && !p.yth && Data.POS_GROUP[p.pos] === grp && p.ca > weakest.ca + 2 && p.ca < b.level + 8 && S.clubs[p.club].level < b.level + 2).slice(0, 400);
+    const targets = Object.values(S.players).filter(p => p.club && p.club !== b.id && !p.ret && !p.yth && Data.POS_GROUP[p.pos] === grp && p.ca > weakest.ca + 2 && p.ca < b.level + 8 && S.clubs[p.club].level < b.level + 2 && (b.proj === 'rebuild' || b.proj === 'youth' ? p.age <= 24 : b.proj === 'title' ? p.age <= 30 : true)).slice(0, 400);
     if (!targets.length) return;
     const t = pick(targets);
     const seller = S.clubs[t.club];
     const fee = World.value(t.ca, t.pa, t.age, seller.tier, t.cend - S.season, t.form);
     if (fee > b.bal * 0.6) return;
     seller.squad = seller.squad.filter(x => x !== t.id); b.squad.push(t.id); t.club = b.id; t.wage = World.wageFor(t.ca, b.country, b.tier); t.cend = S.season + ri(3, 5);
+    Living.log({ p: t, from: seller, to: b, fee, why: 'buy' });
     seller.bal += fee; b.bal -= fee;
     // sell the weakest to keep squad sizes
     b.squad = b.squad.filter(x => x !== weakest.id); seller.squad.push(weakest.id); weakest.club = seller.id;
@@ -400,5 +422,5 @@ const Transfers = (() => {
     if (b.id === u.club && Data.POS_GROUP[t.pos] === Data.POS_GROUP[u.pos] && t.ca >= Player.overall() - 3) Story.newRival(t);
   }
 
-  return { AGENT_STYLES, init, agent, userValue, evaluate, scan, bumpInterest, daily, monthly, seasonEnd, requestTransfer, askRenewal, hireAgent, findClub, counter, accept, walkAway, openNeg, inWindow, deadlineDay, makeOffer, freeAgency, complete };
+  return { AGENT_STYLES, offerLoan, init, agent, userValue, evaluate, scan, bumpInterest, daily, monthly, seasonEnd, requestTransfer, askRenewal, hireAgent, findClub, counter, accept, walkAway, openNeg, inWindow, deadlineDay, makeOffer, freeAgency, complete };
 })();

@@ -122,7 +122,7 @@ const Player = (() => {
       trust: 45, tact: 30, fame: st.fame, rep: 10, fans: 55, privacy: 50, intlLock: null, intlCaps: 0, intlGoals: 0,
       plan: defaultPlan(o.pos, o.stage), intensity: 'normal', instr: 'balanced', job: st.job, staff: [], owned: [], home: null,
       season: blankSeason(), career: { apps: 0, goals: 0, assists: 0, mins: 0, yellows: 0, reds: 0, motm: 0, cleanSheets: 0, ratingSum: 0, earnings: 0, trophies: [], awards: [] },
-      history: [], pledges: [], flags: {}, lastMonthAttrs: null, rivalId: null, captain: 0, wonCaps: 0,
+      history: [], pledges: [], flags: {}, lastMonthAttrs: null, rivalId: null, captain: 0, wonCaps: 0, dev: Dev.make(),
     };
     S.user = u;
     u.lastMonthAttrs = Object.assign({}, attrs);
@@ -156,7 +156,7 @@ const Player = (() => {
     const prof = 0.7 + u.pers.professionalism * 0.025;
     const staff = u.staff.includes('trainer') ? 1.2 : 1;
     const fatigueF = u.fatigue > 70 ? 0.5 : 1;
-    const pts = T.trainGain * 4 * ageFactor(age()) * potF * fac * coach * prof * inten.g * staff * fatigueF;
+    const pts = T.trainGain * 4 * Dev.userFactor() * potF * Dev.eliteBrake(ovr) * fac * coach * prof * inten.g * staff * fatigueF;
     const moved = [];
     attrs.forEach(k => {
       const cap = Math.min(99, u.pa + 14);
@@ -192,9 +192,9 @@ const Player = (() => {
 
   /** Weekly ageing decline past the decline age. */
   function weeklyAgeing() {
-    const u = S.user, a = age();
-    if (a < T.ageDeclineStart) return;
-    const k = T.declineRate * 7 * (a - T.ageDeclineStart + 1) * (1.3 - u.attrs.naturalFitness / 150);
+    const u = S.user, a = age(), from = Dev.declineAge(Dev.userDev());
+    if (a < from) return;
+    const k = T.declineRate * 7 * (a - from + 1) * (1.3 - u.attrs.naturalFitness / 150);
     ['acceleration','sprintSpeed','agility','stamina','jumping','balance'].forEach(x => { u.attrs[x] = Math.max(5, u.attrs[x] - k * r(0.5, 1.5)); });
     if (a >= 33) ['strength','naturalFitness'].forEach(x => { u.attrs[x] = Math.max(5, u.attrs[x] - k * 0.5); });
   }
@@ -204,7 +204,7 @@ const Player = (() => {
     const u = S.user;
     if (mins <= 0) return;
     const f = mins / 90;
-    const g = T.matchGain * f * ageFactor(age()) * clamp((u.pa - overallFor(u.attrs, u.pos)) / 10, 0.1, 1.2);
+    const g = T.matchGain * f * Dev.userFactor() * clamp((u.pa - overallFor(u.attrs, u.pos)) / 10, 0.1, 1.2) * Dev.eliteBrake(overallFor(u.attrs, u.pos));
     ['decisions','composure','anticipation','positioning','concentration'].forEach(k => { u.attrs[k] = Math.min(99, u.attrs[k] + g * r(0.5, 1.5)); });
     u.fatigue = clamp(u.fatigue + T.fatiguePerMatch * f * (1.35 - u.attrs.stamina / 140), 0, 100);
     u.sharp = clamp(u.sharp + 12 * f, 0, 100);
@@ -252,7 +252,7 @@ const Player = (() => {
   function potentialRange() {
     const u = S.user, o = overall();
     const c = S.clubs[u.club];
-    const err = c ? Math.max(2, 9 - c.fac * 0.6) : 8;
+    const a = age(), err = (c ? Math.max(2, 9 - c.fac * 0.6) : 8) + (a <= 19 ? 3 : a <= 22 ? 1 : 0);
     const mid = Math.max(o, Math.round(u.pa + (S.seedPot || 0)));
     return [Math.max(o, Math.round(mid - err)), Math.min(99, Math.round(mid + err))];
   }

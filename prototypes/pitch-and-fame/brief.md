@@ -836,6 +836,224 @@ Make this game ridiculously detailed, immersive, unpredictable and replayable.
 
 After play: Make it look better and add every single club and Ucl conference league and Europa also add every single individual award and team trophy
 
+After play: MASSIVE SOCCER CAREER SIMULATION EXPANSION — REALISM, DEPTH AND NON-REPETITIVE GAMEPLAY
+
+I want you to significantly improve my existing soccer career simulation. Do NOT rebuild the game from scratch, remove existing systems, or replace existing mechanics unnecessarily. Expand the existing foundation.
+
+My biggest objective is to eliminate repetitive, predictable, shallow gameplay.
+
+The game must feel like a living football universe where careers develop naturally, players experience setbacks, clubs evolve, managers make decisions, and becoming an all-time great requires years of achievements.
+
+1. REALISTIC PLAYER DEVELOPMENT
+
+* Implement gradual attribute development.
+* Introduce individual development curves.
+* Make potential an estimate rather than a guaranteed outcome.
+* Include late bloomers, early developers and players who stagnate.
+* Make coaching, training, playing time, mentality and injuries influence development.
+* Prevent unrealistic attribute inflation.
+* Make elite football ability genuinely difficult to achieve.
+
+2. LIVING FOOTBALL UNIVERSE
+
+Simulate the entire football world:
+
+* Dynamic transfers.
+* Retirements.
+* Youth academy graduates.
+* Manager appointments and sackings.
+* Promotions and relegations.
+* Club financial situations.
+* Changing team tactics.
+* Emerging talents.
+* Club rebuilds.
+* National team changes.
+* Realistic player development across every club.
+
+The world must continue developing independently of my character.
+
+3. REALISTIC CAREER PROGRESSION
+
+Create a detailed career progression system:
+
+* Youth academy.
+* Trials.
+* Academy contracts.
+* Professional contracts.
+* First-team training.
+* Loan spells.
+* Breakthrough seasons.
+* Established professional careers.
+* Prime years.
+* Late-career decline.
+* Retirement.
+
+Do not guarantee success. Players can fail to reach their potential.
+
+4. MANAGER AND CLUB RELATIONSHIPS
+
+Managers should have personalities, tactical preferences and individual opinions about players.
+
+Include:
+
+* Manager trust.
+* Tactical suitability.
+* Training performances.
+* Selection decisions.
+* Playing-time expectations.
+* Contract discussions.
+* Dressing-room relationships.
+* Manager changes affecting player careers.
+
+5. REALISTIC FOOTBALL MATCHES
+
+Make matches tactically diverse and believable.
+
+Implement:
+
+* Different tactical philosophies.
+* Intelligent AI teammates.
+* Intelligent opposition.
+* Dynamic substitutions.
+* Tactical adjustments.
+* Realistic positioning.
+* Different pressing systems.
+* Counterattacks.
+* Defensive blocks.
+* Individual player tendencies.
+* Fatigue.
+* Weather effects.
+* Crowd atmosphere.
+* Match momentum.
+
+Make teammates and opponents behave independently rather than existing to serve the user.
+
+6. MEDIA AND PUBLIC REPUTATION
+
+Build an extensive football media ecosystem:
+
+* Journalists.
+* Interviews.
+* Press conferences.
+* Pundits.
+* Newspaper headlines.
+* Social media.
+* Fan reactions.
+* Transfer rumours.
+* Player ratings.
+* Media controversies.
+* Public reputation.
+* Sponsorship opportunities.
+
+Media coverage must respond to actual events and performances.
+
+7. REALISTIC CONTROVERSIES
+
+Include believable football-related events:
+
+* Manager disagreements.
+* Transfer disputes.
+* Contract negotiations.
+* Dressing-room tension.
+* Rivalries.
+* Misunderstood interviews.
+* Public criticism.
+* Tactical disagreements.
+* Unhappy teammates.
+
+Events must have consequences and must not happen randomly without context.
+
+8. PLAYER PERSONALITY AND IDENTITY
+
+Every generated player must have a distinct identity:
+
+* Personality.
+* Playing style.
+* Preferred foot.
+* Technical abilities.
+* Physical strengths.
+* Weaknesses.
+* Ambition.
+* Loyalty.
+* Temperament.
+* Development trajectory.
+* Relationships.
+* Injury history.
+
+Two players with identical overall ratings should still feel different.
+
+9. HISTORICAL FOOTBALL DATABASE
+
+Track:
+
+* Historical seasons.
+* Club records.
+* Player records.
+* All-time statistics.
+* Trophy histories.
+* Individual award histories.
+* Transfer histories.
+* League histories.
+* National team histories.
+* Greatest players of each generation.
+
+Preserve historical records and make the world evolve over time.
+
+10. LEGACY AND GOAT SYSTEM
+
+Create an advanced historical legacy evaluation system.
+
+Evaluate players based on:
+
+* Trophies.
+* Individual awards.
+* Career statistics.
+* Longevity.
+* Consistency.
+* International achievements.
+* Champions League performances.
+* Records.
+* Individual performances.
+* Historical influence.
+
+Do not make the highest-rated player automatically the greatest player.
+
+Generate realistic football debates, comparisons, rankings and historical discussions.
+
+11. ANTI-REPETITION SYSTEM
+
+This is extremely important.
+
+Avoid recycling the same events, dialogue, headlines, match narratives and career situations.
+
+Use:
+
+* Context-aware events.
+* Long-term storylines.
+* Different personalities.
+* Changing circumstances.
+* Unique season narratives.
+* Unpredictable but believable outcomes.
+
+Track previously generated events to avoid constantly repeating them.
+
+Every season should feel like a new chapter.
+
+12. IMPLEMENTATION REQUIREMENTS
+
+* Preserve existing functionality.
+* Keep existing save files compatible.
+* Build interconnected systems.
+* Make systems influence each other.
+* Avoid fake features that only appear in menus.
+* Make all displayed statistics accurate.
+* Ensure AI-generated events have logical causes.
+* Test for bugs and simulation inconsistencies.
+* Maintain a dedicated BUGS AND FIXES section.
+* Implement features incrementally without breaking existing gameplay.
+
+The final result should feel like a complete football career universe, not a repetitive career mode that hands the player unlimited success.
+
 **Pitch:** Live a pro footballer's whole life — academy to legend — where every match, headline, post, deal and argument feeds the next chapter of your story.
 
 **Genre:** career & life sim (management sim + life sim + choice-driven story) *(inferred (strong))*
@@ -883,6 +1101,15 @@ From the first month you start on the bench at most stages: minutes must be earn
 - [x] Match centre: broadcast scorebug in club colours with scorers, live stats strip, attacking momentum chart, goal flash, live pitch ripples
 - [x] Dashboard: club-colour hero with crest watermark and honours, next-match spotlight, stat tiles, cards with depth, screen transitions
 - [x] Calendar, inbox, notifications; save/load with 3 local slots and autosave
+- [x] Realistic development: each player (you and every generated player) has a development type (early, normal, late bloomer, stagnant) with its own peak age and curve; growth depends on minutes, coaching, personality, morale and injuries, slows sharply above 78 overall, and potential is a scouted estimate that drifts with how a season goes
+- [x] Career path: academy scholarship at 17, first-team call or release at 19 (with a loan when not ready), trials as a free agent that can fail, breakthrough season, prime, decline; phase shown on the dashboard
+- [x] Living world: managers with reputations, records and careers move between clubs (hot managers poached, sacked ones recycled through a pool, old ones retire); club projects (title, promotion, survival, rebuild, cost-cutting, youth) drive sales and signings; daily AI transfers with a transfer history and world-record fee; youth breakouts push into your position; national-team golden generations and gaps
+- [x] Managers judge you: tactical fit with his press, line, tempo and width (with reasons), weekly training grades A–E, his character against yours, minutes reviews that bring your agent in; all of it feeds selection
+- [x] Match tactics: each side plays its manager's press, line, tempo and width; high presses win the ball high and tire, high lines get caught by fast counters, low blocks starve both ends; half-time changes; player traits (finisher, presser, runner, shot-stopper, spill-prone, long-shot taker) change who shoots and scores
+- [x] Weather (rain, driving rain, wind, snow, heat, cold) by country and month, crowd size and atmosphere from stadium, fans, derby and stakes, and momentum spells; shown in the match centre with each side's tactics and an opponent scouting line before kick-off
+- [x] Media depth: four newspapers rate you out of 10 with their own biases, the manager's pre-match press conference quotes his real view of you, pundits review your last five games with the real numbers and argue with each other, misquotes twist what you actually said, controversies arise from causes (tactical misfit while benched, contract stand-off, a sulking rival)
+- [x] History and legacy: every player keeps honours, individual awards, Ballon d'Or finishes, season-by-season records, transfers and injuries on his own page; a History screen holds league champions, cups and Europe, awards, record transfers, international winners and records; a GOAT table ranks everyone (you included) by a multi-part legacy score where the highest-rated player is not automatically the greatest, with greatest-of-each-generation lists and season-end debates
+- [x] Anti-repetition: commentary, headlines, quotes and verdicts avoid recently used lines; story events have cooldowns; every season opens as a chapter with storylines drawn from where your career is (a new club, a new manager, a contract year, a comeback, a title charge, a rival) that never repeats its main thread, and closes with a review
 
 ## Your systems
 - Player creation & career stages · in the slice
@@ -906,6 +1133,13 @@ From the first month you start on the bench at most stages: minutes must be earn
 - Storyline engine with memory · in the slice
 - Save/load, offline · in the slice
 - Animations & polish · thin stand-in *(guessed)*
+- Development curves & potential · in the slice
+- Living world (managers, projects, AI transfers, generations) · in the slice
+- Manager opinions, tactical fit, training grades · in the slice
+- Match tactics, weather, crowd, momentum · in the slice
+- Pundits, press conferences, paper ratings, contextual controversies · in the slice
+- History database, player pages, GOAT legacy · in the slice
+- Anti-repetition memory and season chapters · in the slice
 
 ## Keep
 -
@@ -914,7 +1148,8 @@ From the first month you start on the bench at most stages: minutes must be earn
 - Buttons that do nothing, fake functionality, placeholders
 - Rumours reported as facts; contradictory headlines
 - Automatic superstar; unrealistic attribute jumps; meaningless money
-- Repetitive random events with no cause
+- Repetitive random events with no cause; the same headline or line twice in a short span
+- Unlimited success: elite level is hard to reach and stay at; potential is never a promise
 - Any online service or API — everything generated locally
 - Real players' names, real club crests and logos, real brands: players, people, sponsors and social apps stay fictional; real club, league, cup and award names are used (you chose them), crests are drawn in club colours; keep it private or among friends
 
@@ -922,6 +1157,25 @@ From the first month you start on the bench at most stages: minutes must be earn
 - A 3D or visual match (the match is a text and stats feed on a drawn pitch): change it after play
 - Real players: not built (fictional players at real clubs)
 - AFC and CONCACAF club cups, the FIFA Club World Cup and MLS Cup playoffs: not built (their other leagues are not simulated)
+
+## Bugs and fixes
+Found while testing, and fixed. Each was reproduced before the fix and checked after it.
+
+Iteration 2 (realism, depth, non-repetition):
+- Crash on the academy scholarship letter at 17 (`money is not defined`): it now uses the shared money formatter.
+- Elite players stopped improving for years: their ability was rounded to one decimal each month, which erased small gains. Rounded to three decimals now.
+- A youth breakout at your club was sent through the new-signing rival story, so the inbox called a home-grown player a signing. Breakouts now have their own message.
+- The world was too static: only 21 AI transfers in three seasons, no club ever rebuilt or cut costs, and managers never had trophies. Fixed with a daily transfer rate, a relegated flag that triggers rebuilds, an age threshold for ageing squads, and trophy counts on manager records.
+- Interview misquotes repeated the same "wants out" headline whenever they fired. They now twist what you actually said, rotate wording and have a cooldown.
+- Pundits repeated the same five-game review during international breaks. A review now needs a new match.
+- The contract stand-off check treated a contract's end season as a day, so it could fire at the wrong time. It now counts days to the end of June of the final season.
+- The GOAT table counted award types only you can win (Player of the Month, cup-final awards), so your score could not be compared fairly. Only awards that every player in the world can win now count, plus Ballon d'Or top-ten finishes for everyone.
+- Legacy debates paired players whose scores were far apart. A debate now needs scores within a quarter of each other; otherwise the closest pair at the top is chosen.
+- A "new manager to convince" storyline opened in every first season (all managers start that season). It now needs a season played before.
+- Retired defenders and keepers with big honours were deleted from the world because the rule only looked at goals and caps. Retirees with honours, awards or a high legacy score are kept.
+- A tactical-misfit controversy quoted the fit reason in the second person ("your pace") inside a third-person story. Rewritten in the third person.
+
+Iteration 1: the top-scorers ranking was wrong; award labels named the wrong season; Player of the Month and the Puskás Award fired too often; a screenshot folder leaked into the shared build.
 
 ## Build order
 1. The slice: creator → a full season loop (training, matches, table, news, social, decisions, money) → save/load.

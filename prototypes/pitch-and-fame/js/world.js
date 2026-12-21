@@ -56,6 +56,7 @@ const World = (() => {
       s: { a: 0, g: 0, as: 0, r: 0, cs: 0 }, t: { a: 0, g: 0, as: 0 }, caps: 0, ig: 0, virt: o.virt || 0, yth: o.yth || 0 };
     const c = o.club ? S.clubs[o.club] : null;
     p.wage = c ? wageFor(p.ca, c.country, c.tier) : wageFor(p.ca, 'ESP', 1);
+    Dev.identity(p);
     S.players[id] = p;
     return p;
   }
@@ -219,17 +220,22 @@ const World = (() => {
   function monthly() {
     Object.values(S.players).forEach(p => {
       if (p.ret) return;
-      const mins = p.s.a;
-      if (p.age <= 23 && p.ca < p.pa) {
-        const gap = p.pa - p.ca;
-        p.ca = Math.min(p.pa, p.ca + gap * (0.025 + Math.min(0.03, mins * 0.0015)) * r(0.5, 1.5));
-      } else if (p.age >= 30) {
-        p.ca = Math.max(25, p.ca - (p.age - 29) * 0.06 * r(0.4, 1.6));
-      }
-      p.ca = Math.round(p.ca * 10) / 10;
+      if (Dev.npcMonthly(p) === 'breakout') breakout(p);
     });
     Object.values(S.clubs).forEach(recalcStrength);
     clubFinances();
+    Living.windowSales();
+  }
+
+  /** A young player breaks into his club's best: once in a career, it becomes news when the club matters. */
+  function breakout(p) {
+    const c = S.clubs[p.club]; if (!c || c.tier > 2) return;
+    const u = S.user;
+    if (u && u.club === c.id && !u.youth && Data.POS_GROUP[p.pos] === Data.POS_GROUP[u.pos]) {
+      if (!u.rivalId || !S.players[u.rivalId] || S.players[u.rivalId].club !== c.id) u.rivalId = p.id;
+      Inbox.add({ from: 'Dressing room', subj: `${p.fn} ${p.ln} is pushing for a place`, body: `${p.ln} (${p.age}, ${p.pos}) has come through this season and the manager has noticed. Your position is not as safe as it was.` });
+    }
+    if (c.tier === 1 || chance(0.3)) Media.news({ type: 'world', cred: 'confirmed', outlet: 'goalmouth', head: `${p.fn} ${p.ln}, ${p.age}, is ${c.short}'s breakthrough story`, body: `${p.s.a} appearances this season and a place in the side: the ${p.style ? p.style.toLowerCase() : p.pos} has become one of ${c.name}'s first names on the team sheet.`, tags: ['player:' + p.id, 'club:' + c.id] });
   }
 
   /** Monthly club money: gate, TV, commercial in; wages out. Trouble becomes news. */
@@ -274,12 +280,9 @@ const World = (() => {
 
   function sackManager(c, pos) {
     const old = c.mgr.name;
-    const nat = chance(0.6) ? Data.NAT_OF_LEAGUE[c.country] : pick(Data.NATIONS)[0];
-    const nm = personName(nat);
-    const style = pick(Data.STYLES);
-    c.mgr = { name: nm.fn + ' ' + nm.ln, nat, age: ri(38, 64), style, form: pick(Data.STYLE_FORM[style]), type: pick(Data.MANAGER_TYPES), job: 65, since: S.season };
-    c.style = style;
-    Media.news({ type: 'world', cred: 'confirmed', outlet: 'wire', head: `${c.name} sack ${old}`, body: `With ${c.name} ${Core.ordinal(pos)} in the table, the board has dismissed ${old}. ${c.mgr.name} (${c.mgr.age}) arrives with a ${style.toLowerCase()} philosophy and a preference for ${c.mgr.form}.`, tags: ['club:' + c.id] });
+    Living.appoint(c, 'sacked');
+    const style = c.mgr.style;
+    Media.news({ type: 'world', cred: 'confirmed', outlet: 'wire', head: `${c.name} sack ${old}`, body: `With ${c.name} ${Core.ordinal(pos)} in the table, the board has dismissed ${old}. ${c.mgr.name} (${c.mgr.age}) arrives with a ${style.toLowerCase()} philosophy and a preference for ${c.mgr.form}. ${Living.cv(c.mgr)}`, tags: ['club:' + c.id] });
     if (S.user && S.user.club === c.id) Story.newManager(c, old);
   }
 
@@ -299,6 +302,7 @@ const World = (() => {
     const retired = [];
     Object.values(S.players).forEach(p => {
       if (p.ret) return;
+      Dev.npcSeasonDrift(p);
       p.age++;
       const old = p.age >= 33 && chance((p.age - 32) * 0.22) || p.age >= 30 && p.ca < 45 && chance(0.3) || p.age >= 39;
       if (old) { p.ret = 1; retired.push(p); }
@@ -309,7 +313,7 @@ const World = (() => {
       if (c) { c.squad = c.squad.filter(x => x !== p.id); c.youth = c.youth.filter(x => x !== p.id); }
       if (p.virt) { const n = S.nations[p.nat]; n.pool = n.pool.filter(x => x !== p.id); }
       if (p.t.g >= 120 || p.caps >= 80) Media.news({ type: 'world', cred: 'confirmed', outlet: 'wire', head: `Veteran ${p.fn} ${p.ln} retires`, body: `${p.fn} ${p.ln} (${p.age}) hangs up his boots after ${p.t.a} appearances and ${p.t.g} goals${p.caps ? `, with ${p.caps} caps for ${S.nations[p.nat].name}` : ''}.`, tags: [] });
-      if (p.t.g < 60 && p.caps < 40 && !(S.user && S.user.rivalId === p.id)) delete S.players[p.id];
+      if (!Legacy.keep(p) && !(S.user && S.user.rivalId === p.id)) delete S.players[p.id];
       else p.club = null;
     });
     // refill squads with youth intake and free agents

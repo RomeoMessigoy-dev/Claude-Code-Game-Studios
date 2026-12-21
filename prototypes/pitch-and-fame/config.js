@@ -12,6 +12,11 @@ window.CONFIG = {
   matchGain: { value: 0.03, min: 0, max: 0.1, step: 0.005 },          // mental attribute points per 90 minutes played
   ageDeclineStart: { value: 30, min: 26, max: 35, step: 1 },          // age physical attributes start falling
   declineRate: { value: 0.006, min: 0, max: 0.03, step: 0.001 },      // physical points lost per day, times years past the decline age
+  devEarlyChance: { value: 0.2, min: 0, max: 0.5, step: 0.01 },      // share of players who mature early and stop growing sooner
+  devLateChance: { value: 0.2, min: 0, max: 0.5, step: 0.01 },       // share of late bloomers who keep growing into their mid-twenties
+  devStallChance: { value: 0.12, min: 0, max: 0.4, step: 0.01 },     // share of players whose development stalls after 20
+  eliteBrake: { value: 22, min: 10, max: 60, step: 1 },              // growth falls to nothing this many points above 78 overall (lower = elite harder)
+  potentialDrift: { value: 2.5, min: 0, max: 6, step: 0.5 },         // most a hidden ceiling can rise in a season (falls up to 1.5x this)
   fatiguePerSession: { value: 7, min: 1, max: 20, step: 1 },          // fatigue % added by a normal-intensity session
   fatiguePerMatch: { value: 38, min: 10, max: 60, step: 1 },          // fatigue % added by 90 minutes
   recoveryPerDay: { value: 16, min: 5, max: 40, step: 1 },            // fatigue % removed per rest day (x natural fitness)
@@ -22,6 +27,10 @@ window.CONFIG = {
   chanceRate: { value: 0.135, min: 0.05, max: 0.3, step: 0.005 },     // base chances per team per minute at equal strength
   homeAdvantage: { value: 0.08, min: 0, max: 0.2, step: 0.01 },       // relative strength boost for the home side
   upsetFactor: { value: 0.55, min: 0.1, max: 1.5, step: 0.05 },       // how much strength gaps are dampened (lower = more upsets)
+  tacticEffect: { value: 1, min: 0, max: 2, step: 0.1 },              // how strongly pressing, lines, tempo and width shape a match
+  weatherEffect: { value: 1, min: 0, max: 2, step: 0.1 },             // how strongly rain, wind, snow and heat change a match
+  atmosphereWeight: { value: 1, min: 0, max: 2, step: 0.1 },          // how much the crowd amplifies home advantage
+  momentumWeight: { value: 0.3, min: 0, max: 1, step: 0.05 },         // how much a spell of pressure feeds the next chance
   playerInvolvement: { value: 1.0, min: 0.3, max: 2, step: 0.05 },    // scales the user's on-ball actions
   // ---- Selection & trust ------------------------------------------------------------------
   benchSubChance: { value: 0.55, min: 0, max: 1, step: 0.05 },        // chance a fit bench player comes on
@@ -46,6 +55,7 @@ window.CONFIG = {
   interestThreshold: { value: 0.62, min: 0.3, max: 0.95, step: 0.01 },// club interest score needed to make an approach
   medicalFailBase: { value: 0.03, min: 0, max: 0.3, step: 0.01 },     // base failed-medical chance
   // ---- World ------------------------------------------------------------------------------
+  aiTransfersPerDay: { value: 1.1, min: 0, max: 5, step: 0.1 },      // average moves between generated clubs per transfer-window day (x4 on deadline day)
   managerSackPressure: { value: 0.035, min: 0, max: 0.2, step: 0.005 },// weekly sack chance per point of underperformance pressure
   liveMatchSeconds: { value: 18, min: 3, max: 60, step: 1 },          // real seconds the live match feed takes
 };

@@ -308,6 +308,8 @@ const Comp = (() => {
     if (c.kind === 'cup') { cl.titles.cup++; if (!c.lcup) { S.lastCupWinners = S.lastCupWinners || {}; S.lastCupWinners[c.country] = clubId; } }
     if (c.kind === 'cont') { cl.titles.cont++; S.contWinners = S.contWinners || {}; S.contWinners[cid] = clubId; }
     Media.news({ type: 'match', cred: 'confirmed', outlet: 'wire', head: `${cl.name} win the ${c.name}`, body: `${cl.name} lift the ${c.name} for the ${Core.ordinal((c.kind === 'cont' ? cl.titles.cont : c.kind === 'cup' ? cl.titles.cup : 1))} time${c.kind === 'super' ? ' this decade' : ''}. Manager ${cl.mgr.name} called it "a night for the supporters".`, tags: ['club:' + clubId] });
+    if (cl.mgr) { Living.ensure(cl.mgr, cl); cl.mgr.rec.tro++; }
+    Legacy.clubTrophy(c, clubId);
     Awards.clubTrophy(c, clubId);
   }
 
@@ -324,6 +326,8 @@ const Comp = (() => {
       if (lg.hist.length > 30) lg.hist.shift();
       if (!lg.youth) {
         Media.news({ type: 'match', cred: 'confirmed', outlet: 'wire', head: `${S.clubs[champ].name} are ${lg.name} champions`, body: `${S.clubs[champ].name} finish on ${t[0].pts} points, ahead of ${S.clubs[t[1].id].name}.`, tags: ['club:' + champ] });
+        { const m = Living.ensure(S.clubs[champ].mgr, S.clubs[champ]); m.rec.tro++; }
+        Legacy.clubTrophy({ kind: 'league', name: lg.name, id: lg.id }, champ);
         Awards.clubTrophy({ kind: 'league', name: lg.name, id: lg.id }, champ);
       }
     });
@@ -334,7 +338,7 @@ const Comp = (() => {
       const n = lower.tier >= 4 ? 2 : 3;
       const up = lower.lastOrder.slice(0, n), down = upper.lastOrder.slice(-n);
       up.forEach(id => { lower.clubs = lower.clubs.filter(x => x !== id); upper.clubs.push(id); const c = S.clubs[id]; c.lg = upper.id; c.tier = upper.tier; });
-      down.forEach(id => { upper.clubs = upper.clubs.filter(x => x !== id); lower.clubs.push(id); const c = S.clubs[id]; c.lg = lower.id; c.tier = lower.tier; });
+      down.forEach(id => { upper.clubs = upper.clubs.filter(x => x !== id); lower.clubs.push(id); const c = S.clubs[id]; c.lg = lower.id; c.tier = lower.tier; c.relegated = S.season; });
       Media.news({ type: 'world', cred: 'confirmed', outlet: 'wire', head: `Promoted to the ${upper.name}: ${up.map(i => S.clubs[i].name).join(', ')}`, body: `Relegated: ${down.map(i => S.clubs[i].name).join(', ')}.`, tags: [] });
       Core.emit('promotion', { up, down, upper, lower });
     });

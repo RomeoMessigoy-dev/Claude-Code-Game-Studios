@@ -144,6 +144,7 @@ const Life = (() => {
       pay(g, `Weekly wage (${S.clubs[u.club].short})`, 'Wages'); if (tax > 0) pay(-tax, 'Income tax on wages', 'Tax');
     }
     if (u.job > 0) pay(u.job * (1 - 0.2), 'Part-time job (after tax)', 'Job');
+    if (u.youth && u.flags.scholar && u.club === u.flags.scholar.club) pay(u.flags.scholar.wage, 'Academy scholarship', 'Wages');
   }
   /** Bonuses from a match per the contract. */
   function matchBonus(U) {
