@@ -27,3 +27,16 @@ I am living	You live the day yourself: walk to training, choose the session, eat
 2D	The match and the town are 2D views drawn by the game: pitch, stadium, crowd, street, rooms and people	evidence/iteration-10-town-street.png
 pixel-art	Everything in the match and the town is pixel art drawn by the game in code, no outside assets	evidence/iteration-10-town-street.png
 actual workplaces and	The training ground as a workplace: coach, physio, manager office, press officer, kit man and team-mates you walk up to	evidence/iteration-10-town-training.png
+isometric	The town and every interior are drawn in isometric pixel art (2:1 tiles) with depth-sorted people, props and buildings	evidence/iteration-11-street.png
+traffic lights	Crossings have traffic lights on an 18-second cycle; cars and the bus stop on red and for people crossing	evidence/iteration-11-street.png
+streetlights	Street lamps, lit windows and headlights light the town at night	evidence/iteration-11-night.png
+weather	Rain, snow and cloud by season and day, drawn over the town	evidence/iteration-11-rain-evening.png
+TRAINING GROUND	Rondos, shooting queue with a keeper, dribbling cones, ladders, kickabout, lockers and coaches you talk to	evidence/iteration-11-train-session.png
+RESTAURANT	Tables, waiters and diners in the restaurant interior	evidence/iteration-11-room-restaurant.png
+GYM	Machines, people lifting and spinning, a personal trainer	evidence/iteration-11-room-gym.png
+this	The overhaul applied to this game: the existing systems kept, the town and rooms redrawn	evidence/iteration-11-street.png
+actual buildings instead	Buildings are walk-around 3D-looking blocks with doors you walk into, not menu entries	evidence/iteration-11-street.png
+a polished pixel-art	Outlined, shaded isometric pixel art with lighting and weather	evidence/iteration-11-night.png
+a real place	A city map with streets, crossings, shops, a park with a pond and people going about their day	evidence/iteration-11-street.png
+separate screens	Rooms open in the same view with a fade, not a separate menu screen	evidence/iteration-11-room-cafe.png
+a high-quality pixel-art	Outlined, shaded isometric pixel art with lighting and weather	evidence/iteration-11-rain-evening.png

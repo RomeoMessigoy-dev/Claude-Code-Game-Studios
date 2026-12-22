@@ -183,6 +183,14 @@ const PitchView = (() => {
     else if (pose === 'flick') { J.legs = side ? [[0, -1, 0, 0], [0, u ? 4 : 2, 1, u ? 3 : 1]] : [[-2, -2, 0, 0], [2, u ? 5 : 1, 1, 0]]; J.arms = side ? [[0, 12, -5, 11], [0, 12, 4, 12]] : [[-5, 12, -9, 11], [4, 12, 8, 12]]; J.lean = u ? -1 : 2; }
     else if (pose === 'cruyff') { J.legs = side ? [[0, 0, 0, 0], [0, -3, 1, 1]] : [[-2, -1, 0, 0], [2, -1, 1, 0]]; J.arms = side ? [[0, 12, -5, 11], [0, 12, 5, 11]] : [[-5, 12, -9, 11], [4, 12, 8, 11]]; }
     else if (pose === 'lean') { J.lean = u ? 2 : -2; J.legs = side ? [[0, -3, 0, -1], [0, 3, 0, 2]] : [[-2, -4, 0, 0], [2, 4, 0, 0]]; J.arms = side ? [[0, 12, -5, 12], [0, 12, 5, 12]] : [[-5, 12, -10, 12], [4, 12, 9, 12]]; }
+    // town life (civilians): phone, stretch, carry a tray, wave, talk with the hands, curl a weight, sweep
+    else if (pose === 'phone') { J.arms = side ? [[0, 12, -1, 16], [0, 12, 3, 10]] : [[-5, 12, -5, 16], [4, 12, 1, 10]]; J.hy = 1; }
+    else if (pose === 'stretch') { J.arms = side ? [[0, 12, u ? 1 : -1, 4], [0, 12, u ? 2 : 0, 4]] : [[-5, 12, u ? -3 : -7, 4], [4, 12, u ? 6 : 2, 4]]; J.lean = side ? (u ? 1 : -1) : 0; }
+    else if (pose === 'carry') { J.arms = side ? [[0, 12, 4, 13], [0, 12, 5, 13]] : [[-5, 12, -3, 13], [4, 12, 3, 13]]; }
+    else if (pose === 'wave') { J.arms = side ? [[0, 12, -1, 16], [0, 12, 3 + u, 4]] : [[-5, 12, -5, 16], [4, 12, 6 + u, 5]]; }
+    else if (pose === 'talk') { J.arms = side ? [[0, 12, -2, 15], [0, 12, 4, 12 + u]] : [[-5, 12, -7, 14 + u], [4, 12, 6, 15 - u]]; }
+    else if (pose === 'curl') { J.arms = side ? [[0, 12, 1, u ? 11 : 16], [0, 12, 2, u ? 11 : 16]] : [[-5, 12, -5, u ? 11 : 16], [4, 12, 4, u ? 11 : 16]]; }
+    else if (pose === 'sweep') { J.lean = 1; J.arms = side ? [[0, 12, 3 + u, 15], [0, 12, 5 + u, 17]] : [[-5, 12, -3 + u, 16], [4, 12, 2 + u, 17]]; }
     else if (pose === 'idle') { J.oy = 0; }
     return J;
   }
@@ -238,7 +246,7 @@ const PitchView = (() => {
     // legs (back one first in side view)
     J.legs.forEach(([hx, fx, lift, kx], k) => {
       const top = 19 + oy, foot = 22 + Math.min(oy, 2) - lift, back = E && k === 0;
-      const sc = back ? shade(sockC, -0.25) : sockC, sk = back ? shade(skin, -0.2) : skin;
+      const lc = P.legs || sockC, sc = back ? shade(lc, -0.25) : lc, sk = P.legs ? sc : back ? shade(skin, -0.2) : skin;
       // thigh to the knee, shin to the foot: a lifted foot bends the knee
       const ky = Math.min(foot, top + (lift >= 2 ? 1 : 2)), kxx = hx + (kx != null ? kx : Math.round((fx - hx) / 2));
       const col = (i, n, first) => first && i === 0 ? sk : sc;
@@ -250,8 +258,9 @@ const PitchView = (() => {
     });
     // back arm in side view
     if (E) { const [sx, sy, hx2, hy2] = J.arms[0]; line(g, sx - 1 + J.lean, sy + oy, hx2 - 1 + J.lean, hy2 + oy, (i, n) => shade(armC(i, n), -0.25)); }
-    // shorts
-    rect(g, E ? -2 : -3, 17 + oy, E ? 5 : 6, 2, kit.shorts);
+    // shorts (or trousers, or a skirt)
+    rect(g, E ? -2 : -3, 17 + oy, E ? 5 : 6, 2, P.legs || kit.shorts);
+    if (P.skirt) { rect(g, E ? -3 : -4, 17 + oy, E ? 6 : 8, 3, P.skirt); rect(g, E ? -3 : -4, 20 + oy, E ? 6 : 8, 1, shade(P.skirt, -0.2)); }
     if (!E) put(g, -1, 18 + oy, shade(kit.shorts, -0.2));
     // torso
     const tx0 = E ? -2 + J.lean : -4 - B, tw2 = E ? 5 + B : 8 + 2 * B;
@@ -289,6 +298,16 @@ const PitchView = (() => {
     }
     if (E) { const save = P.hair; hairPx(g, P, 'E', hy); P.hair = save; }
     else hairPx(g, P, view, hy);
+    // hats, aprons and things in the hand
+    if (P.hat) { const hc2 = P.hat; rect(g, hx0, hy - 1, 6, 2, hc2); if (view === 'S') rect(g, hx0, hy + 1, 6, 1, shade(hc2, -0.25)); else if (E) rect(g, hx0 + 4, hy + 1, 3, 1, shade(hc2, -0.25)); }
+    if (P.apron && !N) rect(g, E ? -1 + J.lean : -3, 13 + oy, E ? 3 : 6, 6, P.apron);
+    const hand = () => { const a = E ? J.arms[1] : J.arms[1]; return [(E ? a[2] + J.lean : a[2] + B), a[3] + oy]; };
+    if (P.prop === 'phone' || pose === 'phone') { const [x, y] = hand(); rect(g, x - 1, y - 1, 2, 3, '#1b1d22'); if (!N) put(g, x - 1, y - 1, '#7fd1ff'); }
+    if (P.prop === 'cup') { const [x, y] = hand(); rect(g, x, y - 2, 2, 2, '#f4f1ea'); put(g, x, y - 2, '#7a4a2a'); }
+    if (P.prop === 'bag') { const [x, y] = hand(); rect(g, x - 1, y + 1, 3, 3, P.bagC || '#d9534f'); put(g, x, y, '#ddd'); }
+    if (P.prop === 'tray' || pose === 'carry') { const [x, y] = hand(); rect(g, x - 2, y - 1, 5, 1, '#d9d9d9'); put(g, x - 1, y - 2, '#e2c541'); put(g, x + 1, y - 2, '#d9534f'); }
+    if (P.prop === 'dumbbell' || pose === 'curl') { [J.arms[0], J.arms[1]].forEach(a => { if (E && a === J.arms[0]) return; rect(g, a[2] - 1 + (E ? J.lean : 0), a[3] + oy, 3, 1, '#333'); }); }
+    if (P.prop === 'broom' || pose === 'sweep') { const [x, y] = hand(); line(g, x, y - 4, x + 2, y + 6, () => '#8a6a3a'); rect(g, x + 1, y + 6, 4, 2, '#c9a24a'); }
     if (P.prop === 'flag') { const [, , fx, fy] = J.arms[1]; rect(g, fx + 1, fy + oy - 3, 3, 2, P.flagC || '#f2d024'); put(g, fx, fy + oy - 2, '#ddd'); }
     if (P.prop === 'camera') { rect(g, -2, 9 + oy, 4, 3, '#222'); put(g, 0, 10 + oy, '#7aa7ff'); }
     if (P.prop === 'bib') { for (let y = 11; y <= 15; y++) for (let i = tx0; i < tx0 + tw2; i++) if ((i + y) % 3 === 0) put(g, i, y + oy, P.bibC || '#ff8a1e'); }

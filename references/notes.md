@@ -1,0 +1,3 @@
+- ref-training-room.jpg: take: isometric room with two back walls, tiled floor, detailed furniture with shadows, glass, lockers, a person in the room
+- ref-press-interview.jpg: take: bold pixel header banner, card with effect boxes, two clear choices
+- ref-town-street.jpg: take: isometric street, pavements with kerbs, crossings, lamps, bollards, trees, benches, cars and a bus, people walking, shopfronts with awnings and signs

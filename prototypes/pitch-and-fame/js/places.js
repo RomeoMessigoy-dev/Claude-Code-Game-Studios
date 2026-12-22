@@ -116,13 +116,13 @@ const Places = (() => {
     const d = today(), u = S.user, out = [], t = now(), age = Player.age();
     const add = (id, label, kind, who) => out.push({ id, label, kind: kind || 'object', who });
     if (loc === 'home') {
-      add('bed', 'Bed'); add('wardrobe', 'Wardrobe'); add('desk', 'Computer'); add('tv', 'TV and sofa'); add('kitchen', 'Kitchen'); add('trophies', 'Trophy cabinet'); add('mirror', 'Mirror');
+      add('bed', 'Bed'); add('bath', 'Bathroom'); add('wardrobe', 'Wardrobe'); add('desk', 'Computer'); add('tv', 'TV and sofa'); add('kitchen', 'Kitchen'); add('trophies', 'Trophy cabinet'); add('mirror', 'Mirror');
       if (u.decor.extra.length) add('hobby', 'Hobby corner');
       if (u.decor.extra.includes('homegym') || ['p2', 'p3', 'p4', 'p5'].some(x => u.owned.includes(x))) add('garden', u.owned.includes('p3') || u.owned.includes('p4') ? 'Pool and garden' : 'Garden');
     }
     if (loc === 'training') {
       const st = staffOf(); if (!st) return out;
-      add('coach', 'Coach ' + st.coach.split(' ')[1], 'person'); add('gymkit', 'Gym'); add('chef', 'Cafeteria'); add('physio', 'Physio ' + st.physio.split(' ')[1], 'person');
+      add('coach', 'Coach ' + st.coach.split(' ')[1], 'person'); add('locker', 'Locker room'); add('shooting', 'Shooting drill'); add('cones', 'Dribbling course'); add('gymkit', 'Gym'); add('chef', 'Cafeteria'); add('physio', 'Physio ' + st.physio.split(' ')[1], 'person');
       if (t < H(17)) add('manager', 'Manager\u2019s office', 'person');
       add('press', 'Press room', 'person'); add('director', 'Sporting director', 'person'); add('kitman', 'Kit man', 'person'); add('scout', 'Scout', 'person'); add('academy', 'Academy', 'person');
       matesHere().forEach((id, i) => { const p = S.players[id]; add('mate:' + id, `${p.fn} ${p.ln}`.trim(), 'person', id); });
@@ -130,8 +130,8 @@ const Places = (() => {
     if (loc === 'stadium') { const mi = matchInfo(); if (mi && !mi.away && !mi.intl) add('dressing', `Dressing room (kick-off ${clockText(mi.ko)})`, 'person'); add('shop', 'Club shop'); add('museum', 'Club museum'); }
     if (loc === 'cafe') { add('counter', 'Counter'); add('table', 'Window table'); }
     if (loc === 'restaurant') { add('waiter', 'Waiter', 'person'); }
-    if (loc === 'gym') { add('weights', 'Weights'); add('treadmill', 'Treadmill'); }
-    if (loc === 'cinema') { add('ticket', 'Box office'); }
+    if (loc === 'gym') { add('weights', 'Weights'); add('treadmill', 'Treadmill'); add('trainer', 'Personal trainer', 'person'); add('spin', 'Spin bikes'); }
+    if (loc === 'cinema') { add('ticket', 'Box office'); add('snacks', 'Popcorn stand'); }
     if (loc === 'mall') { add('clothes', 'Clothes shop'); add('furniture', 'Home store'); add('tech', 'Music & tech'); add('luxury', 'Luxury boutique'); add('food', 'Food court'); }
     if (loc === 'club') { add('bar', 'Bar'); add('dance', 'Dance floor'); if (u.fame >= 30) add('vip', 'VIP area', 'person'); }
     if (loc === 'park') { add('bench', 'Bench'); add('cage', 'Football cage', 'person'); add('path', 'Running path'); if (u.decor.extra.includes('camera')) add('view', 'Viewpoint'); }
@@ -186,6 +186,7 @@ const Places = (() => {
     const mi = matchInfo(), tday = isTrainingDay();
     switch (kind) {
       case 'bed': return { title: 'Bed', text: mi && !mi.f.p && now() < mi.ko + 120 ? `Matchday. Kick-off ${clockText(mi.ko)}${mi.away ? ' away at ' + mi.opp + ' (the bus leaves from the training ground)' : ' at the stadium'}.` : `It is ${clockText(t)}.`, choices: [C('sleep', 'Go to sleep (end the day)', !(mi && now() < mi.ko + 120), 'Not before the match.'), C('nap', 'Nap for an hour', t < H(20), 'Too late for a nap.')] };
+      case 'bath': return { title: 'Bathroom', text: d.did.ice ? 'The ice bath is still cold.' : 'Shower, bath, a minute to yourself.', choices: [C('shower', 'Shower (15 min)'), C('icebath', 'Ice bath (20 min)', !d.did.ice, 'Once a day is enough.')] };
       case 'wardrobe': return { title: 'Wardrobe', text: `You are wearing: ${(CLOTHES.find(c => c.id === u.outfit) || {}).name}. Style shapes how the public and the papers see you.`, choices: u.wardrobe.map(id => { const c = CLOTHES.find(x => x.id === id); return C('wear:' + id, `${c.name} (${c.style})${u.outfit === id ? ' \u2713' : ''}`); }) };
       case 'desk': return { title: 'Computer', text: 'Your laptop.', choices: [C('post', 'Post on social media'), C('film', 'Study match film (1h 30)'), C('chess', 'Online chess (1h)'), C('stream', 'Stream video games (2h)', t >= H(17), 'Your followers are online in the evening.'), C('agent', 'Email your agent about your future')] };
       case 'tv': return { title: 'TV and sofa', text: 'The sofa is calling.', choices: [C('watch', 'Watch the football (2h)'), C('games', 'Play video games (1h 30)', u.decor.extra.includes('console'), 'You need a games console (Home store, Shopping centre).'), C('series', 'Binge a series (2h)')] };
@@ -199,6 +200,9 @@ const Places = (() => {
         const done = d.trained, window = t <= H(11);
         return { title: 'Coach ' + st.coach, text: done ? 'You have trained today.' : window ? (t > H(10) ? 'You are late. The session started at 10:00.' : 'Session at 10:00. What are you working on?') : 'The session is over. You missed it.', choices: done || !window ? [C('extra', 'Ask for an individual session (1h 30)', t <= H(16), 'Coaches have gone home.')] : Object.keys(Player.SESSIONS).filter(k => k !== 'rest' && (k !== 'goalkeeping' || u.pos === 'GK')).map(k => C('train:' + k, Player.SESSIONS[k].label + (u.plan[dateOf(S.day).wd - 1] === k ? ' (planned)' : ''))) };
       }
+      case 'locker': return { title: 'Locker room', text: tday && t < H(11) ? 'Boots, banter and loud music before the session.' : 'Kit bags, the smell of liniment, a radio on.', choices: [C('lockchat', 'Get changed and talk with the lads (15 min)'), C('lockfocus', 'Headphones on, focus (10 min)')] };
+      case 'shooting': return { title: 'Shooting drill', text: `A goal, a keeper and a bag of balls. ${d.did.shoot ? 'You have done your extra finishing today.' : ''}`, choices: [C('xshoot', 'Extra finishing practice (30 min)', !d.did.shoot && t <= H(17), d.did.shoot ? 'Once a day.' : 'The keepers have gone home.'), C('xpens', 'Penalties against the keeper (20 min)', !d.did.pens && t <= H(17), d.did.pens ? 'Once a day.' : 'The keepers have gone home.')] };
+      case 'cones': return { title: 'Dribbling course', text: 'Cones, poles and an agility ladder.', choices: [C('xdrib', 'Dribble the cones (30 min)', !d.did.drib, 'Once a day.'), C('xladder', 'Agility ladder and hurdles (20 min)', !d.did.ladder, 'Once a day.')] };
       case 'gymkit': return { title: 'Club gym', text: `Fatigue ${Math.round(u.fatigue)}%.`, choices: [C('lift', 'Strength work (1h)'), C('prehab', 'Injury-prevention work (45 min)')] };
       case 'chef': return { title: 'Cafeteria', text: `${st.chef} is serving ${pick2('menu', ['grilled chicken and rice', 'pasta and salmon', 'a curry the lads love', 'soup and sandwiches'])}.`, choices: [C('lunch', 'Eat lunch (45 min)', t >= H(11.5) && t <= H(15), 'Lunch is 11:30\u201315:00.'), C('sitwith', 'Sit with the squad (45 min)')] };
       case 'physio': return { title: 'Physio ' + st.physio, text: u.inj ? `Injury: ${u.inj.name || 'injured'}, about ${u.inj.days || u.inj} days left.` : `Fatigue ${Math.round(u.fatigue)}%. ${u.fatigue > 60 ? 'You are running on empty.' : 'You look fine.'}`, choices: [C('treat', u.inj ? 'Treatment session (1h)' : 'Massage (45 min)', !d.did.treat, 'One session a day.'), C('risk', 'Ask about your injury risk')] };
@@ -219,6 +223,9 @@ const Places = (() => {
       case 'table': return { title: 'Window table', text: 'A quiet table by the window.', choices: [C('papers', 'Read the papers (30 min)'), C('people', 'People-watch (30 min)'), C('write', 'Plan your week (30 min)')] };
       case 'waiter': return { title: 'Restaurant', text: t < H(16) ? 'Lunch service.' : 'Dinner service.', choices: [C('eat', t < H(16) ? 'Lunch (1h)' : 'Dinner (1h 30)'), C('quiet', 'A quiet corner table (1h 30)')] };
       case 'weights': return { title: 'Weights', text: 'Locals stare at you between sets.', choices: [C('pubgym', 'Train (1h)')] };
+      case 'trainer': return { title: 'Personal trainer', text: '"Tell me what you want to work on."', choices: [C('ptsession', 'Personal session (\u20ac60, 1h)', Life.canAfford(60), 'You cannot afford it.'), C('ptchat', 'Ask for a tip (5 min)')] };
+      case 'spin': return { title: 'Spin class', text: t >= H(17) && t <= H(20) ? 'The evening class is about to start.' : 'A few people pedalling to loud music.', choices: [C('spinc', 'Join the class (45 min)')] };
+      case 'snacks': return { title: 'Popcorn stand', text: 'Salted, sweet, or both.', choices: [C('popcorn', 'Popcorn and a drink (\u20ac9)')] };
       case 'treadmill': return { title: 'Treadmill', text: '', choices: [C('cardio', 'Cardio (45 min)')] };
       case 'ticket': return { title: 'Cinema', text: pick2('film', ['A heist film.', 'A romantic comedy.', 'A documentary about a 1970s football team.', 'A horror film.', 'An animated film about a lost dog.']), choices: [C('movie', 'Watch it (2h 15)', t <= H(21.5), 'The last showing has started.')] };
       case 'clothes': return { title: 'Clothes shop', text: 'New season, new looks.', choices: [C('browse', 'Browse the rails (15 min)')].concat(CLOTHES.filter(c => c.price && !u.wardrobe.includes(c.id)).map(c => C('buyc:' + c.id, `${c.name} (${c.style}) \u2013 ${money(c.price)}`, Life.canAfford(c.price), 'You cannot afford it.'))) };
@@ -237,11 +244,45 @@ const Places = (() => {
       case 'plan': { const p = S.plans.find(x => x.id === arg); const c = p && People.personOf(p); if (!c) return null; return { title: c.name, text: `${People.KINDS[p.kind].label[0].toUpperCase() + People.KINDS[p.kind].label.slice(1)} as planned.`, choices: [C('keep', 'Spend the time together')] }; }
       case 'friend': { const c = S.chars.find(x => x.id === arg); return { title: c.name, text: `${c.role}, ${c.job || ''}. They spot you and wave.`, choices: [C('ftalk:chat', 'Catch up'), C('ftalk:deep', 'A proper talk'), C('ftalk:joke', 'Have a laugh'), C('ftalk:sorry', 'Apologise for something')].concat(c.single && !S.partner && age >= 18 && (c.age || 0) >= 18 ? [C('ftalk:ask', 'Ask them out')] : []) }; }
       case 'fan': return { title: 'A fan', text: pick2('fanl', ['"Oh my god, it\u2019s you!"', '"Can I get a photo? My son will lose his mind."', '"Mate, what happened on Saturday?"', '"Sign my arm, I\u2019ll get it tattooed."']), choices: [C('selfie', 'Selfie and a chat'), C('sign', 'Sign something'), C('decline', 'Politely say you are in a hurry')] };
+      case 'passer': return passerOptions(arg, C);
       case 'stranger': return { title: 'Someone nearby', text: 'They catch your eye and smile.', choices: [C('hello', 'Say hello'), C('keepself', 'Keep to yourself')] };
     }
     return null;
   }
 
+  // ---- people in the street: arg is kind.seed (kind: local, fan, dog, kid, jogger, worker, elder) ----
+  const PASSER_TITLE = { local: 'A local', fan: 'A fan', dog: 'A dog walker', kid: 'Kids with a ball', jogger: 'A jogger', worker: 'A street cleaner', elder: 'An old man on a bench', shopper: 'A shopper', commuter: 'A commuter' };
+  function passerLine(k, seed) {
+    const u = S.user, t = now(), last = (S.user.career && S.user.career.lastRes) || null;
+    const morning = t < H(11), eve = t >= H(18);
+    const L = {
+      local: [morning ? '"Morning! Lovely day for it."' : eve ? '"Evening. Off anywhere nice?"' : '"Afternoon."', '"Do you know if the bakery is still open?"', '"Busy round here today, isn\u2019t it?"'],
+      fan: [`"No way. You\u2019re ${u.fn} ${u.ln}!"`, '"Mate! Big fan. Massive."', '"My kid has your name on his shirt."'],
+      dog: ['The dog sniffs your trainers and wags its whole body.', '"Don\u2019t mind him, he loves everyone."', '"She\u2019s only six months. Still learning manners."'],
+      kid: [u.fame >= 10 ? '"Is that... it IS him! Can you do a trick?"' : '"Oi, can you kick it back?"', '"Mister, show us a skill!"'],
+      jogger: ['They jog on the spot at the crossing, earbuds in.', '"Can\u2019t stop, personal best pace!"'],
+      worker: ['"Morning. Mind the wet patch."', '"Same streets every day. Never the same rubbish."'],
+      elder: ['"I saw this club win the league in seventy-one, you know."', '"Football was better when the shorts were shorter."'],
+      shopper: ['Two shopping bags in each hand and a determined look.', '"The sales are on at the shopping centre."'],
+      commuter: ['They check the time and walk faster.', '"Bus is late again."'],
+    }[k] || ['They nod.'];
+    return L[Math.floor(PitchEngine.hash(seed + 'line' + S.day) * L.length)];
+  }
+  function passerOptions(arg, C) {
+    const [k, seed] = String(arg).split('.'), d = today(), u = S.user;
+    if (d.seen['p' + arg]) return { title: PASSER_TITLE[k] || 'Someone', text: 'You have already said hello today.', choices: [C('pwave:' + arg, 'Wave')] };
+    const ch = [];
+    if (k === 'fan') ch.push(C('pselfie:' + arg, 'Selfie and a chat (5 min)'), C('psign:' + arg, 'Sign something'));
+    if (k === 'kid') ch.push(C('ptrick:' + arg, 'Show them a trick'), u.fame >= 10 ? C('psign:' + arg, 'Sign their ball') : null);
+    if (k === 'dog') ch.push(C('ppet:' + arg, 'Pet the dog (5 min)'));
+    ch.push(C('phello:' + arg, 'Say hello'), C('pwave:' + arg, 'Just wave and walk on'));
+    return { title: PASSER_TITLE[k] || 'Someone', text: passerLine(k, seed), choices: ch.filter(Boolean) };
+  }
+  function passerReply(arg) {
+    const [k] = String(arg).split('.');
+    const R = { local: ['You talk about the weather for two minutes. Nice.', 'They tell you where the best coffee in town is.'], dog: ['You chat about dogs. Mostly about the dog.'], jogger: ['They wave without breaking stride.'], worker: ['"Have a good one!"'], elder: ['Ten minutes of football history. You learned something.'], shopper: ['"Treat yourself, I always say."'], commuter: ['"Have a good day!"'], fan: ['"Wait till I tell everyone!"'], kid: ['They ask who your favourite player is.'] }[k] || ['A friendly chat.'];
+    return R[Math.floor(PitchEngine.hash(arg + 'rep') * R.length)];
+  }
   /** Do a choice. Returns {text, close, action}. action: 'sleep' | 'match' | 'bus'. */
   function choose(loc, spot, id) {
     const u = S.user, d = today(), st = staffOf(), t = now(), age = Player.age();
@@ -353,6 +394,24 @@ const Places = (() => {
       case 'famhelp': { const c = S.chars.find(x => x.id === arg); return out(Life.interact(c.id, 'help') || 'You helped.', 30); }
       case 'keep': { const p = S.plans.find(x => x.id === arg); evening(); return out(People.keep(p), People.KINDS[p.kind].dur, { close: 1 }); }
       case 'ftalk': return out(People.talk(arg, carg), 30);
+      case 'shower': fat(-1); u.morale += 1; return out('A long hot shower.', 15);
+      case 'icebath': d.did.ice = 1; fat(-4); return out('Twenty minutes in ice water. Your legs thank you, eventually.', 20);
+      case 'lockchat': { const ms = matesHere(); const id = ms.length ? ms[Math.floor(PitchEngine.hash(S.day + 'lk' + t) * ms.length)] : null; if (id) rel(id, 1.5, 'banter in the locker room'); u.morale += 0.5; return out(id ? `Banter with ${S.players[id].fn || S.players[id].ln}. The room is loud and happy.` : 'The room is quiet today.', 15); }
+      case 'lockfocus': u.conf = clamp((u.conf || 50) + 1, 0, 100); return out('Headphones on. Your own little world for ten minutes.', 10);
+      case 'xshoot': d.did.shoot = 1; grow(['finishing', 'composure', 'longShots'], 0.04); fat(3); u.trust = clamp(u.trust + 0.2, 0, 100); return out('Forty shots from everywhere. The keeper was sick of you by the end.', 30);
+      case 'xpens': d.did.pens = 1; grow(['penalties', 'composure'], 0.05); fat(1); return out(`Penalties: you scored ${7 + Math.floor(PitchEngine.hash(S.day + 'pen') * 4)} out of 10.`, 20);
+      case 'xdrib': d.did.drib = 1; grow(['dribbling', 'ballControl', 'agility'], 0.04); fat(3); return out('In and out of the cones until it felt automatic.', 30);
+      case 'xladder': d.did.ladder = 1; grow(['acceleration', 'balance', 'agility'], 0.03); fat(3); return out('Quick feet through the ladder, over the hurdles.', 20);
+      case 'ptsession': Life.pay(-60, 'Personal trainer', 'Lifestyle'); if (!d.did.lift) { d.did.lift = 1; Player.train('gym'); } else grow(['stamina', 'strength'], 0.03); fat(4); return out('An hour with a trainer who has never trained a footballer before. He enjoyed it more than you.', 60);
+      case 'ptchat': return out(pick2('pt' + t, ['"Sleep is the best supplement you will never pay for."', '"Hamstrings. Everyone forgets hamstrings."', '"Hydrate before you are thirsty."', '"Rest days are training days."']), 5);
+      case 'spinc': grow(['stamina'], 0.05); fat(4); { const c = PitchEngine.hash(S.day + 'spin') < 0.35 ? People.meetAt('gym') : null; return out('Forty-five minutes of loud music and burning legs.' + (c ? ` You got talking to ${c.name} on the next bike.` : ''), 45); }
+      case 'popcorn': Life.pay(-9, 'Cinema snacks', 'Lifestyle'); u.morale += 1; return out('A bucket of popcorn the size of your head.', 5);
+      case 'phello': { d.seen['p' + arg] = 1; u.morale += 0.5; let s2 = passerReply(arg); if (!d.seen.strangerstreet && PitchEngine.hash(arg + 'num') < 0.25) { d.seen.strangerstreet = 1; const c = People.meetAt('street'); if (c) s2 += ` You swapped numbers: ${c.name}.`; } return out(s2, 5, { close: 1 }); }
+      case 'pselfie': d.seen['p' + arg] = 1; u.fans = clamp(u.fans + 0.3, 0, 100); u.privacy = clamp(u.privacy - 0.5, 0, 100); return out('A selfie and a quick chat. They walk off grinning at their phone.', 5, { close: 1 });
+      case 'psign': d.seen['p' + arg] = 1; u.fans = clamp(u.fans + 0.2, 0, 100); return out('You sign the back of a receipt. They will frame it.', 3, { close: 1 });
+      case 'ptrick': d.seen['p' + arg] = 1; u.fans = clamp(u.fans + 0.3, 0, 100); return out('You flick the ball up and juggle it ten times. The kids scream.', 5, { close: 1 });
+      case 'ppet': d.seen['p' + arg] = 1; u.morale += 1; return out('The dog rolls over for a belly rub. Best five minutes of the day.', 5, { close: 1 });
+      case 'pwave': d.seen['p' + arg] = 1; return out('A wave and a smile, and on you go.', 0, { close: 1 });
       case 'selfie': d.seen['fan' + loc] = 1; u.fans = clamp(u.fans + 0.5, 0, 100); u.privacy = clamp(u.privacy - 1, 0, 100); return out('Selfie, chat, a happy fan.', 10, { close: 1 });
       case 'sign': d.seen['fan' + loc] = 1; u.fans = clamp(u.fans + 0.4, 0, 100); return out('Signed.', 5, { close: 1 });
       case 'decline': d.seen['fan' + loc] = 1; if (u.fame >= 40 && chance(0.15)) { u.rep -= 0.5; return out('They posted that you were rude. You were not, but still.', 0, { close: 1 }); } return out('They understood.', 0, { close: 1 });

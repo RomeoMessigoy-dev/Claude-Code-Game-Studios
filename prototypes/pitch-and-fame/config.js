@@ -75,5 +75,13 @@ window.CONFIG = {
   // ---- World ------------------------------------------------------------------------------
   aiTransfersPerDay: { value: 1.1, min: 0, max: 5, step: 0.1 },      // average moves between generated clubs per transfer-window day (x4 on deadline day)
   managerSackPressure: { value: 0.035, min: 0, max: 0.2, step: 0.005 },// weekly sack chance per point of underperformance pressure
+  // ---- The town -----------------------------------------------------------------------------
+  townWalk: { value: 46, min: 20, max: 120, step: 2 },               // walking speed in the town and rooms, screen pixels per second
+  townRun: { value: 84, min: 40, max: 200, step: 2 },                // running speed (Shift, or the stick pushed all the way)
+  townMinPerSec: { value: 1.1, min: 0, max: 5, step: 0.1 },          // game minutes that pass per second walking outside
+  townPeople: { value: 34, min: 0, max: 80, step: 1 },               // people on the streets at the busiest time of day
+  townCars: { value: 11, min: 0, max: 24, step: 1 },                 // cars on the roads at the busiest time of day
+  townRain: { value: 0.22, min: 0, max: 1, step: 0.01 },             // chance a day is rainy (snow instead in winter, half as often)
+  townFigScale: { value: 0.8, min: 0.5, max: 1, step: 0.05 },        // size of people in the street next to the buildings
   liveMatchSeconds: { value: 18, min: 3, max: 60, step: 1 },          // real seconds the live match feed takes
 };

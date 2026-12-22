@@ -336,3 +336,5 @@ main.enter { animation: enter .28s ease-out; }
 .opts.col { display: flex; flex-direction: column; gap: 6px; }
 .opts.col .opt small { display: block; color: var(--mut); font-weight: 400; }
 .opts.col .opt.on { border-color: var(--gold); }
+/* narrow phones: the day buttons wrap instead of widening the page past the screen */
+@media (max-width: 560px) { .adv { flex-wrap: wrap; margin-left: 0; gap: 6px; width: 100%; } .adv .btn { padding: 6px 9px; font-size: 12px; flex: 1 1 auto; } .top { gap: 8px; padding: 6px 10px; } }

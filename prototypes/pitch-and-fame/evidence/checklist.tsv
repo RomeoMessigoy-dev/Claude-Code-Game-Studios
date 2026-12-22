@@ -95,3 +95,4 @@ F42	pass	evidence/iteration-7-beefs.png	Built and checked in an earlier iteratio
 F43	pass	evidence/iteration-7-beef-match.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
 F44	pass	evidence/iteration-7-celebration.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
 F45	pass	evidence/iteration-7-replay.png	Built and checked in an earlier iteration; iteration 10 regression (5 six-season soaks, 965 buttons with handlers, 2,500-click fuzz, old save) ran clean
+L4	pass	evidence/iteration-11-street.png	Isometric pixel town (2:1 tiles, outlined and shaded props, depth sort) and 11 interiors drawn in code; night light map with lamps, windows, headlights (evidence/iteration-11-night.png)

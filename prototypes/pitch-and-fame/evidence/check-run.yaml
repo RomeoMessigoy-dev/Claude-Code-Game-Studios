@@ -43,6 +43,10 @@ brief_checklist:
     result: pass
     evidence: "evidence/play.png"
     item: "View: 2D UI · Camera: none (dashboard screens)."
+  - id: L4
+    result: pass
+    evidence: "evidence/iteration-11-street.png"
+    item: "Town and interiors (iteration 11): isometric pixel art, 2:1 tiles of 32×16 px, outlined and shaded props, drawn in the game (references/ shows the look asked for; nothing copied). Night uses a light map: street lamps, lit windows, headlights, floodlights."
   - id: F1
     result: pass
     evidence: "evidence/screens/02-creator.png"

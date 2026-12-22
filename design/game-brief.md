@@ -2153,6 +2153,221 @@ The final result should feel like a combination of:
 
 The goal is to make me feel like I am living the life of a footballer, not just controlling a player who participates in matches.
 
+After play: Kinda like this (3 reference pictures in references/: an isometric pixel training ground, a pixel press-interview card, an isometric pixel town street)
+After play: MAJOR VISUAL AND GAMEPLAY OVERHAUL — MAKE THE WORLD FEEL ALIVE
+
+I want you to significantly improve the existing game based on the current screenshots. Do NOT restart the project, remove existing systems, or replace the current pixel-art identity. Upgrade what already exists and make it feel like a professionally developed pixel-art football career simulator.
+
+1. UPGRADE THE PIXEL ART
+
+The current graphics feel too basic and flat. Keep the pixel-art style, but dramatically improve the quality.
+
+* Create more detailed pixel-art environments.
+* Use consistent pixel sizes, outlines, shading, lighting and color palettes.
+* Add shadows underneath characters, buildings, furniture and objects.
+* Add environmental details such as grass variations, pavement cracks, road markings, windows, signs, plants and street decorations.
+* Make buildings look like actual buildings instead of simple colored rectangles.
+* Add depth through foreground objects, backgrounds and environmental layers.
+* Make every location visually recognizable and unique.
+* Add subtle environmental animations.
+
+The goal is to make the game feel like a polished pixel-art indie game, not a basic prototype.
+
+2. COMPLETELY IMPROVE CHARACTER DESIGNS
+
+Characters currently look extremely simple.
+
+Create much more detailed character sprites with:
+
+* Different hairstyles and hair colors.
+* Different faces, skin tones and body proportions.
+* Different clothing styles.
+* Detailed football boots, trainers and outfits.
+* Different walking and running animations.
+* Proper directional sprites for up, down, left and right.
+* Idle animations such as looking around, checking phones and stretching.
+* Natural animations when interacting with objects.
+
+Characters should have their own recognizable appearances.
+
+3. MAKE THE CITY MORE DETAILED
+
+Improve the city map significantly.
+
+Add:
+
+* More detailed houses and apartments.
+* Restaurants with actual interiors.
+* Cafes with tables, chairs, counters and customers.
+* Shopping stores with shelves and products.
+* Gyms with equipment.
+* Football pitches and training facilities.
+* Parks with people exercising.
+* Bus stops and public transportation.
+* Streets with moving vehicles.
+* Shops with different signs and storefronts.
+
+Every building should feel like a real place that belongs in the world.
+
+4. IMPROVE INTERIOR LOCATIONS
+
+The current home interior is extremely empty.
+
+Completely redesign the interior environments.
+
+HOME:
+
+* Detailed bedroom with bed, wardrobe, desk and decorations.
+* Kitchen with appliances and interactive objects.
+* Living room with television, sofa and furniture.
+* Bathroom.
+* Personal belongings that can be interacted with.
+
+CAFE:
+
+* Tables and chairs.
+* Working counter.
+* Customers sitting and talking.
+* Staff preparing orders.
+* Food and drink interactions.
+
+RESTAURANT:
+
+* Detailed seating areas.
+* Waiters and customers.
+* Different food options.
+* Conversations and social interactions.
+
+GYM:
+
+* Treadmills, weights and exercise equipment.
+* Other people training.
+* Personal fitness sessions.
+
+TRAINING GROUND:
+
+* Multiple training areas.
+* Footballs, cones, goals and equipment.
+* Coaches demonstrating drills.
+* Players stretching, passing and training independently.
+
+5. MAKE NPCs ACTUALLY LIVE THEIR LIVES
+
+NPCs should not just stand still in random positions.
+
+Give every NPC believable daily behavior.
+
+Examples:
+
+* People walking to work.
+* People sitting at cafes.
+* Friends talking outside.
+* Players arriving at training.
+* Coaches discussing tactics.
+* People shopping.
+* People exercising.
+* NPCs using their phones.
+* People walking their dogs.
+* Teammates greeting each other.
+
+NPCs should have schedules, personalities, relationships and different dialogue.
+
+Make their behavior change depending on the time of day.
+
+6. IMPROVE THE TRAINING GROUND
+
+The training ground needs to become a fully interactive football facility.
+
+Add:
+
+* Multiple football pitches.
+* Training cones.
+* Goals and goalkeepers.
+* Passing drills.
+* Shooting drills.
+* Dribbling courses.
+* Fitness training areas.
+* Locker rooms.
+* Gym facilities.
+* Coaches and teammates.
+
+Make training visually engaging with actual football animations rather than static characters.
+
+7. IMPROVE THE CAMERA AND WORLD PRESENTATION
+
+* Make movement feel smooth.
+* Add appropriate camera following.
+* Prevent the player from moving outside the playable environment.
+* Improve transitions between buildings and locations.
+* Make interiors feel properly scaled.
+* Add environmental depth.
+* Ensure characters and objects are positioned naturally.
+* Make the world feel connected rather than like separate screens.
+
+8. ADD SMALL DETAILS THAT MAKE THE WORLD FEEL REAL
+
+Include details such as:
+
+* Cars driving along roads.
+* Traffic lights changing.
+* Streetlights turning on at night.
+* Shop signs and advertisements.
+* People entering and leaving buildings.
+* Animated doors.
+* Weather effects.
+* Different lighting throughout the day.
+* Background conversations.
+* Ambient environmental sounds.
+
+9. DO NOT SACRIFICE PLAYABILITY
+
+This is extremely important.
+
+Do not spend all the development effort making the game look better while leaving the gameplay basic.
+
+Every important location should have actual interactions.
+
+Every interaction should work.
+
+Every character should have functional movement and animations.
+
+Do not create decorative buttons that do nothing.
+
+Do not use placeholder rooms or empty interiors.
+
+Do not simply describe features in menus. Actually implement them.
+
+10. IMPLEMENTATION REQUIREMENTS
+
+Work directly inside the existing project.
+
+First inspect the current code, systems, sprites, maps and interactions.
+
+Identify what can be improved without breaking existing functionality.
+
+Implement improvements in manageable stages and test each stage before moving forward.
+
+Maintain a bug and fixes section.
+
+Check for:
+
+* Broken movement.
+* Incorrect collision.
+* Missing animations.
+* Unresponsive interaction buttons.
+* Characters getting stuck.
+* Buildings that cannot be entered.
+* Incorrect sprite scaling.
+* Performance problems.
+
+FINAL GOAL:
+
+I want to walk around this game and genuinely feel like I am living the life of a professional footballer.
+
+The city should feel alive. The buildings should feel detailed. The NPCs should have their own lives. The football facilities should feel authentic.
+
+Make it look and feel like a high-quality pixel-art career simulator, with the visual polish and attention to detail of a professionally developed indie game.
+
 **Pitch:** Live a pro footballer's whole life — academy to legend — where every match, headline, post, deal and argument feeds the next chapter of your story.
 
 **Genre:** career & life sim (management sim + life sim + choice-driven story) *(inferred (strong))*
@@ -2169,6 +2384,7 @@ The goal is to make me feel like I am living the life of a footballer, not just 
 - Look: premium modern football broadcast style — dark navy pitch-night background, floodlight-white type scale, club-colour accent per team, electric-lime highlight for positive change; drawn SVG shield crests, a drawn SVG player avatar built from the creator's choices (skin, hair, facial hair, tattoos, boots), and a drawn SVG pitch with live event dots plus an xG timeline in the match centre. Every figure drawn, no emoji, no plain circles.
 - References: Football Manager (depth, inbox, match stats), EA FC Career Mode (player-career framing, growth), real sports journalism (headline tone).
 - View: 2D UI · Camera: none (dashboard screens).
+- Town and interiors (iteration 11): isometric pixel art, 2:1 tiles of 32×16 px, outlined and shaded props, drawn in the game (references/ shows the look asked for; nothing copied). Night uses a light map: street lamps, lit windows, headlights, floodlights.
 
 ## First minute
 Build your footballer in the creator (name, two nationalities, position, foot, personality sliders, look), pick a starting stage, land on the dashboard with your first inbox message from your manager and a training choice for the week. Advance to matchday, watch the live match feed tick through with your rating updating, then the first headline about you lands and a journalist asks for a quote — the choice you make there shows up again later.
@@ -2290,6 +2506,7 @@ From the first month you start on the bench at most stages: minutes must be earn
 - Face-offs and stare-downs, movement states, skill moves, shot and pass kinds, physical play, keeper claims, celebrations · in the slice
 - Advice by age, more training-ground moments, evening actions, life moments and post-match choices · in the slice
 - Day clock, walkable town and interiors, people and phone, event director, other players' stories, identity · in the slice
+- Isometric living town: 56×48-tile city with roads, crossings and traffic lights, cars and a bus that stop for lights, people and you; 30+ townspeople with daily plans (commuters, joggers, dog walkers, shoppers, fans, kids, elders) who use doors, benches and bus stops and greet you by fame; weather (rain, snow, cloud) and day/night light; 11 detailed interiors with staff and customers; a training ground with rondos, shooting queues, a keeper, dribbling and ladder drills, lockers and coaches; the bus (€2), a car and a taxi · in the slice
 
 ## Keep
 -
@@ -2311,6 +2528,15 @@ From the first month you start on the bench at most stages: minutes must be earn
 
 ## Bugs and fixes
 Found while testing, and fixed. Each was reproduced before the fix and checked after it.
+
+Iteration 11 (isometric living world). Each entry: what went wrong, why, the fix, how it was tested.
+- On a 390 px phone the page was 506 px wide: the header's day buttons did not wrap (this was there before the town change). They now wrap under 560 px. Tested: page width 390 at 390.
+- Rain stopped as soon as you walked out of a building: leaving a room re-rolled the weather each time. Weather is now rolled once a day. Tested: rainy evening street shot.
+- In the restaurant two people sometimes said the same line at once. Speech bubbles are now capped (3 in a room, 5 in town) with no repeats. Tested: restaurant and café shots.
+- Wall pictures, rugs, lamps and cones blocked walking like furniture, and thin rails were as thick as tables. Wall-mounted and flat things no longer block; rails and chairs have thin colliders. Tested: every spot and exit in all 11 rooms reached by path-finding from the door.
+- The test career is 17, so the club was shut ("over-18s only") and a test read its missing exit. The test now skips closed places; the club was tested with an 18+ player.
+Tested this iteration: every town door reached from home; every spot in every room reached; training session, coach, shooting, mate, passer, bus stop (paid €2, 20 minutes), club, cinema, family home, dressing room on matchday (opens the match); 5 season-long soaks, old save, 2,500-click fuzz, beef run, three 700-day town runs: no errors. Town frame time 0.3 ms median.
+Still not right: gym runners stand slightly behind the treadmills; shop sign letters are slanted and can be hard to read.
 
 Iteration 10 (a footballer's life: town, people, event director). Each entry: what went wrong, why, the fix, how it was tested.
 - Why it felt repetitive (looked at before building): the whole game was pressing Next day; life off the pitch was one-click inbox cards and toasts; there was no place to be, no clock and nobody who contacted you first; and the post-match interview request was the most common inbox item (85 of about 330 over two seasons, plus about 35 feature-interview requests). Fix: the day clock, the town, people with their own lives and the event director above; post-match interviews only after games that say something.
