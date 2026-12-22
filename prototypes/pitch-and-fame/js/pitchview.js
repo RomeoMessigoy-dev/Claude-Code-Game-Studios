@@ -502,9 +502,9 @@ const PitchView = (() => {
     const root = document.createElement('div');
     root.id = 'pv'; root.className = 'pv';
     root.innerHTML = `<canvas class="pv-cv"></canvas>
-      <div class="pv-top"><button data-pv="pause" title="Pause (Esc)">II</button><button data-pv="speed" hidden>1x</button><button data-pv="skip" hidden>Skip</button><button data-pv="rep" hidden>Skip replay</button><button data-pv="intro">Skip intro</button></div>
+      <div class="pv-top"><button data-pv="pause" title="Pause (Esc)">II</button><button data-pv="speed" hidden>1x</button><button data-pv="skip" hidden>Skip</button><button data-pv="rep" hidden>Skip replay</button><button data-pv="intro">Skip intro</button><button data-pv="fs" title="Full screen (F)">Full screen</button><button data-pv="cam" title="Camera closer or wider">Zoom</button></div>
       <div class="pv-touch" hidden><div class="pv-zone"></div><div class="pv-stick" hidden><div class="pv-knob"></div></div>
-        <div class="pv-btns"><button data-k="switch">SWITCH</button><button data-k="sprint">SPRINT</button><button data-k="tackle">TACKLE</button><button data-k="through">THRU</button><button data-k="pass">PASS</button><button data-k="shoot" class="big">SHOOT</button><button data-k="skill">SKILL</button></div></div>
+        <div class="pv-btns"><button data-k="switch">SWITCH</button><button data-k="sprint">SPRINT</button><button data-k="tackle">TACKLE</button><button data-k="through">THRU</button><button data-k="pass">PASS</button><button data-k="shoot" class="big">SHOOT</button><button data-k="skill">SKILL</button><button data-k="dive">DIVE</button><button data-k="foul">FOUL</button></div></div>
       <div class="pv-panel" hidden></div>`;
     document.body.appendChild(root);
     const cv = root.querySelector('canvas');
@@ -516,6 +516,7 @@ const PitchView = (() => {
     V.bg = buildStadium(prep, K, lcg(PE.hash(prep.H.id + 'bg')));
     V.crowd = buildCrowd(prep, K, lcg(PE.hash(prep.H.id + 'crowd')));
     V.refP = staffP('ref' + prep.f.id, K.ref);
+    V.physP = [staffP('ph1' + prep.f.id, '#1f7a4d', { prop: 'bag', bagC: '#e8e8e8' }), staffP('ph2' + prep.f.id, '#1f7a4d')];
     V.linP = [staffP('l1' + prep.f.id, K.ref, { prop: 'flag', flagC: '#f2d024' }), staffP('l2' + prep.f.id, K.ref, { prop: 'flag', flagC: '#e0457b' })];
     const suit = { shirt: '#262b36', sec: '#ffffff', shorts: '#262b36', socks: '#111', pat: 0, num: '#fff' };
     V.mgrP = [0, 1].map(s => staffP('mgr' + s + [prep.H, prep.A][s].mgr, suit));
@@ -549,16 +550,28 @@ const PitchView = (() => {
   }
   const active = () => !!V;
 
+  /** Camera levels: game pixels of screen height. Closer means bigger players. */
+  const CAMS = [150, 180, 220, 270], CAM_NAMES = ['very close', 'close', 'normal', 'wide'];
+  function camIx() { const st = settings(); return st.cam == null ? T.pitchCamera : st.cam; }
   function resize() {
     if (!V) return;
-    const z = [200, 232, 280][settings().zoom == null ? 1 : settings().zoom];
+    const z = CAMS[camIx()] || 180;
     const sw = innerWidth, sh = innerHeight;
-    // a whole number of screen pixels per game pixel, and the canvas fills the screen
-    const ki = Math.max(1, Math.round(sh / z));
+    // the canvas fills the screen; a fractional scale so a small window never drops to tiny 1x pixels.
+    // On a phone held upright the height alone would show only a sliver of the pitch, so the width counts too.
+    let ki = sh / z;
+    if (sw < sh) ki = Math.min(ki, sw / (z * 1.15));
+    ki = Math.max(1.5, ki);
     V.vh = Math.ceil(sh / ki); V.vw = Math.min(900, Math.ceil(sw / ki));
     V.cv.width = V.vw; V.cv.height = V.vh;
-    V.cv.style.width = V.vw * ki + 'px'; V.cv.style.height = V.vh * ki + 'px';
+    V.cv.style.width = Math.round(V.vw * ki) + 'px'; V.cv.style.height = Math.round(V.vh * ki) + 'px';
     V.ctx.imageSmoothingEnabled = false;
+  }
+  function toastCam() { if (V && V.m) V.m.banner = { text: 'CAMERA', sub: CAM_NAMES[camIx()], t: 1 }; }
+  function fullscreen() {
+    const d = document, el = d.documentElement;
+    try { if (d.fullscreenElement) d.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); } catch (e) { /* the browser said no */ }
+    setTimeout(resize, 200);
   }
   function touchVisible() {
     const st = settings(); const on = st.touch != null ? st.touch : (window.matchMedia && matchMedia('(pointer: coarse)').matches);
@@ -567,7 +580,7 @@ const PitchView = (() => {
 
   // ---------- input ----------
   const MOVE = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
-  const ACT = { KeyJ: 'pass', KeyZ: 'pass', KeyL: 'through', KeyC: 'through', KeyV: 'tackle', Space: 'tackle', KeyQ: 'switch', Tab: 'switch', KeyE: 'skill', KeyB: 'skill' };
+  const ACT = { KeyG: 'dive', KeyR: 'foul', KeyJ: 'pass', KeyZ: 'pass', KeyL: 'through', KeyC: 'through', KeyV: 'tackle', Space: 'tackle', KeyQ: 'switch', Tab: 'switch', KeyE: 'skill', KeyB: 'skill' };
   function keyEvent(e, down) {
     if (!V) return;
     const k = e.code;
@@ -575,6 +588,8 @@ const PitchView = (() => {
     if (V.panel) { if (down && !e.repeat) { if (k === 'Escape' && V.panel === 'pause') return togglePause(); if (k === 'Enter' || k === 'Space') { const b = V.root.querySelector('.pv-panel button.primary'); if (b) b.click(); } } return; }
     if (V.scene !== 'match') { if (down && !e.repeat && ['Space', 'Enter', 'KeyJ', 'KeyK', 'KeyZ', 'KeyX', 'Escape'].includes(k)) skipIntro(); return; }
     if (down && !e.repeat && (k === 'Escape' || k === 'KeyP')) return togglePause();
+    if (down && !e.repeat && k === 'KeyF') return fullscreen();
+    if (down && !e.repeat && (k === 'Equal' || k === 'Minus' || k === 'NumpadAdd' || k === 'NumpadSubtract')) { const st = settings(); st.cam = clamp(camIx() + (k === 'Minus' || k === 'NumpadSubtract' ? 1 : -1), 0, CAMS.length - 1); resize(); toastCam(); return; }
     if (V.replay) { if (down && !e.repeat && ['Space', 'Enter', 'KeyJ', 'KeyK', 'KeyZ', 'KeyX'].includes(k)) endReplay(); return; }
     if (down) V.keys.add(k); else V.keys.delete(k);
     if (e.repeat) return;
@@ -610,7 +625,7 @@ const PitchView = (() => {
     for (const k of V.keys) if (MOVE[k]) { mx += MOVE[k][0]; my += MOVE[k][1]; }
     const d = Math.hypot(mx, my); if (d > 1) { mx /= d; my /= d; }
     if (V.stick.on && Math.hypot(V.stick.x, V.stick.y) > 0.15) { mx = V.stick.x; my = V.stick.y; }
-    return { mx, my, sprint: V.keys.has('ShiftLeft') || V.keys.has('ShiftRight') || V.sprintHeld, pass: !!V.once.pass, through: !!V.once.through, tackle: !!V.once.tackle, shotRelease: V.shotRelease, shotHeld: V.shootHeld, skill: !!V.once.skill, fake: !!V.fake, chip: !!V.chip };
+    return { mx, my, sprint: V.keys.has('ShiftLeft') || V.keys.has('ShiftRight') || V.sprintHeld, pass: !!V.once.pass, through: !!V.once.through, tackle: !!V.once.tackle, dive: !!V.once.dive, foul: !!V.once.foul, shotRelease: V.shotRelease, shotHeld: V.shootHeld, skill: !!V.once.skill, fake: !!V.fake, chip: !!V.chip };
   }
   function onClick(e) {
     const b = e.target.closest('button'); if (!b || !V) return;
@@ -629,7 +644,9 @@ const PitchView = (() => {
     else if (a === 'ctrl') { PE.switchCtrl(V.m, V.m.mode === 'me' ? null : 'me'); if (V.m.mode === 'me' || !V.m.ctrl) PE.switchCtrl(V.m, 'me'); showPanel('pause'); }
     else if (a === 'touch') { const st = settings(); st.touch = !V.touch; touchVisible(); showPanel('pause'); }
     else if (a === 'sound') { if (window.toggleMute) toggleMute(); showPanel('pause'); }
-    else if (a === 'zoom') { const st = settings(); st.zoom = ((st.zoom == null ? 1 : st.zoom) + 1) % 3; resize(); showPanel('pause'); }
+    else if (a === 'zoom') { const st = settings(); st.cam = (camIx() + 1) % CAMS.length; resize(); showPanel('pause'); }
+    else if (a === 'cam') { const st = settings(); st.cam = (camIx() + 1) % CAMS.length; resize(); toastCam(); }
+    else if (a === 'fs') fullscreen();
     else if (a === 'len') { const st = settings(), L = [3, 4, 6, 8, 10, 15]; const cur = st.matchMin || T.matchRealMinutes; st.matchMin = L[(L.indexOf(cur) + 1) % L.length] || 6; showPanel('pause'); }
     else if (a === 'assist') { const st = settings(); st.assist = st.assist === false; V.m.assist = st.assist; showPanel('pause'); }
   }
@@ -1050,6 +1067,8 @@ const PitchView = (() => {
       const rq = m.fight && r.mv <= 0.3 ? 'argue' : rp;
       add(r.y, () => { shadow(c, wx(r.x), wy(r.y), 8); drawFig(c, V.refP, m.cardShow ? 'flagup' : rq, Math.floor(r.ph * 2) % 8, m.cardShow ? 'S' : viewOf(r.mv > 0.3 ? r.face : Math.atan2(m.ball.y - r.y, m.ball.x - r.x))[0], wx(r.x), wy(r.y)); if (m.cardShow) { const cc = m.cardShow.c === 'red' ? '#e5383b' : '#f2d024'; c.fillStyle = OUT; c.fillRect(wx(r.x) + 4, wy(r.y) - 30, 6, 8); c.fillStyle = cc; c.fillRect(wx(r.x) + 5, wy(r.y) - 29, 4, 6); } });
       V.lin.forEach((L, i) => { const flag = m.flag && ((m.dir[m.flag.side] > 0) === (i === 0)); add(L.y, () => { drawFig(c, V.linP[i], flag ? 'flagup' : L.mv > 0.3 ? 'run' : 'idle', Math.floor(L.ph * 2) % 8, flag ? 'S' : L.mv > 0.3 ? (Math.cos(L.face) > 0 ? 'E' : 'W') : (i ? 'N' : 'S'), wx(L.x), wy(L.y)); }); });
+      // physios treating an injured player
+      if (m.treat) m.treat.forEach(x => { if (!x.phys || x.done) return; x.phys.forEach((q, i) => add(q.y, () => { shadow(c, wx(q.x), wy(q.y), 8); drawFig(c, V.physP[i], q.mv ? 'run' : 'kneel', Math.floor(V.t * 12) % 8, q.mv ? 'S' : (q.x < x.p.x ? 'E' : 'W'), wx(q.x), wy(q.y)); })); });
       // the players
       m.players.forEach(p => {
         if (p.off && (!p.leaving || p.y > WID + 2.8)) return;
@@ -1070,7 +1089,12 @@ const PitchView = (() => {
           const X = wx(p.x), Y = wy(p.y);
           shadow(c, X, Y, ps.rot ? 14 : 8);
           if (p.beef && !p.off) { c.fillStyle = '#e5383b'; c.fillRect(X - 6, Y + 1, 12, 1); c.fillRect(X - 6, Y - 3, 12, 1); c.fillRect(X - 7, Y - 2, 1, 3); c.fillRect(X + 6, Y - 2, 1, 3); }
-          drawFig(c, P, ps.pose, ps.fr, ps.view, X, Y, ps.rot, ps.lift);
+          if (p.stretcher) { // carried off: a stretcher with a bearer at each end
+            c.fillStyle = '#d9d4c7'; c.fillRect(X - 9, Y - 4, 18, 5); c.fillStyle = '#6b6457'; c.fillRect(X - 11, Y - 2, 22, 1);
+            [-12, 12].forEach((o, i) => drawFig(c, V.physP[i], 'walk', Math.floor(V.t * 8) % 8, 'S', X + o, Y + 1));
+          }
+          drawFig(c, P, ps.pose, ps.fr, ps.view, X, Y - (p.stretcher ? 5 : 0), ps.rot, ps.lift);
+          if (p.hurt && !p.off) { const t = p.hurt.kind === 'head' ? 'HEAD' : 'INJURED'; box(c, X - tw(t) / 2 - 2, Y - 26, tw(t) + 4, 9, 'rgba(20,110,70,.9)'); text(c, t, X - tw(t) / 2, Y - 24, '#fff', 1); }
           if (p === m.ctrl && !p.off) marker(c, X, Y - 32, p);
           if (p.beef && !p.off && p !== m.ctrl) { const t = p.side === m.userSide ? 'BEEF (MATE)' : 'BEEF'; box(c, X - tw(t) / 2 - 2, Y - 36, tw(t) + 4, 9, 'rgba(160,20,30,.88)'); text(c, t, X - tw(t) / 2, Y - 34, '#fff', 1); }
         });
@@ -1200,7 +1224,7 @@ const PitchView = (() => {
     if (m.phase === 'dead' && R && R.taker && R.taker === m.ctrl && m.phaseT <= 0) {
       const can = R.type === 'freekick' || R.type === 'penalty';
       const s = V.touch ? (can ? 'PASS / THRU / HOLD SHOOT' : 'PASS / THRU') : (can ? 'J PASS  L THROUGH  HOLD K SHOOT' : 'J PASS  L THROUGH');
-      const lbl = { throw: 'THROW-IN', corner: 'CORNER', freekick: 'FREE KICK', penalty: 'PENALTY', goalkick: 'GOAL KICK', kickoff: 'KICK-OFF' }[R.type] || '';
+      const lbl = R.type === 'freekick' && R.indirect ? 'INDIRECT FREE KICK' : { drop: 'DROPPED BALL', throw: 'THROW-IN', corner: 'CORNER', freekick: 'FREE KICK', penalty: 'PENALTY', goalkick: 'GOAL KICK', kickoff: 'KICK-OFF' }[R.type] || '';
       box(c, VW / 2 - tw(s) / 2 - 5, VH - 24, tw(s) + 10, 20); text(c, lbl, VW / 2 - tw(lbl) / 2, VH - 21, '#ffd23f'); text(c, s, VW / 2 - tw(s) / 2, VH - 13, '#fff');
     } else if (V.sceneT < 9 && p && !V.touch) {
       const s = 'WASD MOVE  SHIFT SPRINT  J PASS  L THROUGH  K SHOOT  SPACE TACKLE  Q SWITCH  ESC PAUSE';
@@ -1287,11 +1311,12 @@ const PitchView = (() => {
           <button data-pv="assist">Auto-positioning: ${st.assist === false ? 'off' : 'on'}</button>
           <button data-pv="touch">Touch controls: ${V.touch ? 'on' : 'off'}</button>
           <button data-pv="sound">Sound: ${window.isMuted && isMuted() ? 'off' : 'on'}</button>
-          <button data-pv="zoom">Camera: ${['close', 'normal', 'wide'][st.zoom == null ? 1 : st.zoom]}</button>
+          <button data-pv="zoom">Camera: ${CAM_NAMES[camIx()]}</button>
+          <button data-pv="fs">Full screen</button>
           <button data-pv="replays">Goal replays: ${st.replays === false ? 'off' : 'on'}</button>
           <button data-pv="len">Match length: ${mm} min${mm !== Math.round(m.len / 60) ? ' (next match)' : ''}</button>
         </div>
-        <p class="pv-help"><b>Keys:</b> WASD or arrows move · Shift sprint · J/Z pass · L/C through ball · K/X shoot (hold for power, aim with up/down) · Space/V tackle (hold a direction and sprint to slide) · E/B skill move (no direction: stepover or fake shot near goal; forward: elastico, or a nutmeg through a defender in front; back: drag back, with sprint a Cruyff turn; sideways: roulette or body feint) · hold Shoot and tap Through to chip, tap Skill to fake the shot · Q/Tab switch player · Esc/P pause. Off the ball, Pass calls for it and Through asks for the run in behind; when defending, Pass sends a team-mate to press.</p>`;
+        <p class="pv-help"><b>Keys:</b> WASD or arrows move · Shift sprint · G dive (go down near a defender: the referee may book you) · R deliberate foul (shirt pull or trip; stops a counter, costs a card) · F full screen · + and - zoom · J/Z pass · L/C through ball · K/X shoot (hold for power, aim with up/down) · Space/V tackle (hold a direction and sprint to slide) · E/B skill move (no direction: stepover or fake shot near goal; forward: elastico, or a nutmeg through a defender in front; back: drag back, with sprint a Cruyff turn; sideways: roulette or body feint) · hold Shoot and tap Through to chip, tap Skill to fake the shot · Q/Tab switch player · Esc/P pause. Off the ball, Pass calls for it and Through asks for the run in behind; when defending, Pass sends a team-mate to press.</p>`;
     } else if (kind === 'ht' || kind === 'et') {
       const diff = m.score[mine ? m.userSide : 0] - m.score[mine ? 1 - m.userSide : 1];
       const talk = diff > 0 ? 'Good half. Same again, don\u2019t sit back.' : diff < 0 ? 'Not good enough. Win your duels and move the ball quicker.' : 'It\u2019s there for us. Be braver in the final third.';

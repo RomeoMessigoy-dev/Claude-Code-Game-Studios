@@ -2367,6 +2367,7 @@ I want to walk around this game and genuinely feel like I am living the life of 
 The city should feel alive. The buildings should feel detailed. The NPCs should have their own lives. The football facilities should feel authentic.
 
 Make it look and feel like a high-quality pixel-art career simulator, with the visual polish and attention to detail of a professionally developed indie game.
+After play: Now add all the rules off football to the game and when I'm playing a real game make the screen bigger because I can barley see anything add every rule and make it so players can dive and commit fouls also add injuries and make it more realistic to the real game like make it more slow paced
 
 **Pitch:** Live a pro footballer's whole life — academy to legend — where every match, headline, post, deal and argument feeds the next chapter of your story.
 
@@ -2507,6 +2508,7 @@ From the first month you start on the bench at most stages: minutes must be earn
 - Advice by age, more training-ground moments, evening actions, life moments and post-match choices · in the slice
 - Day clock, walkable town and interiors, people and phone, event director, other players' stories, identity · in the slice
 - Isometric living town: 56×48-tile city with roads, crossings and traffic lights, cars and a bus that stop for lights, people and you; 30+ townspeople with daily plans (commuters, joggers, dog walkers, shoppers, fans, kids, elders) who use doors, benches and bus stops and greet you by fame; weather (rain, snow, cloud) and day/night light; 11 detailed interiors with staff and customers; a training ground with rondos, shooting queues, a keeper, dribbling and ladder drills, lockers and coaches; the bus (€2), a car and a taxi · in the slice
+- Laws of the game in the played match: advantage (card shown at the next stoppage), handball (penalty in the box, red when it stops a goal), denying a goal-scoring chance (red; yellow for a genuine challenge in the box), deliberate fouls stopping attacks (yellow), dissent, time-wasting, shirt-off celebrations, the keeper's 8 seconds (corner), keepers never claim a team-mate's pass, indirect free kicks, dropped balls, fair play after an injury, concussion substitutes, VAR on penalties, handball and red cards; you can dive (G) and foul on purpose (R); injuries (knock, muscle, serious, head) with physios and a stretcher; a slower, more realistic pace; a bigger match screen with 4 camera levels and full screen · in the slice
 
 ## Keep
 -
@@ -2522,12 +2524,21 @@ From the first month you start on the bench at most stages: minutes must be earn
 
 ## Out of scope
 - A 3D match: the played match is 2D pixel art. A knockout that is level after extra time in a played match goes to a simulated shoot-out (the kicks are in the match report), not a playable one
-- In a played match VAR only reviews offside goals; penalties and red cards are not reviewed. Celebrations are chosen by the game, not by you
+- Celebrations in a played match are chosen by the game, not by you. Substitution windows (three per match) are not enforced; five substitutions are
 - Real players in lower divisions and in clubs outside the 11 leagues: generated; summer 2026 transfers: not known
 - AFC and CONCACAF club cups, the FIFA Club World Cup and MLS Cup playoffs: not built (their other leagues are not simulated)
 
 ## Bugs and fixes
 Found while testing, and fixed. Each was reproduced before the fix and checked after it.
+
+Iteration 12 (laws of the game, diving, injuries, pace, bigger screen). Each entry: what went wrong, why, the fix, how it was tested.
+- Keys pressed during a match also reached the menus behind it (G opened the town over the match, other letters could press menu shortcuts). The loop checked `window.PitchView`, which does not exist for a `const`. It now checks the real objects. Tested: G in a match dives and the town stays shut.
+- On a small window (under about 350 px high) the match dropped to 1 screen pixel per game pixel, so players were tiny. The scale is no longer rounded down to a whole number, never goes under 1.5, and the default camera is closer. Tested at 1280×720 (4×), 600×340 (1.9×, was 1×), 844×390 (2.2×) and a phone held upright (1.9×, was a 16 m-wide sliver).
+- The first version of the new rules gave 2 red cards and 7 yellows a match: the AI pulled shirts on every counter and booked players kept fouling. Booked AI players now take care, deliberate fouls are rarer and denying a goal-scoring chance needs a clear chance. Tested: 30 full AI matches give 3.0 goals, 15 fouls, 4.3 yellows, 0.2 reds and 0.6 penalties a match (before the change: 3.0 goals, 9 fouls, 1.5 yellows).
+- The slower pace and longer default match (8 minutes) raised goals to 5.8 a match. Keepers' base stopping chance went from 0.42 to 0.5. Tested in the same 30 matches.
+- Physios took about 11 seconds to reach an injured player. They now run faster and treatment is shorter.
+Tested this iteration: dive (booked, or a free kick won, or overturned by VAR), deliberate foul, handball, stretcher, zoom and full-screen buttons and keys at four window sizes, 30 headless matches, a bot playing a whole match, 5 season-long soaks, old save, 2,500-click fuzz, three 700-day town runs.
+Still not right: corners are rare in played matches (as before this change); the physios can overlap the injured player.
 
 Iteration 11 (isometric living world). Each entry: what went wrong, why, the fix, how it was tested.
 - On a 390 px phone the page was 506 px wide: the header's day buttons did not wrap (this was there before the town change). They now wrap under 560 px. Tested: page width 390 at 390.

@@ -36,9 +36,17 @@ window.CONFIG = {
   classLift: { value: 0.05, min: 0, max: 0.3, step: 0.01 },           // rating points added per overall point above classFrom
   classSteady: { value: 0.1, min: 0, max: 0.15, step: 0.01 },        // share of a bad game's damage removed per overall point above classFrom (at most 75%)
   // ---- Playable match ---------------------------------------------------------------------
-  keeperBase: { value: 0.42, min: 0.2, max: 0.8, step: 0.02 },        // a keeper's base chance to stop a shot he gets to (played matches)
+  keeperBase: { value: 0.5, min: 0.2, max: 0.8, step: 0.02 },        // a keeper's base chance to stop a shot he gets to (played matches)
   placedShot: { value: 0.45, min: 0, max: 0.9, step: 0.05 },          // how much less often keepers stop a shot placed right inside the post
-  matchRealMinutes: { value: 6, min: 2, max: 20, step: 1 },          // real minutes a played 90-minute match lasts
+  pitchCamera: { value: 1, min: 0, max: 3, step: 1 },              // played-match camera: 0 very close, 1 close, 2 normal, 3 wide (bigger players when closer)
+  pitchTempo: { value: 0.8, min: 0.5, max: 1.2, step: 0.05 },        // played-match pace: running speeds, pass and shot speeds and how quickly players decide (1 = the old arcade pace)
+  pitchBuildUp: { value: 0.55, min: 0, max: 1, step: 0.05 },         // how patiently teams keep the ball: more sideways and back passes, fewer early shots
+  pitchDiveCaught: { value: 0.55, min: 0, max: 1, step: 0.05 },      // base chance the referee sees through a dive (better with a strict referee and VAR)
+  pitchAiDive: { value: 0.02, min: 0, max: 0.3, step: 0.01 },        // chance an AI attacker goes down easily when challenged in the box
+  pitchHandball: { value: 0.12, min: 0, max: 0.5, step: 0.01 },      // chance a ball hitting a defender at arm height counts as handball
+  pitchAdvantage: { value: 0.7, min: 0, max: 1, step: 0.05 },        // chance the referee plays advantage when the fouled side keeps a good attack
+  pitchInjury: { value: 1, min: 0, max: 3, step: 0.1 },              // multiplies injuries from challenges in the played match
+  matchRealMinutes: { value: 8, min: 2, max: 20, step: 1 },          // real minutes a played 90-minute match lasts
   replaySpeed: { value: 0.55, min: 0.25, max: 1, step: 0.05 },       // goal replays play at this fraction of real speed
   screenShake: { value: 1, min: 0, max: 2, step: 0.1 },              // strength of screen shake on shots, posts and goals (0 turns it off)
   // ---- Beefs ------------------------------------------------------------------------------

@@ -175,6 +175,9 @@ const Time = (() => {
     // suspensions
     if (u.susp > 0 && (!U || !played)) u.susp--;
     if (played && U.red) { const ban = U.red ? ri(1, 3) : 0; u.susp = (u.susp || 0) + ban; Media.controversy({ kind: 'red', title: 'Red card', cause: `${u.ln} was sent off against ${mine === 0 ? res.away.name : res.home.name} and banned for ${ban} match${ban > 1 ? 'es' : ''}`, sev: 1 + (ban > 1 ? 1 : 0), truth: true }); }
+    // diving: booked for it, or won a decision the replays show was a dive; pundits and fans notice
+    if (played && U.diveBooked) { Media.controversy({ kind: 'dive', title: 'Booked for diving', cause: `${u.ln} was booked for simulation against ${mine === 0 ? res.away.name : res.home.name}`, sev: 1, truth: true }); if (typeof u.fans === 'number') u.fans = Math.max(0, u.fans - Math.round(u.fans * 0.01)); }
+    else if (played && U.divesWon && chance(0.5)) Media.controversy({ kind: 'dive', title: 'Dive or foul?', cause: `Replays suggest ${u.ln} went down easily to win a free kick against ${mine === 0 ? res.away.name : res.home.name}`, sev: 1, truth: true });
     if (played && U.yellow && c.kind !== 'friendly') { u.yellowsTally = (u.yellowsTally || 0) + 1; if (u.yellowsTally >= 5) { u.yellowsTally = 0; u.susp = (u.susp || 0) + 1; Inbox.add({ from: 'Governing body', subj: 'Suspended: five yellow cards', body: 'You will miss the next match.' }); } }
     // player state
     if (played) Player.afterMatch(U.mins, U.rating); else if (sel.role === 'bench') Player.afterMatch(0, 0);

@@ -141,7 +141,7 @@ function figures() {
 // ---- Loop: fixed step; keys are delivered to the UI ---------------------------------------
 function step() {
   if (hit.has('KeyM') && !['INPUT', 'SELECT', 'TEXTAREA'].includes((document.activeElement || {}).tagName)) setMuted(!muted);
-  if (scene !== 'figures' && !(window.PitchView && PitchView.active()) && !(window.Town && Town.active())) for (const k of hit) if (k !== 'KeyM') UI.key(k);
+  if (scene !== 'figures' && !(typeof PitchView !== 'undefined' && PitchView.active()) && !(typeof Town !== 'undefined' && Town.active())) for (const k of hit) if (k !== 'KeyM') UI.key(k);
   hit.clear();
   const now = sceneNow();
   if (now !== scene && scene !== 'figures') { events.push({ t: 'scene', from: scene, to: now }); scene = now; }

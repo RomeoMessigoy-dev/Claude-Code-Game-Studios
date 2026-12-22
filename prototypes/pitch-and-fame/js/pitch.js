@@ -111,6 +111,8 @@ const PitchEngine = (() => {
   const team = (m, s) => m.players.filter(p => p.side === s && !p.off);
   function ev(m, t, side, pid, extra) { const e = Object.assign({ m: minute(m), t, side, pid }, extra || {}); m.events.push(e); return e; }
   function say(m, p, text, dur) { m.bubbles = m.bubbles.filter(b => b.p !== p); m.bubbles.push({ p, text, t: dur || 1.6 }); }
+  /** Match pace (CONFIG.pitchTempo) and patience in possession (CONFIG.pitchBuildUp). */
+  const TP = () => clamp(T.pitchTempo == null ? 1 : T.pitchTempo, 0.4, 1.3), BU = () => clamp(T.pitchBuildUp || 0, 0, 1);
   function banner(m, text, dur, sub) { m.banner = { text, sub: sub || '', t: dur || 2 }; }
 
   /** Base position for a player given the ball, possession and phase. */
@@ -200,6 +202,7 @@ const PitchEngine = (() => {
   function kick(m, p, tx, ty, speed, lift, kind, kk) {
     const b = m.ball;
     const dx = tx - b.x, dy = ty - b.y, dd = Math.hypot(dx, dy) || 1;
+    if (kind === 'pass' && kk !== 'knock') speed *= 0.86 + 0.14 * TP();
     b.owner = null; b.vx = dx / dd * speed; b.vy = dy / dd * speed; b.vz = lift || 0; b.z = Math.max(b.z, lift ? 0.05 : 0); b.curve = 0;
     b.last = p; b.lastSide = p.side; b.kickT = m.t; p.cool = 0.32;
     kk = kk || (kind === 'throw' ? 'throw' : kind === 'shot' ? 'power' : 'pass');
@@ -349,9 +352,11 @@ const PitchEngine = (() => {
     // from behind? (tackler is behind the carrier relative to the carrier's direction)
     const behind = (Math.cos(o.face) * (p.x - o.x) + Math.sin(o.face) * (p.y - o.y)) < -0.3;
     const win = clamp(0.42 + (p.ab.tackle - o.ab.drib) / 110 + (slide ? 0.08 : 0) - (behind ? 0.18 : 0) - (o.shieldT > 0 && !slide ? 0.06 + (o.ab.str - p.ab.str) / 300 : 0), 0.1, 0.9);
-    const foulP = clamp((slide ? 0.18 : 0.08) + (behind ? 0.3 : 0) + (p.ab.aggr - 50) / 400 - (p.ab.tackle - 60) / 300 + (p.beef && o.card.user ? p.beef / 600 : 0), 0.02, 0.65) * m.ref.strict * (inPenaltyArea(m, o, p.side) && !p.card.user ? 0.4 : 1);
+    const foulP = clamp((slide ? 0.18 : 0.08) + (behind ? 0.3 : 0) + (p.ab.aggr - 50) / 400 - (p.ab.tackle - 60) / 300 + (p.beef && o.card.user ? p.beef / 600 : 0), 0.02, 0.65) * m.ref.strict * (inPenaltyArea(m, o, p.side) && !p.card.user ? 0.3 : 1) * (p.yellow && !p.card.user ? 0.45 : 1);
     if (o.card.user) m.U.dribbles++;
     if (chance(foulP)) { foul(m, p, o, slide, behind); return true; }
+    // an attacker in the box who goes down easily
+    if (!o.card.user && inPenaltyArea(m, o, p.side) && chance((T.pitchAiDive == null ? 0.04 : T.pitchAiDive) * (1 + (o.ab.aggr - 50) / 60))) { dive(m, o); return true; }
     if (chance(win)) {
       if (p.card.user) m.U.tackles++;
       o.stun = 0.45; o.anim = slide ? 'fall' : 'stumble'; o.animT = slide ? 0.9 : 0.3;
@@ -504,6 +509,8 @@ const PitchEngine = (() => {
     banner(m, 'GOAL!', 3.2, own ? `Own goal, ${scorer ? scorer.short : ''}` : `${scorer ? scorer.name : ''}${ast ? ' (assist ' + ast.short + ')' : ''}`);
     m.sound('goal');
     team(m, side).forEach(p => { p.anim = 'celebrate'; p.animT = 3.4; });
+    // taking the shirt off to celebrate is a yellow card
+    if (!own && scorer && !scorer.card.user && !scorer.off && chance(0.03)) { m.laterCard = { p: scorer, c: 'yellow', why: 'shirt' }; say(m, scorer, 'Shirt off!', 1.6); }
     team(m, 1 - side).forEach(p => { p.anim = p.gk ? 'kneel' : chance(0.45) ? 'headhands' : chance(0.5) ? 'sad' : 'hips'; p.animT = 2.5; });
     const cap = team(m, 1 - side).find(p => p.captain) || pick(team(m, 1 - side));
     if (cap) say(m, cap, pick(['Heads up!', 'Come on lads!', 'Wake up!', 'Still time!']), 2.2);
@@ -512,7 +519,7 @@ const PitchEngine = (() => {
     const b = m.ball, last = b.lastSide;
     dbg(m, 'out:' + where + (b.pass ? ':pass' : b.shot ? ':shot' : ':run'));
     if (b.shot && !b.shot.resolved) noteShotEnd(m, b.last && b.last.side !== b.shot.side ? 'block' : 'wide');
-    if (where === 'touch') { setRestart(m, 'throw', 1 - last, clamp(b.x, 1, LEN - 1), b.y < 0 ? 0 : WID); return; }
+    if (where === 'touch') { const fp = m.kickOut && m.kickOut.side === last ? last : null; m.kickOut = null; setRestart(m, 'throw', 1 - last, clamp(b.x, 1, LEN - 1), b.y < 0 ? 0 : WID); if (fp != null) m.restart.giveBack = fp; return; }
     const endX = where === 'end0' ? 0 : LEN;
     const defSide = sideAttacking(m, endX) === 0 ? 1 : 0; // the side defending this end
     if (last === defSide) { setRestart(m, 'corner', 1 - defSide, endX, b.y < CY ? 0 : WID); ev(m, 'corner', 1 - defSide, null); }
@@ -524,37 +531,110 @@ const PitchEngine = (() => {
     m.flag = { side: p.side, t: 1.5 };
     setRestart(m, 'freekick', 1 - p.side, p.x, p.y);
   }
-  function foul(m, by, victim, slide, behind) {
-    m.sound('whistle');
+  /** A foul. kind: undefined (a mistimed challenge), 'tactical' (a shirt pull or trip on purpose), 'dive' (the referee was fooled by a dive). */
+  function foul(m, by, victim, slide, behind, kind) {
+    const b = m.ball;
     ev(m, 'foul', by.side, by.id);
     if (by.card.user) m.U.fouls++;
     victim.anim = 'fall'; victim.animT = 1.1; victim.stun = 1.1;
-    const sev = (slide ? 0.35 : 0.1) + (behind ? 0.35 : 0) + (by.ab.aggr - 50) / 200 + rng() * 0.4;
+    const sev = kind === 'dive' ? 0.2 + rng() * 0.5 : (slide ? 0.35 : 0.1) + (behind ? 0.35 : 0) + (by.ab.aggr - 50) / 200 + rng() * 0.4 + (kind === 'tactical' ? 0.2 : 0);
     const inBox = inPenaltyArea(m, victim, 1 - victim.side);
-    const lastMan = behind && isLastMan(m, by, victim);
-    let card = null;
-    if (sev * m.ref.strict > 1.45 || (lastMan && !inBox && sev > 0.6 && chance(0.5))) card = 'red';
-    else if (sev * m.ref.strict > 0.98) card = 'yellow';
-    if (card === 'yellow' && by.yellow >= 1 && sev * m.ref.strict < 1.12) { card = null; say(m, by, 'Sorry ref!', 1.2); banner(m, 'FINAL WARNING', 1.4, by.name + ' is on a booking'); }
-    if (card === 'yellow') { by.yellow++; if (by.yellow >= 2) card = 'second'; else { ev(m, 'yellow', by.side, by.id); if (by.card.user) m.U.yellow++; m.cardShow = { c: 'yellow', p: by, t: 1.6 }; } }
-    if (card === 'red' || card === 'second') { if (by.card.user) { m.U.red = 1; m.U.off = minute(m); } ev(m, 'red', by.side, by.id, { why: card === 'second' ? 'second' : 'red' }); m.cardShow = { c: 'red', p: by, t: 1.8 }; sendOff(m, by); }
-    if (!card && chance(0.3)) say(m, by, pick(['I got the ball!', 'Never a foul!', 'Ref!', 'Come on!']), 1.4);
+    const gx = attackX(m, victim.side), dGoal = Math.hypot(gx - victim.x, CY - victim.y);
+    // denying an obvious goal-scoring opportunity: on the ball, near goal and central, nobody left to cover
+    const dogso = kind !== 'dive' && b.owner === victim && dGoal < 24 && Math.abs(victim.y - CY) < 12 && (victim.vx * (gx - victim.x) + victim.vy * (CY - victim.y)) > 0 && isLastMan(m, by, victim) && chance(0.5);
+    // stopping a promising attack on purpose is a yellow
+    const spa = kind === 'tactical' && !dogso && (victim.x - ownX(m, victim.side)) * m.dir[victim.side] > LEN * 0.35;
+    let card = null, why = kind === 'tactical' ? 'tactical' : 'foul';
+    if (dogso) { if (inBox && kind !== 'tactical' && !behind) { card = 'yellow'; why = 'dogso'; } else { card = 'red'; why = 'dogso'; } }
+    else if (kind !== 'dive' && sev * m.ref.strict > 1.45) card = 'red';
+    else if (spa || (kind === 'tactical' && chance(0.5)) || sev * m.ref.strict > 0.98) card = 'yellow';
+    if (card === 'yellow' && by.yellow >= 1 && !spa && !dogso && kind !== 'tactical' && sev * m.ref.strict < (by.card.user ? 1.2 : 1.4)) { card = null; say(m, by, 'Sorry ref!', 1.2); banner(m, 'FINAL WARNING', 1.4, by.name + ' is on a booking'); }
+    // VAR looks again at a straight red that was not clear: it can become a yellow
+    if (card === 'red' && !dogso && sev * m.ref.strict < 1.62 && chance(0.4)) { card = 'yellow'; m.varCheck = { t: 3, text: 'VAR check: red card' }; ev(m, 'var', by.side, by.id, { text: `VAR review: the red card for ${by.name} is downgraded to a yellow.` }); }
+    // advantage: the fouled side keeps a good attack going, so play goes on and any card waits for the next stoppage
+    if (!inBox && kind !== 'tactical' && kind !== 'dive' && card !== 'red') {
+      const d = m.dir[victim.side], mate = team(m, victim.side).filter(q => q !== victim && !q.gk && !q.off && dist(q, victim) < 7 && (q.x - victim.x) * d > -2).sort((a, c) => dist(a, victim) - dist(c, victim))[0];
+      const attacking = (victim.x - ownX(m, victim.side)) * d > LEN * 0.5;
+      if (mate && attacking && b.owner === victim && chance((T.pitchAdvantage == null ? 0.7 : T.pitchAdvantage) * 0.6)) {
+        m.sound('whistleShort'); banner(m, 'ADVANTAGE', 1.4, 'Play on' + (card ? ': a booking to follow' : ''));
+        if (card) m.laterCard = { p: by, c: card, why };
+        b.owner = null; take(m, mate);
+        if (sev > 0.9 && chance(0.06 * injMul())) injure(m, victim, 'knock');
+        return;
+      }
+    }
+    m.sound('whistle');
+    if (card) { book(m, by, card, why); if (card === 'red') banner(m, 'RED CARD', 2, by.name + (why === 'dogso' ? ': denied a goal-scoring chance' : '')); }
+    if (kind === 'tactical' && !card) say(m, by, pick(['Sorry!', 'Had to.', 'Took one for the team.']), 1.3);
+    else if (!card && chance(0.3)) say(m, by, pick(['I got the ball!', 'Never a foul!', 'Ref!', 'Come on!']), 1.4);
     // tempers: a beef boils over almost every time; any hard foul can start a face-off; otherwise the fouler argues and a mate helps the victim up
     const beefPair = (by.beef && victim.card.user) || (by.card.user && victim.beef);
     const heat = beefPair ? (by.beef || victim.beef) : 0, temper = (by.ab.aggr + victim.ab.aggr) / 2;
-    const fightP = by.off ? 0 : beefPair ? (heat >= 35 ? 0.92 : 0.65) : sev > 0.7 ? T.fightChance * (0.6 + (temper - 40) / 50) * (m.info && m.info.derby ? 1.6 : 1) : sev > 0.5 ? T.fightChance * 0.3 : 0;
+    const fightP = by.off || kind === 'dive' ? 0 : beefPair ? (heat >= 35 ? 0.92 : 0.65) : sev > 0.7 ? T.fightChance * (0.6 + (temper - 40) / 50) * (m.info && m.info.derby ? 1.6 : 1) : sev > 0.5 ? T.fightChance * 0.3 : 0;
     if (beefPair) scuffle(m, by.beef ? by : victim, by.card.user ? by : victim, card);
     if (chance(fightP)) startFight(m, victim, by, Math.max(heat, 25 + sev * 30 + (temper - 50) / 2), card);
     else {
       if (!by.off && (card || chance(0.35))) { by.argue = card ? 1.8 : 1.1; }
+      // dissent: too much lip and the referee books him
+      if (!card && !by.off && !by.yellow && by.argue && chance(clamp((by.ab.aggr - 45) / 500, 0, 0.12) * m.ref.strict)) { book(m, by, 'yellow', 'dissent'); banner(m, 'BOOKED', 1.4, by.name + ' for dissent'); }
       const mate = team(m, victim.side).filter(q => q !== victim && !q.gk && dist(q, victim) < 12).sort((a, c) => dist(a, victim) - dist(c, victim))[0];
       if (mate && chance(0.6)) mate.help = victim;
     }
     // an injury from a bad challenge
-    if (sev > 0.9 && chance(0.08)) injure(m, victim);
+    if (kind !== 'dive' && chance(clamp((sev - 0.5) * 0.13, 0, 0.13) * injMul())) injure(m, victim, sev > 1.05 && chance(0.45) ? 'serious' : chance(0.12) ? 'head' : chance(0.55) ? 'knock' : 'muscle');
     m.stoppage += card ? 0.5 : 0.15;
     if (inBox) { ev(m, 'pen', victim.side, victim.id); banner(m, 'PENALTY!', 2, victim.name + ' brought down'); setRestart(m, 'penalty', victim.side, attackX(m, victim.side) - m.dir[victim.side] * 11, CY); }
     else setRestart(m, 'freekick', victim.side, victim.x, victim.y);
+  }
+  const injMul = () => (T.pitchInjury == null ? 1 : T.pitchInjury);
+  /** A player goes down without being fouled. The referee may see through it; for a penalty VAR may too. */
+  function dive(m, p) {
+    const b = m.ball, n = nearestOpp(m, p);
+    p.anim = 'fall'; p.animT = 1.1; p.stun = 1; p.cool = 0.6;
+    if (p.card.user) m.U.dives = (m.U.dives || 0) + 1;
+    if (b.owner === p) { b.owner = null; b.vx = p.vx * 0.5; b.vy = p.vy * 0.5; b.last = p; b.lastSide = p.side; }
+    say(m, p, pick(['Aaargh!', 'Ref!', 'He clipped me!', 'Penalty!']), 1.3);
+    const booked = text => {
+      m.sound('whistle'); book(m, p, 'yellow', 'dive'); if (p.card.user) m.U.diveBooked = 1;
+      banner(m, 'SIMULATION', 1.8, text);
+      if (n && n.d < 4) say(m, n.o, pick(['Get up!', 'Diver!', 'Never touched him!']), 1.4);
+      setRestart(m, 'freekick', 1 - p.side, p.x, p.y); m.restart.indirect = true;
+    };
+    if (!n || n.d > 2.4) { if (chance(0.55 * m.ref.strict)) booked(p.name + ' is booked for diving'); return; }
+    const caught = chance(clamp((T.pitchDiveCaught == null ? 0.55 : T.pitchDiveCaught) * m.ref.strict * (n.d < 1.2 ? 0.65 : 1.35) - (p.ab.drib - 60) / 400, 0.08, 0.95));
+    if (caught) return booked(p.name + ' is booked for diving');
+    // the referee buys it; a penalty goes to VAR, which can spot it
+    if (inPenaltyArea(m, p, 1 - p.side) && chance(0.5)) {
+      m.varCheck = { t: 3, text: 'VAR check: penalty' };
+      ev(m, 'var', p.side, p.id, { text: `VAR review: no penalty. ${p.name} went down too easily and is booked for simulation.` });
+      return booked('VAR: no penalty');
+    }
+    if (p.card.user) m.U.divesWon = (m.U.divesWon || 0) + 1;
+    foul(m, n.o, p, false, false, 'dive');
+  }
+  /** A deliberate foul: a shirt pull or a trip on the carrier. Always a foul, often a card. */
+  function tacticalFoul(m, p) {
+    const o = m.ball.owner;
+    p.anim = 'tackle'; p.animT = 0.3; p.cool = 0.8;
+    if (!o || o.side === p.side || dist(p, o) > 1.9 || (o.gk && m.gkHold > 0)) return false;
+    o.face = Math.atan2(o.vy, o.vx) || o.face;
+    foul(m, p, o, false, chance(0.5), 'tactical');
+    return true;
+  }
+  /** The ball strikes an arm. A defender's handball in his box is a penalty; one that stops a goal is a red. */
+  function handball(m, p) {
+    const b = m.ball, s = b.shot, last = b.last;
+    m.sound('whistle'); p.anim = 'headhands'; p.animT = 1;
+    ev(m, 'foul', p.side, p.id); if (p.card.user) { m.U.fouls++; m.U.handballs = (m.U.handballs || 0) + 1; }
+    let onTarget = false;
+    if (s && !s.resolved && s.side !== p.side) { const gl = ownX(m, p.side), tt = (gl - b.x) / (b.vx || 1e-6); onTarget = tt > 0 && tt < 3 && Math.abs(b.y + b.vy * tt - CY) < POST; noteShotEnd(m, 'block'); }
+    const inBox = inPenaltyArea(m, p, p.side), missed = inBox && chance(0.35);
+    if (missed) { m.varCheck = { t: 3, text: 'VAR check: handball' }; ev(m, 'var', 1 - p.side, p.id, { text: `VAR review: handball by ${p.name}. The referee goes to the screen and gives a penalty.` }); }
+    banner(m, 'HANDBALL', 1.8, p.name + (missed ? ' (VAR)' : ''));
+    if (onTarget) { book(m, p, 'red', 'handball'); banner(m, 'RED CARD', 2, p.name + ': handball on the line'); }
+    else if (chance(0.3)) book(m, p, 'yellow', 'handball');
+    if (inBox) { if (last && last.side !== p.side) ev(m, 'pen', last.side, last.id); setRestart(m, 'penalty', 1 - p.side, attackX(m, 1 - p.side) - m.dir[1 - p.side] * 11, CY); }
+    else setRestart(m, 'freekick', 1 - p.side, p.x, p.y);
   }
   /** You and a player you have beef with clash after a foul: words, a shove, maybe a booking for him. */
   function scuffle(m, foe, me, card) {
@@ -663,13 +743,39 @@ const PitchEngine = (() => {
     p.off = true; p.leaving = true; if (m.ball.owner === p) m.ball.owner = null;
     banner(m, 'RED CARD', 2, p.name);
   }
-  function injure(m, p) {
-    if (p.off || p.limp) return;
-    p.limp = 1; say(m, p, 'Argh!', 1.5);
-    ev(m, 'inj', p.side, p.id);
-    if (p.card.user) { m.U.injured = true; }
-    m.stoppage += 0.8;
-    m.injSub = m.injSub || []; m.injSub.push({ p, t: 8 });
+  /** A player is hurt. kind: knock (treated, plays on), muscle (limps, replaced), serious (stretcher), head (concussion: replaced, the sub does not count). */
+  function injure(m, p, kind) {
+    if (p.off || p.limp || p.hurt) return;
+    kind = kind || (chance(0.5) ? 'knock' : 'muscle');
+    p.hurt = { kind, t: 0 }; p.anim = 'down'; p.animT = 2; p.stun = 2.5;
+    say(m, p, kind === 'head' ? 'My head...' : 'Argh!', 1.5);
+    if (kind !== 'knock') { ev(m, 'inj', p.side, p.id, { kind }); if (p.card.user) m.U.injured = true; }
+    if (p.card.user) m.U.injKind = kind;
+    m.stoppage += kind === 'knock' ? 0.5 : 1;
+    m.treat = m.treat || []; m.treat.push({ p, kind, ph: 0, t: 0, phys: null });
+    // a head injury or a bad one: the referee stops play at once (a dropped ball after); otherwise the side on the ball puts it out
+    if (m.phase === 'play') {
+      const ps = possSide(m);
+      if (kind === 'head' || kind === 'serious' || ps < 0) { m.sound('whistle'); banner(m, 'INJURY', 1.6, 'The referee stops play for ' + p.short); setRestart(m, 'drop', ps < 0 ? 1 - p.side : ps, m.ball.x, m.ball.y); }
+      else { m.kickOut = { side: ps, t: 0 }; }
+    }
+  }
+  /** Physios run on, treat the player, and he plays on, limps off or is stretchered off. Play waits for them. */
+  function treatStep(m, dt) {
+    const x = m.treat.find(q => !q.done); if (!x) return false;
+    const p = x.p, side = p.side, edge = side === 0 ? WID + 1 : -1;
+    if (!x.phys) x.phys = [0, 1].slice(0, x.kind === 'serious' ? 2 : 1).map(i => ({ x: clamp(p.x + i * 1.2, 1, LEN - 1), y: edge, mv: 0 }));
+    p.anim = 'down'; p.animT = 0.3; p.stun = Math.max(p.stun, 0.3); steer(p, 0, 0, dt);
+    let there = true;
+    x.phys.forEach((q, i) => { const tx = p.x + (i ? 1.3 : -1.3), ty = p.y + 0.2, d = Math.hypot(tx - q.x, ty - q.y); if (d > 0.3) { const sp = Math.min(d, 6.5 * dt); q.x += (tx - q.x) / d * sp; q.y += (ty - q.y) / d * sp; q.mv = 1; there = false; } else q.mv = 0; });
+    if (!there) return true;
+    x.t += dt;
+    if (x.t < (x.kind === 'knock' ? 2 : 3)) return true;
+    x.done = true; p.hurt = null; x.phys = null;
+    if (x.kind === 'knock') { p.anim = 'getup'; p.animT = 0.5; p.stun = 0.5; say(m, p, 'I\u2019m fine.', 1.2); return false; }
+    p.limp = 1; if (x.kind === 'serious') { p.stretcher = true; banner(m, 'STRETCHER', 1.6, p.name + ' is carried off'); }
+    m.injSub = m.injSub || []; m.injSub.push({ p, t: 0.5, head: x.kind === 'head' });
+    return false;
   }
   function substitute(m, out, inCard) {
     const side = out.side;
@@ -693,9 +799,14 @@ const PitchEngine = (() => {
     b.owner = null; b.vx = b.vy = b.vz = 0; b.z = 0; b.shot = null; b.pass = null;
     m.phase = 'dead'; m.phaseT = type === 'penalty' ? 2.2 : type === 'kickoff' ? 1.2 : 1.1;
     m.restart = { type, side, x, y, taker: null, wait: 0 };
+    applyLater(m);
+    if (type === 'drop') m.phaseT = 1.6;
     if (type === 'corner') m.rec.corners = (m.rec.corners || 0) + 1;
   }
+  /** A card held back while the referee played advantage is shown at the next stoppage. */
+  function applyLater(m) { const L = m.laterCard; if (!L) return; m.laterCard = null; if (!L.p.off) { book(m, L.p, L.c, L.why); banner(m, L.c === 'yellow' ? 'BOOKED' : 'RED CARD', 1.5, L.p.name + ' (after the advantage)'); } }
   function kickoff(m, side) {
+    applyLater(m);
     m.players.forEach(p => { if (p.off) return; const d = m.dir[p.side]; const own = ownX(m, p.side); p.x = clamp(own + d * Math.min(p.depth, 0.45) * LEN, 1, LEN - 1); p.y = CY + p.lat * d * 28; p.vx = p.vy = 0; p.face = d > 0 ? 0 : Math.PI; });
     const b = m.ball; b.x = LEN / 2; b.y = CY; b.z = 0; b.vx = b.vy = b.vz = 0; b.owner = null; b.shot = null; b.pass = null; b.lastSide = side;
     const k = team(m, side).filter(p => !p.gk).sort((a, c) => c.depth - a.depth)[0];
@@ -711,9 +822,11 @@ const PitchEngine = (() => {
     const tk = R.taker;
     const d = m.dir[R.side];
     if (m.fight) { fightStep(m, dt); m.phaseT = Math.max(m.phaseT, 0.5); }
+    if (m.treat && treatStep(m, dt)) m.phaseT = Math.max(m.phaseT, 0.6);
     m.players.forEach(p => {
       if (p.off) return;
       if (p.fightRole && m.fight) return;
+      if (p.hurt) return;
       if (p.stun > 0) { p.stun -= dt; steer(p, 0, 0, dt); return; }
       if (p.argue > 0 && p !== tk) {
         // off to the referee, arms out
@@ -755,10 +868,13 @@ const PitchEngine = (() => {
       // the user takes it: shoot (power) or pass in a direction; after 10 s it is taken for him
       R.wait += dt;
       if (!m.hintShown) { m.hintShown = 1; }
-      if (input.shotRelease != null && (R.type === 'freekick' || R.type === 'penalty' || R.type === 'kickoff')) { startPlay(m); b.owner = tk; doShot(m, tk, input.shotRelease, input.my || (rng() - 0.5) * 1.2, R.type === 'penalty' ? 'pen' : 'fk'); afterRestartShot(m, R); return; }
+      if (input.shotRelease != null && ((R.type === 'freekick' && !R.indirect) || R.type === 'penalty' || R.type === 'kickoff')) { startPlay(m); b.owner = tk; doShot(m, tk, input.shotRelease, input.my || (rng() - 0.5) * 1.2, R.type === 'penalty' ? 'pen' : 'fk'); afterRestartShot(m, R); return; }
       if (input.pass || input.through || R.wait > 10) { startPlay(m); b.owner = tk; userPass(m, tk, input, input.through, R.type === 'corner' || R.type === 'goalkick'); return; }
       return;
     }
+    // a side protecting a late lead takes its time over restarts; the referee loses patience
+    if (R.slow == null) R.slow = m.half >= 2 && m.clock > 78 && m.score[R.side] > m.score[1 - R.side] && R.type !== 'penalty' && R.type !== 'kickoff' ? 1.2 + rng() * 2.4 : 0;
+    if (R.slow > 0) { R.slow -= dt; m.stoppage += dt * 0.03; if (R.slow <= 0 && !tk.yellow && chance(0.22 * m.ref.strict)) { book(m, tk, 'yellow', 'time'); banner(m, 'BOOKED', 1.4, tk.name + ' for time-wasting'); } if (R.slow > 0 || tk.off) return; }
     startPlay(m); b.owner = tk;
     aiRestart(m, tk, R);
   }
@@ -777,7 +893,9 @@ const PitchEngine = (() => {
   function aiRestart(m, tk, R) {
     const gx = attackX(m, tk.side), dd = Math.hypot(gx - R.x, CY - R.y);
     if (R.type === 'penalty') { doShot(m, tk, 0.55 + rng() * 0.35, chance(0.5) ? -0.85 : 0.85, 'pen'); return; }
-    if (R.type === 'freekick' && dd < 30 && Math.abs(R.y - CY) < 18 && chance(0.6)) { doShot(m, tk, 0.6 + rng() * 0.3, (rng() - 0.5) * 1.8, 'fk'); return; }
+    // fair play: the ball was put out for an injured player, so the throw goes back to them
+    if (R.giveBack != null && R.giveBack !== tk.side) { const q = team(m, R.giveBack).filter(p => !p.gk && !p.off).sort((a, c) => a.depth - c.depth)[0]; if (q) { banner(m, 'FAIR PLAY', 1.2, 'Ball given back'); kick(m, tk, q.x, q.y, 15, 4, 'pass'); m.ball.pass = null; tk.anim = 'throw'; tk.animT = 0.4; return; } }
+    if (R.type === 'freekick' && !R.indirect && dd < 30 && Math.abs(R.y - CY) < 18 && chance(0.6)) { doShot(m, tk, 0.6 + rng() * 0.3, (rng() - 0.5) * 1.8, 'fk'); return; }
     if (R.type === 'corner') {
       const tgts = team(m, tk.side).filter(p => !p.gk && Math.abs(p.x - gx) < 14);
       const q = tgts.length ? pick(tgts) : null;
@@ -793,7 +911,9 @@ const PitchEngine = (() => {
   // ---- movement ----
   function moveTo(m, p, tx, ty, dt, effort) {
     const dx = tx - p.x, dy = ty - p.y, dd = Math.hypot(dx, dy);
-    let vmax = p.top * (effort || 0.8) * (0.72 + 0.28 * p.stam) * (p.limp ? 0.4 : 1) * (m.weather.k === 'snow' ? 0.92 : 1);
+    const ef = effort || 0.8, tp = TP();
+    // off the ball players jog into shape; chasing, pressing and runs keep their full effort
+    let vmax = p.top * (ef > 0.95 ? ef * (0.88 + 0.12 * tp) : ef * tp) * (0.72 + 0.28 * p.stam) * (p.limp ? 0.4 : 1) * (m.weather.k === 'snow' ? 0.92 : 1);
     if (dd < 0.15) vmax = 0;
     else if (dd < 2.5) vmax *= dd / 2.5;
     steer(p, dx / (dd || 1) * vmax, dy / (dd || 1) * vmax, dt);
@@ -845,6 +965,8 @@ const PitchEngine = (() => {
         p.sprint = lead && dist(p, o) > 4;
         if (lead && dist(p, o) < 4.5) { p.faceTo = { x: o.x, y: o.y }; p.jockey = dist(p, o) < 2.6; }
         if (grudge > 1 && !p.talked && dist(p, o) < 4) { p.talked = true; say(m, p, pick(['Not today.', 'Remember me?', 'You\u2019re finished.', 'Too slow!', 'Come on then!']), 1.6); }
+        // beaten on a counter: a cynical pull to stop it
+        if (lead && !p.yellow && p.cool <= 0 && dist(p, o) < 1.6 && (o.x - p.x) * m.dir[o.side] > 0.3 && Math.hypot(o.vx, o.vy) > o.top * 0.6 && (o.x - ownX(m, o.side)) * m.dir[o.side] > LEN * 0.4 && chance(dt * 0.05 * p.ab.aggr / 70)) { tacticalFoul(m, p); return; }
         if (lead && p.cool <= 0 && dist(p, o) < 1.5 && chance(dt * (0.55 + p.ab.aggr / 160) * grudge)) tryTackle(m, p, false);
         else if (lead && p.cool <= 0 && dist(p, o) < 2.4 && dist(p, o) > 1.4 && chance(dt * 0.25 * (p.ab.aggr / 60) * grudge)) tryTackle(m, p, true);
         return;
@@ -870,6 +992,7 @@ const PitchEngine = (() => {
   function aiCarrier(m, p, dt) {
     const b = m.ball, d = m.dir[p.side], gx = attackX(m, p.side);
     if (p.gk) { m.gkHold -= dt; steer(p, 0, 0, dt); if (m.gkHold > 0) return; const t = passTarget(m, p, 0, 0, false); if (t && t.q.depth < 0.5 && chance(0.6)) doPass(m, p, t.q, false, false); else { const q = team(m, p.side).filter(x => x.depth > 0.4).sort(() => rng() - 0.5)[0]; if (q) doPass(m, p, q, false, true); else kick(m, p, p.x + d * 40, CY, 20, 9, 'pass'); } return; }
+    if (m.kickOut && m.kickOut.side === p.side && !p.gk) { const ty = p.y < CY ? -6 : WID + 6; kick(m, p, p.x + m.dir[p.side] * 4, ty, 14, 1, 'pass'); m.ball.pass = null; say(m, p, 'Man down!', 1.2); return; }
     if (p.skill && stepSkill(m, p, dt)) return;
     // the wind-up before a strike: he plants, draws the leg back, then hits it (a defender can still nip in)
     if (p.prep) { p.prep.t -= dt; steer(p, p.vx * 0.4, p.vy * 0.4, dt * 2); p.anim = 'windup'; p.animT = 0.05; if (p.prep.t <= 0) { const f = p.prep.f; p.prep = null; f(); } return; }
@@ -881,10 +1004,10 @@ const PitchEngine = (() => {
     if (nearO && nearO.d < 4) { const ox = p.x - nearO.o.x, oy = p.y - nearO.o.y, ol = Math.hypot(ox, oy) || 1; ax += ox / ol * 0.9; ay += oy / ol * 0.9; }
     if (p.y < 4) ay += 0.6; if (p.y > WID - 4) ay -= 0.6;
     const n = Math.hypot(ax, ay) || 1;
-    const sp = p.top * (nearO && nearO.d < 6 ? 0.85 : 0.7) * (0.72 + 0.28 * p.stam);
+    const sp = p.top * (nearO && nearO.d < 6 ? 0.85 : 0.7 * TP()) * (0.72 + 0.28 * p.stam);
     steer(p, ax / n * sp, ay / n * sp, dt); p.face = Math.atan2(p.vy, p.vx);
     if (p.think > 0) return;
-    p.think = 0.25 + rng() * 0.25;
+    p.think = (0.25 + rng() * 0.25) * (1 + (1 - TP()) * 2.5);
     const press = nearO ? nearO.d : 9;
     const xg = xgOf(m, p, p.x, p.y);
     // a skill to beat the man in front
@@ -892,7 +1015,7 @@ const PitchEngine = (() => {
     if (ahead && p.ab.drib > 55 && chance((p.ab.drib - 52) / 150 * T.aiSkill)) { const r0 = rng(), f = p.face, s0 = rng() < 0.5 ? 1 : -1; const dx = r0 < 0.4 ? -Math.sin(f) * s0 : r0 < 0.6 ? Math.cos(f) : r0 < 0.8 ? -Math.cos(f) : 0, dy = r0 < 0.4 ? Math.cos(f) * s0 : r0 < 0.6 ? Math.sin(f) : r0 < 0.8 ? -Math.sin(f) : 0; if (doSkill(m, p, skillFor(m, p, dx, dy, rng() < 0.4, false), dx, dy)) return; }
     // shoot (a chip when the keeper is off his line)
     const gkO = opp.find(o => o.gk), gkOff = gkO && Math.abs(gkO.x - gx) > 6 && dg < 26 && dg > 12;
-    if ((dg < 30 && xg > 0.022 && chance(0.12 + xg * 2.6)) || (dg < 13 && chance(0.75))) { const pw = 0.45 + rng() * 0.45, aim = (rng() - 0.5) * (0.55 + p.ab.shoot / 110), chip = gkOff && chance(0.35); p.prep = { t: pw > 0.8 ? 0.17 : 0.11, f: () => doShot(m, p, pw, aim, chip ? 'chip' : 'open') }; return; }
+    if ((dg < 30 && xg > 0.022 && chance((0.12 + xg * 2.6) * (1 - 0.45 * BU()))) || (dg < 13 && chance(0.75))) { const pw = 0.45 + rng() * 0.45, aim = (rng() - 0.5) * (0.55 + p.ab.shoot / 110), chip = gkOff && chance(0.35); p.prep = { t: pw > 0.8 ? 0.17 : 0.11, f: () => doShot(m, p, pw, aim, chip ? 'chip' : 'open') }; return; }
     // cross from wide in the final third
     if (Math.abs(p.y - CY) > 17 && Math.abs(gx - p.x) < 22 && chance(0.45)) { const tg = team(m, p.side).filter(q => q !== p && !q.gk && Math.abs(q.x - gx) < 16 && Math.abs(q.y - CY) < 12); if (tg.length) { const q = pick(tg); p.prep = { t: 0.12, f: () => doPass(m, p, q, false, true) }; return; } }
     // pass when pressed or when a better option exists
@@ -900,12 +1023,14 @@ const PitchEngine = (() => {
     const tt = chance(0.25) ? passTarget(m, p, d, 0, true) : null;
     if (tt && tt.sc > 14 && tt.q.depth > 0.55) { doPass(m, p, tt.q, true); return; }
     if (t && ((press < 2.6 && t.sc > 8) || t.sc > 27 + (dg < 30 ? 6 : 0) || chance(0.07))) { doPass(m, p, t.q, false); return; }
+    // patient build-up: unpressed in his own half he keeps it moving instead of running into trouble
+    if (t && press > 4.5 && (p.x - ownX(m, p.side)) * d < LEN * 0.5 && chance(BU() * 0.3)) { doPass(m, p, t.q, false); return; }
   }
   function aiKeeper(m, p, dt) {
     const b = m.ball, gx = ownX(m, p.side), d = m.dir[p.side];
     // a cross dropping into the box: come and claim it (catch it if he can, punch it if not)
     if (p.claim && (b.owner || b.shot || !b.pass || b.z < 0.9 && b.vz < 0)) p.claim = false;
-    if (!b.owner && !b.shot && b.z > 0.9 && b.pass) {
+    if (!b.owner && !b.shot && b.z > 0.9 && b.pass && b.pass.by.side !== p.side) {
       // where it comes down to catching height; once he decides to come, he commits
       const g = 9.81, disc = b.vz * b.vz + 2 * g * (b.z - 1.2), tl = disc > 0 ? (b.vz + Math.sqrt(disc)) / g : -1, lx = b.x + b.vx * tl, ly = b.y + b.vy * tl;
       if (tl > 0 && Math.abs(lx - gx) < 7 && Math.abs(ly - CY) < 10 && (p.claim || Math.hypot(lx - p.x, ly - p.y) / (p.top * 0.95) < tl + 0.25)) {
@@ -976,9 +1101,11 @@ const PitchEngine = (() => {
     if (p.stun > 0) { p.stun -= dt; steer(p, 0, 0, dt); return; }
     if (p.slideT > 0) { p.slideT -= dt; p.vx *= 1 - dt * 2.5; p.vy *= 1 - dt * 2.5; return; }
     if (p.skill && stepSkill(m, p, dt)) return;
+    if (inp.dive && !p.gk && p.cool <= 0 && m.phase === 'play') { dive(m, p); return; }
+    if (inp.foul && !p.gk && p.cool <= 0 && b.owner && b.owner.side !== p.side) { if (!tacticalFoul(m, p)) say(m, p, 'Too far!', 0.8); return; }
     const mag = Math.min(1, Math.hypot(inp.mx, inp.my));
     p.sprint = inp.sprint && mag > 0.2 && p.stam > 0.05;
-    const top = p.top * (p.sprint ? 1.12 : 0.86) * (0.72 + 0.28 * p.stam) * (p.limp ? 0.4 : 1) * (b.owner === p ? 0.93 : 1);
+    const top = p.top * (p.sprint ? 1.12 : 0.86 * (0.9 + 0.1 * TP())) * (0.72 + 0.28 * p.stam) * (p.limp ? 0.4 : 1) * (b.owner === p ? 0.93 : 1);
     if (mag > 0.05) { steer(p, inp.mx / Math.max(mag, 1e-6) * top * mag, inp.my / Math.max(mag, 1e-6) * top * mag, dt); m.idle = 0; }
     else { m.idle += dt; if (m.idle > 2.5 && b.owner !== p && m.assist) { const bp = p.gk ? null : basePos(m, p); if (bp) moveTo(m, p, bp.x, bp.y, dt, 0.7); else aiKeeper(m, p, dt); } else steer(p, 0, 0, dt); }
     if (b.owner === p) {
@@ -1037,7 +1164,8 @@ const PitchEngine = (() => {
     // play
     const b = m.ball;
     m.players.forEach(p => {
-      if (p.off) { if (p.leaving) { moveTo(m, p, LEN / 2, WID + 3, dt, 0.5); integrate(m, p, dt); } return; }
+      if (p.off) { if (p.leaving) { if (p.stretcher) { p.anim = 'down'; p.animT = 0.3; } moveTo(m, p, LEN / 2, WID + 3, dt, 0.5); integrate(m, p, dt); } return; }
+      if (p.hurt) { p.anim = 'down'; p.animT = 0.3; p.stun = Math.max(p.stun, 0.3); steer(p, 0, 0, dt); return; }
       if (p === ctrl) userControl(m, p, inp, dt); else aiPlayer(m, p, dt);
     });
     // the first-time shot: the user asked for it and the ball is arriving
@@ -1063,7 +1191,8 @@ const PitchEngine = (() => {
       }
       if (best) {
         const sp = Math.hypot(b.vx, b.vy);
-        if (best.gk && inPenaltyArea(m, best, best.side) && b.shot && !b.shot.resolved) { /* keeper handles shots in aiKeeper */ if (best === ctrl) { take(m, best); m.gkHold = 0.6; if (b.shot) noteShotEnd(m, 'save', best); } }
+        if (!best.gk && b.z > 0.85 && b.z < 1.75 && sp > 9 && b.lastSide >= 0 && b.lastSide !== best.side && !(b.pass && b.pass.to === best) && chance(T.pitchHandball == null ? 0.12 : T.pitchHandball)) handball(m, best);
+        else if (best.gk && inPenaltyArea(m, best, best.side) && b.shot && !b.shot.resolved) { /* keeper handles shots in aiKeeper */ if (best === ctrl) { take(m, best); m.gkHold = 0.6; if (b.shot) noteShotEnd(m, 'save', best); } }
         else if (b.z > 1.1 && !best.gk) {
           // header: towards goal when near it, otherwise a flick on
           const gx = attackX(m, best.side);
@@ -1089,10 +1218,17 @@ const PitchEngine = (() => {
     const ps = possSide(m); if (ps >= 0) m.rec.poss[ps] += dt;
     // a pass that went to nobody: the passer reacts, the error is noted for the user
     if (b.pass && !b.owner && m.t - b.pass.t > 3.5) { if (b.pass.by.card.user) { /* misplaced */ } b.pass = null; }
+    // the keeper may hold the ball in his hands for 8 seconds; longer and the other side gets a corner
+    if (b.owner && b.owner.gk && m.gkHold > 0) { m.gkHeld = (m.gkHeld || 0) + dt; if (m.gkHeld > 5 && !m.gkWarned) { m.gkWarned = true; say(m, b.owner, 'Ref: 5, 4, 3...', 1.4); } if (m.gkHeld > 8) { const k = b.owner; m.gkHeld = 0; m.gkWarned = false; m.sound('whistle'); banner(m, 'EIGHT SECONDS', 1.8, 'Corner: ' + k.short + ' held the ball too long'); ev(m, 'corner', 1 - k.side, null); setRestart(m, 'corner', 1 - k.side, ownX(m, k.side), b.y < CY ? 0 : WID); return; } }
+    else { m.gkHeld = 0; m.gkWarned = false; }
+    // nobody put the ball out for the injured player: the referee stops play
+    if (m.kickOut) { m.kickOut.t += dt; if (m.kickOut.t > 7 || !m.treat || m.treat.every(x => x.done)) { const k = m.kickOut; m.kickOut = null; if (m.treat && m.treat.some(x => !x.done)) { m.sound('whistle'); banner(m, 'INJURY', 1.4, 'Dropped ball'); setRestart(m, 'drop', k.side, b.x, b.y); return; } } }
+    // a muscle goes now and then, more often late on and when tired
+    if (Math.floor(m.clock) !== m.lastPullM) { m.lastPullM = Math.floor(m.clock); const pool = m.players.filter(q => !q.off && !q.gk && !q.card.user && !q.hurt && !q.limp && q.sprint); if (pool.length && chance(0.0025 * injMul() * (m.clock > 70 ? 1.6 : 1))) injure(m, pick(pool), chance(0.6) ? 'muscle' : 'knock'); }
     // injuries waiting for a substitution
-    if (m.injSub) m.injSub.forEach(x => { x.t -= dt; if (x.t <= 0 && !x.done) { x.done = true; const c = m.bench[x.p.side].find(c2 => !c2.user && (c2.pos === 'GK') === x.p.gk); if (c) substitute(m, x.p, c); else if (x.p.card.user) { x.p.off = true; x.p.leaving = true; m.U.off = minute(m); } } });
+    if (m.injSub) m.injSub.forEach(x => { x.t -= dt; if (x.t <= 0 && !x.done) { x.done = true; const c = m.bench[x.p.side].find(c2 => !c2.user && (c2.pos === 'GK') === x.p.gk); if (c) { const sd = x.p.side, was = m.subs[sd]; if (x.head) m.subs[sd] = Math.min(was, 4); const ok = substitute(m, x.p, c); if (x.head) { m.subs[sd] = was; if (ok) banner(m, 'CONCUSSION SUB', 1.6, 'An extra substitute for ' + x.p.short); } } else if (x.p.card.user) { x.p.off = true; x.p.leaving = true; m.U.off = minute(m); } } });
     // user injury risk: once a game minute, as in the career's engine
-    if (m.user && !m.user.off && !m.user.limp && Math.floor(m.clock) !== m.lastInjM) { m.lastInjM = Math.floor(m.clock); if (chance(Player.matchInjuryRisk(1) * 0.9)) injure(m, m.user); }
+    if (m.user && !m.user.off && !m.user.limp && Math.floor(m.clock) !== m.lastInjM) { m.lastInjM = Math.floor(m.clock); if (chance(Player.matchInjuryRisk(1) * 0.9 * injMul())) injure(m, m.user, chance(0.35) ? 'knock' : chance(0.85) ? 'muscle' : 'serious'); }
     // AI substitutions: tired players, from 58 minutes
     if (m.clock > 58 && Math.floor(m.clock) % 9 === 0 && m.lastSubM !== Math.floor(m.clock)) { m.lastSubM = Math.floor(m.clock); [0, 1].forEach(s => aiSub(m, s)); }
     // the user on the bench comes on at his minute
@@ -1213,5 +1349,5 @@ const PitchEngine = (() => {
     let guard = 0;
     while (!m.over && guard++ < 400000) { step(m, 1 / 30, {}); if (m.phase === 'break') resume(m); }
   }
-  return { create, step, resume, record, simulateRest, switchCtrl, startFight, doSkill, skillFor, SKILL, _foul: foul, LEN, WID, CY, POST, GOAL_H, BOX_D, BOX_W, hash, minute, possSide, attackX, ownX, team };
+  return { create, step, resume, record, simulateRest, switchCtrl, startFight, doSkill, skillFor, SKILL, _foul: foul, _rules: { injure, dive, tacticalFoul, handball }, LEN, WID, CY, POST, GOAL_H, BOX_D, BOX_W, hash, minute, possSide, attackX, ownX, team };
 })();

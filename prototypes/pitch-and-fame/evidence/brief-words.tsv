@@ -40,3 +40,10 @@ a polished pixel-art	Outlined, shaded isometric pixel art with lighting and weat
 a real place	A city map with streets, crossings, shops, a park with a pond and people going about their day	evidence/iteration-11-street.png
 separate screens	Rooms open in the same view with a fade, not a separate menu screen	evidence/iteration-11-room-cafe.png
 a high-quality pixel-art	Outlined, shaded isometric pixel art with lighting and weather	evidence/iteration-11-rain-evening.png
+rules	Laws of the game in the played match: advantage, handball, DOGSO, deliberate fouls, dissent, time-wasting, keeper 8 seconds, back-pass, indirect free kicks, dropped balls, VAR reviews	evidence/iteration-12-handball.png
+screen bigger	Closer default camera, a scale that never drops to tiny pixels, Zoom and Full screen buttons, + and - keys	evidence/iteration-12-match-desk.png
+dive	G makes your player go down; the referee may book you, give a free kick or penalty, or VAR overturns it	evidence/iteration-12-dive.png
+commit fouls	R pulls a shirt or trips the carrier on purpose: a foul and usually a yellow card	evidence/iteration-12-tactical-foul.png
+injuries	Knocks, muscle injuries, serious injuries and head injuries; physios treat the player, a stretcher carries him off, concussion subs	evidence/iteration-12-stretcher.png
+slow paced	Off-ball players jog, carriers walk it up when not pressed, decisions take longer, patient build-up, 8-minute matches by default	evidence/iteration-12-match-desk.png
+make it more	More realistic: real-football card, foul, penalty and goal rates (30 full matches: 3.0 goals, 15 fouls, 4.3 yellows, 0.2 reds), a slower pace and the laws of the game	evidence/iteration-12-match-desk.png
