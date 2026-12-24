@@ -57,22 +57,24 @@ and drags at iPhone sizes. Nobody has playtested this build and it has not run o
 | # | Bug | Cause | Fix | Test | Result |
 |---|---|---|---|---|---|
 | U1 | Tapping "Use" could instantly pick an answer in the window it opened | The browser's follow-up click landed on whatever had appeared under the finger | A click only counts on the layer where the press began | Real tap on Use beside a townsperson, then on Goodbye | Fixed: the window closed itself before |
-| U2 | Touch buttons overlap and cover the fight | Fixed positions that ignore screen size | | | Open |
-| U3 | The joystick can die mid-fight until you lift your thumb | The controls were rebuilt while being held | | | Open |
-| U4 | Button names are cut to seven letters | Text used as icons | | | Open |
-| U5 | Menu, map, boss bar, crew and messages overlap on phones | Fixed positions | | | Open |
-| U6 | The action prompt cannot be tapped | It is only a label | | | Open |
-| U7 | Menu tabs run off the side of the screen | Nine tabs in one row | | | Open |
-| U8 | Swimming and guard stamina are nearly invisible | They borrow another bar | | | Open |
+| U2 | Touch buttons overlap and cover the fight | Fixed positions that ignore screen size | New control layout: one joystick, attack in the corner, dodge, block and jump around it, abilities on an outer arc. Scaled to the phone, and abilities appear only once you have them | Overlap measured at 320x568, 390x844 and 844x390 | Fixed: no buttons overlap |
+| U3 | The joystick can die mid-fight until you lift your thumb | The controls were rebuilt while being held | Buttons are built once and only moved or hidden. The joystick starts wherever your thumb lands and follows it | Hold the stick, attack with the other thumb, force a refresh, keep moving | Fixed |
+| U4 | Button names are cut to seven letters | Text used as icons | Every button has its own picture. Attack shows your weapon and abilities take their element's colour | Screenshots | Fixed |
+| U5 | Menu, map, boss bar, crew and messages overlap on phones | Fixed positions | New HUD. Coin, clock and story line fade out in a fight, and the boss bar takes their place | Screenshots at three sizes, both ways up | Fixed |
+| U6 | The action prompt cannot be tapped | It is only a label | Prompts are buttons. If two things are near, both can be tapped | Real tap on "Talk to" | Fixed |
+| U7 | Menu tabs run off the side of the screen | Nine tabs in one row | Seven places in a bar along the bottom, with pages inside them | Real taps through all seven | Fixed |
+| U8 | Swimming and guard stamina are nearly invisible | They borrow another bar | Stamina has its own bar | Screenshots | Fixed |
 | U9 | Character creator is one long form that rebuilds on every tap and starts with no confirmation | Never designed for phones | | | Open |
+| U10 | A quick tap on Block did nothing | It only worked while held | A tap raises your guard long enough to parry | Tap block just before a blow | Fixed: failed before |
+| U11 | "Next step" messages covered the screen and repeated the story line | Shown in both places | The story line opens itself for a few seconds instead | Screenshots | Fixed |
 
 ## Performance
 
 | # | Problem | Cause | Fix | Test | Result |
 |---|---|---|---|---|---|
 | P1 | Hitches when the camera zooms | Every canvas was recreated on each step of the zoom | | | Open |
-| P2 | Memory grows during long play | Up to 2,600 separate sprite images; ship, prop and portrait images never released | | | Open |
-| P3 | Interface work many times a second even when nothing changed | HUD text and map redrawn on a timer | | | Open |
+| P2 | Memory grows during long play | Up to 2,600 separate sprite images; ship, prop and portrait images never released | Portraits now reuse one image per face; the rest is open | Draw one face 200 times | Partly fixed: 200 copies before, none now |
+| P3 | Interface work many times a second even when nothing changed | HUD text and map redrawn on a timer | The page is only written to when a value changes, and map colours are worked out once | Full suites pass | Fixed, speed not measured yet |
 | P4 | Many effects at once cost more and more | Lists searched against themselves every frame | | | Open |
 | P5 | Titles were checked in full every frame | No timer | Checked once a second | Titles still awarded in the full run | Fixed |
 | P6 | Blank squares at the edge when moving fast | Ground is painted only when already visible | | | Open |

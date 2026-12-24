@@ -1,0 +1,13 @@
+# PROTOTYPE - NOT FOR PRODUCTION. Where every file in assets/ came from.
+- file: fonts/atkinson-hyperlegible-400.woff2
+  source: https://fonts.google.com/specimen/Atkinson+Hyperlegible (latin subset)
+  author: Braille Institute
+  license: SIL Open Font License 1.1
+- file: fonts/atkinson-hyperlegible-700.woff2
+  source: https://fonts.google.com/specimen/Atkinson+Hyperlegible (latin subset)
+  author: Braille Institute
+  license: SIL Open Font License 1.1
+- file: fonts/pixelify-sans.woff2
+  source: https://fonts.google.com/specimen/Pixelify+Sans (latin subset)
+  author: Stefie Justprince
+  license: SIL Open Font License 1.1

@@ -1,41 +1,52 @@
 <!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION
+     Question: is a hand-sized pirate world fun to fight, sail and make trouble in on a phone?
+     Date: 2026-12-24 -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="theme-color" content="#0d2230" />
     <title>Saltwake</title>
     <meta
       name="claude:search"
       content="Saltwake is an original open-world pirate action RPG in pixel art. Create a captain, fight captains with parries and combos, bind bell-shard powers, recruit a crew, sail and board ships, take islands and read the newspaper about it. Playable with keyboard or touch."
     />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap"
-    />
+    <link rel="stylesheet" href="fonts.css" />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
     <div id="stage"><canvas id="c"></canvas><canvas id="ov"></canvas></div>
     <div id="hud" hidden>
-      <div id="stat">
-        <div class="who"><b id="hnm"></b><span id="hlv"></span></div>
-        <div class="bar hp"><i id="bhp"></i><em id="thp"></em></div>
-        <div class="bar br"><i id="bbr"></i></div>
-        <div class="bar ul"><i id="bul"></i></div>
-        <div id="coins"></div>
+      <div id="me">
+        <button id="face" data-a="go:name" aria-label="Your captain"><canvas id="mecv"></canvas><b id="hlv"></b></button>
+        <div id="vit">
+          <b id="hnm"></b>
+          <div class="bar hp"><s id="bhg"></s><i id="bhp"></i><em id="thp"></em></div>
+          <div class="bar stm"><i id="bst"></i></div>
+          <div class="bar brt" hidden><i id="bbr"></i></div>
+        </div>
       </div>
-      <canvas id="mini" width="120" height="120"></canvas>
-      <div id="track"></div>
+      <div id="purse"></div>
+      <div id="crewbar"></div>
+      <div id="nav">
+        <button id="t_menu" data-a="open:1" aria-label="Menu"></button>
+        <button id="radar" data-a="go:map" aria-label="Open the map"><canvas id="mini" width="112" height="112"></canvas></button>
+        <div id="clock"></div>
+      </div>
+      <button id="track" data-a="trk:1" hidden></button>
       <div id="boss" hidden>
-        <b id="bnm"></b>
-        <div class="bar bb"><i id="bbh"></i><u id="bbp"></u></div>
+        <b id="bnm"></b><span id="bmv"></span>
+        <div class="bar bb"><s id="bbg"></s><i id="bbh"></i><u id="bbp"></u></div>
         <div class="bar po"><i id="bbo"></i></div>
-        <span id="bmv"></span>
       </div>
       <div id="combo"></div>
-      <div id="prompt"></div>
       <div id="skills"></div>
-      <div id="crewbar"></div>
+      <div id="acts"></div>
     </div>
     <div id="lbT" class="lb"></div>
     <div id="lbB" class="lb"></div>
@@ -48,6 +59,7 @@
     <div id="title"></div>
     <div id="fade"></div>
     <script src="js/core.js"></script>
+    <script src="js/icons.js"></script>
     <script src="js/art.js"></script>
     <script src="js/data.js"></script>
     <script src="js/world.js"></script>
@@ -57,6 +69,9 @@
     <script src="js/sim.js"></script>
     <script src="js/quests.js"></script>
     <script src="js/ui.js"></script>
+    <script src="js/hud.js"></script>
+    <script src="js/menu.js"></script>
+    <script src="js/pad.js"></script>
     <script src="js/main.js"></script>
   </body>
 </html>

@@ -48,7 +48,6 @@ function resize(h) {
 }
 addEventListener('resize', () => {
   resize(viewH);
-  if (G) UI.touch();
 });
 
 /* ---------- interaction ---------- */
@@ -1720,27 +1719,6 @@ function drawLabels(X, Y) {
       ln.forEach((q, i) => g.fillText(q, x, y + (19 + i * 18) * d));
     }
   if (R.moveNote && R.moveNote.t > 0) tx(R.moveNote.s, sx(R.p.x), sy(R.p.y - R.p.z - 50), 18, R.moveNote.c);
-  if (R.sail && !R.cine) {
-    const nr = innerWidth < 720,
-      x = (nr ? 40 : innerWidth / 2 - 280) * d,
-      y = (nr ? 122 : 34) * d + 8;
-    g.save();
-    g.translate(x, y);
-    g.rotate(G.wind);
-    g.fillStyle = R.windF > 1.05 ? '#8fe3c0' : R.windF < 0.85 ? '#ff9d86' : '#f3e8cf';
-    g.strokeStyle = '#0a1822';
-    g.beginPath();
-    g.moveTo(20 * d, 0);
-    g.lineTo(-10 * d, 9 * d);
-    g.lineTo(-4 * d, 0);
-    g.lineTo(-10 * d, -9 * d);
-    g.closePath();
-    g.lineWidth = 4 * d;
-    g.stroke();
-    g.fill();
-    g.restore();
-    tx('Wind', x, y + 28 * d, 14, '#f3e8cf');
-  }
 }
 
 /* ---------- loop ---------- */
@@ -1882,6 +1860,7 @@ function frame(t) {
   fpsA = lerp(fpsA, 1 / Math.max(dt, 0.001), 0.04);
   try {
     if ((!UI.blocking() && !UI.editing) || (R.cine && !UI.talking)) step(dt);
+    PAD.frame();
     render(dt);
     UI.hud();
     if ((moodT -= dt) < 0) {
@@ -2082,7 +2061,7 @@ function begin(g, fresh) {
   mkPlayer(0, 0);
   R.ents = [R.p];
   R.timers = [];
-  Snd.set(G.opt.snd, G.opt.mus, G.opt.loud);
+  UI.applyOpt();
   keepFleet();
   keepFleet();
   keepFleet();
@@ -2118,9 +2097,8 @@ function begin(g, fresh) {
     } else enterZone(WORLD, q.x, q.y);
     UI.fade(0);
   }
-  UI.mode();
-  UI.touch();
   derive();
+  UI.mode();
   resize(viewH);
 }
 function intro() {
@@ -2153,7 +2131,7 @@ function intro() {
       UI.card({ a: ISLES[G.home].n, b: ISLES[G.home].cul });
       yield 3.2;
       UI.card(null);
-      toast(In.touch ? 'Left thumb moves. Hit, Dodge and Guard on the right.' : 'WASD moves. J hits, L dodges, I guards, E talks.');
+      toast(In.touch ? 'Slide your left thumb to move. Hold attack for a heavy blow.' : 'WASD moves. J hits, L dodges, I blocks, E talks.');
     },
     { can: 1 },
   );
@@ -2469,7 +2447,8 @@ const Title = {
   },
 };
 if (matchMedia('(pointer:coarse)').matches) In.touch = true;
-UI.bindTouch();
+PAD.build();
+UI.hudInit();
 resize(212);
 Title.show();
 addEventListener('pagehide', () => save());

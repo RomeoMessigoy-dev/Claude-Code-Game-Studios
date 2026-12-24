@@ -594,7 +594,6 @@ function advance(id) {
   q.c = 0;
   Snd.play('news');
   if (q.s < Q.s.length) {
-    toast(`Next: ${qDef(id).s[q.s].d}`);
     if (R.isl) questSpawn(R.isl);
     qCheck(id);
     UI.hud(1);

@@ -332,7 +332,9 @@ function updPlayer(p, dt) {
       R.haz.push({ k: 'blast', own: p, m: { d: 0.8, kb: 80, el: 'glass' }, x: p.x, y: p.y, t: 0, dur: 0.9, delay: 0.6, rad: 30, el: EL.glass });
     return;
   }
-  if (In.down('guard') && (free || cancel) && p.z <= 0) {
+  // a quick tap raises the guard for as long as a parry takes; holding keeps it up
+  if ((In.down('guard') || In.peek('guard', 220)) && (free || cancel) && p.z <= 0) {
+    In.eat('guard');
     if (p.st !== 'guard') {
       p.st = 'guard';
       p.t = 0;
@@ -353,7 +355,7 @@ function updPlayer(p, dt) {
     } else if (mvv.m > 0.3) {
       p.aim = Math.atan2(mvv.y, mvv.x);
     }
-    if (!In.down('guard')) {
+    if (!In.down('guard') && p.t > 0.2) {
       p.st = 'idle';
       p.t = 0;
     }

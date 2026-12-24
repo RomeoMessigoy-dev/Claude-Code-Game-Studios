@@ -1,0 +1,19 @@
+/* PROTOTYPE - NOT FOR PRODUCTION. Fonts travel with the game so it looks the same with no network. */
+@font-face {
+  font-family: 'Atkinson Hyperlegible';
+  font-weight: 400;
+  font-display: swap;
+  src: url(assets/fonts/atkinson-hyperlegible-400.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Atkinson Hyperlegible';
+  font-weight: 700;
+  font-display: swap;
+  src: url(assets/fonts/atkinson-hyperlegible-700.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Pixelify Sans';
+  font-weight: 400 700;
+  font-display: swap;
+  src: url(assets/fonts/pixelify-sans.woff2) format('woff2');
+}

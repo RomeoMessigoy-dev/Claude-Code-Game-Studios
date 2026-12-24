@@ -73,6 +73,7 @@ const KEYMAP = {
   KeyH: 'breath',
   KeyG: 'swapb',
   KeyE: 'use',
+  KeyF: 'use2',
   KeyR: 'swap',
   KeyM: 'map',
   Tab: 'menu',

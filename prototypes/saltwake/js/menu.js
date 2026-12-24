@@ -1,0 +1,570 @@
+'use strict';
+/* PROTOTYPE - NOT FOR PRODUCTION
+ * Saltwake menus: seven places, each showing one thing at a time. Details stay folded until asked for. */
+const RARE = ['#a9c3cb', '#b9c7cc', '#7fd18b', '#74bdff', '#d9a0ff', '#ffce5a'];
+const PLACES = [
+  ['map', 'Map', 'map'],
+  ['log', 'Journal', 'log'],
+  ['crew', 'Crew', 'crew'],
+  ['gear', 'Gear', 'bag'],
+  ['ship', 'Ship', 'ship'],
+  ['name', 'Captain', 'name'],
+  ['opt', 'Options', 'opt'],
+];
+const PAGES = {
+  log: [
+    ['log', 'Stories'],
+    ['news', 'News'],
+    ['verse', 'Verses'],
+  ],
+  gear: [
+    ['gear', 'Weapons'],
+    ['shard', 'Shards'],
+    ['breath', 'Breaths'],
+    ['mast', 'Mastery'],
+  ],
+  name: [
+    ['name', 'Captain'],
+    ['title', 'Titles'],
+    ['rep', 'Standing'],
+  ],
+};
+const placeOf = t => Object.keys(PAGES).find(k => PAGES[k].some(p => p[0] === t)) || t;
+const meter = (v, c, l = '') => `<div class="m" ${l ? `role="img" aria-label="${l}"` : ''}><i style="width:${clamp(v, 0, 100).toFixed(1)}%${c ? `;background:${c}` : ''}"></i></div>`;
+Object.assign(UI, {
+  menu(tab) {
+    if (R.cine || !G) return;
+    const fresh = !this.open,
+      was = placeOf(this.tab);
+    if (!PLACES.some(p => p[0] === placeOf(tab))) tab = 'map';
+    this.tab = tab;
+    this.open = true;
+    In.clear();
+    PAD.drop();
+    const M = $('menu'),
+      pl = placeOf(tab);
+    M.hidden = false;
+    if (fresh || !M.firstChild) {
+      M.innerHTML = `<header><h2 id="mh"></h2><span class="chip">${icon('coin')}<b id="mcoin"></b></span><button class="x" data-a="close:1" aria-label="Close">${icon('close')}</button></header><nav role="tablist">${PLACES.map(
+        t => `<button role="tab" data-a="tab:${t[0]}">${icon(t[2])}<span>${t[1]}</span></button>`,
+      ).join('')}</nav><div id="body" tabindex="-1"></div>`;
+      this.chart = { z: 1, x: 0.5, y: 0.5 };
+      M.classList.remove('in');
+      M.offsetWidth;
+      M.classList.add('in');
+    }
+    M.querySelectorAll('nav button').forEach((b, i) => {
+      b.classList.toggle('on', PLACES[i][0] === pl);
+      b.setAttribute('aria-selected', PLACES[i][0] === pl);
+    });
+    $('mh').textContent = pl === 'crew' ? G.crewName : pl === 'ship' ? G.ship.name : pl === 'name' ? G.name : PLACES.find(p => p[0] === pl)[1];
+    if (was !== pl) this.sel = null;
+    this.body();
+  },
+  close() {
+    this.open = false;
+    $('menu').hidden = true;
+    In.clear();
+    PAD.sync();
+    this.hud(1);
+    save();
+  },
+  /** Draw the current page. With `keep`, stay where the reader was, folded parts included. */
+  body(keep) {
+    const b = $('body'),
+      y = keep ? b.scrollTop : 0,
+      op = keep ? [...b.querySelectorAll('details[data-k]')].filter(d => d.open).map(d => d.dataset.k) : null,
+      pl = placeOf(this.tab),
+      P = PAGES[pl];
+    $('mcoin').textContent = fmt(G.coin);
+    b.innerHTML =
+      (P ? `<div class="seg" role="tablist">${P.map(p => `<button role="tab" aria-selected="${p[0] === this.tab}" class="${p[0] === this.tab ? 'on' : ''}" data-a="tab:${p[0]}">${p[1]}</button>`).join('')}</div>` : '') +
+      this['p_' + this.tab]();
+    if (op) b.querySelectorAll('details[data-k]').forEach(d => (d.open = op.includes(d.dataset.k)));
+    this['d_' + this.tab] && this['d_' + this.tab](b);
+    b.scrollTop = y;
+  },
+
+  /* ---- map ---- */
+  chart: { z: 1, x: 0.5, y: 0.5 },
+  p_map() {
+    const here = this.sel || (R.z === WORLD && (R.isl || (R.sail && nearestIsl(R.p.x, R.p.y).id))) || R.isl;
+    return `<div id="mapw"><canvas id="map"></canvas><div class="zb"><button data-a="zoom:1" aria-label="Closer">+</button><button data-a="zoom:-1" aria-label="Further">&minus;</button><button data-a="zoom:0" aria-label="Find me">${icon('quest')}</button></div></div><div id="isl">${this.isleCard(here)}</div><div class="key">${Object.keys(
+      FAC,
+    )
+      .filter(f => f !== 'none')
+      .map(f => `<span><i style="background:${FAC[f].c}"></i>${FAC[f].n}</span>`)
+      .join('')}</div>`;
+  },
+  isleCard(id) {
+    if (!id || !(G.isl[id].spot || G.isl[id].seen)) return '<p class="dim">Tap an island to read about it. The ones marked ? are only rumours so far.</p>';
+    const s = G.isl[id],
+      D = ISLES[id],
+      bo = D.boss && G.boss[D.boss],
+      I = WORLD.info[id],
+      ch = I.chests ? I.chests.length : 0;
+    return `<div class="it"><div class="ti"><b>${D.n}</b><span class="tag" style="--c:${D.lvl > G.lvl + 4 ? '#ff9d86' : D.lvl > G.lvl ? '#ffce5a' : '#7fd18b'}">Level ${D.lvl}</span></div><p>${esc(D.cul)}</p><p class="dim"><i class="flag" style="background:${FAC[s.own].c}"></i>Held by ${FAC[s.own].n}, garrison ${Math.round(s.str)}${s.dmg > 0.1 ? `, ${s.dmg > 0.6 ? 'badly' : 'partly'} damaged` : ''}${s.raid ? '. <b class="warn">Under attack</b>' : ''}</p>${
+      D.boss ? `<p class="dim">${icon('finish')} ${bo && bo.beat ? `${BOSS[D.boss].n}: ${bo.fate === 'claim' ? 'taken' : 'beaten, at large'}` : s.seen ? `${BOSS[D.boss].n} rules here` : 'Somebody dangerous rules here'}</p>` : ''
+    }${ch ? '' : ''}</div>`;
+  },
+  d_map(b) {
+    const c = b.querySelector('#map'),
+      V = this.chart,
+      F = new Map();
+    let moved = 0,
+      pinch = 0;
+    const draw = () => drawChart(c, V, this.sel);
+    if (!V.w) {
+      // open on where you are
+      const P = R.z === WORLD ? R.p : R.back && R.back.x ? R.back : G.ship;
+      V.x = P.x / 16 / WORLD.w;
+      V.y = P.y / 16 / WORLD.h;
+    }
+    draw();
+    c.onpointerdown = e => {
+      F.set(e.pointerId, [e.clientX, e.clientY]);
+      moved = F.size > 1 ? 99 : 0;
+      pinch = 0;
+      try {
+        c.setPointerCapture(e.pointerId);
+      } catch (_) {}
+    };
+    c.onpointermove = e => {
+      const q = F.get(e.pointerId);
+      if (!q) return;
+      const dx = e.clientX - q[0],
+        dy = e.clientY - q[1];
+      F.set(e.pointerId, [e.clientX, e.clientY]);
+      if (F.size > 1) {
+        const [m, n] = [...F.values()],
+          d = hypot(m[0] - n[0], m[1] - n[1]);
+        if (pinch) V.z = clamp((V.z * d) / pinch, 1, 5);
+        pinch = d;
+      } else {
+        moved += Math.abs(dx) + Math.abs(dy);
+        if (moved < 8) return;
+        V.x -= dx / c.clientWidth / V.z;
+        V.y -= dy / c.clientHeight / V.z;
+      }
+      draw();
+    };
+    c.onpointerup = c.onpointercancel = e => {
+      F.delete(e.pointerId);
+      if (moved > 8 || e.type !== 'pointerup') return;
+      const r = c.getBoundingClientRect(),
+        x = V.ox + ((e.clientX - r.left) / r.width) * V.w,
+        y = V.oy + ((e.clientY - r.top) / r.height) * V.h;
+      let n = null,
+        bd = 46;
+      for (const id of ISL) {
+        const I = WORLD.info[id],
+          d = hypot(I.cx / 16 - x, I.cy / 16 - y) - (I.r / 16) * 0.6;
+        if (d < bd && (G.isl[id].spot || G.isl[id].seen || !ISLES[id].hidden)) {
+          bd = d;
+          n = id;
+        }
+      }
+      this.sel = n;
+      b.querySelector('#isl').innerHTML = this.isleCard(n);
+      Snd.play('ui');
+      draw();
+    };
+    c.onwheel = e => {
+      e.preventDefault();
+      V.z = clamp(V.z * (e.deltaY < 0 ? 1.2 : 0.83), 1, 5);
+      draw();
+    };
+  },
+
+  /* ---- journal ---- */
+  p_log() {
+    const L = Object.keys(G.quests).filter(q => qDef(q)),
+      K = { main: 'Chapter', isle: 'Island story', crew: 'Crew story', job: 'Job' },
+      row = q => {
+        const S = G.quests[q],
+          Q = qDef(q),
+          s = Q.s[S.s],
+          on = G.track === q && !S.done;
+        return `<details class="it ${on ? 'on' : ''}" data-k="q${q}" ${on ? 'open' : ''}><summary><b>${esc(Q.n)}</b><small>${K[Q.k] || ''}${S.done ? '' : `, step ${Math.min(S.s + 1, Q.s.length)} of ${Q.s.length}`}</small></summary><p>${esc(Q.d)}</p>${
+          S.done
+            ? `<p class="dim">${Q.choice && S.pick !== undefined ? esc(Q.choice.o[S.pick][1]) : 'Done.'}</p>`
+            : `<p class="goal">${icon('quest')}${s ? esc(s.d) + (s.n > 1 ? ` (${S.c}/${s.n})` : '') : 'A decision is waiting for you ashore'}</p><button class="${on ? 'on' : ''}" data-a="track:${q}">${on ? 'Following this' : 'Follow this'}</button>`
+        }</details>`;
+      };
+    const a = L.filter(q => !G.quests[q].done).sort((x, y) => (y === G.track) - (x === G.track)),
+      d = L.filter(q => G.quests[q].done);
+    return `<div class="cols">${a.map(row).join('') || '<p>Nothing pressing. Ask an elder, or read a town board.</p>'}</div>${d.length ? `<h3>Behind you</h3><div class="cols">${d.map(row).join('')}</div>` : ''}`;
+  },
+  p_verse() {
+    return `<p class="dim">${G.verses.length} of 12 found. They are cut into standing stones. Five of them mean something to the fog.</p>${G.verses
+      .slice()
+      .sort((x, y) => x - y)
+      .map(v => `<p class="vs"><b>${v + 1}</b>${esc(VERSES[v])}</p>`)
+      .join('')}`;
+  },
+  p_news() {
+    const h = heardNews(hereIsl() || nearestIsl(R.p.x, R.p.y).id),
+      L = h[0],
+      when = n => {
+        const d = Math.floor((G.time - n.t) / 24);
+        return `${ISLES[n.isl] ? ISLES[n.isl].n : 'At sea'}, ${d < 1 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago'}`;
+      },
+      far = G.news.length - h.length;
+    return `<div class="paper"><div class="mast"><h2>The Gull's Word</h2><div class="dt">Day ${dayOf()}. One coin, or whatever you have on you.</div></div>${
+      L
+        ? `<div class="lead"><div><h3>${esc(L.h)}</h3><div class="dt">${when(L)}</div><p>${esc(L.b)}</p></div>${G.bounty >= 1000 ? this.posterHtml() : '<div><h3>Weather</h3><p>' + { clear: 'Fair, with gulls.', rain: 'Rain. Bring the washing in.', storm: 'Storm. Bring the children in.', fog: 'Fog. We could not see to write this.', snow: 'Snow, sideways.', heat: 'Heat. The ink is running.', wind: 'Wind enough for anyone.', ash: 'Ash, again.' }[R.wx.k] + '</p></div>'}</div><div class="c3">${h
+            .slice(1, 14)
+            .map(n => `<div><h3>${esc(n.h)}</h3><div class="dt">${when(n)}</div>${esc(n.b)}</div>`)
+            .join('')}<div><h3>Overheard</h3>${esc(this.rum || (this.rum = rumour()))}</div><div><h3>Prices on heads</h3>${esc(G.name)}, ${fmt(G.bounty)}<br>${esc(G.rival.n)}, ${fmt(G.rival.lvl * G.rival.lvl * 90)}<br>${Object.keys(BOSS)
+            .filter(b => b !== 'rival' && b !== 'nobody' && b !== 'ringer' && !BOSS[b].fac && b !== 'quill')
+            .slice(0, 6)
+            .map(b => `${BOSS[b].n}, ${(G.boss[b] || {}).fate === 'claim' ? '<s>collected</s>' : fmt(BOSS[b].lvl * BOSS[b].lvl * 160)}`)
+            .join('<br>')}</div></div>`
+        : '<p>Slow news day. That will change.</p>'
+    }${far > 0 ? `<p class="dt">${far} ${far === 1 ? 'story has' : 'stories have'} not reached this shore yet. News travels by boat.</p>` : ''}</div>`;
+  },
+  d_news(b) {
+    const c = b.querySelector('.poster canvas');
+    if (c) portrait(c, G.look, 'idle', 0, 2);
+    this.rum = null;
+  },
+
+  /* ---- crew ---- */
+  p_crew() {
+    const ash = R.z === WORLD && !R.sail;
+    return `<p class="dim">Up to ${TUNE.crewMax} go ashore with you. The rest keep the ship. Berths: ${G.crew.length} of ${6 + SHIPS[G.ship.cls].hold}.</p><div class="cols">${
+      G.crew
+        .map((c, i) => {
+          const D = crewDef(c),
+            q = QUESTS['c_' + c.id],
+            hear = q && !G.quests['c_' + c.id] && c.loy >= 70;
+          return `<div class="it cr1 ${c.on && !c.away ? 'on' : ''}"><canvas class="f" data-c="${i}"></canvas><div><b>${esc(D.n)}</b><small>${i === 0 ? 'First mate, ' : ''}${D.role.toLowerCase()}, level ${c.lv}</small><small>${icon('heart')} ${Math.round(c.loy)}</small>${meter(c.loy, c.loy < 30 ? '#ee6a4c' : c.loy > 69 ? '#ffce5a' : '')}</div>${
+            c.away
+              ? `<p>Away: ${ERRANDS[c.away.k].n.toLowerCase()}, back in ${Math.max(1, Math.ceil(c.away.t - G.time))} h</p>`
+              : `<div class="row"><button data-a="con:${i}" class="${c.on ? 'on' : ''}">${c.on ? 'Ashore with you' : 'Bring ashore'}</button>${hear ? `<button class="go" data-a="cq:${c.id}">Hear them out</button>` : ''}</div>`
+          }<details data-k="c${c.id || i}"><summary>More</summary><p>${TRAITS[D.trait]}. ${ROLE_FX[D.role] || ''}. Fights with ${D.sty === 'cast' ? 'bell-song' : STYLE[D.sty].n.toLowerCase()}.</p><p>${esc(D.quest)}</p>${
+            c.away
+              ? ''
+              : `<div class="row">${i ? `<button data-a="cmate:${i}">Make first mate</button>` : ''}<button data-a="ctalk:${i}">Share a drink</button></div>${
+                  ash
+                    ? `<p class="dim">Send on an errand</p><div class="row">${Object.keys(ERRANDS)
+                        .map(k => `<button data-a="cerr:${i},${k}" title="${ERRANDS[k].d}">${ERRANDS[k].n} (${ERRANDS[k].h} h)</button>`)
+                        .join('')}</div>`
+                    : ''
+                }`
+          }</details></div>`;
+        })
+        .join('') || '<p>Nobody yet. Every town has someone who wants to be somewhere else.</p>'
+    }</div>${
+      Object.keys(G.bonds).length
+        ? `<h3>Between them</h3>${Object.entries(G.bonds)
+            .filter(([k]) => k.split('+').every(i => G.crew.find(c => c.id === i)))
+            .map(([k, v]) => {
+              const n = k.split('+').map(i => crewDef(G.crew.find(c => c.id === i)).n.split(' ')[0]);
+              return `<p>${esc(n[0])} and ${esc(n[1])}: ${v > 3 ? 'fast friends' : v > 0 ? 'getting along' : v < -2 ? 'not speaking' : 'wary'}</p>`;
+            })
+            .join('')}`
+        : ''
+    }`;
+  },
+  d_crew(b) {
+    b.querySelectorAll('canvas[data-c]').forEach(c => portrait(c, crewDef(G.crew[+c.dataset.c]).look, 'idle', 0, 2));
+  },
+
+  /* ---- gear ---- */
+  wepStats(w) {
+    const W = WEAPONS[w.id];
+    return [W.dmg * (1 + w.up * 0.08), W.spd, W.rg];
+  },
+  /** A weapon as a card, compared with the one in your hand. */
+  wepCard(w, i, foot = '') {
+    const W = WEAPONS[w.id],
+      e = G.eq.indexOf(i),
+      me = this.wepStats(G.weps[G.eq[G.cur]]),
+      st = this.wepStats(w),
+      top = [2.6, 1.6, 1.7],
+      cmp = k => {
+        const d = st[k] - me[k];
+        return i === G.eq[G.cur] || Math.abs(d) < 0.01 ? '' : d > 0 ? '<u class="up">+' + d.toFixed(2) + '</u>' : '<u class="dn">' + d.toFixed(2) + '</u>';
+      };
+    return `<div class="it wp ${i === G.eq[G.cur] ? 'on' : ''}" style="--c:${RARE[W.gr]}"><canvas class="f" data-w="${w.id}"></canvas><div><b>${esc(W.n)}${w.up ? ' +' + w.up : ''}</b><small>${GRADE[W.gr]} ${STYLE[W.k].n.toLowerCase()}${e >= 0 ? `, ${e === G.cur ? 'in hand' : 'at your side'}` : ''}</small>${W.sp ? `<small class="sp">${SPECIAL[W.sp]}</small>` : ''}</div><div class="stats">${['Power', 'Speed', 'Reach'].map((n, k) => `<span>${n}</span>${meter((st[k] / top[k]) * 100, 'var(--c)', `${n} ${st[k].toFixed(2)}`)}<em>${st[k].toFixed(2)}${cmp(k)}</em>`).join('')}</div>${foot}</div>`;
+  },
+  p_gear() {
+    const o = G.weps.map((w, i) => i).sort((a, b) => (G.eq.includes(b) ? 9 : 0) + WEAPONS[G.weps[b].id].gr - (G.eq.includes(a) ? 9 : 0) - WEAPONS[G.weps[a].id].gr);
+    return `<p class="dim">Carry two and change between them in a fight. Smiths in town improve them.</p><div class="cols">${o
+      .map(i => {
+        const e = G.eq.indexOf(i);
+        return this.wepCard(
+          G.weps[i],
+          i,
+          `<div class="row"><button class="${e === 0 ? 'on' : ''}" data-a="eq:${i},0">First hand</button><button class="${e === 1 ? 'on' : ''}" data-a="eq:${i},1">Second hand</button></div><details data-k="w${i}"><summary>About it</summary><p>${esc(WEAPONS[G.weps[i].id].d)}</p></details>`,
+        );
+      })
+      .join('')}</div>`;
+  },
+  d_gear(b) {
+    b.querySelectorAll('canvas[data-w]').forEach(c => drawWep(c, c.dataset.w));
+  },
+  p_mast() {
+    return `<p class="dim">Every style grows as you use it.</p><div class="cols">${Object.keys(STYLE)
+      .concat('breath')
+      .map(k => {
+        const l = G.mast[k] | 0;
+        return `<div class="it"><div class="ti">${icon(k)}<b>${k === 'breath' ? 'Breath' : STYLE[k].n}</b><span class="tag">${l}</span></div>${meter(((G.mx[k] || 0) / (30 + l * 26)) * 100)}<p>${k === 'breath' ? 'Grows from parries and perfect dodges.' : STYLE[k].blurb}</p></div>`;
+      })
+      .join('')}</div>`;
+  },
+  p_shard() {
+    const o = Object.keys(G.shards).sort((a, b) => (b === G.shard) - (a === G.shard));
+    return `<p class="dim">${o.length} of ${Object.keys(SHARDS).length} found. One may be bound at a time. They grow by being used, and wake at mastery 10.</p><div class="cols">${
+      o
+        .map(k => {
+          const S = SHARDS[k],
+            v = G.shards[k],
+            on = G.shard === k,
+            c = EL[S.el].c;
+          return `<div class="it ${on ? 'on' : ''}" style="--c:${c}"><div class="ti"><span style="color:${c}">${icon('shard')}</span><b>${S.n}</b><span class="tag">${v.lv >= 10 ? 'Awake' : 'Mastery ' + v.lv}</span></div>${meter(v.lv >= 10 ? 100 : (v.xp / (18 + v.lv * 13)) * 100, c)}<div class="pw">${S.m
+            .map((m, i) => [m, [1, 2, 4][i]])
+            .concat([[S.u, 3, 1]])
+            .map(([m, l, u]) => `<span class="${v.lv >= l ? '' : 'no'}" style="--c:${EL[m.el || S.el].c}">${icon(v.lv >= l ? (u ? 'peal' : powerIcon(m)) : 'lock')}<small>${esc(m.nm)}${v.lv >= l ? '' : `<br>at mastery ${l}`}</small></span>`)
+            .join('')}</div><button class="${on ? 'on' : ''}" data-a="bind:${k}">${on ? 'Bound to you' : 'Bind this one'}</button><details data-k="s${k}"><summary>What it does to you</summary><p>${S.d}</p><p>${S.pass}</p><p class="warn">Toll: ${S.toll}</p></details></div>`;
+        })
+        .join('') || '<p>None yet. Captains carry them. Sometimes one falls out of the sky.</p>'
+    }</div>`;
+  },
+  p_breath() {
+    return `<p class="dim">Breath fills as you land hits, parry and slip past blows at the last instant.</p><div class="cols">${Object.keys(BREATH)
+      .map(k =>
+        G.breaths[k]
+          ? `<div class="it ${G.breath === k ? 'on' : ''}"><div class="ti">${icon('breath')}<b>${BREATH[k].n}</b><span class="tag">Costs ${BREATH[k].cost}</span></div><p>${BREATH[k].d}</p><p class="dim">${BREATH[k].adv}</p><button class="${G.breath === k ? 'on' : ''}" data-a="breath:${k}">${G.breath === k ? 'Ready' : 'Use this one'}</button></div>`
+          : `<div class="it off"><div class="ti">${icon('lock')}<b>Not learned</b></div><p class="dim">A master somewhere teaches this.</p></div>`,
+      )
+      .join('')}</div>`;
+  },
+
+  /* ---- ship ---- */
+  p_ship() {
+    const s = G.ship,
+      S = SHIPS[s.cls],
+      T_ = myShipStat(),
+      port = !R.sail && R.isl && !ISLES[R.isl].small,
+      row = (n, v, t, l) => `<span>${n}</span>${meter((v / t) * 100)}<em>${l}</em>`;
+    return `<div class="cols"><div class="it"><canvas id="shp"></canvas><b>${S.n}</b><p>${S.d}</p><div class="stats">${row('Hull', s.hp, T_.hp, `${Math.round(s.hp)}/${Math.round(T_.hp)}`)}${row('Speed', T_.spd, 1.7, T_.spd.toFixed(2))}${row('Turning', T_.turn, 3, T_.turn.toFixed(2))}${row('Guns', T_.guns, 12, T_.guns + ' a side')}</div></div><details class="it" data-k="paint"><summary><b>Name and paint</b></summary><label>Ship's name<input id="shn" maxlength="22" value="${esc(s.name)}"></label><p>Hull</p><div class="sw">${swatch(LIVERY.hull, s.hullC, 'lhull')}</div><p>Sails</p><div class="sw">${swatch(LIVERY.sail, s.sailC, 'lsail')}</div><p>Emblem</p><div class="sw">${FLAG_NAMES.map((n, i) => `<button class="${G.flag.s === i ? 'on' : ''}" data-a="flag:${i}">${n}</button>`).join('')}</div><p>Emblem colour</p><div class="sw">${swatch(['#1b1330', '#f3ead6', '#e4572e', '#e9b44a', '#2fc2b2', '#d95fd0'], G.flag.c, 'flagc')}</div></details></div><h3>Shipyard</h3>${
+      port
+        ? `<div class="row"><button data-a="rep:1" ${s.hp >= T_.hp - 1 ? 'disabled' : ''}>Repair (${this.repCost()} coin)</button></div><br><div class="cols">${Object.keys(UPG)
+            .map(k => {
+              const l = s.up[k] | 0,
+                c = UPG[k].c * (l + 1);
+              return `<div class="it"><div class="ti"><b>${UPG[k].n}</b><span class="tag">${l} of 6</span></div><p>${UPG[k].d}</p><button data-a="upg:${k}" ${l >= 6 || G.coin < c ? 'disabled' : ''}>${l >= 6 ? 'Finished' : `Improve (${fmt(c)} coin)`}</button></div>`;
+            })
+            .join('')}${['sloop', 'brig', 'galleon']
+            .filter(k => k !== s.cls && !S.legend)
+            .map(
+              k =>
+                `<div class="it"><b>${SHIPS[k].n}</b><p>${SHIPS[k].d} ${SHIPS[k].guns} guns a side, ${6 + SHIPS[k].hold} berths.</p><button data-a="buy:${k}" ${G.coin < SHIPS[k].cost ? 'disabled' : ''}>Buy (${fmt(SHIPS[k].cost)} coin)</button></div>`,
+            )
+            .join('')}</div>`
+        : '<p>Stand on an island with a harbour to repair, improve or buy.</p>'
+    }`;
+  },
+  repCost() {
+    return Math.round((myShipStat().hp - G.ship.hp) * 0.5);
+  },
+  d_ship(b) {
+    const c = b.querySelector('#shp'),
+      s = shipSprite(myLook(), 0.35, true, 0);
+    c.width = s.c.width;
+    c.height = s.c.height;
+    c.getContext('2d').drawImage(s.c, 0, 0);
+    b.querySelector('#shn').oninput = e => {
+      G.ship.name = e.target.value || 'Unnamed';
+      $('mh').textContent = G.ship.name;
+    };
+  },
+
+  /* ---- captain ---- */
+  p_name() {
+    const V = G.rival,
+      S = G.st,
+      p = R.p;
+    return `<div class="cols"><div class="it hero"><canvas class="f" id="mep"></canvas><div><small>${G.title ? esc(titleName(G.title)) : 'No title yet'}</small><b>Level ${G.lvl}</b>${meter((G.xp / TUNE.xp(G.lvl)) * 100, '#ffce5a')}<small>${fmt(G.xp)} of ${fmt(TUNE.xp(G.lvl))} to the next</small></div><div class="stats"><span>Health</span>${meter((p.hp / p.max) * 100, '#ee6a4c')}<em>${Math.ceil(p.hp)}/${Math.round(p.max)}</em><span>Price</span>${meter(Math.min(100, Math.sqrt(G.bounty / 5e5) * 100), '#ff9d86')}<em>${fmt(G.bounty)}</em><span>Notice</span>${meter(G.heat, '#ff9d86')}<em>${G.heat > 60 ? 'fierce' : G.heat > 25 ? 'warm' : 'cool'}</em></div></div><div class="it cr1"><canvas class="f" id="riv"></canvas><div><b>${esc(V.n)}</b><small>Your rival, level ${V.lvl}, ${V.temper}</small><small>${V.met ? `You lead ${V.l} to ${V.w}` : 'You have not met. They have heard of you.'}</small></div>${V.mood > 40 ? '<p>Almost a friend.</p>' : V.mood < -40 ? '<p>Holds a grudge.</p>' : ''}</div></div><h3>The tally</h3><div class="tally">${[
+      ['Beaten', fmt(S.kills)],
+      ['Captains', S.captains],
+      ['Ships sunk', S.sunk],
+      ['Boarded', S.boarded],
+      ['Islands', S.isles],
+      ['Stories', S.quests],
+      ['Parries', S.parry],
+      ['Best combo', S.combo],
+      ['Left for dead', S.deaths],
+    ]
+      .map(q => `<div><b>${q[1]}</b>${q[0]}</div>`)
+      .join('')}</div>`;
+  },
+  d_name(b) {
+    portrait(b.querySelector('#riv'), G.rival.look, 'idle', 0, 2);
+    portrait(b.querySelector('#mep'), G.look, 'idle', 0, 1);
+  },
+  p_title() {
+    return `<p class="dim">${G.titles.length} of ${TITLES.length} earned. The one you go by appears on your poster.</p><div class="cols">${TITLES.slice()
+      .sort((a, b) => G.titles.includes(b[0]) - G.titles.includes(a[0]))
+      .map(t => {
+        const h = G.titles.includes(t[0]);
+        return `<div class="it ${G.title === t[0] ? 'on' : ''} ${h ? '' : 'off'}"><b>${t[1]}</b><p class="dim">${t[2]}</p>${h ? `<button class="${G.title === t[0] ? 'on' : ''}" data-a="title:${t[0]}">${G.title === t[0] ? 'Known as this' : 'Be known as this'}</button>` : ''}</div>`;
+      })
+      .join('')}</div>`;
+  },
+  p_rep() {
+    return `<div class="cols">${['free', 'ledger', 'pirate', 'choir'].map(f => `<div class="it"><div class="ti"><i class="flag" style="background:${FAC[f].c}"></i><b>${FAC[f].n}</b></div>${meter(((G.rep[f] || 0) + 100) / 2, FAC[f].c)}<p>${standing(G.rep[f] || 0)}</p></div>`).join('')}</div>`;
+  },
+
+  /* ---- options ---- */
+  p_opt() {
+    const o = G.opt,
+      t = (k, l, q, d) =>
+        `<div class="op"><b>${l}</b>${d ? `<small>${d}</small>` : ''}<div class="seg">${q.map(v => `<button class="${(o[k] === undefined ? q[0][0] : o[k]) === v[0] ? 'on' : ''}" data-a="opt:${k},${v[0]}">${v[1]}</button>`).join('')}</div></div>`,
+      vol = [
+        [0, 'Off'],
+        [0.3, 'Low'],
+        [0.6, 'Mid'],
+        [1, 'High'],
+      ];
+    return `<div class="cols"><div class="it"><h3>Play</h3>${t('diff', 'Difficulty', [
+      [0, 'Gentle'],
+      [1, 'Fair'],
+      [2, 'Merciless'],
+    ])}${In.touch ? '<button data-a="tlay:1">Move and resize the buttons</button>' : ''}</div><div class="it"><h3>Sound</h3>${t('snd', 'Effects', vol)}${t('mus', 'Music', [
+      [0, 'Off'],
+      [0.25, 'Low'],
+      [0.5, 'Mid'],
+      [1, 'High'],
+    ])}${navigator.audioSession ? t('loud', 'When the phone is on silent', [[0, 'Stay quiet'], [1, 'Play anyway']]) : ''}</div><div class="it"><h3>Picture</h3>${t('shake', 'Screen shake', [
+      [0, 'Off'],
+      [0.5, 'Half'],
+      [1, 'Full'],
+    ])}${t('flash', 'Flashes', [
+      [0, 'Reduced'],
+      [1, 'Full'],
+    ])}${t('fx', 'Particles', [
+      [0, 'Light'],
+      [1, 'Full'],
+    ])}${t('txt', 'Text size', [
+      [0, 'Normal'],
+      [1, 'Large'],
+      [2, 'Larger'],
+    ])}</div><div class="it"><h3>How to fight</h3><p>${
+      In.touch
+        ? 'Tap attack for a combo. Hold it for a heavy blow.'
+        : 'Move with WASD or the arrows. J attacks, K is heavy, L or Shift dodges, Space jumps, I blocks, E uses. U, O, P and Y are shard powers. H breathes, G changes breath, R swaps weapon. Tab opens the menu, M the map, Q the crew.'
+    }</p><p>Block just before a blow lands to parry it, then attack to counter. Dodge at the last instant to slow everything but you. Jump in the middle of a combo to launch, and attack in the air. A heavy in the air plunges.</p></div><div class="it"><h3>Your voyage</h3><p>It saves on its own, in this browser only. A voyage code lets you keep a copy or move to another device.</p><div class="row"><button data-a="save:1">Save now</button><button data-a="code:out">Copy voyage code</button><button data-a="code:in">Use a code</button><button data-a="wipe:1">Abandon this voyage</button></div></div></div>`;
+  },
+});
+/** Draw a weapon on its own, slantwise. */
+function drawWep(c, id) {
+  c.width = c.height = 48;
+  buf.fill(-1);
+  drawWeapon({ wpn: WEAPONS[id].look }, FX, FY, 145, 1.35);
+  const s = finishSprite(0);
+  c.getContext('2d').drawImage(s.c, 24 - s.c.width / 2, 24 - s.c.height / 2);
+}
+let chartBase = null;
+/** The sea chart: only what you have seen, with flags, ships and rumours. Names stay readable at any size. */
+function drawChart(c, V, sel) {
+  const z = WORLD,
+    k0 = ISL.filter(i => G.isl[i].spot || G.isl[i].seen).join();
+  if (!chartBase || chartBase.k !== k0 || chartBase.z !== z) {
+    const b = (chartBase = chartBase || mkCanvas(z.w, z.h)),
+      bg = b.getContext('2d'),
+      im = bg.createImageData(z.w, z.h),
+      D = new Uint32Array(im.data.buffer);
+    b.k = k0;
+    b.z = z;
+    for (let i = 0; i < D.length; i++) {
+      const x = i % z.w,
+        y = (i / z.w) | 0,
+        s = z.is[i],
+        id = s && ISL[s - 1];
+      let k = nz(N3, x * 2, y * 2) > 0.3 ? 0x1a5079 : 0x1d5a86;
+      if (x % 64 === 0 || y % 64 === 0) k = shade(k, 0.07);
+      if (id && (G.isl[id].spot || G.isl[id].seen)) k = z.t[i] ? tileCol(z.t[i], z.pal[s]) : k;
+      D[i] = packC(k);
+    }
+    bg.putImageData(im, 0, 0);
+  }
+  const d = Math.min(3, devicePixelRatio || 1),
+    W = c.clientWidth || 640,
+    H = c.clientHeight || 480;
+  if (c.width !== Math.round(W * d)) {
+    c.width = Math.round(W * d);
+    c.height = Math.round(H * d);
+  }
+  const g = c.getContext('2d'),
+    f = Math.max(W / z.w, H / z.h) * V.z;
+  V.w = W / f;
+  V.h = H / f;
+  V.x = clamp(V.x, V.w / z.w / 2, 1 - V.w / z.w / 2);
+  V.y = clamp(V.y, V.h / z.h / 2, 1 - V.h / z.h / 2);
+  V.ox = V.x * z.w - V.w / 2;
+  V.oy = V.y * z.h - V.h / 2;
+  g.setTransform(d, 0, 0, d, 0, 0);
+  g.imageSmoothingEnabled = false;
+  g.drawImage(chartBase, V.ox, V.oy, V.w, V.h, 0, 0, W, H);
+  const X = x => (x / 16 - V.ox) * f,
+    Y = y => (y / 16 - V.oy) * f,
+    lab = (s, x, y, col = '#fff', sz = 13) => {
+      g.font = `700 ${sz}px "Pixelify Sans",monospace`;
+      g.textAlign = 'center';
+      g.lineWidth = 4;
+      g.lineJoin = 'round';
+      g.strokeStyle = '#0d2230';
+      g.strokeText(s, x, y);
+      g.fillStyle = col;
+      g.fillText(s, x, y);
+    };
+  for (const id of ISL) {
+    const s = G.isl[id],
+      I = z.info[id],
+      x = X(I.cx),
+      y = Y(I.cy);
+    if (!(s.spot || s.seen)) {
+      if (!ISLES[id].hidden) lab('?', x, y, '#8fb8c9', 18);
+      continue;
+    }
+    g.fillStyle = '#0d2230';
+    g.fillRect(x - 1, y - 17, 2, 18);
+    g.fillStyle = FAC[s.own].c;
+    g.fillRect(x + 1, y - 17, 13, 9);
+    if (s.raid) lab('!', x + 20, y - 8, '#ff7d5a', 17);
+    if (id === sel) {
+      g.strokeStyle = '#ffe08a';
+      g.lineWidth = 3;
+      g.beginPath();
+      g.arc(x, y, (I.r / 16) * f + 6, 0, TAU);
+      g.stroke();
+    }
+    lab(ISLES[id].n, x, Math.min(H - 5, y + (I.r / 16) * f + 14), id === sel ? '#ffe08a' : '#fff', V.z > 1.6 ? 15 : 12);
+  }
+  const P = R.z === WORLD ? R.p : R.back && R.back.x ? R.back : G.ship;
+  for (const v of G.fleet)
+    if (hypot(v.x - P.x, v.y - P.y) < 2400) {
+      g.fillStyle = '#0d2230';
+      g.fillRect(X(v.x) - 4, Y(v.y) - 4, 8, 8);
+      g.fillStyle = FAC[v.fac].c;
+      g.fillRect(X(v.x) - 3, Y(v.y) - 3, 6, 6);
+    }
+  const q = questTarget();
+  if (q) {
+    g.strokeStyle = '#ffe08a';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.arc(X(q.x), Y(q.y), 11, 0, TAU);
+    g.stroke();
+  }
+  g.fillStyle = '#fff';
+  g.strokeStyle = '#0d2230';
+  g.lineWidth = 2;
+  g.beginPath();
+  g.arc(X(P.x), Y(P.y), 6, 0, TAU);
+  g.fill();
+  g.stroke();
+}
