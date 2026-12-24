@@ -38,13 +38,17 @@ and drags at iPhone sizes. Nobody has playtested this build and it has not run o
 | G15 | Thunder, chat and some decisions ran on while paused | They used real-time timers | They use game time | Full suites pass | Fixed, no separate test |
 | G16 | Some story steps wait on chance events with no hint | No marker exists for them | | | Open |
 | G17 | The ship's cannons gave no sign they were reloading | No feedback on the fire button | The fire button shows the reload, and shot type has its own button | Screenshots | Fixed in Stage 3 |
-| G18 | Every boss thinks the same way | One shared brain | | | Open |
+| G18 | Every boss thinks the same way | One shared routine picked a random move whenever the timer ran out | Each of the 14 captains and your rival has their own way of moving, strings of blows, answers to what you do, and a trick in the arena you can turn against them | An automatic player fought every one of them 4 to 5 times at two skill levels; each trick was seen in a fight or set off on purpose | Fixed |
 | G19 | Doors do not open; there are no interiors | Never built | | | Open |
 | G20 | Weapons cannot be sold or compared in shops | Shops are plain text lists | | | Open |
 | G21 | Guns missed anyone standing right in front of them, for you and for enemies | The shot was born beyond the target | A shot now sweeps the whole path from the shooter's body | Fire at touching distance with both guns | Fixed: no damage before |
 | G22 | Springing back out of a blow never counted as a perfect dodge | Only being hit while rolling was checked | A blow that would have landed an instant ago now counts | 14 enemy types, 6 dodges each | Fixed: 6 of 6 for 12 types. The golem's ground slam and the shark's charge need different timing |
 | G23 | Lunging enemies ended up inside you | Their step was a fixed length | A lunge stops in front of its target | Film of 18 enemy types | Fixed |
 | G24 | A captain could sit exactly on the point where they should change phase and not change | A rounding error in the comparison | A tiny allowance | Set health to the exact point | Fixed for all 15 |
+| G25 | A beaten captain could stand up again and never die | An arena trap put them back on their feet after the last blow, while the game already counted them as beaten | Somebody who is beaten can no longer be staggered, and the game checks it every step | One of 95 test fights hung this way before; none in the runs after | Fixed |
+| G26 | A captain could heal back almost to full and drag the fight out | Mrs Quince could mend without limit in her second stage | She mends less each time, four times at most, and never past where that stage began | A fight of 231 seconds ended at 82% of her health before; 50 to 100 seconds now | Fixed |
+| G27 | Captain fights were over before you saw what they could do | Weapon upgrades grew faster than captains' health | Health now grows with level at the same rate, blows are a little lighter, and two hearts drop between stages | Automatic player: 11 to 28 seconds before, mostly 35 to 70 now. A person will take longer | Fixed |
+| G28 | Losing to a captain cut straight to black | No scene for it | The captain turns to you and has something to say first | Tested with Odalys Crake | Fixed |
 
 ## Animation
 
@@ -54,7 +58,7 @@ and drags at iPhone sizes. Nobody has playtested this build and it has not run o
 | A2 | Walking up or down shows a side view | Only one direction was ever drawn | People and animals are now jointed figures drawn from any angle | Film of eight directions | Fixed |
 | A3 | Most fighters share the same swings | Attacks reuse a small set of poses | 43 player attacks and 27 enemy attacks have their own animation: gather, strike, follow through, recover | Counted, and watched on film | Fixed: 15 before |
 | A4 | Movement looks choppy and snaps between actions | 14 frames a second and no blending | Every body is redrawn each frame and blends from the pose it was in | Film at 30 frames a second | Fixed |
-| A5 | Every boss uses the same entrance, rage and defeat | One shared scene | | | Open, next stage |
+| A5 | Every boss uses the same entrance, rage and defeat | One scene shared by all, with a different line of text | Own entrance, own change scenes and own defeat for all 14 captains; the rival has four sets, one per temper | Every scene filmed and looked at; a skipped scene ends the same as a watched one | Fixed |
 | A6 | Portraits had closed eyes and faced away | The still picture was taken in the middle of a blink | Eyes open, turned toward you | Screenshots | Fixed |
 
 ## User interface
@@ -73,6 +77,8 @@ and drags at iPhone sizes. Nobody has playtested this build and it has not run o
 | U10 | A quick tap on Block did nothing | It only worked while held | A tap raises your guard long enough to parry | Tap block just before a blow | Fixed: failed before |
 | U11 | "Next step" messages covered the screen and repeated the story line | Shown in both places | The story line opens itself for a few seconds instead | Screenshots | Fixed |
 | U12 | Award banners covered the captain you were fighting | They appeared the moment they were earned | They wait until the fight or scene is over | Earn a title in a boss fight | Fixed |
+| U13 | The dots for a captain's stages did not follow the fight | The bar read a value under the wrong name | Reads the right one | Read off the bar at each stage of a fight | Fixed |
+| U14 | A captain's name card covered what they were saying on phones | Both were pinned to the same corner | Name on the left, words underneath | Checked at three phone sizes | Fixed |
 
 ## Performance
 
@@ -97,6 +103,7 @@ and drags at iPhone sizes. Nobody has playtested this build and it has not run o
 | V6 | "How to fight" read as "How to Aght" | The heading font joins f and i into one shape | Joined letters are off | Screenshot | Fixed |
 | V7 | Striped grass, and a sea pattern that visibly repeated | Small tiles with straight-line noise | New textures from waves, with slow shadows several screens wide over the sea | Screenshots | Fixed |
 | V8 | Damage numbers covered each other and crew hits were as loud as yours | All were drawn at one size in one place | Your numbers push older ones up. Crew damage adds up in one small number | Film with three crewmates | Fixed |
+| V9 | Burn and bleed numbers piled up over the enemy | A new full-size number twice a second | One small running total at the shoulder | Checked on film | Fixed |
 
 ## Fixed in the first version
 

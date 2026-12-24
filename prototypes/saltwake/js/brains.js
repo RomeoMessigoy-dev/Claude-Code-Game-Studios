@@ -8,7 +8,7 @@ const nearestFoe = (e, r) => {
   let b = null,
     bd = r;
   for (const v of R.ents)
-    if (hostile(e, v) && v.st !== 'down' && v.st !== 'held') {
+    if (hostile(e, v) && v.st !== 'down' && v.st !== 'held' && v.kind !== 'thing') {
       const d = dist(e, v);
       if (d < bd) {
         bd = d;
@@ -120,9 +120,9 @@ function pickMove(e, d) {
   if (e.sty === 'cast') return foeMv(e, d < 60 ? 'toll' : 'peal');
   const S = STYLE[e.sty] || STYLE.blade,
     n = S.l.length;
-  e.step = ((e.step || 0) + 1) % (n + 1);
-  if (e.rng && d > 50) return foeMv(e, e.step === n ? S.e : S.l[0]);
-  return foeMv(e, e.step < n ? S.l[e.step] : rnd() < 0.5 ? S.h : S.e);
+  e.cstep = ((e.cstep || 0) + 1) % (n + 1);
+  if (e.rng && d > 50) return foeMv(e, e.cstep === n ? S.e : S.l[0]);
+  return foeMv(e, e.cstep < n ? S.l[e.cstep] : rnd() < 0.5 ? S.h : S.e);
 }
 /** How close to be before starting a move. */
 const reach = m =>

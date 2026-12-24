@@ -115,7 +115,11 @@ const RELAX = {
   idle_low: pose3(REST, { r: [0, 0, -1.6], t: [15, 0, 0], h: [0, -4], R: [40, -50, 0.72], L: [-40, -50, 0.72], a: [-1.6, 2.6, 0, 4], b: [1.8, -2.4, 0, 0] }),
   idle_proud: pose3(REST, { r: [0, 0, 0.75], t: [-5, 0, 0], h: [0, -5], R: [104, -58, 0.6], L: [-104, -58, 0.6], a: [-0.6, 2.4, 0, 0], b: [0.4, -2.4, 0, 0] }),
 };
+/** Captains have stances of their own. KIN says which weapon each of them is really holding, READY how they keep moving in it. */
+const KIN = {},
+  READY = {};
 const styleOf = L => {
+  if (L && L.sta && STANCE[L.sta]) return L.sta;
   const w = L && L.wpn;
   return !w || w.k === 'none' ? 'none' : STANCE[w.k] ? w.k : 'blade';
 };
@@ -697,7 +701,10 @@ const AS = {
   win: { heavy: 'winH', spear: 'winS', fists: 'winF', none: 'winF', gun: 'winG', staff: 'winS', hook: 'winS' },
   dodge: {},
 };
-const animName = (n, sty) => (ANIM[n] ? (AS[n] && AS[n][sty]) || n : (AS[n] && (AS[n][sty] || AS[n].blade)) || 'idle');
+const animName = (n, sty) => {
+  const s = KIN[sty] || sty;
+  return ANIM[n] ? (AS[n] && AS[n][s]) || n : (AS[n] && (AS[n][s] || AS[n].blade)) || 'idle';
+};
 
 /* ---------- reading animations ---------- */
 const lerpP = (o, a, b, t) => {
@@ -767,6 +774,7 @@ const V3 = (p, i, x, y, z) => {
 const strideLen = v => 12 + 0.28 * Math.min(v, 190);
 /** Walking and running over any stance. ph 0..1 is how far through the stride; the planted foot always moves exactly with the ground. */
 function gait(p, ph, v, way, ready, G = {}) {
+  if (G.fn && v > 34) return G.fn(p, ph, v, way, ready, G);
   const u = clamp((v - 26) / 80, 0, 1),
     fast = clamp((v - 96) / 40, 0, 1),
     C = strideLen(v),
@@ -830,6 +838,53 @@ function gait(p, ph, v, way, ready, G = {}) {
   }
   return p;
 }
+/** Long gliding strokes on ice: one leg carries, the other has just pushed off and trails. */
+function skateGait(p, ph, v, way, ready) {
+  const s = Math.sin(ph * Math.PI * 2),
+    k = clamp((v - 34) / 70, 0, 1),
+    ca = Math.cos(way),
+    sa = Math.sin(way);
+  const leg = (i, side, q) => {
+    const out = Math.max(0, -q),
+      x = (q > 0 ? 1.8 * q : -6 * out) * k,
+      y = side * (1.4 + out * 3 * k);
+    p[i] = x * ca;
+    p[i + 1] = y + x * sa;
+    p[i + 2] = out > 0.5 ? (out - 0.5) * 6 * k : 0;
+    p[i + 3] = out * 46 * k;
+  };
+  leg(23, 1, s);
+  leg(27, -1, -s);
+  p[1] += s * 1.2 * k;
+  p[2] = Math.min(p[2], 0) - 2.4 * k + Math.abs(s) * 0.7;
+  p[4] += 15 * k * (ca > -0.2 ? 1 : -0.4);
+  p[5] = -s * 9 * k + sa * 8 * k;
+  p[6] = p[6] * ready + s * 16 * k;
+  p[8] -= 8 * k;
+  return p;
+}
+/** Not walking at all: carried along with the feet hanging. */
+function driftGait(p, ph, v, way) {
+  const s = Math.sin(ph * Math.PI * 2),
+    k = clamp((v - 34) / 60, 0, 1),
+    ca = Math.cos(way),
+    sa = Math.sin(way);
+  for (const [i, sd] of [
+    [23, 1],
+    [27, -1],
+  ]) {
+    const x = -(1.4 + 2.6 * k + s * sd * 0.6);
+    p[i] = x * ca;
+    p[i + 1] = sd * 1.2 + x * sa;
+    p[i + 2] = 1.2 + sd * 0.7 + s * 0.4;
+    p[i + 3] = 34 + 20 * k;
+  }
+  p[34] += 1.4 + 1.2 * k + s * 0.5;
+  p[4] += 11 * k * ca;
+  p[5] += sa * 10 * k;
+  p[8] -= 6 * k;
+  return p;
+}
 /** Breathing, weight shifts and the odd blink, so nobody is ever a statue. */
 function breathe(p, t, amp = 1, id = 0) {
   const a = Math.sin(t * 2.1 + id),
@@ -847,7 +902,8 @@ function breathe(p, t, amp = 1, id = 0) {
 function readyLoop(p, sty, t, id) {
   const s = Math.sin(t * 4.2 + id),
     c = Math.cos(t * 2.1 + id);
-  if (sty === 'fists') {
+  if (READY[sty]) READY[sty](p, t, id);
+  else if (sty === 'fists') {
     p[2] += Math.abs(Math.sin(t * 6.4 + id)) * 0.9 - 0.4;
     p[26] += 8 * Math.abs(s);
     p[16] += s * 0.05;

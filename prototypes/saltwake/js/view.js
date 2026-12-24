@@ -128,6 +128,14 @@ const VIEW = (() => {
     [21.5, 96, 104, 180],
     [24, 92, 106, 182],
   ];
+  const mood = [1, 1, 1],
+    PLAIN = [1, 1, 1];
+  /** What a set piece does to the light: it comes and goes over a second or two, not at once. */
+  function setMood(dt) {
+    const m = (R.set && R.set.light) || PLAIN,
+      u = 1 - Math.exp(-((R.set && R.set.fast) || 2.4) * dt);
+    for (let q = 0; q < 3; q++) mood[q] = Math.abs(m[q] - mood[q]) < 0.004 ? m[q] : lerp(mood[q], m[q], u);
+  }
   function ambientLight() {
     const kd = R.z.kind;
     if (R.z.lit) return R.z.lit;
@@ -144,10 +152,7 @@ const VIEW = (() => {
     let c = [1, 2, 3].map(q => lerp(a[q], b[q], t));
     const f = { rain: 0.84, storm: 0.68, fog: 0.92, snow: 0.96, ash: 0.84 }[wxK()];
     if (f) c = c.map((v, q) => v * lerp(1, f, R.wxAmt) * (q === 2 ? 1.04 : 1));
-    if (R.set) {
-      const m = { dark: [0.44, 0.42, 0.62], storm: [0.68, 0.68, 0.86], snow: [0.88, 0.94, 1.05], flood: [0.68, 0.9, 0.96] }[R.set.k];
-      if (m) c = c.map((v, q) => v * m[q]);
-    }
+    c = c.map((v, q) => v * mood[q]);
     if (R.still > 0) c = [c[0] * 0.76, c[1] * 0.88, c[2] * 1.05];
     return c;
   }
@@ -180,6 +185,7 @@ const VIEW = (() => {
         } else if (o.k === 'e') {
           const e = o.o;
           if (e.kind === 'player') lt(e.x, e.y - 14, G.shard === 'lantern' ? 130 : 84, 0.7);
+          else if (e.kind === 'thing') e.glow > 0 && lt(e.x, e.y - 14 - e.z, e.glow, e.glowA || 0.9);
           else if (e.kind === 'boss') lt(e.x, e.y - 18, 110, 0.75, lightSpr);
           else if (e.cre === 'wisp' || e.cre === 'jelly' || e.type === 'puppet') lt(e.x, e.y - 12, 44, 0.9, lightSpr);
         } else if (o.k === 'me') lt(G.ship.x, G.ship.y - 14, 130, 0.9);
@@ -249,6 +255,13 @@ const VIEW = (() => {
   let flick = 0;
   function drawEnt(g, e, X, Y, now) {
     if (e.hidden || e.gone) return;
+    if (e.kind === 'thing') {
+      const x = e.x - X + (e.jolt > 0 ? (flick ? 1 : -1) : 0),
+        y = e.y - Y - e.z;
+      if (e.draw && x > -90 && y > -60 && x < VW + 90 && y < VH + 200) e.draw(g, Math.round(x * 2) / 2, Math.round(y * 2) / 2, e, now);
+      g.globalAlpha = 1;
+      return;
+    }
     const y = e.y - Y - e.z,
       sc = e.look ? e.look.scale || 1 : 1;
     let x = e.x - X;
@@ -535,12 +548,13 @@ const VIEW = (() => {
     } else g.drawImage(s.c, x + s.ox, y + s.oy, s.w, s.h);
     g.globalAlpha = 1;
   }
-  function drawFlood(g, X, Y, dt) {
-    R.set.t += dt;
+  /** Water over the ground, `u` 0..1 deep. */
+  function drawFlood(g, X, Y, u, murk = 0.5) {
+    if (u <= 0.01) return;
     g.fillStyle = '#2f86a3';
-    g.globalAlpha = 0.4 * clamp(R.set.t, 0, 1);
+    g.globalAlpha = murk * u;
     g.fillRect(0, 0, VW, VH);
-    g.globalAlpha = 0.6;
+    g.globalAlpha = 0.6 * u;
     g.fillStyle = '#d8f6f2';
     for (let i = 0; i < 40; i++) {
       const h = hash2(i, 5),
@@ -681,7 +695,8 @@ const VIEW = (() => {
     lead.x = lerp(lead.x, lx0, ks);
     lead.y = lerp(lead.y, ly0, ks);
     let tx = foc ? foc.x : p.x + lead.x,
-      ty = foc ? foc.y - 15 : p.y + lead.y - 12;
+      // the taller somebody is, the higher the picture is hung
+      ty = foc ? foc.y - (foc.look ? 12 + 9 * (foc.look.scale || 1) * clamp(R.zoomT, 0.6, 1.6) - 9 : 15) : p.y + lead.y - 12;
     if (!foc && !R.sail) {
       // keep the fight in frame
       const b = R.boss && !R.boss.dead && !R.boss.gone && dist(R.boss, p) < 260 ? R.boss : R.foeC && dist(R.foeC, p) < 150 ? R.foeC : null;
@@ -723,6 +738,7 @@ const VIEW = (() => {
       now = R.t,
       ashore = !R.sail || z !== WORLD;
     flick ^= 1;
+    setMood(dt);
     PUP.tick();
     g.setTransform(2, 0, 0, 2, 0, 0);
     g.globalAlpha = 1;
@@ -733,14 +749,16 @@ const VIEW = (() => {
     }
     R.impact = Math.max(0, R.impact - dt);
     GROUND.draw(g, z, X, Y, VW, VH);
-    if (R.set && R.set.k === 'flood') drawFlood(g, X, Y, dt);
     if (z.kind === 'reef') drawRays(g, X);
     if (R.decals.length) VFX.drawDecals(g, X, Y);
+    const place = R.set && SETS[R.set.k];
+    if (R.set && R.set.water !== undefined) drawFlood(g, X, Y, R.set.water, R.set.murk);
+    if (place && place.draw) place.draw(g, X, Y, R.set, now);
     if (ashore) {
       g.fillStyle = 'rgba(16,12,34,.34)';
       for (const e of R.ents)
-        if (!e.hidden && !e.gone && !(z.kind === 'world' && e.z <= 0 && typeAt(z, e.x, e.y) <= 1)) {
-          const r = 8.5 * (e.look ? e.look.scale || 1 : e.big || 1) * (1 - Math.min(0.55, e.z / 200)) * (e.dead ? clamp(2 - e.t, 0, 1) : 1);
+        if (!e.hidden && !e.gone && !e.noShade && !(z.kind === 'world' && e.z <= 0 && typeAt(z, e.x, e.y) <= 1)) {
+          const r = (e.shade || 8.5) * (e.look ? e.look.scale || 1 : e.big || 1) * (1 - Math.min(0.55, e.z / 200)) * (e.dead ? clamp(2 - e.t, 0, 1) : 1);
           g.beginPath();
           g.ellipse(e.x - X, e.y - Y, r, r * 0.42, 0, 0, TAU);
           g.fill();
@@ -801,6 +819,7 @@ const VIEW = (() => {
       VFX.star(g, x, y, q * 0.7, 4, 0, 0.24, '#fffbd0');
     }
     VFX.drawHaz(g, X, Y);
+    if (place && place.over) place.over(g, X, Y, R.set, now);
     VFX.drawParts(g, X, Y, 1);
     VFX.drawFx(g, X, Y);
     VFX.drawGlint(g, X, Y);

@@ -692,14 +692,20 @@ function step(dt) {
     for (const e of R.ents) {
       const q = e.team === 'player' ? sd : es;
       updFighter(e, q);
+      if (e.step) e.step(e, q);
       if (cine || q === 0) continue;
       if (e.kind === 'foe' && !e.dead) {
         if (e.st !== 'down') aiFoe(e, q);
       } else if (e.kind === 'ally' && !e.dead) aiFoe(e, q);
       else if (e.kind === 'boss' && !e.dead) {
+        if (e.felled && e.st !== 'broken' && e.st !== 'held') {
+          e.st = 'broken';
+          e.t = 0;
+          e.mv = null;
+          e.hidden = false;
+        }
         if (e.st !== 'broken') {
-          bossPhase(e);
-          aiBoss(e, q);
+          if (!bossPhase(e)) aiBoss(e, q);
         } else {
           R.p.inv = Math.max(R.p.inv || 0, 0.3);
           if (e.t > 12) finishBoss(e);
@@ -708,7 +714,10 @@ function step(dt) {
       else if (e.kind === 'npc') aiNpc(e, q);
     }
     if (R.exec) stepExec(sd);
-    if (!cine && sd > 0) separate(sd);
+    if (!cine && sd > 0) {
+      separate(sd);
+      stepSet(es);
+    }
   }
   updHaz(R.still > 0 && !R.sail ? es : sd);
   for (const h of R.haz)

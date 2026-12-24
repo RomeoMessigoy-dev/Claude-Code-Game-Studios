@@ -30,8 +30,8 @@ const TUNE = {
   atk: l => 9 + l * 2.1,
   eHp: l => 54 + l * 18.5,
   eAtk: l => 6 + l * 1.75,
-  bHp: l => 720 + l * 150,
-  bAtk: l => 9 + l * 1.95,
+  bHp: l => 1500 + l * 300 + l * l * 33,
+  bAtk: l => 7 + l * 1.1,
   crewMax: 3,
   sail: 92,
 };
@@ -58,6 +58,8 @@ const EL = {
   bell: { c: '#fff3b0', c2: '#2fc2b2', s: 'bell' },
   blood: { c: '#ff9d9d', c2: '#a02c3c', s: 'heavy' },
 };
+// a blade that only shines like fire does not set anybody alight: '~kiln' is the colour without the effect
+for (const k of Object.keys(EL)) EL['~' + k] = { c: EL[k].c, c2: EL[k].c2, s: 'swing', tint: 1 };
 
 /* ---------- moves ----------
    k: arc | line | circle | ring | proj | rain | leap | charge | zone | beam | blink | clone | summon | pull | wall | buff
@@ -582,13 +584,15 @@ const FOES = {
 };
 
 /* ---------- bosses ----------
-   phases: list of {hp: fraction where it starts, mv: move list, spd, line, set: arena change}.  Each move is telegraphed. */
+   Who the captains are. ph lists their phases: hp where each begins, how fast they are in it, what they say, and what
+   happens to the arena. How they stand, move and fight is in duels.js; how they arrive, change and fall is in scenes.js. */
 const X = (nm, k, o) => Object.assign({ nm, k, an: 'bl3', w: 0.6, r: 0.5, d: 1.3, kb: 160, tele: 1, big: 1 }, o);
 const BOSS = {
   crake: {
     n: 'Odalys Crake',
     t: 'Harbourmaster of Brinehook',
     lvl: 4,
+    vit: 1.15,
     el: 'steel',
     spd: 62,
     isl: 'brinehook',
@@ -617,34 +621,16 @@ const BOSS = {
       {
         hp: 1,
         spd: 1,
-        mv: [
-          X('Crane Swing', 'arc', { rg: 66, a: 170, w: 0.65, an: 'bl3' }),
-          X('Hook Haul', 'pull', { rg: 150, w: 0.55, an: 'throw', d: 0.8 }),
-          X('Dock Rap', 'arc', { rg: 48, a: 90, w: 0.35, r: 0.3, an: 'bl1', d: 0.9, chain: 'Crane Swing' }),
-        ],
       },
       {
         hp: 0.62,
         spd: 1.2,
         line: 'Drop the cargo! On THEM!',
-        mv: [
-          X('Falling Cargo', 'rain', { n: 7, rad: 26, area: 90, w: 0.5, an: 'raise', shp: 'crate', delay: 0.9 }),
-          X('Crane Swing', 'arc', { rg: 70, a: 190, w: 0.5 }),
-          X('Hook Haul', 'pull', { rg: 170, w: 0.45, an: 'throw', chain: 'Crane Swing' }),
-          X('Boarding Rush', 'charge', { an: 'charge', w: 0.6, dur: 0.7, sp: 300 }),
-        ],
       },
       {
         hp: 0.28,
         spd: 1.4,
         line: 'All of it! Bring ALL of it down!',
-        mv: [
-          X("Harbour's Whole Weight", 'rain', { n: 16, rad: 30, area: 140, w: 0.7, an: 'raise', shp: 'crate', delay: 1 }),
-          X('Triple Swing', 'ring', { n: 3, sp: 170, rg: 150, an: 'spin', w: 0.6 }),
-          X('Hook Haul', 'pull', { rg: 190, w: 0.4, an: 'throw', chain: 'Crane Swing' }),
-          X('Crane Swing', 'arc', { rg: 74, a: 200, w: 0.42, chain: 'Boarding Rush' }),
-          X('Boarding Rush', 'charge', { an: 'charge', w: 0.5, dur: 0.7, sp: 340 }),
-        ],
       },
     ],
   },
@@ -652,6 +638,8 @@ const BOSS = {
     n: 'Gorse Tully',
     t: 'The Ram of Thistledown',
     lvl: 4,
+    vit: 1.1,
+    hits: 0.95,
     el: 'beast',
     spd: 66,
     isl: 'thistledown',
@@ -677,32 +665,16 @@ const BOSS = {
       {
         hp: 1,
         spd: 1,
-        mv: [
-          X('Headlong', 'charge', { an: 'charge', w: 0.7, dur: 0.85, sp: 290, wallstun: 1 }),
-          X("Shepherd's Fist", 'line', { an: 'fih', rg: 58, wd: 24, w: 0.5, st: 200 }),
-          X('Hoof', 'circle', { an: 'stomp', rg: 48, w: 0.55 }),
-        ],
       },
       {
         hp: 0.6,
         spd: 1.2,
         line: 'STAMPEDE!',
-        mv: [
-          X('Stampede', 'wall', { an: 'raise', n: 1, sp: 170, rg: 320, shp: 'sheep', w: 0.7 }),
-          X('Headlong', 'charge', { an: 'charge', w: 0.5, dur: 0.85, sp: 330, wallstun: 1, chain: 'Hoof' }),
-          X('Hoof', 'ring', { an: 'stomp', n: 2, sp: 160, rg: 130, w: 0.5 }),
-          X("Shepherd's Fist", 'line', { an: 'fih', rg: 64, wd: 26, w: 0.4, st: 240 }),
-        ],
       },
       {
         hp: 0.25,
         spd: 1.45,
         line: 'Right. Horns.',
-        mv: [
-          X('Mountain Ram', 'leap', { an: 'leap', rg: 200, rad: 60, w: 0.5 }),
-          X('Headlong', 'charge', { an: 'charge', w: 0.35, dur: 0.8, sp: 380, wallstun: 1, chain: 'Headlong' }),
-          X('Stampede', 'wall', { an: 'raise', n: 3, sp: 190, rg: 320, shp: 'sheep', w: 0.6 }),
-        ],
       },
     ],
   },
@@ -710,6 +682,7 @@ const BOSS = {
     n: 'Mother Wenna Thrush',
     t: 'Lampkeeper of the Fen',
     lvl: 7,
+    hits: 0.85,
     el: 'light',
     spd: 48,
     isl: 'lanternfen',
@@ -737,35 +710,17 @@ const BOSS = {
       {
         hp: 1,
         spd: 1,
-        mv: [
-          X('Little Ones', 'summon', { an: 'raise', w: 0.7, foe: 'puppet', n: 2, cap: 4 }),
-          X('Wandering Wicks', 'proj', { an: 'cast', n: 5, spread: 120, sp: 95, home: 1, rad: 8, w: 0.6, d: 0.8 }),
-          X('Shoo', 'circle', { an: 'spin', rg: 50, w: 0.45, kb: 260, d: 0.8 }),
-        ],
       },
       {
         hp: 0.6,
         spd: 1.1,
         line: 'Lights out, dears. All together.',
         set: 'dark',
-        mv: [
-          X('Lights Out', 'zone', { an: 'raise', rg: 60, dur: 6, d: 0.35, w: 0.7, at: 1 }),
-          X('Little Ones', 'summon', { an: 'raise', w: 0.6, foe: 'puppet', n: 3, cap: 5 }),
-          X('Wandering Wicks', 'proj', { an: 'cast', n: 9, spread: 360, sp: 100, home: 1, rad: 8, w: 0.6, d: 0.8 }),
-          X('Shoo', 'circle', { an: 'spin', rg: 56, w: 0.4, kb: 260 }),
-          X('Elsewhere', 'blink', { an: 'cast', w: 0.4, rg: 220, away: 1, d: 0 }),
-        ],
       },
       {
         hp: 0.25,
         spd: 1.3,
         line: "I was somebody's mother once!",
-        mv: [
-          X('House Fire', 'ring', { an: 'raise', n: 4, sp: 130, rg: 180, w: 0.6, el: 'kiln' }),
-          X('Wandering Wicks', 'proj', { an: 'cast', n: 14, spread: 360, sp: 120, home: 1, rad: 8, w: 0.5, d: 0.8 }),
-          X('Elsewhere', 'blink', { an: 'cast', w: 0.3, rg: 220, away: 1, d: 0, chain: 'House Fire' }),
-          X('Lights Out', 'zone', { an: 'raise', rg: 70, dur: 6, d: 0.4, w: 0.5, at: 1 }),
-        ],
       },
     ],
   },
@@ -773,6 +728,7 @@ const BOSS = {
     n: 'Hob Brask',
     t: 'Foreman of Cinderquay',
     lvl: 10,
+    vit: 1.15,
     el: 'kiln',
     spd: 46,
     po: 1.4,
@@ -802,33 +758,16 @@ const BOSS = {
       {
         hp: 1,
         spd: 1,
-        mv: [
-          X('Shift Bell', 'circle', { an: 'slam', rg: 56, off: 34, w: 0.75, quake: 1, d: 1.6 }),
-          X('Side Work', 'arc', { an: 'bl2', rg: 66, a: 180, w: 0.55 }),
-          X('Slag Toss', 'proj', { an: 'throw', n: 3, spread: 40, sp: 170, rad: 10, boom: 30, w: 0.6 }),
-        ],
       },
       {
         hp: 0.65,
         spd: 1.15,
         line: 'Open the taps!',
-        mv: [
-          X('Tapped Furnace', 'crawl', { an: 'slam', n: 9, rad: 20, gap: 22, fan: 3, w: 0.7 }),
-          X('Shift Bell', 'circle', { an: 'slam', rg: 62, off: 36, w: 0.6, quake: 1, d: 1.6, chain: 'Side Work' }),
-          X('Side Work', 'arc', { an: 'bl2', rg: 70, a: 190, w: 0.45 }),
-          X('Slag Toss', 'zone', { an: 'throw', rg: 40, dur: 6, d: 0.4, at: 1, w: 0.5 }),
-        ],
       },
       {
         hp: 0.3,
         spd: 1.35,
         line: 'OVERTIME.',
-        mv: [
-          X('Overtime', 'ring', { an: 'slam', n: 5, sp: 170, rg: 200, w: 0.7, quake: 1 }),
-          X('Tapped Furnace', 'crawl', { an: 'slam', n: 10, rad: 22, gap: 22, fan: 6, w: 0.6 }),
-          X('Shift Bell', 'leap', { an: 'leap', rg: 190, rad: 62, w: 0.5, d: 1.7 }),
-          X('Side Work', 'arc', { an: 'spin', rg: 72, a: 360, w: 0.4, chain: 'Shift Bell' }),
-        ],
       },
     ],
   },
@@ -861,34 +800,16 @@ const BOSS = {
       {
         hp: 1,
         spd: 1,
-        mv: [
-          X('Long Lash', 'arc', { an: 'bl2', rg: 92, a: 120, w: 0.55 }),
-          X('Bramble Row', 'crawl', { an: 'stomp', n: 8, rad: 18, gap: 22, w: 0.55 }),
-          X('Windfall', 'rain', { an: 'raise', n: 5, rad: 24, area: 80, w: 0.5, delay: 0.9, shp: 'apple' }),
-        ],
       },
       {
         hp: 0.6,
         spd: 1.15,
         line: 'Graft on, graft off, graft ON.',
-        mv: [
-          X('Hedge', 'crawl', { an: 'stomp', n: 7, rad: 20, gap: 24, fan: 5, w: 0.6 }),
-          X('Rootbound', 'zone', { an: 'cast', rg: 48, dur: 4, d: 0.3, root: 1, at: 1, w: 0.65, chain: 'Long Lash' }),
-          X('Long Lash', 'arc', { an: 'bl2', rg: 100, a: 150, w: 0.45, chain: 'Backlash' }),
-          X('Backlash', 'arc', { an: 'bl1', rg: 100, a: 150, w: 0.35 }),
-          X('Compost', 'buff', { an: 'kneel', w: 1.6, heal: 0.07, d: 0, interrupt: 1 }),
-        ],
       },
       {
         hp: 0.25,
         spd: 1.35,
         line: 'Then the whole orchard blooms!',
-        mv: [
-          X('Full Bloom', 'ring', { an: 'raise', n: 3, sp: 140, rg: 190, w: 0.6 }),
-          X('Windfall', 'rain', { an: 'raise', n: 14, rad: 26, area: 130, w: 0.5, delay: 0.9, shp: 'apple' }),
-          X('Hedge', 'crawl', { an: 'stomp', n: 9, rad: 20, gap: 24, fan: 8, w: 0.55 }),
-          X('Long Lash', 'arc', { an: 'spin', rg: 104, a: 360, w: 0.5 }),
-        ],
       },
     ],
   },
@@ -896,6 +817,8 @@ const BOSS = {
     n: 'Duke Ansel Vire',
     t: 'The Reflected Duke',
     lvl: 14,
+    vit: 1.35,
+    hits: 1.3,
     el: 'glass',
     spd: 74,
     isl: 'vireglass',
@@ -923,34 +846,16 @@ const BOSS = {
       {
         hp: 1,
         spd: 1,
-        mv: [
-          X('Courtly Thrust', 'line', { an: 'sp1', rg: 84, wd: 16, w: 0.4, st: 300, chain: 'Riposte' }),
-          X('Riposte', 'arc', { an: 'bl2', rg: 52, a: 140, w: 0.3, d: 1 }),
-          X('Splinter Bow', 'proj', { an: 'bl1', n: 7, spread: 70, sp: 230, rad: 5, w: 0.45, d: 0.7 }),
-        ],
       },
       {
         hp: 0.62,
         spd: 1.2,
         line: 'Allow me to introduce... me.',
-        mv: [
-          X('Self-Portrait', 'clone', { an: 'raise', w: 0.6, n: 2, d: 0 }),
-          X('Through the Glass', 'blink', { an: 'bl1', w: 0.35, rg: 260, d: 1.4, chain: 'Riposte' }),
-          X('Riposte', 'arc', { an: 'bl2', rg: 56, a: 160, w: 0.28, chain: 'Courtly Thrust' }),
-          X('Courtly Thrust', 'line', { an: 'sp1', rg: 90, wd: 16, w: 0.36, st: 320 }),
-          X('Splinter Bow', 'proj', { an: 'bl1', n: 11, spread: 110, sp: 240, rad: 5, w: 0.4, d: 0.7 }),
-        ],
       },
       {
         hp: 0.3,
         spd: 1.4,
         line: 'Break, then! I have thousands!',
-        mv: [
-          X('Chandelier', 'rain', { an: 'raise', n: 18, rad: 22, area: 140, w: 0.5, delay: 0.8 }),
-          X('Self-Portrait', 'clone', { an: 'raise', w: 0.5, n: 3, d: 0 }),
-          X('Through the Glass', 'blink', { an: 'bl1', w: 0.28, rg: 280, d: 1.4, chain: 'Through the Glass' }),
-          X('Shatter', 'proj', { an: 'spin', n: 20, spread: 360, sp: 190, rad: 5, w: 0.55, d: 0.7 }),
-        ],
       },
     ],
   },
@@ -958,6 +863,7 @@ const BOSS = {
     n: 'Ketta Voss',
     t: 'The Sleigh-Widow',
     lvl: 16,
+    vit: 1.2,
     el: 'frost',
     spd: 92,
     isl: 'hollowpine',
@@ -984,34 +890,17 @@ const BOSS = {
       {
         hp: 1,
         spd: 1,
-        mv: [
-          X('Runner', 'charge', { an: 'charge', w: 0.4, dur: 0.55, sp: 400, trail: 1 }),
-          X('Icicle', 'proj', { an: 'throw', n: 3, spread: 26, sp: 280, rad: 7, w: 0.4 }),
-          X('Sweep the Step', 'arc', { an: 'sp2', rg: 66, a: 200, w: 0.45 }),
-        ],
       },
       {
         hp: 0.6,
         spd: 1.2,
         line: 'Colder. He liked it colder.',
         set: 'snow',
-        mv: [
-          X('Runner', 'charge', { an: 'charge', w: 0.3, dur: 0.5, sp: 440, trail: 1, chain: 'Second Pass' }),
-          X('Second Pass', 'charge', { an: 'charge', w: 0.22, dur: 0.5, sp: 460, trail: 1, chain: 'Sweep the Step' }),
-          X('Sweep the Step', 'arc', { an: 'sp2', rg: 70, a: 220, w: 0.36 }),
-          X('Window Frost', 'rain', { an: 'raise', n: 10, rad: 26, area: 120, w: 0.5, delay: 0.9 }),
-        ],
       },
       {
         hp: 0.25,
         spd: 1.4,
         line: 'COME HOME.',
-        mv: [
-          X('White Night', 'wall', { an: 'raise', n: 4, sp: 180, rg: 320, w: 0.6 }),
-          X('Runner', 'charge', { an: 'charge', w: 0.22, dur: 0.45, sp: 500, trail: 1, chain: 'Second Pass' }),
-          X('Second Pass', 'charge', { an: 'charge', w: 0.18, dur: 0.45, sp: 500, trail: 1, chain: 'Avalanche' }),
-          X('Avalanche', 'leap', { an: 'leap', rg: 220, rad: 70, w: 0.4 }),
-        ],
       },
     ],
   },
@@ -1019,6 +908,7 @@ const BOSS = {
     n: 'Sable Quill',
     t: 'Auditor-General of the Ledger',
     lvl: 18,
+    vit: 0.9,
     el: 'ink',
     spd: 64,
     isl: 'paperwick',
@@ -1035,7 +925,7 @@ const BOSS = {
         acc: 'spectacles',
         face: 'calm',
         hat: 'none',
-        wpn: { k: 'quill', c: '#f3ead6', h: '#17121f' },
+        wpn: { k: 'quill', c: '#f3ead6', h: '#17121f', book: '#7a2e3a' },
       }),
     ),
     idle: 'idle_proud',
@@ -1047,33 +937,16 @@ const BOSS = {
       {
         hp: 1,
         spd: 1,
-        mv: [
-          X('Redaction', 'line', { an: 'bl1', rg: 150, wd: 22, w: 0.5 }),
-          X('Seal of Office', 'rain', { an: 'cast', n: 4, rad: 32, area: 40, w: 0.4, delay: 0.8, shp: 'seal' }),
-          X('Margin Note', 'arc', { an: 'bl2', rg: 56, a: 130, w: 0.35 }),
-        ],
       },
       {
         hp: 0.65,
         spd: 1.15,
         line: 'Item: one pirate. Struck.',
-        mv: [
-          X('Columns', 'grid', { an: 'raise', w: 0.7, wd: 20, n: 5 }),
-          X('Redaction', 'line', { an: 'bl1', rg: 170, wd: 24, w: 0.4, chain: 'Margin Note' }),
-          X('Margin Note', 'arc', { an: 'bl2', rg: 60, a: 150, w: 0.3 }),
-          X('Witnesses', 'summon', { an: 'raise', w: 0.6, foe: 'clerk', n: 2, cap: 3 }),
-        ],
       },
       {
         hp: 0.3,
         spd: 1.3,
         line: 'Burn the rough copy. I will write you in FINAL.',
-        mv: [
-          X('Final Draft', 'grid', { an: 'raise', w: 0.55, wd: 22, n: 7, both: 1 }),
-          X('Seal of Office', 'rain', { an: 'cast', n: 12, rad: 32, area: 120, w: 0.4, delay: 0.75, shp: 'seal' }),
-          X('Redaction', 'beam', { an: 'cast', rg: 200, wd: 24, dur: 1, sweep: 1.4, w: 0.6, d: 0.55 }),
-          X('Margin Note', 'blink', { an: 'bl2', w: 0.3, rg: 260, chain: 'Redaction' }),
-        ],
       },
     ],
   },
@@ -1081,6 +954,7 @@ const BOSS = {
     n: 'Obasi Reel',
     t: 'Thunder-Drummer of Kettledrum',
     lvl: 20,
+    vit: 0.95,
     el: 'drum',
     spd: 60,
     isl: 'kettledrum',
@@ -1107,35 +981,17 @@ const BOSS = {
       {
         hp: 1,
         spd: 1,
-        mv: [
-          X('One', 'ring', { an: 'stomp', n: 1, sp: 190, rg: 170, w: 0.5, r: 0.2, chain: 'Two' }),
-          X('Two', 'ring', { an: 'stomp', n: 1, sp: 190, rg: 170, w: 0.5, r: 0.3 }),
-          X('Roll', 'arc', { an: 'bl2', rg: 58, a: 180, w: 0.4 }),
-          X('Rimshot', 'line', { an: 'fih', rg: 90, wd: 20, w: 0.45, st: 340 }),
-        ],
       },
       {
         hp: 0.62,
         spd: 1.15,
         line: 'Now with THUNDER!',
         set: 'storm',
-        mv: [
-          X('Four on the Floor', 'ring', { an: 'stomp', n: 4, sp: 200, rg: 190, gap: 0.5, w: 0.5 }),
-          X('Cymbal', 'rain', { an: 'raise', n: 9, rad: 26, area: 120, el: 'storm', w: 0.5, delay: 0.75 }),
-          X('Rimshot', 'line', { an: 'fih', rg: 100, wd: 22, w: 0.36, st: 380, chain: 'Roll' }),
-          X('Roll', 'arc', { an: 'spin', rg: 62, a: 360, w: 0.35 }),
-        ],
       },
       {
         hp: 0.28,
         spd: 1.35,
         line: 'LAST CHORUS!',
-        mv: [
-          X('Double Time', 'ring', { an: 'stomp', n: 7, sp: 230, rg: 200, gap: 0.34, w: 0.5 }),
-          X('Stage Dive', 'leap', { an: 'leap', rg: 220, rad: 70, w: 0.4, chain: 'Rimshot' }),
-          X('Cymbal', 'rain', { an: 'raise', n: 20, rad: 26, area: 150, el: 'storm', w: 0.45, delay: 0.7 }),
-          X('Rimshot', 'line', { an: 'fih', rg: 110, wd: 22, w: 0.3, st: 420 }),
-        ],
       },
     ],
   },
@@ -1143,6 +999,7 @@ const BOSS = {
     n: 'Juno Halloway',
     t: 'Twice-Drowned, Queen of Gloamharbour',
     lvl: 23,
+    vit: 0.85,
     el: 'tide',
     spd: 76,
     isl: 'gloamharbour',
@@ -1169,36 +1026,17 @@ const BOSS = {
       {
         hp: 1,
         spd: 1,
-        mv: [
-          X('Cross-Current', 'arc', { an: 'bl1', rg: 56, a: 150, w: 0.36, chain: 'Backwash' }),
-          X('Backwash', 'arc', { an: 'bl2', rg: 60, a: 170, w: 0.28 }),
-          X('Undertow', 'pull', { an: 'cast', rg: 170, w: 0.5, d: 0.7, chain: 'Cross-Current' }),
-          X('Breaker', 'wave', { an: 'bl3', sp: 220, rad: 28, rg: 260, w: 0.5 }),
-        ],
       },
       {
         hp: 0.62,
         spd: 1.2,
         line: 'The tide is a door. In you go.',
         set: 'flood',
-        mv: [
-          X('Rising Water', 'wall', { an: 'raise', n: 3, sp: 200, rg: 320, w: 0.6 }),
-          X('Drowned Crew', 'summon', { an: 'raise', foe: 'drowned', n: 3, cap: 4, w: 0.6 }),
-          X('Cross-Current', 'charge', { an: 'charge', w: 0.3, dur: 0.4, sp: 440, chain: 'Backwash' }),
-          X('Backwash', 'arc', { an: 'spin', rg: 64, a: 360, w: 0.3 }),
-          X('Whirl', 'zone', { an: 'cast', rg: 60, dur: 4, d: 0.3, suck: 1, at: 1, w: 0.5 }),
-        ],
       },
       {
         hp: 0.3,
         spd: 1.4,
         line: 'Third time is the CHARM.',
-        mv: [
-          X('Deep Water', 'wall', { an: 'raise', n: 6, sp: 230, rg: 320, w: 0.55 }),
-          X('Breaker', 'wave', { an: 'bl3', sp: 260, rad: 30, rg: 300, n: 5, w: 0.45 }),
-          X('Cross-Current', 'blink', { an: 'bl1', w: 0.28, rg: 260, chain: 'Backwash' }),
-          X('Backwash', 'arc', { an: 'spin', rg: 68, a: 360, w: 0.26, chain: 'Cross-Current' }),
-        ],
       },
     ],
   },
@@ -1206,6 +1044,7 @@ const BOSS = {
     n: 'The Bellringer',
     t: 'Last Servant of the Tide',
     lvl: 28,
+    vit: 1.35,
     el: 'bell',
     spd: 56,
     po: 1.5,
@@ -1233,51 +1072,24 @@ const BOSS = {
       {
         hp: 1,
         spd: 1,
-        mv: [
-          X('First Hour', 'ring', { an: 'slam', n: 1, sp: 170, rg: 210, w: 0.7, quake: 1 }),
-          X('Pendulum', 'arc', { an: 'bl3', rg: 84, a: 190, w: 0.6 }),
-          X('Rope Pull', 'pull', { an: 'throw', rg: 220, w: 0.55, d: 0.8, chain: 'Pendulum' }),
-          X('Echo', 'proj', { an: 'cast', n: 8, spread: 360, sp: 130, rad: 9, w: 0.6 }),
-        ],
       },
       {
         hp: 0.7,
         spd: 1.12,
         line: 'SIXTH HOUR. LOW WATER.',
         set: 'flood',
-        mv: [
-          X('Sixth Hour', 'ring', { an: 'slam', n: 3, sp: 180, rg: 230, gap: 0.55, w: 0.65, quake: 1 }),
-          X('Falling Bronze', 'rain', { an: 'raise', n: 12, rad: 32, area: 140, w: 0.5, delay: 0.9 }),
-          X('Pendulum', 'arc', { an: 'bl3', rg: 90, a: 210, w: 0.5, chain: 'Backswing' }),
-          X('Backswing', 'arc', { an: 'bl2', rg: 90, a: 210, w: 0.4 }),
-          X('Belfry', 'leap', { an: 'leap', rg: 240, rad: 80, w: 0.5 }),
-        ],
       },
       {
         hp: 0.42,
         spd: 1.25,
         line: 'ELEVENTH HOUR. ALL STAND.',
         set: 'dark',
-        mv: [
-          X('Congregation', 'summon', { an: 'raise', foe: 'chorister', n: 3, cap: 4, w: 0.6 }),
-          X('Carillon', 'proj', { an: 'spin', n: 16, spread: 360, sp: 150, rad: 8, w: 0.5, vol: 3 }),
-          X('Belfry', 'leap', { an: 'leap', rg: 260, rad: 84, w: 0.42, chain: 'Sixth Hour' }),
-          X('Sixth Hour', 'ring', { an: 'slam', n: 3, sp: 200, rg: 240, gap: 0.42, w: 0.5, quake: 1 }),
-          X('Rope Pull', 'pull', { an: 'throw', rg: 240, w: 0.45, chain: 'Pendulum' }),
-          X('Pendulum', 'arc', { an: 'bl3', rg: 94, a: 220, w: 0.42 }),
-        ],
       },
       {
         hp: 0.18,
         spd: 1.4,
         line: 'MIDNIGHT.',
         set: 'storm',
-        mv: [
-          X('Midnight', 'ring', { an: 'slam', n: 12, sp: 210, rg: 260, gap: 0.42, w: 0.8, quake: 1 }),
-          X('Falling Bronze', 'rain', { an: 'raise', n: 26, rad: 30, area: 170, w: 0.5, delay: 0.8 }),
-          X('Belfry', 'leap', { an: 'leap', rg: 280, rad: 88, w: 0.34, chain: 'Belfry' }),
-          X('Carillon', 'proj', { an: 'spin', n: 20, spread: 360, sp: 170, rad: 8, w: 0.45, vol: 3 }),
-        ],
       },
     ],
   },
@@ -1286,6 +1098,8 @@ const BOSS = {
     n: 'Old Marrow',
     t: 'The Whale-Taker',
     lvl: 21,
+    vit: 1.1,
+    hits: 0.95,
     legend: 1,
     el: 'steel',
     spd: 66,
@@ -1312,23 +1126,11 @@ const BOSS = {
       {
         hp: 1,
         spd: 1,
-        mv: [
-          X('Cast', 'line', { an: 'throw', rg: 210, wd: 16, w: 0.6, d: 1.6 }),
-          X('Reel In', 'pull', { an: 'throw', rg: 230, w: 0.5, chain: 'Gaff' }),
-          X('Gaff', 'arc', { an: 'sp2', rg: 76, a: 190, w: 0.4 }),
-        ],
       },
       {
         hp: 0.5,
         spd: 1.25,
         line: 'There. THERE is the whale in you.',
-        mv: [
-          X('Six Irons', 'proj', { an: 'throw', n: 6, spread: 60, sp: 330, rad: 8, shp: 'spear', w: 0.5 }),
-          X('Sounding Dive', 'leap', { an: 'leap', rg: 260, rad: 74, w: 0.45, chain: 'Gaff' }),
-          X('Gaff', 'arc', { an: 'spin', rg: 80, a: 360, w: 0.36 }),
-          X('Reel In', 'pull', { an: 'throw', rg: 250, w: 0.4, chain: 'Gaff' }),
-          X('Cast', 'line', { an: 'sp1', rg: 230, wd: 18, w: 0.42, st: 420, d: 1.6 }),
-        ],
       },
     ],
   },
@@ -1363,22 +1165,11 @@ const BOSS = {
       {
         hp: 1,
         spd: 1,
-        mv: [
-          X('Snake Eyes', 'proj', { an: 'throw', n: 2, spread: 24, sp: 250, rad: 11, boom: 34, w: 0.4 }),
-          X('Boxcars', 'rain', { an: 'raise', n: 6, rad: 26, area: 80, w: 0.5, delay: 0.8 }),
-          X('Lucky Punch', 'line', { an: 'fih', rg: 60, wd: 22, st: 380, w: 0.36 }),
-        ],
       },
       {
         hp: 0.5,
         spd: 1.3,
         line: 'House rules now!',
-        mv: [
-          X('Lucky Seven', 'proj', { an: 'throw', n: 7, spread: 360, sp: 200, rad: 11, boom: 34, w: 0.4 }),
-          X('Sleight', 'blink', { an: 'fi3', w: 0.25, rg: 280, chain: 'Lucky Punch' }),
-          X('Lucky Punch', 'line', { an: 'fih', rg: 66, wd: 24, st: 420, w: 0.28 }),
-          X('Jackpot', 'rain', { an: 'raise', n: 20, rad: 24, area: 150, w: 0.5, delay: 0.8 }),
-        ],
       },
     ],
   },
@@ -1416,34 +1207,16 @@ const BOSS = {
       {
         hp: 1,
         spd: 1,
-        mv: [
-          X('Warning Shot', 'proj', { an: 'gun', n: 3, spread: 18, sp: 360, rad: 6, w: 0.45, vol: 2 }),
-          X('Tin Step', 'charge', { an: 'charge', w: 0.5, dur: 0.6, sp: 320 }),
-          X('Pistol Whip', 'arc', { an: 'bl1', rg: 54, a: 150, w: 0.4 }),
-        ],
       },
       {
         hp: 0.6,
         spd: 1.15,
         line: 'Fire mission. My position.',
-        mv: [
-          X('Broadside', 'grid', { an: 'raise', w: 0.7, wd: 24, n: 5 }),
-          X('Escort', 'summon', { an: 'raise', foe: 'bailiff', n: 2, cap: 3, w: 0.5 }),
-          X('Tin Step', 'charge', { an: 'charge', w: 0.4, dur: 0.6, sp: 380, chain: 'Pistol Whip' }),
-          X('Pistol Whip', 'arc', { an: 'spin', rg: 58, a: 360, w: 0.34 }),
-        ],
       },
       {
         hp: 0.25,
         spd: 1.3,
         line: 'Every gun. Every ship. NOW.',
-        mv: [
-          X('Every Gun', 'rain', { an: 'raise', n: 26, rad: 28, area: 160, w: 0.5, delay: 0.8 }),
-          X('Broadside', 'grid', { an: 'raise', w: 0.55, wd: 24, n: 7, both: 1 }),
-          X('Warning Shot', 'beam', { an: 'gun', rg: 220, wd: 18, dur: 0.9, sweep: 1.2, w: 0.5, d: 0.5 }),
-          X('Tin Step', 'charge', { an: 'charge', w: 0.3, dur: 0.6, sp: 420, chain: 'Pistol Whip' }),
-          X('Pistol Whip', 'arc', { an: 'spin', rg: 60, a: 360, w: 0.3 }),
-        ],
       },
     ],
   },
@@ -1451,6 +1224,8 @@ const BOSS = {
     n: 'Nobody',
     t: 'Of Nowhere Cay',
     lvl: 30,
+    vit: 1.25,
+    hits: 0.95,
     legend: 0,
     secret: 1,
     el: 'hush',
@@ -1476,36 +1251,17 @@ const BOSS = {
       {
         hp: 1,
         spd: 1,
-        mv: [
-          X('What You Did', 'blink', { an: 'fi3', w: 0.3, rg: 280, chain: 'And Did' }),
-          X('And Did', 'arc', { an: 'bl2', rg: 60, a: 180, w: 0.24, chain: 'Again' }),
-          X('Again', 'line', { an: 'fih', rg: 80, wd: 22, st: 420, w: 0.3 }),
-          X('Not Listening', 'ring', { an: 'raise', n: 2, sp: 200, rg: 200, w: 0.5 }),
-        ],
       },
       {
         hp: 0.55,
         spd: 1.25,
         line: 'Say my name.',
         set: 'dark',
-        mv: [
-          X('Selves', 'clone', { an: 'raise', n: 3, w: 0.5, d: 0 }),
-          X('What You Did', 'blink', { an: 'fi3', w: 0.22, rg: 300, chain: 'And Did' }),
-          X('And Did', 'arc', { an: 'spin', rg: 66, a: 360, w: 0.24, chain: 'What You Did' }),
-          X('Nothing At All', 'zone', { an: 'raise', rg: 64, dur: 5, d: 0.5, at: 1, w: 0.5 }),
-          X('Not Listening', 'ring', { an: 'raise', n: 5, sp: 220, rg: 220, gap: 0.4, w: 0.5 }),
-        ],
       },
       {
         hp: 0.2,
         spd: 1.45,
         line: 'SAY IT.',
-        mv: [
-          X('Nobody, Nobody', 'rain', { an: 'raise', n: 24, rad: 28, area: 150, w: 0.4, delay: 0.7 }),
-          X('What You Did', 'blink', { an: 'fi3', w: 0.18, rg: 300, chain: 'What You Did' }),
-          X('Again', 'line', { an: 'fih', rg: 90, wd: 24, st: 460, w: 0.22, chain: 'And Did' }),
-          X('And Did', 'arc', { an: 'spin', rg: 70, a: 360, w: 0.2 }),
-        ],
       },
     ],
   },

@@ -6,7 +6,7 @@ const SZ = 256, // bake canvas, in pixels
   FX = 64,
   FY = 100; // where a prop stands on it, in world units
 const buf = new Int32Array(SZ * SZ); // -1 empty, else 0xRRGGBB
-const rgb = h => (typeof h === 'number' ? h : parseInt(h.slice(1), 16));
+const rgb = h => (typeof h === 'number' ? h : parseInt(h.length === 4 ? h[1] + h[1] + h[2] + h[2] + h[3] + h[3] : h.slice(1), 16));
 const mixC = (a, b, t) => {
   a = rgb(a);
   b = rgb(b);
@@ -143,6 +143,81 @@ function prop(key, fn, big) {
   }
   return s;
 }
+/** A brush on a canvas, in world units: flat shapes, which pic() turns into pixel art. */
+const brush = g => {
+  const B = {
+    g,
+    poly(c, ...p) {
+      g.fillStyle = c;
+      g.beginPath();
+      for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]);
+      g.fill();
+      return B;
+    },
+    rect(x, y, w, h, c) {
+      g.fillStyle = c;
+      g.fillRect(x, y, w, h);
+      return B;
+    },
+    disc(x, y, r, c, ry = r, a0 = 0, a1 = TAU) {
+      g.fillStyle = c;
+      g.beginPath();
+      g.ellipse(x, y, r, ry, 0, a0, a1);
+      g.fill();
+      return B;
+    },
+    line(c, w, ...p) {
+      g.strokeStyle = c;
+      g.lineWidth = w;
+      g.lineCap = g.lineJoin = 'round';
+      g.beginPath();
+      for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]);
+      g.stroke();
+      return B;
+    },
+    /** A closed shape from an SVG path. */
+    path(c, d) {
+      g.fillStyle = c;
+      g.fill(new Path2D(d));
+      return B;
+    },
+    /** A ball: dark rim, body, light from the upper left. */
+    ball(x, y, r, c, ry = r) {
+      return B.disc(x, y, r, css(shade(c, -0.3)), ry)
+        .disc(x - r * 0.08, y - ry * 0.1, r * 0.86, css(c), ry * 0.86)
+        .disc(x - r * 0.3, y - ry * 0.36, r * 0.42, css(shade(c, 0.24)), ry * 0.36);
+    },
+  };
+  return B;
+};
+/** A picture drawn with the brush and made into pixel art: hard edges, one dark outline. It stands at 0,0; w wide, `up` above and `down` below. */
+function pic(key, w, up, down, draw, ol = 0xff30131b) {
+  let s = propCache.get(key);
+  if (s) return s;
+  const c = mkCanvas(w * 2, (up + down) * 2),
+    g = c.getContext('2d', { willReadFrequently: true }),
+    W = c.width,
+    H = c.height;
+  g.setTransform(2, 0, 0, 2, w, up * 2);
+  draw(brush(g));
+  const im = g.getImageData(0, 0, W, H),
+    d = new Uint32Array(im.data.buffer),
+    a = new Uint8Array(W * H);
+  for (let i = 0; i < d.length; i++) a[i] = d[i] >>> 24 > 118 ? 1 : 0;
+  for (let y = 0, i = 0; y < H; y++)
+    for (let x = 0; x < W; x++, i++)
+      d[i] = a[i]
+        ? d[i] | 0xff000000
+        : ol && ((x && a[i - 1]) || (x < W - 1 && a[i + 1]) || (y && a[i - W]) || (y < H - 1 && a[i + W]))
+          ? ol
+          : 0;
+  g.putImageData(im, 0, 0);
+  s = { c, ox: -w / 2, oy: -up, w, h: up + down };
+  propCache.set(key, s);
+  return s;
+}
+/** Put a picture down with its feet at x, y. */
+const putPic = (g, s, x, y) => g.drawImage(s.c, x + s.ox, y + s.oy, s.w, s.h);
 const TREE = {
   round: (v, c) => {
     P.limb(FX, FY, FX + 1, FY - 18, 5, 4, 0x6b4a33);

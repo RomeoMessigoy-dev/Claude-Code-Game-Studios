@@ -757,6 +757,23 @@ input[type='range'] {
   color: var(--brass);
   font-family: var(--h);
 }
+/* while a captain's name is up: the name to the left, clear of what they are saying underneath */
+#card:not(.fin) {
+  bottom: calc(12vh + 58px);
+}
+#card:not([hidden]):not(.fin) ~ #sub b,
+#card:not([hidden]):not(.fin) ~ #sub br {
+  display: none;
+}
+@media (max-height: 480px) {
+  #card:not(.fin) {
+    bottom: calc(11vh + 42px);
+    left: calc(20px + var(--sl));
+  }
+  #card:not([hidden]):not(.fin) ~ #sub {
+    bottom: calc(11vh + 6px);
+  }
+}
 #toasts {
   position: fixed;
   left: 50%;

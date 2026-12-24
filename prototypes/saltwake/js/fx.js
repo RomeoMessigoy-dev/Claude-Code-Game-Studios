@@ -543,6 +543,7 @@ const VFX = (() => {
     g.restore();
   }
   function drawWarn(g, X, Y) {
+    if (R.cine) return; // nothing can land while a scene is on
     for (const e of R.ents) {
       if (e.dead || e.gone || e.team === 'player' || e.st !== 'atk' || !e.mv || !e.mv.tele || e.fired) continue;
       const m = e.mv,
@@ -658,6 +659,48 @@ const VFX = (() => {
           else g.fillRect(0, y - (h.wd * u) / 2, VW, h.wd * u);
         }
         g.globalAlpha = 1;
+      } else if (h.k === 'lane') {
+        // a strip of ground: fills up while it threatens, then burns, runs or bristles
+        const c = Math.cos(h.dir),
+          s = Math.sin(h.dir),
+          strip = (w, a, b) => {
+            g.beginPath();
+            g.moveTo(x + c * a - s * w, y + (s * a + c * w) * 0.83);
+            g.lineTo(x + c * b - s * w, y + (s * b + c * w) * 0.83);
+            g.lineTo(x + c * b + s * w, y + (s * b - c * w) * 0.83);
+            g.lineTo(x + c * a + s * w, y + (s * a - c * w) * 0.83);
+            g.closePath();
+          };
+        if (h.t < h.delay) {
+          const u = h.t / h.delay;
+          strip(h.wd / 2, 0, h.len);
+          g.fillStyle = `rgba(${col}.14)`;
+          g.fill();
+          g.lineWidth = 1;
+          g.strokeStyle = `rgba(${col}.8)`;
+          g.stroke();
+          if (h.fill === 'along') strip(h.wd / 2, 0, h.len * u);
+          else strip((h.wd / 2) * u, 0, h.len);
+          g.fillStyle = `rgba(${col}.32)`;
+          g.fill();
+        } else {
+          const k = clamp((h.dur - h.t) * 4, 0, 1) * clamp((h.t - h.delay) * 14, 0, 1);
+          g.globalAlpha = 0.85 * k;
+          strip((h.wd / 2) * (0.9 + Math.sin(R.t * 9 + h.x) * 0.06), 0, h.len);
+          g.fillStyle = h.el.c2;
+          g.fill();
+          strip(h.wd * 0.32, 0, h.len);
+          g.fillStyle = h.el.c;
+          g.fill();
+          g.globalAlpha = k;
+          g.fillStyle = '#fff';
+          for (let i = 0; i < h.len / 14; i++) {
+            const a = ((hash2(i, 3) + R.t * 0.5) % 1) * h.len,
+              w = (hash2(i, 8) - 0.5) * h.wd * 0.6;
+            g.fillRect(x + c * a - s * w, y + (s * a + c * w) * 0.83, 2.5, 1);
+          }
+          g.globalAlpha = 1;
+        }
       } else if (h.k === 'ball' && h.t < h.dur) {
         const u = h.t / h.dur;
         g.strokeStyle = h.my ? 'rgba(255,255,255,.5)' : 'rgba(255,72,52,.8)';
@@ -723,6 +766,109 @@ const VFX = (() => {
     g.arc(x + c * r * 0.2, y + s * r * 0.2, r * 0.36, 0, TAU);
     g.fill();
   }
+  const dot = (g, x, y, r, c) => {
+    g.fillStyle = c;
+    g.beginPath();
+    g.arc(x, y, r, 0, TAU);
+    g.fill();
+  };
+  /** Particular things that are thrown or fall: each is drawn as itself, not as a ball of light. */
+  const BITS = {
+    glass(g, x, y, r, a, E) {
+      const c = Math.cos(a),
+        s = Math.sin(a);
+      lens(g, x - c * r * 3, y - s * r * 3, x + c * r * 1.6, y + s * r * 1.6, r * 1.5, E.c2, 0.8, 0.7);
+      lens(g, x - c * r * 1.6, y - s * r * 1.6, x + c * r * 1.4, y + s * r * 1.4, r * 0.7, '#fff', 1, 0.7);
+    },
+    die(g, x, y, r, a, E, n = 5) {
+      const c = Math.cos(a) * r,
+        s = Math.sin(a) * r;
+      n = (((n - 1) % 6) + 6) % 6 + 1;
+      g.fillStyle = '#1b1330';
+      g.beginPath();
+      for (const k of [1.25, 1]) {
+        if (k === 1) {
+          g.fill();
+          g.fillStyle = '#fff6e6';
+          g.beginPath();
+        }
+        g.moveTo(x + (c - s) * k, y + (s + c) * k);
+        g.lineTo(x + (-s - c) * k, y + (c - s) * k);
+        g.lineTo(x + (-c + s) * k, y + (-s - c) * k);
+        g.lineTo(x + (s + c) * k, y + (-c + s) * k);
+        g.closePath();
+      }
+      g.fill();
+      g.fillStyle = '#c0304a';
+      const P = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, 1], [-1, 1], [1, -1]], 5: [[-1, -1], [1, 1], [-1, 1], [1, -1], [0, 0]], 6: [[-1, -1], [1, 1], [-1, 1], [1, -1], [-1, 0], [1, 0]] }[n];
+      for (const [u, v] of P) g.fillRect(x + (u * c - v * s) * 0.52 - r * 0.13, y + (u * s + v * c) * 0.52 - r * 0.13, r * 0.28, r * 0.28);
+    },
+    bell(g, x, y, r) {
+      g.fillStyle = '#1b1330';
+      g.beginPath();
+      g.moveTo(x - r * 1.3, y + r);
+      g.quadraticCurveTo(x - r * 0.9, y - r * 1.7, x, y - r * 1.5);
+      g.quadraticCurveTo(x + r * 0.9, y - r * 1.7, x + r * 1.3, y + r);
+      g.fill();
+      g.fillStyle = '#c9a23c';
+      g.beginPath();
+      g.moveTo(x - r * 1.05, y + r * 0.8);
+      g.quadraticCurveTo(x - r * 0.7, y - r * 1.4, x, y - r * 1.25);
+      g.quadraticCurveTo(x + r * 0.7, y - r * 1.4, x + r * 1.05, y + r * 0.8);
+      g.fill();
+      g.fillStyle = '#fff0b0';
+      g.fillRect(x - r * 0.5, y - r * 0.8, r * 0.25, r * 1.3);
+      g.fillStyle = '#5c4d1e';
+      g.fillRect(x - r * 1.1, y + r * 0.45, r * 2.2, r * 0.3);
+    },
+    apple(g, x, y, r, a) {
+      dot(g, x, y, r + 1, '#1b1330');
+      dot(g, x, y, r, '#d8402c');
+      dot(g, x - r * 0.3, y - r * 0.35, r * 0.35, '#ff9d7a');
+      g.fillStyle = '#5c7a3a';
+      g.fillRect(x, y - r - 2, 2.5, 1.5);
+    },
+    quill(g, x, y, r, a, E) {
+      const c = Math.cos(a),
+        s = Math.sin(a);
+      lens(g, x - c * 15, y - s * 15, x + c * 8, y + s * 8, 5, '#1b1330', 1, 0.45);
+      lens(g, x - c * 14, y - s * 14, x + c * 4, y + s * 4, 3.4, '#f3ead6', 1, 0.45);
+      lens(g, x - c * 3, y - s * 3, x + c * 11, y + s * 11, 1.4, E.c2, 1, 0.6);
+    },
+    slag(g, x, y, r, a, E) {
+      dot(g, x, y, r + 1.4, '#5a1c14');
+      dot(g, x, y, r, '#ff7b2e');
+      dot(g, x - r * 0.2, y - r * 0.25, r * 0.55, '#ffe08a');
+    },
+    seal(g, x, y, r, a) {
+      g.fillStyle = '#1b1330';
+      g.fillRect(x - r * 0.45, y - r * 2.4, r * 0.9, r * 1.8);
+      g.fillRect(x - r * 1.1, y - r * 0.8, r * 2.2, r * 1.4);
+      g.fillStyle = '#8a4f2d';
+      g.fillRect(x - r * 0.3, y - r * 2.2, r * 0.6, r * 1.6);
+      g.fillStyle = '#c0304a';
+      g.fillRect(x - r * 0.95, y - r * 0.65, r * 1.9, r * 1.1);
+    },
+    shell(g, x, y, r, a) {
+      const c = Math.cos(a),
+        s = Math.sin(a);
+      lens(g, x - c * r * 2.4, y - s * r * 2.4, x + c * r * 2, y + s * r * 2, r * 2, '#1b1330', 1, 0.6);
+      lens(g, x - c * r * 1.8, y - s * r * 1.8, x + c * r * 1.6, y + s * r * 1.6, r * 1.3, '#8a93a8', 1, 0.6);
+    },
+    crate(g, x, y) {
+      const p = prop('crate|0|0', PROP.crate);
+      g.drawImage(p.c, x + p.ox, y + p.oy, p.w, p.h);
+    },
+    page(g, x, y, r, a) {
+      const w = r * (0.4 + Math.abs(Math.cos(a * 2)) * 0.9);
+      g.fillStyle = '#1b1330';
+      g.fillRect(x - w - 0.7, y - r - 0.7, w * 2 + 1.4, r * 2 + 1.4);
+      g.fillStyle = '#f3ead6';
+      g.fillRect(x - w, y - r, w * 2, r * 2);
+      g.fillStyle = '#6a5a8a';
+      for (let i = 0; i < 3; i++) g.fillRect(x - w * 0.7, y - r * 0.6 + i * r * 0.5, w * 1.4, 0.8);
+    },
+  };
   function drawHaz(g, X, Y) {
     for (const h of R.haz) {
       if (h.t < 0) continue;
@@ -779,6 +925,11 @@ const VFX = (() => {
             crescent(g, px, py, r, 0.9, h.dir - 0.9, h.dir + 0.9, r * 0.14, '#fff', 1);
             break;
           }
+          if (BITS[h.m.shp]) {
+            const s = Math.cos(h.dir) < 0 ? -1 : 1;
+            BITS[h.m.shp](g, x, yy, h.rad * (h.m.bs || 1), /glass|quill|shell/.test(h.m.shp) ? h.dir : h.t * 9 * s, h.el);
+            break;
+          }
           if (h.m.shp === 'spear') {
             const c = Math.cos(h.dir),
               s = Math.sin(h.dir);
@@ -809,10 +960,12 @@ const VFX = (() => {
         }
         case 'blast':
           if (h.t < h.delay) {
-            if (h.m.shp) {
-              const z = (1 - h.t / h.delay) * 170,
-                p = h.m.shp === 'crate' ? prop('crate|0|0', PROP.crate) : null;
-              if (p) g.drawImage(p.c, x + p.ox, y + p.oy - z, p.w, p.h);
+            // shells come down in the last moment, everything else takes its time
+            const quick = h.m.shp === 'shell',
+              fall = quick ? (h.delay - h.t) / 0.3 : 1 - h.t / h.delay;
+            if (h.m.shp && fall < 1) {
+              const z = fall * (quick ? 210 : 170);
+              if (BITS[h.m.shp]) BITS[h.m.shp](g, x, y - z - 6, quick ? 5 : Math.min(11, h.rad * 0.42), /glass|shell/.test(h.m.shp) ? Math.PI / 2 : h.t * 4 + h.x, h.el, 1 + ((h.x | 0) % 6));
               else {
                 lens(g, x, y - z - 40, x, y - z + 5, 6, h.el.c2, 0.6, 0.85);
                 star(g, x, y - z - 4, 8, 5, h.t * 6, 0.5, h.el.c2);
@@ -970,5 +1123,5 @@ const VFX = (() => {
     const c = { [T.GND]: '#b9b58a', [T.SAND]: '#efe0b4', [T.PATH]: '#d9c8a4', [T.LAVA]: '#ff8f36', [T.ICE]: '#ffffff' }[t] || '#cfc4b0';
     part(e.x - e.f * 3, e.y, 0.5, { k: 2, vx: -e.f * rnd.r(6, 16), vz: rnd.r(6, 14), c, l: 0.35, s: hard ? 3.4 : 2.2, dr: 3 });
   }
-  return { part, burst, dust, streaks, stepParts, drawParts, disc, decal, drawDecals, add, ring, stepFx, drawFx, star, crescent, lens, bolt, follow, drawTrail, hit, block, parry, drawWarn, drawGlint, drawHaz, ambient, footfall, melee };
+  return { BITS, dot, part, burst, dust, streaks, stepParts, drawParts, disc, decal, drawDecals, add, ring, stepFx, drawFx, star, crescent, lens, bolt, follow, drawTrail, hit, block, parry, drawWarn, drawGlint, drawHaz, ambient, footfall, melee };
 })();

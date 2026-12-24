@@ -978,8 +978,7 @@ function bossResolve(e) {
   e.inv = 1e9;
   R.boss = null;
   R.duel = null;
-  R.set = null;
-  R.wxForce = null;
+  clearSet();
   Snd.music(null, 0);
   giveXp(180 + e.lvl * 95);
   if (R.untouched) {

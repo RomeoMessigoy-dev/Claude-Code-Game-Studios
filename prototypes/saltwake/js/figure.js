@@ -238,7 +238,16 @@ const FIG = (() => {
     if (!o.flying) RIG.ground(1);
     if (w.k === 'whip') whip(w, J.haR, A.W, A.E, s, o, WPN);
     else weapon(w, J.haR, A.W, A.E, s, WPN);
-    if (w.dual) weapon(w, J.haL, A.O, A.E, s, OFF);
+    if (w.book) {
+      // an open ledger, resting on the left hand
+      const H = J.haL,
+        F = v3(A.Ft[0] * s, A.Ft[1] * s, A.Ft[2] * s),
+        q = (a, b) => pt(H, A.St, a * s, A.Ut, b * s, A.Ft, 1.2 * s);
+      for (const sd of [-1, 1]) {
+        bar(q(0, 0.2), q(3.9 * sd, 1.3), 3.3, 3.3, F, ramp(w.book), OFF);
+        bar(q(0, 0.9), q(3.5 * sd, 2), 2.8, 2.8, F, ramp('#f3ead6'), OFF);
+      }
+    } else if (w.dual) weapon(w, J.haL, A.O, A.E, s, OFF);
     else if (w.k === 'gun') weapon({ k: 'blade', c: '#cfd6e0', h: w.h, g: w.g, l: 9, w: 0.8 }, J.haL, A.O, A.E, s, OFF);
     RIG.ground(0);
   }
@@ -526,8 +535,9 @@ const FIG = (() => {
         break;
       case 'hood':
         e(-0.05, 0, 0.02, 1.32, 1.24, 1.3, c, (f, s, u) => {
-          const q = (s / 0.74) ** 2 + ((u + 0.12) / 0.8) ** 2;
-          return f > 0.2 && q < 1 ? null : f > 0.2 && q < 1.3 ? li : c;
+          // open from just in front of the ears, closing over the brow and under the chin
+          const q = 0.36 + u * u * 0.45 - Math.abs(s) * 0.2;
+          return f > q ? null : f > q - 0.17 ? li : c;
         });
         k([-0.8, 0, 0.75], [-1.75, 0, 0.55], 0.55, 0.14, c, 0.1);
         break;

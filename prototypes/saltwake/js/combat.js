@@ -95,16 +95,17 @@ const num = (x, y, z, s, c, big) => {
   return n;
 };
 /** What others land adds up into one small figure on each victim, so your own blows stand out. */
-const tally = (v, z, d) => {
-  let q = v.tly;
+const tally = (v, z, d, c = '#cfd6e0', key = 'tly') => {
+  let q = v[key];
   if (q && q.t < 0.6 && R.nums.includes(q)) {
     q.n += d;
     q.t = Math.min(q.t, 0.14);
   } else {
-    q = v.tly = num(v.x, v.y, z, 0, '#cfd6e0');
+    q = v[key] = num(v.x, v.y, z, 0, c);
     q.n = d;
     q.sm = 1;
   }
+  q.c = c;
   q.s = String(Math.round(q.n));
 };
 /** Speech over a head. */
@@ -224,13 +225,15 @@ function spawnFoe(type, x, y, lvl, o = {}) {
 const bossRec = id => G.boss[id] || (G.boss[id] = { met: 0, beat: 0, lost: 0, esc: 0, up: 0 });
 /** Bring a captain into the scene at a level that respects past meetings. */
 function spawnBoss(id, x, y, o = {}) {
+  if (REBOOK[id]) REBOOK[id]();
   const B = BOSS[id],
     rec = bossRec(id),
     lvl = Math.max(B.lvl, B.legend || rec.beat ? Math.min(G.lvl + 2, 40) : 0) + rec.up,
+    D = DUEL[id],
     dif = [0.75, 1, 1.35][G.opt.diff],
-    hp = TUNE.bHp(lvl) * (B.isl === 'nowhere' ? 1.2 : 1) * (0.7 + dif * 0.3),
-    look = Object.assign({}, B.look);
-  if (B.mirrorPlayer) Object.assign(look, { hair: G.look.hair, hat: G.look.hat, outfit: G.look.outfit, wpn: Object.assign({}, look.wpn) });
+    hp = TUNE.bHp(lvl) * (B.vit || 1) * (0.7 + dif * 0.3),
+    look = Object.assign({}, B.look, D && D.sta ? { sta: D.sta } : STANCE[id] ? { sta: id } : null);
+  if (B.mirrorPlayer) Object.assign(look, { hair: G.look.hair, hat: G.look.hat, outfit: G.look.outfit, beard: G.look.beard, build: G.look.build, wpn: shadeWep() });
   if (rec.beat) look.scar = 'cross';
   const e = mkEnt(
     Object.assign(
@@ -238,6 +241,8 @@ function spawnBoss(id, x, y, o = {}) {
         kind: 'boss',
         bid: id,
         B,
+        D,
+        cds: new Map(),
         n: B.n,
         team: B.fac || 'boss',
         fac: B.fac || 'boss',
@@ -248,13 +253,15 @@ function spawnBoss(id, x, y, o = {}) {
         look,
         hp,
         max: hp,
-        atk: TUNE.bAtk(lvl) * dif,
+        atk: TUNE.bAtk(lvl) * dif * (B.hits || 1),
         lvl,
         spd: B.spd,
         el: B.el,
         poMax: (60 + lvl * 5) * (B.po || 1),
         ph: 0,
-        idle: B.idle,
+        idle: RELAX['idle_' + id] ? 'idle_' + id : B.idle,
+        act: D.wait,
+        holdW: D.hold,
         rad: 9 * B.look.scale,
         think: 0.6,
         peace: true,
@@ -415,8 +422,9 @@ function fireMove(e, m) {
     n = m.n || 1,
     first = !m.mt || e.mtN <= 1,
     T_ = e.mTgt && !e.mTgt.dead ? e.mTgt : null;
+  if (m.on) m.on(e, m, T_); // whatever else happens when this one lands
   if (m.el === 'shot') Snd.play('gun');
-  else if ((m.el && m.el !== 'steel' && m.el !== 'fist') || (m.big && !e.look)) Snd.play(E.s);
+  else if ((m.el && m.el !== 'steel' && m.el !== 'fist' && !E.tint) || (m.big && !e.look)) Snd.play(E.s);
   switch (m.k) {
     case 'arc':
     case 'line':
@@ -509,7 +517,7 @@ function fireMove(e, m) {
         s = freeSpot(R.z, c.x, c.y);
       e.st = 'leaping';
       e.t = 0;
-      e.lp = { x0: e.x, y0: e.y, x1: s.x, y1: s.y, d: 0.62 / (e.kind === 'boss' ? e.pspd || 1 : 1) };
+      e.lp = { x0: e.x, y0: e.y, x1: s.x, y1: s.y, d: (m.ld || 0.62) / (e.kind === 'boss' ? e.pspd || 1 : 1), h: m.hi || 74 };
       e.inv = Math.max(e.inv, 0.3);
       VFX.dust(e.x, e.y, 8, 90);
       Snd.play('jump');
@@ -568,8 +576,8 @@ function fireMove(e, m) {
             y: s.y,
             hx: s.x,
             hy: s.y,
-            look: Object.assign({}, e.look, { scale: 1.15 }),
-            sty: 'blade',
+            look: Object.assign({}, e.look, { scale: Math.min(1.15, e.look.scale || 1) }),
+            sty: STYLE[KIN[e.bid]] ? KIN[e.bid] : 'blade',
             hp: e.max * 0.035,
             max: e.max * 0.035,
             atk: e.atk * 0.6,
@@ -772,6 +780,9 @@ function fireMove(e, m) {
     case 'form':
       setForm(e, m.form, m.dur);
       break;
+    case 'do': // something only this fighter does
+      m.fn(e, m, T_ || R.p);
+      break;
     case 'timestop':
       R.hush = m.dur;
       flash(0.6, '#6d52b8');
@@ -838,6 +849,20 @@ function guarded(a, v, m, dir, isShot) {
   const pl = v.kind === 'player',
     can = isShot || canParry(m),
     timed = pl && v.t < TUNE.parryWin;
+  if (v.autoParry && m.big && a.kind === 'player' && !isShot) {
+    // waiting to turn a light blow aside is exactly the wrong way to meet a heavy one
+    v.autoParry = 0;
+    v.hp = Math.max(1, v.hp - powOf(a, m) * 0.6);
+    num(v.x, v.y, 44, 'Caught them waiting!', '#ffe08a', 1);
+    Snd.play('big');
+    Snd.hit('blunt', 1, 0);
+    VFX.hit(v, dir, m, elOf(m), 'blunt', 1);
+    shake(6);
+    kick(dir, 7);
+    hitstop(0.12);
+    setStagger(v, 1.5);
+    return true;
+  }
   if (can && (timed || v.autoParry)) {
     hitstop(0.13);
     shake(4);
@@ -861,7 +886,9 @@ function guarded(a, v, m, dir, isShot) {
       quest('parry');
     }
     if (!isShot) {
+      if (v.kind === 'boss') v.riposte = 1;
       if (a.kind === 'boss') {
+        a.str = null;
         addPoise(a, a.poMax * 0.34, v);
         if (a.st !== 'stagger') {
           a.st = 'hurt';
@@ -874,6 +901,7 @@ function guarded(a, v, m, dir, isShot) {
         }
         a.vx = -Math.cos(dir) * 120;
         a.vy = -Math.sin(dir) * 90;
+        if (a.D && a.D.parried) a.D.parried(a, v);
       } else if (a.kind !== 'player') {
         addPoise(a, 999, v);
         a.vx = -Math.cos(dir) * 150;
@@ -903,8 +931,9 @@ function guarded(a, v, m, dir, isShot) {
     broke = v.stam <= 0;
     kick(dir, m.big ? 4 : 2);
   } else {
-    v.gd = (v.gd === undefined ? 100 : v.gd) - m.d * (m.big ? 46 : 14);
+    v.gd = (v.gd === undefined ? 100 : v.gd) - (m.d * (m.big ? 46 : 14)) / (v.kind === 'boss' ? 1.5 : 1);
     broke = v.gd <= 0;
+    if (v.kind === 'boss' && !isShot) v.blkN = (v.blkN || 0) + (m.d < 0.6 ? 0.4 : 1);
     // steel on steel throws a light blow back
     if (a.kind === 'player' && !m.big && !isShot) {
       a.vx -= Math.cos(dir) * 90;
@@ -926,6 +955,7 @@ const bulky = v => v.kind === 'boss' || v.kind === 'rival' || !!v.elite || v.poM
 /** Resolve one blow: dodge, parry, guard, then damage. Returns true if it connected. */
 function strike(a, v, m, sx, sy, isShot) {
   if (v.dead || v.inv > 0 || R.cine || v.st === 'held') return false;
+  if (v.kind === 'thing') return hitThing(a, v, m, sx, sy);
   const pl = v.kind === 'player',
     mine = a.kind === 'player',
     dir = sx === undefined || hypot(v.x - sx, v.y - sy) < 3 ? angTo(a, v) : Math.atan2(v.y - sy, v.x - sx),
@@ -945,6 +975,7 @@ function strike(a, v, m, sx, sy, isShot) {
   if (mine) d *= 1 + Math.min(0.25, R.combo * 0.008);
   if (v.fx.chill > 0 && mine && G.shard === 'frostwork') d *= 1.2;
   if (v.buff && v.buff.armor) d *= 1 - v.buff.armor;
+  if (v.D && v.D.shell) d *= v.D.shell(v, dir, m, a);
   if (v.fx.mark > 0) d *= 1.2;
   if (W) {
     if (W.sp === 'giant' && (v.kind === 'boss' || v.cre)) d *= 1.3;
@@ -1001,6 +1032,7 @@ function strike(a, v, m, sx, sy, isShot) {
   if (m.stun && v.kind !== 'boss') addFx(v, 'stun', m.stun);
   else if (m.stun) addPoise(v, v.poMax * 0.3, a);
   if (m.root) addFx(v, 'root', 0.6);
+  if (m.got) m.got(a, v);
   if (v.hp <= 0) {
     die(v, a, m, dir);
     return true;
@@ -1051,8 +1083,37 @@ function strike(a, v, m, sx, sy, isShot) {
     v.mv = null;
     v.hold = 0;
   }
-  if (v.kind === 'boss') v.mash = (v.mash || 0) + (small ? 0.4 : 1);
+  if (v.kind === 'boss') {
+    v.mash = (v.mash || 0) + (small ? 0.4 : 1);
+    v.lastHit = R.t;
+    // some things cannot be done while being beaten
+    if (v.st === 'atk' && v.mv && v.mv.frag && (!v.fired || v.mv.mt) && (v.fragN = (v.fragN || 0) + (m.big ? 2 : small ? 0.4 : 1)) >= v.mv.frag) {
+      v.fragN = 0;
+      num(v.x, v.y, 60, 'Interrupted!', '#ffe08a', 1);
+      Snd.play('clang');
+      setStagger(v, 2);
+      return true;
+    }
+  }
   addPoise(v, (m.po || 0.8) * 8 * m.d * (W && W.sp === 'guardbreak' ? 2 : 1), a);
+  return true;
+}
+/** Lamps, mirrors, crates: things in the arena that answer to being struck. */
+function hitThing(a, v, m, sx, sy) {
+  if (v.ours !== undefined && (a.team === 'player') !== !!v.ours) return false;
+  if (v.hitT > R.t) return false;
+  v.hitT = R.t + 0.12;
+  const dir = sx === undefined || hypot(v.x - sx, v.y - sy) < 3 ? angTo(a, v) : Math.atan2(v.y - sy, v.x - sx);
+  v.jolt = 0.12;
+  v.flash = 0.07;
+  VFX.hit(v, dir, m, elOf(m), v.mat || 'blunt', 0);
+  Snd.hit(v.mat || 'blunt', 0, 0);
+  if (a.kind === 'player') {
+    hitstop(0.04);
+    kick(dir, 2);
+  }
+  v.hp -= m.big ? 2 : m.d < 0.6 ? 0.4 : 1;
+  if (v.hit) v.hit(v, a, m, dir);
   return true;
 }
 /** Give a lasting effect; `by` is whoever caused it, so the right side is credited if it kills. */
@@ -1064,16 +1125,34 @@ const addFx = (e, k, t, by) => {
 /** Something that hurts without being anybody: lava, deep water, fire. */
 const nature = (v, n) => ({ team: 'nature', kind: 'nature', x: v.x, y: v.y + 1, n, st: 'x', fx: {} });
 function setStagger(v, t) {
+  // somebody who is already beaten stays beaten: an arena trap must not put them back on their feet
+  if (v.felled || v.dead) return;
   v.st = 'stagger';
   v.t = 0;
   v.stT = t;
   v.mv = null;
   v.hold = 0;
   v.after = null;
+  if (v.kind === 'boss') bossReel(v);
 }
 function addPoise(v, p, a) {
   if (v.st === 'stagger' || v.st === 'broken' || v.dead || v.st === 'held') return;
   v.po += p;
+  // half way to breaking, even a captain gives: whatever they were about to do is lost
+  if (v.kind === 'boss' && !v.flin && v.po >= v.poMax * 0.5 && v.po < v.poMax) {
+    v.flin = 1;
+    if (v.st === 'idle' || v.st === 'guard' || (v.st === 'atk' && !v.fired && !v.mv.hard)) {
+      v.st = 'hurt';
+      v.hurtN = (v.hurtN || 0) + 1;
+      v.hurtT = 0.42;
+      v.t = 0;
+      v.mv = null;
+      v.hold = 0;
+      v.str = null;
+      v.autoParry = 0;
+      bark(v, 'hurt', 0.6);
+    }
+  } else if (v.po < v.poMax * 0.2) v.flin = 0;
   if (v.po >= v.poMax && v.kind !== 'player') {
     v.po = 0;
     if (v.z > 4 || v.st === 'knock' || v.st === 'air') {
@@ -1083,6 +1162,8 @@ function addPoise(v, p, a) {
     }
     setStagger(v, v.kind === 'boss' ? TUNE.staggerT + 0.4 : 1.8);
     if (v.kind === 'boss') {
+      // they learn: each time it takes a little more to put them off balance
+      v.poMax = Math.min(v.poMax * 1.14, (v.po0 || (v.po0 = v.poMax)) * 2);
       num(v.x, v.y, 60, 'Staggered!', '#ffe08a', 1);
       Snd.play('big');
       Snd.play('clang');
@@ -1157,8 +1238,8 @@ function die(v, a, m, dir) {
 const LOOSE = new Set(['leaping', 'charging', 'dodge', 'knock', 'air', 'dead', 'plunge', 'exec', 'held']);
 function separate(dt) {
   const L = [];
-  for (const e of R.ents) if (!e.dead && !e.gone && !e.hidden && e.z < 14 && !LOOSE.has(e.st)) L.push(e);
-  const mass = e => (e.kind === 'boss' ? 9 : e.pose === 'kneel' || e.job === 'smith' || e.job === 'merchant' ? 6 : e.kind === 'player' ? 3 : bulky(e) ? 2 : 1);
+  for (const e of R.ents) if (!e.dead && !e.gone && !e.hidden && e.z < 14 && !LOOSE.has(e.st) && (e.kind !== 'thing' || e.solid)) L.push(e);
+  const mass = e => (e.kind === 'thing' ? 1e6 : e.kind === 'boss' ? 9 : e.pose === 'kneel' || e.job === 'smith' || e.job === 'merchant' ? 6 : e.kind === 'player' ? 3 : bulky(e) ? 2 : 1);
   for (let i = 0; i < L.length; i++)
     for (let j = i + 1; j < L.length; j++) {
       const a = L[i],
@@ -1336,11 +1417,8 @@ function updSwing(e, dt) {
     e.st = 'idle';
     e.t = 0;
     e.hold = 0;
-    if (m.then && (pl || ((m.maybe === undefined || rnd() < m.maybe) && t && dist(e, t) < 84))) startMove(e, pl ? elWep(MV[m.then]) : foeMv(e, m.then), t);
-    else if (m.chain && e.kind === 'boss') {
-      const c = e.B.ph[e.ph].mv.find(q => q.nm === m.chain);
-      if (c && rnd() < 0.85) startMove(e, c, R.p);
-    }
+    if (e.kind === 'boss') bossNext(e, t || nearestFoe(e, 460));
+    else if (m.then && (pl || ((m.maybe === undefined || rnd() < m.maybe) && t && dist(e, t) < 84))) startMove(e, pl ? elWep(MV[m.then]) : foeMv(e, m.then), t);
   }
 }
 function updFighter(e, dt) {
@@ -1350,6 +1428,7 @@ function updFighter(e, dt) {
   if (e.inv > 0) e.inv -= dt;
   if (e.counter > 0) e.counter -= dt;
   if (e.jolt > 0) e.jolt -= dt;
+  if (e.kind === 'thing') return; // crates and lamps look after themselves
   if (e.blk > 0) e.blk -= dt;
   if (e.jar) e.jar = e.jar < 0.02 ? 0 : e.jar * Math.exp(-13 * dt);
   if (e.life !== undefined && !e.dead) {
@@ -1375,7 +1454,9 @@ function updFighter(e, dt) {
           e.dot = 0;
           const d = Math.max(1, e.max * (e.kind === 'boss' ? 0.0035 : e.kind === 'player' ? 0.008 : 0.025));
           e.hp -= d;
-          num(e.x, e.y, 26, Math.round(d), k === 'burn' ? '#ffb347' : '#ff7d8d');
+          // one small running figure at the shoulder: it must not hide what your blows do
+          tally(e, 20 * (e.look ? e.look.scale || 1 : 1), d, k === 'burn' ? '#ffb347' : '#ff7d8d', 'dotQ');
+          if (e.dotQ.dx < 9) e.dotQ.dx = 13;
           if (e.hp <= 0) die(e, (e.fxBy && e.fxBy[k]) || nature(e, k === 'burn' ? 'The fire' : 'The bleeding'), MV.bl1);
         }
       }
@@ -1425,7 +1506,7 @@ function updFighter(e, dt) {
         u = clamp(e.t / L.d, 0, 1);
       e.x = lerp(L.x0, L.x1, u);
       e.y = lerp(L.y0, L.y1, u);
-      e.z = Math.sin(u * Math.PI) * 74;
+      e.z = Math.sin(u * Math.PI) * (L.h || 74);
       e.vz = 0;
       if (u >= 1) {
         e.z = 0;
@@ -1444,6 +1525,10 @@ function updFighter(e, dt) {
     case 'charging': {
       const m = e.mv,
         sp = m.sp * (e.pspd || 1);
+      if (m.steer && e.mTgt && !e.mTgt.dead) {
+        e.aim += clamp(angDiff(e.aim, angTo(e, e.mTgt)), -m.steer * dt, m.steer * dt);
+        e.f = Math.cos(e.aim) >= 0 ? 1 : -1;
+      }
       const hit = moveIn(R.z, e, Math.cos(e.aim) * sp * dt, Math.sin(e.aim) * sp * 0.85 * dt, e.mode);
       inShape(e, { k: 'circle', rg: e.rad + 8 }, e.x, e.y, 0, v => {
         if (!e.hits.has(v)) {
@@ -1462,6 +1547,7 @@ function updFighter(e, dt) {
         if (p.brk && !p.gone && p.k === 'pillar') brk = true;
       });
       if (brk) breakProps(e.x, e.y, 22);
+      if ((hit || brk) && m.crash) m.crash(e, m);
       if ((hit || brk) && m.wallstun) {
         setStagger(e, 2.2);
         shake(9);
@@ -1495,6 +1581,7 @@ function updFighter(e, dt) {
       if (e.t > e.stT) {
         e.st = 'idle';
         e.t = 0;
+        e.flin = 0;
       }
       break;
     case 'parry':
@@ -1683,6 +1770,7 @@ function hazStep(h, dt, quiet) {
         VFX.dust(h.x, h.y, 5, 70);
         if (h.rad > 24 && (m.el === 'kiln' || m.el === 'storm' || m.el === 'shot')) VFX.decal(h.x, h.y, h.rad * 0.7, 'scorch');
         breakProps(h.x, h.y, h.rad * 0.6);
+        if (m.leave) m.leave(o, h.x, h.y); // some things stay where they land
         if (rnd() < 0.5) {
           Snd.play(h.el.s);
           shake(2);
@@ -1750,6 +1838,33 @@ function hazStep(h, dt, quiet) {
           if (hostile(o, v) && Math.abs(h.v ? v.x - h.x : v.y - h.y) < h.wd / 2 + 4 && v.z < 40) strike(o, v, m, h.v ? h.x : v.x, h.v ? v.y : h.y);
       }
       break;
+    case 'lane': {
+      if (h.t < h.delay) break;
+      const c = Math.cos(h.dir),
+        s = Math.sin(h.dir);
+      if (!h.on) {
+        h.on = 1;
+        Snd.play(h.snd || h.el.s);
+        shake(2.5);
+        if (h.go) h.go(h);
+      }
+      for (const v of R.ents) {
+        if (!hostile(o, v) || v.kind === 'thing' || v.z > 11 || h.tick[v.id] > R.t) continue;
+        const dx = v.x - h.x,
+          dy = (v.y - h.y) * 1.2,
+          u = dx * c + dy * s,
+          w = -dx * s + dy * c;
+        if (u < -4 || u > h.len + 4 || Math.abs(w) > h.wd / 2 + v.rad * 0.6) continue;
+        h.tick[v.id] = R.t + (h.every || 0.55);
+        strike(o, v, m, v.x + s * Math.sign(w || 1) * 9, v.y - c * Math.sign(w || 1) * 9);
+      }
+      if (h.fx && often(h.len * 0.3, dt)) {
+        const u = rnd() * h.len,
+          w = rnd.r(-0.5, 0.5) * h.wd;
+        h.fx(h.x + c * u - s * w, h.y + (s * u + c * w) * 0.83, h);
+      }
+      break;
+    }
     case 'orbit':
       h.a += 4.4 * dt;
       h.x = o.x + Math.cos(h.a) * h.rg;
@@ -1809,6 +1924,7 @@ const face = (e, x) => {
 /** Stand `d` from the victim on the side you came from, if there is room. */
 function lineUp(p, v, d) {
   let s = p.x <= v.x ? -1 : 1;
+  if (v.look) d *= (1 + (v.look.scale || 1)) / 2;
   if (solid(R.z, v.x + s * d, v.y, 'walk')) s = -s;
   p.x = v.x + s * d;
   p.y = v.y + 0.5;

@@ -111,10 +111,17 @@ const PUP = (() => {
   };
   GUARD.staff = GUARD.hook = over('staff', { r: [-1, 0, -2], t: [10, 0, 6], R: [44, -20, 0.7], W: [-70, 54], g: 1, go: 8 });
   GUARD.quill = GUARD.sticks = GUARD.whip = GUARD.none;
+  /** The guard for a stance. A captain without one of their own covers up the way their weapon is held. */
+  function guardOf(sty) {
+    if (GUARD[sty]) return GUARD[sty];
+    const D = DUEL[sty];
+    return (GUARD[sty] = D && D.guard ? over(sty, D.guard) : GUARD[KIN[sty]] || GUARD.none);
+  }
   /** How a person carries themselves: guessed from the body unless the look says otherwise. */
   function bearing(L) {
-    const h = lookId(L) % 7;
-    return {
+    const h = lookId(L) % 7,
+      D = L.sta && DUEL[L.sta];
+    return Object.assign({
       lift: (L.build || 1) > 1.15 ? 0.8 : 1 + h * 0.03,
       wide: (L.build || 1) > 1.15 ? 1.5 : L.skirt ? 0.7 : 1,
       bob: (L.build || 1) > 1.15 ? 1.4 : 1,
@@ -122,7 +129,8 @@ const PUP = (() => {
       arms: L.stance === 'idle_proud' ? 0.8 : L.stance === 'idle_low' ? 1.15 : 1,
       lean: L.stance === 'idle_low' ? 8 : L.stance === 'idle_proud' ? -3 : 0,
       nod: 0,
-    };
+      len: 1,
+    }, D && D.gait);
   }
 
   /* ---------- the mover ---------- */
@@ -172,7 +180,8 @@ const PUP = (() => {
   const HURT = ['hurt', 'hurt2', 'hurt', 'hurt3'];
   /** Name, time and base stance of what the body is doing, apart from walking. */
   function doing(e, an, sty) {
-    const zk = R.z && R.z.kind;
+    const zk = R.z && R.z.kind,
+      D = e.D;
     if (e.pose) return [e.pose, 'cine'];
     if (e.dead) return ['dead', 'st'];
     switch (e.st) {
@@ -181,11 +190,11 @@ const PUP = (() => {
       case 'leaping':
         return ['leap', 'st'];
       case 'charging':
-        return [e.mv.an === 'swim' ? 'swim' : 'charge', 'st'];
+        return [e.mv.rn || (e.mv.an === 'swim' ? 'swim' : 'charge'), 'st'];
       case 'plunge':
         return ['plunge', 'plunge'];
       case 'dodge':
-        return [e.slip ? 'slip' : 'roll', 'st'];
+        return [e.slip ? (D && D.hop) || 'slip' : 'roll', 'st'];
       case 'guard':
         return [e.blk > 0 ? 'block' : 'guard', 'st'];
       case 'parry':
@@ -193,10 +202,10 @@ const PUP = (() => {
       case 'hurt':
         return [HURT[(e.hurtN || 0) & 3], 'st'];
       case 'stagger':
-        return ['stagger', 'st'];
+        return [(D && D.stag) || 'stagger', 'st'];
       case 'broken':
       case 'down':
-        return ['kneel', 'st'];
+        return [(D && D.knee) || 'kneel', 'st'];
       case 'knock':
         return ['knock', 'st'];
       case 'air':
@@ -255,7 +264,7 @@ const PUP = (() => {
     } else if (e.st === 'hurt' || e.st === 'stagger' || e.dead || e.st === 'getup') want = an.th;
     else {
       const foe = e.kind !== 'player' && (e.alert || e.kind === 'boss') && !e.peace && (e.tgt || (e.kind === 'boss' ? R.p : null));
-      if (foe && !foe.dead && !e.pose) want = ground(foe.x - e.x, foe.y - e.y);
+      if (foe && !foe.dead && !e.pose) want = R.t - (e.glide || -9) < 0.1 && v > 50 ? ground(dx, dy) : ground(foe.x - e.x, foe.y - e.y);
       else if (walking && v > 8) {
         want = ground(dx, dy);
         rate = e.kind === 'player' ? 16 : 9;
@@ -313,8 +322,11 @@ const PUP = (() => {
       }
       const vv = Math.max(24, an.v / (L.scale || 1)),
         f0 = Math.floor(an.ph * 2);
-      an.ph += (d / (L.scale || 1) / strideLen(vv)) * 1;
-      if (m && Math.floor(an.ph * 2) !== f0 && e.z <= 0 && (vv > 84 || e.kind === 'player')) VFX.footfall(e, vv > 130);
+      an.ph += d / (L.scale || 1) / strideLen(vv) / an.G.len;
+      if (m && Math.floor(an.ph * 2) !== f0 && e.z <= 0) {
+        if (vv > 84 || e.kind === 'player') VFX.footfall(e, vv > 130);
+        if (e.D && e.D.foot && !R.cine) e.D.foot(e);
+      }
       an.ph -= Math.floor(an.ph);
       if (an.rdy > 0.6) readyLoop(tp, sty, now, an.sway);
       else breathe(tp, now, 1, an.sway);
@@ -374,7 +386,7 @@ const PUP = (() => {
   /** Poses for everything that is not walking about. */
   function pick(e, an, name, how, sty, base, rel, now, since) {
     if (name === 'guard') {
-      tp.set(GUARD[sty] || GUARD.none);
+      tp.set((e.autoParry && e.D && e.D.turn && (e.D.turnP || (e.D.turnP = over(sty, e.D.turn)))) || guardOf(sty));
       const s = Math.sin(now * 5 + an.sway);
       tp[2] += s * 0.15;
       // behind a guard the feet still walk
@@ -394,9 +406,9 @@ const PUP = (() => {
       return;
     }
     if (name === 'charge') {
-      gait(tp, (now * 3.4 + an.sway) % 1, 170, 0, 1, an.G);
+      gait(tp, ((now * 3.4) / an.G.len + an.sway) % 1, 170, 0, 1, an.G);
       tp[4] += 14;
-      POSE(tp, sty === 'fists' || sty === 'none' ? { R: [20, -30, 0.5], L: [-20, -20, 0.4], ex: 1 } : { W: [0, 0], R: [40, -20, 0.8], ex: 1 });
+      POSE(tp, (e.D && e.D.runp) || (sty === 'fists' || sty === 'none' ? { R: [20, -30, 0.5], L: [-20, -20, 0.4], ex: 1 } : { W: [0, 0], R: [40, -20, 0.8], ex: 1 }));
       return;
     }
     if (/^idle/.test(name)) {
@@ -505,14 +517,14 @@ const PUP = (() => {
   /** Draw a look in a named pose at any size. o: k pixels per unit, th facing, t time, ex face, armed, ph walk phase, v speed, wind. */
   function still(slot, L, name, o = {}) {
     const sty = styleOf(L),
-      rel = RELAX[L.stance] || REST,
+      rel = RELAX[L.stance] || RELAX['idle_' + L.sta] || REST,
       t = o.t || 0,
       nm = animName(name, sty),
       a = ANIM[nm];
     if (name === 'ready') {
       sp_.set(STANCE[sty]);
       readyLoop(sp_, sty, t, 0);
-    } else if (name === 'guard') sp_.set(GUARD[sty]);
+    } else if (name === 'guard') sp_.set(guardOf(sty));
     else if (name === 'walk' || name === 'run' || name === 'sprint') {
       const v = name === 'walk' ? 60 : name === 'run' ? 100 : 150;
       sp_.set(o.armed ? STANCE[sty] : rel);

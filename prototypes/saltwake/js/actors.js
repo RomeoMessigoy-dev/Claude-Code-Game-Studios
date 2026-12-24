@@ -256,6 +256,10 @@ function aimAssist(p, mvv, far) {
       s += q * 46;
     }
     if (v === R.tgt) s -= 16;
+    if (v.kind === 'thing') {
+      if (v.ours === false) continue;
+      s += 34; // only when there is nobody better to hit
+    }
     if (v.kind === 'boss') s -= 10;
     if (v.st === 'stagger') s -= 14;
     if (s < bs) {
@@ -595,10 +599,10 @@ function movePlayer(p, dt, mvv, o) {
       (o.deep ? 0.6 : o.water ? 0.85 : o.tile === T.SHAL && p.z <= 0 ? 0.8 : 1) *
       (p.fx.slow > 0 ? 0.6 : 1) *
       (p.form === 'heron' ? 1.35 : 1) *
-      (R.set && R.set.k === 'flood' ? 0.82 : 1) *
+      (R.set && R.set.slow !== undefined ? R.set.slow : 1) *
       mvv.m
     : 0;
-  const slick = o.tile === T.ICE && p.z <= 0,
+  const slick = (o.tile === T.ICE || (R.set && R.set.ice > 0 && hypot(p.x - R.set.x, (p.y - R.set.y) * 1.2) < R.set.ice)) && p.z <= 0 && !(R.set && R.set.dry && R.set.dry(p)),
     k = slick ? (go ? 2.6 : 1.1) : o.water || o.deep ? (go ? 5 : 3) : p.z > 0 ? 6 : go ? 17 : 22,
     u = 1 - Math.exp(-k * dt);
   p.mx += (mvv.x / (mvv.m || 1) * sp - p.mx) * u;
@@ -692,7 +696,7 @@ function useBreath(p) {
     flash(0.3);
     R.impact = 0.06;
     for (const v of R.ents)
-      if (hostile(p, v) && dist(p, v) < 150) {
+      if (hostile(p, v) && dist(p, v) < 150 && v.kind !== 'thing') {
         if (v.kind === 'boss' && !adv) {
           addPoise(v, v.poMax * 0.15, p);
           continue;
@@ -724,6 +728,19 @@ function playerDown(a) {
     R.zoomT = 1.7;
     Snd.music(null, 0);
     yield 1.3;
+    if (b && b.D && !b.felled) {
+      // they have something to say about it
+      const L = (b.D.bark && b.D.bark.gloat) || GLOAT[b.bid];
+      R.haz = [];
+      b.peace = true;
+      b.st = 'idle';
+      b.mv = null;
+      b.act = b.D.greet || b.D.wait || null;
+      R.focus = b;
+      R.zoomT = 1.6;
+      yield 0.5;
+      if (L) yield* speak(b, rnd.pick(L), 1.7);
+    }
     UI.fade(1);
     yield 0.9;
     const loss = Math.round(G.coin * 0.1);
@@ -824,7 +841,7 @@ function aiCrew(e, dt) {
       startMove(e, m, t);
       e.next = null;
       // light blows run together, then a breather
-      e.think = !e.cre && e.sty !== 'cast' && e.step < STYLE[e.sty].l.length ? 0.03 : rnd.r(0.7, 1.4);
+      e.think = !e.cre && e.sty !== 'cast' && e.cstep < STYLE[e.sty].l.length ? 0.03 : rnd.r(0.7, 1.4);
       if (rnd() < 0.05) say(e, rnd.pick(crewDef(e.c).bark || ['Ha!']));
     } else if (dist(e, t) >= rc) goTo(e, t.x, t.y, e.spd, dt);
     else hover(e, t, Math.max(40, rc * 0.8), e.spd * 0.6, dt);
@@ -1204,8 +1221,7 @@ function depopulate() {
     for (const p of R.broken) p.gone = false;
     R.broken = null;
   }
-  R.set = null;
-  R.wxForce = null;
+  clearSet();
 }
 
 /** Move the player to another place (cave, reef, deck, or back). */
@@ -1310,88 +1326,12 @@ function genRival(seed) {
     }),
   };
 }
-function rivalBoss() {
-  const V = G.rival,
-    S = SHARDS[V.shard],
-    st = V.sty,
-    sc = {
-      blade: ['bl1', 'bl2', 'spin'],
-      heavy: ['bl3', 'spin', 'slam'],
-      spear: ['sp1', 'sp2', 'sp1'],
-      fists: ['fi1', 'fi3', 'fih'],
-      gun: ['gun', 'bl2', 'gun'],
-    }[st],
-    fix = m =>
-      X(
-        m.nm,
-        /ally|form|orbit|timestop|buff|chain/.test(m.k) ? 'ring' : m.k,
-        Object.assign(
-          {},
-          m,
-          { k: undefined, w: Math.max(0.42, m.w * 1.3), d: Math.min(1.5, m.d * 0.75), el: S.el, delay: 0.8 },
-          /ally|form|orbit|timestop|buff|chain/.test(m.k) ? { n: 2, sp: 170, rg: 150, k: 'ring' } : { k: m.k },
-        ),
-      );
-  const base = [
-      X(st === 'gun' ? 'Quick Draw' : 'Opening Line', st === 'gun' ? 'proj' : 'arc', {
-        an: sc[0],
-        rg: 54,
-        a: 150,
-        w: 0.42,
-        n: 2,
-        spread: 14,
-        sp: 300,
-        rad: 5,
-        chain: 'Second Thought',
-      }),
-      X('Second Thought', 'arc', { an: sc[1], rg: 58, a: 170, w: 0.34 }),
-      X('Rush', 'charge', { an: 'charge', w: 0.42, dur: 0.5, sp: 330 }),
-    ],
-    fin = X('Something To Prove', st === 'heavy' ? 'leap' : 'circle', { an: sc[2], rg: st === 'heavy' ? 180 : 66, rad: 60, w: 0.5, d: 1.7 });
-  const ph = [
-    { hp: 1, spd: 1, mv: base.concat(V.lvl >= 5 ? [fix(S.m[0])] : []) },
-    {
-      hp: 0.55,
-      spd: 1.18,
-      line: V.mood > 25 ? 'Do not you DARE go easy on me!' : 'I trained for THIS. For YOU.',
-      mv: base.concat([fin, fix(S.m[V.lvl >= 9 ? 1 : 0])]),
-    },
-  ];
-  if (V.lvl >= 12) ph.push({ hp: 0.25, spd: 1.35, line: 'Everything. I am giving you EVERYTHING.', mv: base.concat([fin, fix(S.m[2]), fix(S.u)]) });
-  const L = {
-      proud: ['I heard a story about you. I did not like who won.', 'Correct the record. Now.'],
-      cheerful: [`${G.name}! I have been looking EVERYWHERE!`, 'Fight me! It will be great!'],
-      cold: ['I counted your last fight. Nineteen mistakes.', 'This will be shorter.'],
-      jealous: ['Everyone asks me about you. EVERYONE.', 'After today they will ask you about me.'],
-    }[V.temper],
-    ag =
-      V.l > V.w
-        ? [`${V.l} losses. I remember each one. Third step, left foot, every time.`, 'Not today.']
-        : V.w
-          ? [`${V.w} to ${V.l}. I am keeping count so you do not have to.`, 'Come on, then.']
-          : L;
-  return (BOSS.rival = {
-    n: V.n,
-    t: V.mood > 40 ? 'Your Friend, Unfortunately' : V.mood < -40 ? 'Who Will Not Forgive You' : 'Your Rival',
-    lvl: V.lvl,
-    el: S.el,
-    spd: 80,
-    look: Object.assign({}, V.look, { scale: 1.12 + Math.min(0.16, V.lvl * 0.006), wpn: WEAPONS[V.wpn].look }),
-    idle: 'idle_low',
-    intro: L,
-    again: ag,
-    win: V.mood > 25 ? 'Hah... hah... again next week?' : 'No. No, no. I had you. I HAD you.',
-    drop: { coin: 80 + V.lvl * 40 },
-    ph,
-  });
-}
 function rivalFight(x, y) {
-  rivalBoss();
   R.ents = R.ents.filter(e => !e.rival);
   const s = freeSpot(R.z, x, y),
     e = spawnBoss('rival', s.x, s.y, {});
   e.lvl = G.rival.lvl;
-  e.max = e.hp = TUNE.bHp(e.lvl) * 0.72;
+  e.max = e.hp = TUNE.bHp(e.lvl) * 0.8;
   e.atk = TUNE.bAtk(e.lvl);
   G.rival.met++;
   bossIntro(e);

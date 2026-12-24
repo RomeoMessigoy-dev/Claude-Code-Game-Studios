@@ -211,7 +211,7 @@ Object.assign(UI, {
         ? b.B.ph
             .slice(1)
             .map(x => `<s style="left:${x.hp * 100}%"></s>`)
-            .join('') + `<q>${Array.from({ length: n }, (_, i) => `<i class="${i < (b.phase || 0) ? 'past' : ''}"></i>`).join('')}</q>`
+            .join('') + `<q>${Array.from({ length: n }, (_, i) => `<i class="${i < (b.ph || 0) ? 'past' : ''}"></i>`).join('')}</q>`
         : '',
     );
     setB(H.bbo, b.st === 'stagger' ? 1 : (b.po || 0) / (b.poMax || 1));

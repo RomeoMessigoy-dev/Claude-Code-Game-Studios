@@ -277,6 +277,33 @@ const SFX = {
     S.noise(0.06, 900, 0.2);
   },
   wind: S => S.noise(0.4, 900, 0.25, 0.6, 'bandpass', 2400),
+  whistle: S => {
+    S.tone(1500, 2300, 0.14, 'sine', 0.16);
+    S.tone(2300, 1700, 0.3, 'sine', 0.18, 0.15);
+    S.noise(0.4, 2600, 0.05, 6, 'bandpass', 2000);
+  },
+  ting: S => {
+    S.tone(2700, 2650, 0.5, 'sine', 0.13);
+    S.tone(4100, 4050, 0.3, 'sine', 0.06);
+  },
+  page: S => S.noise(0.14, 3800, 0.16, 0.7, 'bandpass', 1800),
+  scrape: S => S.noise(0.34, 2400, 0.22, 1.6, 'bandpass', 5200),
+  anvil: S => {
+    S.noise(0.03, 5200, 0.4, 0.7, 'highpass', 3000);
+    S.tone(1180, 1160, 0.9, 'triangle', 0.2);
+    S.tone(1770, 1750, 0.7, 'sine', 0.12);
+    S.tone(2950, 2900, 0.4, 'sine', 0.07);
+  },
+  toll: S => {
+    [73, 147, 175, 294, 440].forEach((f, i) => S.tone(f, f * 0.994, 3 - i * 0.4, 'sine', 0.34 / (i * 0.7 + 1)));
+    S.noise(0.05, 1400, 0.3, 0.7);
+  },
+  crash: S => {
+    S.noise(0.9, 6200, 0.24, 0.6, 'highpass', 3000);
+    S.tone(420, 380, 0.3, 'square', 0.03);
+  },
+  steam: S => S.noise(0.7, 5200, 0.2, 0.5, 'highpass', 2600),
+  bubble: S => [260, 340, 300, 420].forEach((f, i) => S.tone(f, f * 1.7, 0.07, 'sine', 0.12, i * 0.07)),
   glass: S => {
     [3100, 3900].forEach(f => S.tone(f, f * 0.8, 0.12, 'triangle', 0.09));
     S.noise(0.16, 4200, 0.2, 2);
