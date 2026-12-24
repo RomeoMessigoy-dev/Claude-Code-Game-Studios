@@ -144,7 +144,10 @@ const PAD = {
     this.brk = broke;
     set('light', 1, sail ? 'cannon' : broke ? 'finish' : G.wk(), '', sail ? 'Fire' : broke ? 'Finish it' : 'Attack. Hold for a heavy attack');
     this.el.light.e.classList.toggle('fin', !!broke);
-    set('heavy', sail || this.L.heavy, sail ? G.ship.ammo || 'round' : 'heavy', '', sail ? 'Change shot' : 'Heavy attack');
+    const fin = !sail && !broke && this.fin;
+    set('heavy', sail || this.L.heavy, sail ? G.ship.ammo || 'round' : fin ? 'finish' : 'heavy', '', sail ? 'Change shot' : fin ? 'Finish them' : 'Heavy attack');
+    this.el.heavy.e.classList.toggle('fin', !!fin);
+    if (!this.L.heavy) this.el.light.e.classList.toggle('fin', !!(broke || fin));
     set('dodge', 1, sail ? 'wheel' : 'dodge', '', sail ? 'Hard over' : 'Dodge');
     set('guard', 1, 'guard', '', sail ? 'Brace' : 'Block');
     set('jump', !sail, 'jump', '');
@@ -190,8 +193,14 @@ const PAD = {
       return;
     }
     set('light', 0, 0);
-    set('dodge', 0, 0, 0, p.stam <= 1);
-    set('guard', 0, 0, 0, p.gd !== undefined && p.gd < 12);
+    set('dodge', 0, 0, 0, p.tired);
+    set('guard', 0, 0, 0, p.tired);
+    // a staggered foe in reach turns the heavy button into a finisher
+    const fin = !!finTarget(p) && p.z <= 0;
+    if (this.fin !== fin) {
+      this.fin = fin;
+      this.sync();
+    }
     if (D) {
       set('s1', p.cd.s1 || 0, D.m[0].cd);
       set('s2', p.cd.s2 || 0, D.m[1].cd);

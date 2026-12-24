@@ -452,20 +452,33 @@ Object.assign(UI, {
       [0, 'Normal'],
       [1, 'Large'],
       [2, 'Larger'],
-    ])}</div><div class="it"><h3>How to fight</h3><p>${
-      In.touch
-        ? 'Tap attack for a combo. Hold it for a heavy blow.'
-        : 'Move with WASD or the arrows. J attacks, K is heavy, L or Shift dodges, Space jumps, I blocks, E uses. U, O, P and Y are shard powers. H breathes, G changes breath, R swaps weapon. Tab opens the menu, M the map, Q the crew.'
-    }</p><p>Block just before a blow lands to parry it, then attack to counter. Dodge at the last instant to slow everything but you. Jump in the middle of a combo to launch, and attack in the air. A heavy in the air plunges.</p></div><div class="it"><h3>Your voyage</h3><p>It saves on its own, in this browser only. A voyage code lets you keep a copy or move to another device.</p><div class="row"><button data-a="save:1">Save now</button><button data-a="code:out">Copy voyage code</button><button data-a="code:in">Use a code</button><button data-a="wipe:1">Abandon this voyage</button></div></div></div>`;
+    ])}</div><div class="it"><h3>How to fight</h3>${this.howTo()}</div><div class="it"><h3>Your voyage</h3><p>It saves on its own, in this browser only. A voyage code lets you keep a copy or move to another device.</p><div class="row"><button data-a="save:1">Save now</button><button data-a="code:out">Copy voyage code</button><button data-a="code:in">Use a code</button><button data-a="wipe:1">Abandon this voyage</button></div></div></div>`;
   },
 });
+/** The fighting rules, one line for each button, worded for the way you are playing. */
+UI.howTo = function () {
+  const t = In.touch,
+    k = (touch, key) => (t ? touch : `<kbd>${key}</kbd>`),
+    L = [
+      [G && G.wk ? G.wk() : 'blade', `${k('Tap attack', 'J')} for a string of blows. ${t ? 'Hold it' : '<kbd>K</kbd>'} for a heavy: it breaks guards, and hits harder the longer you gather it.`],
+      ['combo', `End a string with a heavy after two, three or four blows. Each gives a different last strike.`],
+      ['guard', `${k('Hold block', 'I')} to soak a blow. Raise it just before the blow lands to parry, then attack at once to counter.`],
+      ['dodge', `${k('Dodge', 'L')} with a direction to roll, without one to spring back. At the last instant the world slows for everyone but you. Attack out of it for a dash strike.`],
+      ['jump', `${k('Jump', 'Space')} in the middle of a string to launch them, and carry on in the air. A heavy up there plunges.`],
+      ['finish', `A foe with a mark overhead is ready to be finished. Stand close and press ${t ? 'attack' : '<kbd>K</kbd>'}.`],
+      ['breath', `The green bar is your wind. Dodges, heavies and blocked blows spend it. Run dry and you are slow until it returns.`],
+    ];
+  return `<ul class="how">${L.map(([i, s]) => `<li>${icon(i)}<span>${s}</span></li>`).join('')}</ul><p class="wn"><i class="am"></i>Amber on the ground can be blocked. <i class="rd"></i>Red cannot: move.</p>${
+    t ? '' : '<p><kbd>WASD</kbd> or arrows move, <kbd>E</kbd> uses, <kbd>U</kbd> <kbd>O</kbd> <kbd>P</kbd> <kbd>Y</kbd> are shard powers, <kbd>H</kbd> breathes, <kbd>G</kbd> changes breath, <kbd>R</kbd> swaps weapon, <kbd>Tab</kbd> menu, <kbd>M</kbd> map, <kbd>Q</kbd> crew.</p>'
+  }`;
+};
+const wepPics = new Map();
 /** Draw a weapon on its own, slantwise. */
 function drawWep(c, id) {
-  c.width = c.height = 48;
-  buf.fill(-1);
-  drawWeapon({ wpn: WEAPONS[id].look }, FX, FY, 145, 1.35);
-  const s = finishSprite(0);
-  c.getContext('2d').drawImage(s.c, 24 - s.c.width / 2, 24 - s.c.height / 2);
+  let s = wepPics.get(id);
+  if (!s) wepPics.set(id, (s = PUP.mkSlot()), FIG.alone(s, WEAPONS[id].look));
+  c.width = c.height = 72;
+  c.getContext('2d').drawImage(s.c, 0, 0, s.w, s.h, Math.round(36 - s.w / 2), Math.round(36 - s.h / 2), s.w, s.h);
 }
 let chartBase = null;
 /** The sea chart: only what you have seen, with flags, ships and rumours. Names stay readable at any size. */

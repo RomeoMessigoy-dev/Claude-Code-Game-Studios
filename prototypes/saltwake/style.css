@@ -40,6 +40,7 @@ body {
   user-select: none;
   -webkit-user-select: none;
   -webkit-text-size-adjust: 100%;
+  font-variant-ligatures: none;
 }
 body {
   position: fixed;
@@ -255,6 +256,15 @@ input[type='range'] {
 }
 .bar.stm.low i {
   background: #ff9d5a;
+}
+.bar.stm.wind {
+  animation: wind 0.12s 3 alternate;
+  outline: 2px solid #ff9d5a;
+}
+@keyframes wind {
+  to {
+    transform: translateX(4px);
+  }
 }
 .bar.brt {
   height: 7px;
@@ -1819,4 +1829,48 @@ canvas.f {
   .tb.fin {
     animation: none !important;
   }
+}
+
+/* the fighting rules */
+.how {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 9px;
+}
+.how li {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  gap: 10px;
+  align-items: start;
+  line-height: 1.38;
+}
+.how svg {
+  width: 24px;
+  height: 24px;
+  color: #ffd98a;
+}
+.how kbd,
+.how + .wn + p kbd {
+  font: 700 0.82em/1 var(--f);
+  padding: 2px 5px;
+  border-radius: 5px;
+  background: #0b2230;
+  color: #ffe9c4;
+}
+.wn i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin: 0 5px 0 0;
+  vertical-align: -1px;
+}
+.wn .am {
+  background: #ffb84a;
+}
+.wn .rd {
+  background: #ff5b4a;
+  margin-left: 6px;
 }

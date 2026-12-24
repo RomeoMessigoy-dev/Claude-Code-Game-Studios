@@ -151,6 +151,157 @@ addEventListener('keyup', e => {
 addEventListener('blur', () => In.clear());
 
 /* ---------- audio: everything is synthesised, nothing is loaded ---------- */
+/** Every named sound, built from tones and noise: S.tone(from, to, seconds, wave, loudness, delay), S.noise(seconds, from, loudness, sharpness, filter, to, delay). */
+const SFX = {
+  swing: S => S.noise(0.12, 1800, 0.16, 1, 'bandpass', 700),
+  heavy: S => S.noise(0.22, 900, 0.3, 0.8, 'bandpass', 250),
+  hit: S => {
+    S.noise(0.1, 1400, 0.4, 0.7);
+    S.tone(190, 60, 0.1, 'square', 0.16);
+  },
+  big: S => {
+    S.noise(0.34, 500, 0.6, 0.5, 'lowpass', 80);
+    S.tone(120, 32, 0.36, 'sine', 0.6);
+    S.noise(0.06, 2400, 0.3, 0.6);
+  },
+  parry: S => {
+    S.noise(0.05, 5200, 0.5, 0.8, 'highpass', 3000);
+    S.tone(2100, 1900, 0.5, 'triangle', 0.26);
+    S.tone(3150, 3050, 0.6, 'sine', 0.16);
+    S.tone(1390, 1370, 0.7, 'sine', 0.12);
+    S.tone(160, 60, 0.14, 'sine', 0.4);
+  },
+  block: S => {
+    S.noise(0.07, 1500, 0.4, 1.4);
+    S.tone(520, 300, 0.08, 'square', 0.1);
+    S.tone(170, 80, 0.1, 'sine', 0.3);
+  },
+  clang: S => {
+    S.noise(0.05, 3800, 0.4, 0.8);
+    S.tone(860, 820, 0.4, 'triangle', 0.2);
+    S.tone(1310, 1270, 0.5, 'sine', 0.13);
+    S.tone(120, 44, 0.24, 'sine', 0.5);
+  },
+  dodge: S => S.noise(0.17, 2600, 0.14, 0.8, 'bandpass', 800),
+  dash: S => {
+    S.noise(0.2, 900, 0.26, 0.7, 'bandpass', 3600);
+    S.tone(180, 90, 0.14, 'sine', 0.16);
+  },
+  hurt: S => {
+    S.tone(230, 90, 0.18, 'sawtooth', 0.18);
+    S.noise(0.12, 700, 0.4);
+    S.tone(110, 40, 0.2, 'sine', 0.5);
+  },
+  ko: S => {
+    S.noise(0.12, 2600, 0.5, 0.6, 'bandpass', 500);
+    S.tone(420, 70, 0.3, 'square', 0.1);
+    S.tone(90, 28, 0.42, 'sine', 0.6);
+  },
+  thud: S => {
+    S.noise(0.1, 240, 0.4, 0.8, 'lowpass', 90);
+    S.tone(90, 40, 0.12, 'sine', 0.34);
+  },
+  charged: S => {
+    S.tone(620, 1240, 0.16, 'triangle', 0.16);
+    S.tone(930, 1860, 0.2, 'sine', 0.1, 0.03);
+  },
+  tired: S => {
+    S.noise(0.3, 900, 0.16, 0.8, 'bandpass', 380);
+    S.tone(300, 150, 0.3, 'triangle', 0.12);
+  },
+  jump: S => {
+    S.tone(240, 460, 0.1, 'triangle', 0.1);
+    S.noise(0.08, 1200, 0.1);
+  },
+  land: S => S.noise(0.08, 260, 0.26),
+  step: S => S.noise(0.035, rnd.r(380, 560), 0.05, 0.9, 'lowpass', 160),
+  wade: S => S.noise(0.12, 1200, 0.07, 0.6, 'bandpass', 420),
+  ui: S => S.tone(660, 880, 0.05, 'triangle', 0.08),
+  coin: S => {
+    S.tone(990, 990, 0.06, 'square', 0.06);
+    S.tone(1320, 1320, 0.12, 'square', 0.06, 0.06);
+  },
+  level: S => [523, 659, 784, 1047].forEach((f, i) => S.tone(f, f, 0.2, 'triangle', 0.16, i * 0.09)),
+  news: S => [440, 554].forEach((f, i) => S.tone(f, f, 0.12, 'triangle', 0.1, i * 0.1)),
+  bell: S => [110, 220, 277, 440].forEach((f, i) => S.tone(f, f * 0.995, 2.4 - i * 0.4, 'sine', 0.22 / (i + 1))),
+  cannon: S => {
+    S.noise(0.5, 300, 0.8, 0.4, 'lowpass', 60);
+    S.tone(90, 28, 0.4, 'sine', 0.6);
+  },
+  splash: S => S.noise(0.35, 900, 0.25, 0.5, 'bandpass', 300),
+  thunder: S => S.noise(1.6, 220, 0.7, 0.3, 'lowpass', 40),
+  roar: S => {
+    S.tone(140, 50, 0.7, 'sawtooth', 0.3);
+    S.noise(0.7, 300, 0.4, 0.5);
+  },
+  gun: S => {
+    S.noise(0.05, 5000, 0.4, 0.5, 'highpass', 1800);
+    S.noise(0.2, 1500, 0.5, 0.5, 'bandpass', 200);
+    S.tone(190, 46, 0.12, 'square', 0.22);
+  },
+  reload: S => {
+    S.tone(1500, 1300, 0.03, 'square', 0.07);
+    S.tone(1100, 900, 0.04, 'square', 0.07, 0.09);
+  },
+  fire: S => S.noise(0.4, 500, 0.35, 0.5, 'bandpass', 1400),
+  ice: S => [2100, 2600, 3200].forEach((f, i) => S.tone(f, f * 0.9, 0.16, 'sine', 0.08, i * 0.03)),
+  storm: S => {
+    S.noise(0.2, 3400, 0.3, 3, 'bandpass', 800);
+    S.tone(900, 90, 0.15, 'sawtooth', 0.12);
+  },
+  water: S => S.noise(0.4, 500, 0.35, 0.8, 'lowpass', 1200),
+  stone: S => {
+    S.noise(0.3, 260, 0.6, 0.7, 'lowpass', 100);
+    S.tone(80, 40, 0.2, 'square', 0.16);
+  },
+  plant: S => {
+    S.noise(0.25, 1200, 0.18, 2, 'bandpass', 2400);
+    S.tone(150, 260, 0.2, 'triangle', 0.14);
+  },
+  ink: S => {
+    S.tone(300, 70, 0.3, 'sine', 0.25);
+    S.noise(0.2, 400, 0.2, 2);
+  },
+  light: S => [880, 1108, 1318].forEach((f, i) => S.tone(f, f, 0.2, 'sine', 0.08, i * 0.03)),
+  hush: S => S.tone(500, 80, 0.6, 'sine', 0.2),
+  metal: S => {
+    S.tone(1300, 900, 0.3, 'square', 0.07);
+    S.tone(1730, 1500, 0.4, 'triangle', 0.1);
+  },
+  beast: S => {
+    S.tone(170, 80, 0.4, 'sawtooth', 0.24);
+    S.noise(0.3, 400, 0.3, 1);
+  },
+  drum: S => {
+    S.tone(130, 45, 0.28, 'sine', 0.55);
+    S.noise(0.06, 900, 0.2);
+  },
+  wind: S => S.noise(0.4, 900, 0.25, 0.6, 'bandpass', 2400),
+  glass: S => {
+    [3100, 3900].forEach(f => S.tone(f, f * 0.8, 0.12, 'triangle', 0.09));
+    S.noise(0.16, 4200, 0.2, 2);
+  },
+};
+/** What a blow sounds like on landing, by what did the hitting. p is pitch. */
+const HITS = {
+  cut: (S, p) => {
+    S.noise(0.04, 5200 * p, 0.42, 0.7, 'highpass', 2600);
+    S.noise(0.13, 2600 * p, 0.4, 1.1, 'bandpass', 620);
+  },
+  blunt: (S, p) => {
+    S.noise(0.05, 1500 * p, 0.55, 0.7, 'bandpass', 500);
+    S.noise(0.1, 480 * p, 0.5, 0.8, 'lowpass', 140);
+  },
+  pierce: (S, p) => {
+    S.noise(0.03, 6200 * p, 0.4, 0.8, 'highpass', 3800);
+    S.noise(0.09, 1700 * p, 0.42, 2.2, 'bandpass', 900);
+    S.tone(700 * p, 240, 0.07, 'triangle', 0.14);
+  },
+  shot: (S, p) => {
+    S.noise(0.06, 3200 * p, 0.5, 0.7, 'bandpass', 700);
+    S.tone(320 * p, 80, 0.08, 'square', 0.14);
+  },
+};
 const Snd = {
   ac: null,
   vol: 0.6,
@@ -159,6 +310,8 @@ const Snd = {
   next: 0,
   mood: null,
   heat: 0,
+  at: {},
+  amp: 1,
   /** iPhones only allow sound after a touch, and stop it again after a call or a locked screen ('interrupted'). */
   unlock() {
     if (this.ac) {
@@ -171,7 +324,14 @@ const Snd = {
       this.ac = new A();
       this.out = this.ac.createGain();
       this.out.gain.value = this.vol;
-      this.out.connect(this.ac.destination);
+      // many blows at once would crackle: squeeze the loudest moments instead
+      const c = this.ac.createDynamicsCompressor();
+      c.threshold.value = -14;
+      c.ratio.value = 6;
+      c.attack.value = 0.002;
+      c.release.value = 0.12;
+      this.out.connect(c);
+      c.connect(this.ac.destination);
       this.mg = this.ac.createGain();
       this.mg.gain.value = this.mus * 0.35;
       this.mg.connect(this.ac.destination);
@@ -204,7 +364,7 @@ const Snd = {
     o.type = type;
     o.frequency.setValueAtTime(f0, t);
     o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d);
-    v.gain.setValueAtTime(g, t);
+    v.gain.setValueAtTime(g * this.amp, t);
     v.gain.exponentialRampToValueAtTime(0.001, t + d);
     o.connect(v);
     v.connect(bus || this.out);
@@ -222,108 +382,45 @@ const Snd = {
     b.Q.value = q;
     b.frequency.setValueAtTime(f, t);
     b.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + d);
-    v.gain.setValueAtTime(g, t);
+    v.gain.setValueAtTime(g * this.amp, t);
     v.gain.exponentialRampToValueAtTime(0.001, t + d);
     s.connect(b);
     b.connect(v);
     v.connect(bus || this.out);
     s.start(t, Math.random() * 0.5, d + 0.02);
   },
-  /** Play a named effect. Elements give each power its own voice. */
-  play(k) {
+  /** Play a named effect from the SFX table. The same one twice within a few hundredths of a second plays once. */
+  play(k, v = 1) {
     if (!this.ac || this.vol <= 0) return;
-    const T = this.tone.bind(this),
-      N = this.noise.bind(this);
-    (
-      ({
-        swing: () => N(0.12, 1800, 0.16, 1, 'bandpass', 700),
-        heavy: () => N(0.22, 900, 0.3, 0.8, 'bandpass', 250),
-        hit: () => {
-          N(0.1, 1400, 0.4, 0.7);
-          T(190, 60, 0.1, 'square', 0.16);
-        },
-        big: () => {
-          N(0.3, 500, 0.6, 0.5, 'lowpass', 90);
-          T(120, 35, 0.3, 'sine', 0.5);
-        },
-        parry: () => {
-          T(1900, 1400, 0.25, 'triangle', 0.28);
-          T(2700, 2500, 0.3, 'sine', 0.14);
-        },
-        block: () => N(0.08, 700, 0.3, 2),
-        dodge: () => N(0.16, 2600, 0.1, 0.8, 'bandpass', 900),
-        hurt: () => {
-          T(260, 110, 0.16, 'sawtooth', 0.16);
-          N(0.1, 600, 0.3);
-        },
-        jump: () => T(260, 470, 0.1, 'triangle', 0.1),
-        land: () => N(0.07, 260, 0.22),
-        ui: () => T(660, 880, 0.05, 'triangle', 0.08),
-        coin: () => {
-          T(990, 990, 0.06, 'square', 0.06);
-          T(1320, 1320, 0.12, 'square', 0.06, 0.06);
-        },
-        level: () => [523, 659, 784, 1047].forEach((f, i) => T(f, f, 0.2, 'triangle', 0.16, i * 0.09)),
-        news: () => [440, 554].forEach((f, i) => T(f, f, 0.12, 'triangle', 0.1, i * 0.1)),
-        bell: () => {
-          [110, 220, 277, 440].forEach((f, i) => T(f, f * 0.995, 2.4 - i * 0.4, 'sine', 0.22 / (i + 1)));
-        },
-        cannon: () => {
-          N(0.5, 300, 0.8, 0.4, 'lowpass', 60);
-          T(90, 28, 0.4, 'sine', 0.6);
-        },
-        splash: () => N(0.35, 900, 0.25, 0.5, 'bandpass', 300),
-        thunder: () => N(1.6, 220, 0.7, 0.3, 'lowpass', 40),
-        roar: () => {
-          T(140, 50, 0.7, 'sawtooth', 0.3);
-          N(0.7, 300, 0.4, 0.5);
-        },
-        gun: () => {
-          N(0.14, 2200, 0.45, 0.5, 'bandpass', 300);
-          T(220, 60, 0.08, 'square', 0.2);
-        },
-        fire: () => N(0.4, 500, 0.35, 0.5, 'bandpass', 1400),
-        ice: () => [2100, 2600, 3200].forEach((f, i) => T(f, f * 0.9, 0.16, 'sine', 0.08, i * 0.03)),
-        storm: () => {
-          N(0.2, 3400, 0.3, 3, 'bandpass', 800);
-          T(900, 90, 0.15, 'sawtooth', 0.12);
-        },
-        water: () => N(0.4, 500, 0.35, 0.8, 'lowpass', 1200),
-        stone: () => {
-          N(0.3, 260, 0.6, 0.7, 'lowpass', 100);
-          T(80, 40, 0.2, 'square', 0.16);
-        },
-        plant: () => {
-          N(0.25, 1200, 0.18, 2, 'bandpass', 2400);
-          T(150, 260, 0.2, 'triangle', 0.14);
-        },
-        ink: () => {
-          T(300, 70, 0.3, 'sine', 0.25);
-          N(0.2, 400, 0.2, 2);
-        },
-        light: () => [880, 1108, 1318].forEach((f, i) => T(f, f, 0.2, 'sine', 0.08, i * 0.03)),
-        hush: () => {
-          T(500, 80, 0.6, 'sine', 0.2);
-        },
-        metal: () => {
-          T(1300, 900, 0.3, 'square', 0.07);
-          T(1730, 1500, 0.4, 'triangle', 0.1);
-        },
-        beast: () => {
-          T(170, 80, 0.4, 'sawtooth', 0.24);
-          N(0.3, 400, 0.3, 1);
-        },
-        drum: () => {
-          T(130, 45, 0.28, 'sine', 0.55);
-          N(0.06, 900, 0.2);
-        },
-        wind: () => N(0.4, 900, 0.25, 0.6, 'bandpass', 2400),
-        glass: () => {
-          [3100, 3900].forEach(f => T(f, f * 0.8, 0.12, 'triangle', 0.09));
-          N(0.16, 4200, 0.2, 2);
-        },
-      })[k] || (() => {})
-    )();
+    const f = SFX[k],
+      now = this.ac.currentTime;
+    if (!f || now - (this.at[k] || -1) < 0.035) return;
+    this.at[k] = now;
+    this.amp = v;
+    f(this);
+    this.amp = 1;
+  },
+  /** A blow landing: what it was struck with, whether it was a heavy one, and how far into a combo it came. */
+  hit(kind, big, combo = 0) {
+    if (!this.ac || this.vol <= 0) return;
+    const now = this.ac.currentTime;
+    if (now - (this.at.hit || -1) < 0.02) return;
+    this.at.hit = now;
+    const p = (1 + Math.min(combo, 24) * 0.014) * rnd.r(0.94, 1.06),
+      h = HITS[kind] || HITS.blunt;
+    h(this, p, big);
+    if (big) {
+      this.tone(105 * p, 32, 0.32, 'sine', 0.62);
+      this.noise(0.26, 420, 0.42, 0.5, 'lowpass', 80);
+    } else this.tone(150 * p, 58, 0.09, 'sine', 0.3);
+  },
+  /** Air moving round a weapon: light blades hiss, great ones groan. */
+  swing(w, big, near = true) {
+    if (!this.ac || this.vol <= 0 || !near) return;
+    const f = ({ heavy: 620, spear: 1500, fists: 1150, blade: 2300 }[w] || 1700) * rnd.r(0.9, 1.12),
+      d = big ? 0.24 : w === 'fists' ? 0.09 : 0.13;
+    this.noise(d, f, big ? 0.3 : 0.17, 0.9, 'bandpass', f * 0.36);
+    if (w === 'heavy') this.tone(120, 62, 0.2, 'sine', 0.14);
   },
   /** Procedural score: `mood` is {root, scale, bpm, lead}; heat 0..1 adds drums and drive. */
   music(mood, heat) {

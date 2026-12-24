@@ -6,29 +6,46 @@ const swatch = (list, cur, a) =>
   list.map(c => `<button class="c ${c === cur ? 'on' : ''}" style="background:${c}" data-a="${a}:${c}" aria-label="colour ${c}"></button>`).join('');
 const opts = (list, cur, a) => list.map((c, i) => `<button class="${c === cur ? 'on' : ''}" data-a="${a}:${esc(c)}">${esc(c)}</button>`).join('');
 const faces = new Map();
-/** A look ready for its portrait. Kept per look, so drawing the same face again costs nothing. */
+let faceSlot = null;
+/** A look ready for its portrait: no weapon in the way of a face. Kept per look. */
 function faceLook(look, bare) {
   const k = lookId(look) + (bare ? 'b' : 'w');
   let L = faces.get(k);
   if (!L) {
     if (faces.size > 80) faces.delete(faces.keys().next().value);
-    faces.set(k, (L = Object.assign({}, look, { scale: 1.3, wpn: bare ? null : look.wpn })));
+    faces.set(k, (L = Object.assign({}, look, { scale: 1, wpn: bare ? null : look.wpn, cape: bare ? null : look.cape })));
   }
   return L;
 }
-/** Paint a character portrait into a canvas. */
-function portrait(cv, look, an = 'idle', t = 0, zoom = 1, flash) {
-  cv.width = cv.height = 48 / zoom;
+/** Paint a character into a canvas: zoom 2 is a close portrait of the head, zoom 1 the whole figure. */
+function portrait(cv, look, an = 'idle', t = 0, zoom = 1) {
+  const n = 96,
+    close = zoom > 1,
+    k = close ? 6 : 2.4,
+    oy = close ? 280 : 236,
+    P_ = [0, 0];
+  if (cv.width !== n) cv.width = cv.height = n;
   const g = cv.getContext('2d');
-  g.clearRect(0, 0, 99, 99);
-  const s = charFrame(faceLook(look, zoom > 1), an, t, flash);
-  g.drawImage(s.c, 24 / zoom + s.ox - (zoom > 1 ? 2 : 0), (zoom > 1 ? 52 : 45) / zoom + s.oy + (zoom > 1 ? 20 : 0));
+  g.imageSmoothingEnabled = false;
+  g.clearRect(0, 0, n, n);
+  const s = (faceSlot = PUP.still(faceSlot, faceLook(look, close), an, { k, oy, t: t + 0.9, th: 0.98 }));
+  if (close) {
+    RIG.at(RIG.J.C, P_);
+    g.drawImage(s.c, 0, 0, s.w, s.h, Math.round(n / 2 - (P_[0] - 176 + s.ox)) - 3, Math.round(n * 0.52 - (P_[1] - oy + s.oy)), s.w, s.h);
+  } else g.drawImage(s.c, 0, 0, s.w, s.h, Math.round(n / 2 - s.ox), Math.round(n - 5 - s.oy), s.w, s.h);
 }
+/** Good news waits until the fighting and the scenes are over, so nothing covers a captain. */
+const held = [];
+const fightOn = () => !!R.cine || !!(R.boss && !R.boss.dead && !R.boss.gone && !R.boss.peace);
 /** A short message. The same one twice in a row is counted instead of stacked. */
 const toast = (s, k = '', once) => {
   if (once) {
     if (G.flags['t' + once]) return;
     G.flags['t' + once] = 1;
+  }
+  if (k === 'big' && fightOn()) {
+    if (!held.includes(s)) held.push(s);
+    return;
   }
   const T_ = $('toasts'),
     old = T_.lastElementChild,

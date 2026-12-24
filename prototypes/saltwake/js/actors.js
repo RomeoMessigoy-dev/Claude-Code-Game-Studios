@@ -1,5 +1,6 @@
+/* PROTOTYPE - NOT FOR PRODUCTION
+   Saltwake actors: player control, crew, townsfolk, rival. */
 'use strict';
-/* Saltwake actors: player control, crew, townsfolk, rival. */
 const curWep = () => WEAPONS[(G.weps[G.eq[G.cur]] || G.weps[0]).id];
 const curWepS = () => G.weps[G.eq[G.cur]] || G.weps[0];
 const attachG = () => {
@@ -141,8 +142,8 @@ function dropLoot(x, y, lvl, n = 1) {
 /** Rewards and consequences for a defeated foe. */
 function onKill(v, m) {
   if (v.sparring) return;
-  giveXp(9 + v.lvl * 7 * (v.poMax > 40 ? 2.5 : 1));
-  dropLoot(v.x, v.y, v.lvl, v.poMax > 40 ? 5 : rnd.i(1, 2));
+  giveXp(9 + v.lvl * 7 * (v.elite ? 2.5 : 1));
+  dropLoot(v.x, v.y, v.lvl, v.elite ? 5 : rnd.i(1, 2));
   G.st.kills++;
   useXp(G.wk(), 2);
   if (m && SHARDS[G.shard] && m.el === SHARDS[G.shard].el) shardXp(2);
@@ -154,9 +155,9 @@ function onKill(v, m) {
   } else if (v.fac === 'pirate') {
     rep('free', 0.6);
     rep('pirate', -0.5);
-    if (v.poMax > 40) addBounty(60 + v.lvl * 20, 'pirate');
+    if (v.elite) addBounty(60 + v.lvl * 20, 'pirate');
   } else if (v.fac === 'choir') rep('choir', -1);
-  quest('kill', { type: v.type, fac: v.fac, isl: hereIsl(), elite: v.poMax > 40, tag: v.tag });
+  quest('kill', { type: v.type, fac: v.fac, isl: hereIsl(), elite: !!v.elite, tag: v.tag });
   if (v.tag) tagKilled(v);
 }
 function onPlayerHit(m, n) {
@@ -164,14 +165,16 @@ function onPlayerHit(m, n) {
   R.combo += n;
   R.comboT = TUNE.comboDrop;
   if (R.combo > G.st.combo) G.st.combo = R.combo;
-  p.ult = clamp((p.ult || 0) + 2.2 * n, 0, 100);
-  gainBreath(1.2 * n);
+  // one blow of a flurry is worth less than a whole swing
+  const w = n * clamp(m.d || 1, 0.3, 1);
+  p.ult = clamp((p.ult || 0) + 2.2 * w, 0, 100);
+  gainBreath(1.2 * w);
   const W = curWep(),
     S = G.shard && SHARDS[G.shard];
-  if (W.sp === 'leech') heal(p, p.max * 0.012 * n);
-  useXp(G.wk(), 0.35 * n);
-  if (S && m.el === S.el) shardXp(0.6 * n);
-  const t = nearestFoe(p, 70);
+  if (W.sp === 'leech') heal(p, p.max * 0.012 * w);
+  useXp(G.wk(), 0.35 * w);
+  if (S && m.el === S.el) shardXp(0.6 * w);
+  const t = R.vic && !R.vic.dead ? R.vic : nearestFoe(p, 70);
   if (t) {
     if (W.sp === 'burn' || (G.shard === 'kiln' && m.big)) addFx(t, 'burn', 3, p);
     if (W.sp === 'bleed') addFx(t, 'bleed', 3, p);
@@ -181,12 +184,12 @@ function onPlayerHit(m, n) {
     }
     if (W.sp === 'storm' && rnd() < 0.4 && m.k !== 'chain') fireMove(p, { k: 'chain', el: 'storm', rg: 80, n: 2, d: 0.4, kb: 10 });
   }
-  if (G.shard === 'thunderhead' && R.combo % 5 === 0 && t && m.el !== 'storm') blast(p, { d: 0.8, kb: 40, el: 'storm' }, t.x, t.y, 0.05, 22);
+  if (G.shard === 'thunderhead' && R.combo % 5 === 0 && t && m.el !== 'storm') blast(p, { k: 'rain', d: 0.8, kb: 40, el: 'storm' }, t.x, t.y, 0.05, 22);
   if (W.sp === 'bell' && m.big && !m.echo)
     R.haz.push({
       k: 'ring',
       own: p,
-      m: { d: 0.7, kb: 90, sp: 240, el: 'bell', echo: 1 },
+      m: { k: 'ring', d: 0.7, kb: 90, sp: 240, el: 'bell', echo: 1 },
       x: p.x,
       y: p.y,
       t: 0,
@@ -233,32 +236,190 @@ function mkPlayer(x, y) {
   p.hp = G.hp ? clamp(G.hp, 1, p.max) : p.max;
   return p;
 }
-function aimAssist(p, mvv) {
+/**
+ * Who a blow should go for: whoever the stick points at, otherwise whoever is nearest, with a little loyalty
+ * to the last one so a combo does not wander off. Turns the player and returns the target.
+ */
+function aimAssist(p, mvv, far) {
+  const r = far || (/gun|spear/.test(G.wk()) ? 200 : 122),
+    sa = mvv.m > 0.3 ? Math.atan2(mvv.y, mvv.x) : null;
   let b = null,
     bs = 1e9;
   for (const v of R.ents) {
-    if (!hostile(p, v)) continue;
-    const d = dist(p, v);
-    if (d > 130) continue;
-    const a = mvv.m > 0.3 ? Math.abs(angDiff(Math.atan2(mvv.y, mvv.x), angTo(p, v))) * 40 : 0,
-      s = d + a - (v.kind === 'boss' ? 12 : 0);
+    if (!hostile(p, v) || v.st === 'held') continue;
+    const d = dist(p, v) - v.rad;
+    if (d > r) continue;
+    let s = d;
+    if (sa !== null) {
+      const q = Math.abs(angDiff(sa, angTo(p, v)));
+      if (q > 1.25 && d > 24) continue;
+      s += q * 46;
+    }
+    if (v === R.tgt) s -= 16;
+    if (v.kind === 'boss') s -= 10;
+    if (v.st === 'stagger') s -= 14;
     if (s < bs) {
       bs = s;
       b = v;
     }
   }
-  if (b && !(mvv.m > 0.3 && bs > 130)) p.aim = angTo(p, b);
-  else if (mvv.m > 0.2) p.aim = Math.atan2(mvv.y, mvv.x);
+  if (b) p.aim = angTo(p, b);
+  else if (sa !== null) p.aim = sa;
   p.f = Math.cos(p.aim) >= -0.01 ? 1 : -1;
+  R.tgt = b;
+  if (b && b.kind === 'foe') R.foeC = b;
   return b;
 }
-const elWep = m => {
-  const W = curWep(),
-    sp = { burn: 'kiln', storm: 'storm', frost: 'frost', slow: 'hush', bleed: 'glass', bell: 'bell', tide: 'tide' }[W.sp];
-  const key = m.an + m.k + m.d + G.weps[G.eq[G.cur]].id;
-  elWep.c = elWep.c || {};
-  return elWep.c[key] || (elWep.c[key] = Object.assign({}, m, { el: m.el || sp || (W.k === 'fists' ? 'fist' : 'steel'), rg: (m.rg || 0) * W.rg }));
+const elWepC = new Map();
+/** A move as the weapon in hand makes it: its element and its reach. */
+function elWep(m) {
+  const W = curWep();
+  let c = elWepC.get(W);
+  if (!c) elWepC.set(W, (c = new Map()));
+  let r = c.get(m);
+  if (!r) {
+    const sp = { burn: 'kiln', storm: 'storm', frost: 'frost', slow: 'hush', bleed: 'glass', bell: 'bell', tide: 'tide' }[W.sp];
+    c.set(m, (r = Object.assign({}, m, { el: m.el || sp || (W.k === 'fists' ? 'fist' : 'steel'), rg: (m.rg || 0) * W.rg })));
+  }
+  return r;
+}
+MV.rise3 = Object.assign({}, MV.rise, { lift: 310, d: 1.45, self: 200 });
+/** Lava, deep water, air: what the ground is doing to the player. Returns true if it killed them. */
+function playerGround(p, dt, tile, deep, reef) {
+  if (tile === T.LAVA && p.z <= 0 && !(p.lvT > R.t)) {
+    p.lvT = R.t + 0.5;
+    p.hp -= p.max * 0.06;
+    addFx(p, 'burn', 2, nature(p, 'The lava'));
+    R.hurtT = 0.25;
+    Snd.play('fire');
+    num(p.x, p.y, 30, 'Hot!', '#ffb347');
+    if (p.hp <= 0) return die(p, nature(p, 'The lava')), true;
+  }
+  if (p.stam === undefined) p.stam = 100;
+  if (deep) {
+    p.stam -= (G.shard === 'undertow' ? 0 : G.shard === 'quarry' ? 16 : 8) * dt;
+    if (p.stam <= 0) {
+      p.stam = 8;
+      p.hp -= p.max * 0.08;
+      R.hurtT = 0.3;
+      Snd.play('hurt');
+      toast('You are going under. Find a beach!', '', 'drown');
+      if (p.hp <= 0) return die(p, nature(p, 'The sea')), true;
+    }
+    if (often(9, dt)) part(p.x + rnd.r(-6, 6), p.y, 0, { c: '#e4f6f2', vz: 30, l: 0.3 });
+  } else if (p.stamT > 0) p.stamT -= dt;
+  else p.stam = Math.min(100, p.stam + TUNE.stamRegen * (p.st === 'guard' ? 0.3 : p.tired ? 0.8 : 1) * dt);
+  if (p.tired && p.stam > 30) p.tired = 0;
+  if (reef) {
+    p.air = (p.air === undefined ? 100 : p.air) - (G.shard === 'undertow' ? 0.75 : 1.5) * dt;
+    if (often(5, dt)) part(p.x + p.f * 5, p.y, 26, { c: '#bfe9f5', vz: 26, l: 1, s: 2 });
+    if (p.air <= 0) {
+      p.air = 0;
+      p.hp -= p.max * 0.09 * dt;
+      R.hurtT = Math.max(R.hurtT, 0.12);
+      if (p.hp <= 0) return die(p, nature(p, 'The deep')), true;
+    }
+  } else p.air = 100;
+  return false;
+}
+/** Too winded for that: say so on the stamina bar. */
+const winded = p => {
+  R.windT = 0.5;
+  Snd.play('tired');
 };
+function startDodge(p, mvv) {
+  const st = mvv.m > 0.2,
+    b = st ? null : nearestFoe(p, 150),
+    a = st ? Math.atan2(mvv.y, mvv.x) : b ? angTo(b, p) : p.aim + Math.PI;
+  p.st = 'dodge';
+  p.t = 0;
+  p.mv = null;
+  p.pd = 0;
+  p.dgX = p.x;
+  p.dgY = p.y;
+  p.hold = 0;
+  p.hld = 0;
+  p.slip = st ? 0 : 1; // no direction held: spring back, still facing the danger
+  p.dgT = st ? TUNE.dodgeT : 0.3;
+  if (!p.slip) {
+    p.aim = a;
+    p.f = Math.cos(a) >= -0.01 ? 1 : -1;
+  } else if (b) {
+    p.aim = angTo(p, b);
+    p.f = b.x > p.x ? 1 : -1;
+  }
+  const v = TUNE.dodgeV * (p.z > 0 ? 1.15 : 1) * (p.form === 'heron' ? 1.2 : 1);
+  p.vx = Math.cos(a) * v;
+  p.vy = Math.sin(a) * v * 0.85;
+  p.mx = p.my = 0;
+  p.dashT = R.t + p.dgT + 0.14;
+  p.hotT = R.t;
+  spend(p, TUNE.stamDodge);
+  R.habit.dodge++;
+  Snd.play('dodge');
+  VFX.dust(p.x, p.y, 5, 46);
+  if (G.shard === 'mirror')
+    R.haz.push({ k: 'blast', own: p, m: { k: 'rain', d: 0.8, kb: 80, el: 'glass' }, x: p.x, y: p.y, t: 0, dur: 0.9, delay: 0.6, rad: 30, el: EL.glass });
+}
+/** The next light blow: a counter, a dash attack, an air strike or the next one of the string. */
+function lightAttack(p, S, mvv, dash) {
+  const t = aimAssist(p, mvv);
+  if (p.counter > 0) {
+    p.counter = 0;
+    p.inv = Math.max(p.inv, 0.32);
+    p.cn = 0;
+    startMove(p, elWep(MV.counter), t);
+    gainBreath(6);
+  } else if (p.z > 6) {
+    if ((p.air2 = (p.vz < -260 ? 0 : p.air2 || 0) + 1) < 7) {
+      p.vz = Math.max(p.vz, 78);
+      startMove(p, elWep(MV[S.a[(p.air2 - 1) % S.a.length]]), t);
+    }
+    return;
+  } else if (dash) {
+    p.dashT = 0;
+    p.cn = 1;
+    p.ci = 0;
+    startMove(p, elWep(MV[S.d]), t);
+  } else {
+    const on = R.t < (p.chainT || 0);
+    p.ci = on ? ((p.ci || 0) + 1) % S.l.length : 0;
+    p.cn = on ? (p.cn || 0) + 1 : 1;
+    startMove(p, elWep(MV[S.l[p.ci]]), t);
+    if (p.ci === S.l.length - 1 && ((G.mast[G.wk()] | 0) >= 6 || curWep().sp === 'tide')) p.wv = 1;
+  }
+  p.chainT = R.t + p.wd + p.rc + (p.hold || 0) + 0.4;
+}
+function heavyAttack(p, S, mvv) {
+  const v = p.z <= 0 && finTarget(p);
+  if (v) return startFinisher(p, v);
+  const t = aimAssist(p, mvv);
+  if (p.z > 6) {
+    p.st = 'plunge';
+    p.t = 0;
+    p.vz = -440;
+    p.vx *= 0.4;
+    p.vy *= 0.4;
+    p.mv = null;
+    if (t && dist(p, t) < 70) {
+      // come down on them, not beside them
+      p.vx = (t.x - p.x) * 4;
+      p.vy = (t.y - p.y) * 4;
+    }
+    Snd.play('heavy');
+    return;
+  }
+  const end = (p.cn || 0) >= 2 && R.t < (p.chainT || 0);
+  p.cn = 0;
+  p.ci = -1;
+  startMove(p, elWep(MV[end ? S.e : S.h]), t);
+  if (end) {
+    p.chg = 0;
+    useNote(ENDER[G.wk()], elOf(p.mv).c);
+  }
+  spend(p, TUNE.stamHeavy);
+}
+const ENDER = { blade: 'Slack Water', heavy: 'Millstone', spear: 'Six Bells', fists: 'Drum Roll', gun: 'Fan the Hammer' };
 function updPlayer(p, dt) {
   const mvv = In.move(),
     z = R.z,
@@ -266,7 +427,7 @@ function updPlayer(p, dt) {
     tile = typeAt(z, p.x, p.y),
     deep = !water && tile === T.DEEP && p.z <= 0;
   p.mode = 'swim';
-  const hush = R.hush > 0;
+  if (p.st === 'exec') return;
   if (p.formT > 0 && (p.formT -= dt) <= 0) {
     p.form = null;
     p.look = G.look;
@@ -275,164 +436,115 @@ function updPlayer(p, dt) {
   }
   for (const k in p.cd) if (p.cd[k] > 0) p.cd[k] -= dt;
   if (R.comboT > 0 && (R.comboT -= dt) <= 0) R.combo = 0;
+  if (R.windT > 0) R.windT -= dt;
   if (G.shard === 'lantern' && isNight() && !R.boss) p.hp = Math.min(p.max, p.hp + p.max * 0.004 * dt);
-  if (hasRole('Surgeon') && !nearestFoe(p, 200)) p.hp = Math.min(p.max, p.hp + p.max * 0.02 * dt);
+  const near = nearestFoe(p, 200),
+    nd = near ? dist(p, near) : 1e9;
+  if (hasRole('Surgeon') && !near) p.hp = Math.min(p.max, p.hp + p.max * 0.02 * dt);
   if (p.hp < p.max * 0.3 && !R.boss && inTown()) p.hp += p.max * 0.01 * dt;
-  if (tile === T.LAVA && p.z <= 0 && !(p.lvT > R.t)) {
-    p.lvT = R.t + 0.5;
-    p.hp -= p.max * 0.06;
-    addFx(p, 'burn', 2, nature(p, 'The lava'));
-    Snd.play('fire');
-    num(p.x, p.y, 30, 'Hot!', '#ffb347');
-    if (p.hp <= 0) return die(p, nature(p, 'The lava'));
-  }
-  // breath of air: swimming tires you, diving uses air
-  if (deep) {
-    p.stam = (p.stam === undefined ? 100 : p.stam) - (G.shard === 'undertow' ? 0 : G.shard === 'quarry' ? 16 : 8) * dt;
-    if (p.stam <= 0) {
-      p.stam = 8;
-      p.hp -= p.max * 0.08;
-      Snd.play('hurt');
-      if (p.hp <= 0) return die(p, nature(p, 'The sea'));
-    }
-    if (rnd() < 0.2) part(p.x, p.y, 0, { c: '#e4f6f2', vz: 30, l: 0.3 });
-  } else p.stam = Math.min(100, (p.stam === undefined ? 100 : p.stam) + 30 * dt);
-  if (water) {
-    p.air = (p.air === undefined ? 100 : p.air) - (G.shard === 'undertow' ? 0.75 : 1.5) * dt;
-    if (rnd() < 0.08) part(p.x + p.f * 5, p.y, 26, { c: '#bfe9f5', vz: 26, l: 1, s: 2 });
-    if (p.air <= 0) {
-      p.air = 0;
-      p.hp -= p.max * 0.09 * dt;
-      if (p.hp <= 0) return die(p, nature(p, 'The deep'));
-    }
-  } else p.air = 100;
+  if (R.foeC && (R.foeC.dead || R.foeC.gone || !R.foeC.alert || dist(R.foeC, p) > 210)) R.foeC = near && near.kind === 'foe' && near.alert && nd < 170 ? near : null;
+  if (playerGround(p, dt, tile, deep, water)) return;
   if (p.fx.stun > 0 || p.dead) return;
+
+  /* What can happen right now. A press waits a moment in the buffer (In.peek), so nothing pressed mid-swing is lost;
+     a finished blow gives way first to guards, jumps and powers, then to the next blow, and last to walking off. */
   const atk = p.st === 'atk',
-    free = p.st === 'idle' || p.st === 'land',
-    cancel = atk && p.fired;
-  const wk = p.form === 'bear' ? 'fists' : G.wk(),
-    S = STYLE[wk];
-  // A press only counts once it can happen; until then it waits (see In.peek), so nothing is lost mid-swing.
-  if (In.peek('dodge') && (free || atk || p.st === 'guard' || (p.st === 'hurt' && p.t > 0.12))) {
+    since = atk && p.fired ? p.t - p.wd - (p.hold || 0) : -1,
+    free = p.st === 'idle' || p.st === 'land' || p.st === 'parry',
+    soft = since >= 0.03,
+    chain = since >= p.rc * TUNE.chain,
+    guard = p.st === 'guard',
+    roll = p.st === 'dodge' && p.t > 0.13,
+    dash = p.z <= 0 && R.t < (p.dashT || 0) && (roll || free),
+    S = STYLE[p.form === 'bear' ? 'fists' : G.wk()],
+    B = TUNE.buffer;
+
+  if (In.peek('dodge', B) && !deep && (free || atk || guard || (p.st === 'hurt' && p.t > 0.1) || (p.st === 'knock' && p.z <= 0 && p.t > 0.34) || p.st === 'getup')) {
     In.eat('dodge');
-    const a = mvv.m > 0.2 ? Math.atan2(mvv.y, mvv.x) : p.f > 0 ? 0 : Math.PI;
-    p.st = 'dodge';
-    p.t = 0;
-    p.mv = null;
-    p.pd = 0;
-    p.hold = 0;
-    p.aim = a;
-    p.f = Math.cos(a) >= -0.01 ? 1 : -1;
-    p.vx = Math.cos(a) * TUNE.dodgeV * (p.z > 0 ? 1.2 : 1);
-    p.vy = Math.sin(a) * TUNE.dodgeV * 0.85;
-    R.habit.dodge++;
-    Snd.play('dodge');
-    for (let i = 0; i < 5; i++) part(p.x, p.y, 1, { c: '#e6d9be', vz: 18, l: 0.3, s: 3 });
-    if (G.shard === 'mirror')
-      R.haz.push({ k: 'blast', own: p, m: { d: 0.8, kb: 80, el: 'glass' }, x: p.x, y: p.y, t: 0, dur: 0.9, delay: 0.6, rad: 30, el: EL.glass });
-    return;
+    if (p.tired) winded(p);
+    else return startDodge(p, mvv);
   }
   // a quick tap raises the guard for as long as a parry takes; holding keeps it up
-  if ((In.down('guard') || In.peek('guard', 220)) && (free || cancel) && p.z <= 0) {
+  if ((In.down('guard') || In.peek('guard', 220)) && !guard && (free || soft || (atk && !p.fired && p.t < p.wd * 0.5)) && p.z <= 0 && !deep) {
     In.eat('guard');
-    if (p.st !== 'guard') {
+    if (p.tired) R.windT > 0 || winded(p);
+    else {
       p.st = 'guard';
-      p.t = 0;
+      // hammering the button is not timing: a guard raised again at once has almost no parry in it
+      p.t = R.t - (p.gdT || -9) < 0.5 ? TUNE.parryWin * 0.6 : 0;
+      p.gdT = R.t;
       p.mv = null;
+      p.hold = 0;
+      p.hld = 0;
       R.habit.guard++;
-      const b = nearestFoe(p, 120);
-      if (b) {
-        p.aim = angTo(p, b);
-        p.f = b.x > p.x ? 1 : -1;
-      }
+      const b = nearestFoe(p, 130);
+      if (b) p.aim = angTo(p, b);
+      p.f = Math.cos(p.aim) >= -0.01 ? 1 : -1;
     }
   }
   if (p.st === 'guard') {
-    const b = nearestFoe(p, 140);
-    if (b) {
-      p.aim = angTo(p, b);
-      p.f = b.x > p.x ? 1 : -1;
-    } else if (mvv.m > 0.3) {
-      p.aim = Math.atan2(mvv.y, mvv.x);
-    }
+    p.hotT = R.t;
+    const b = nearestFoe(p, 150);
+    if (b) p.aim += clamp(angDiff(p.aim, angTo(p, b)), -14 * dt, 14 * dt);
+    else if (mvv.m > 0.3) p.aim = Math.atan2(mvv.y, mvv.x);
+    p.f = Math.cos(p.aim) >= -0.01 ? 1 : -1;
     if (!In.down('guard') && p.t > 0.2) {
       p.st = 'idle';
       p.t = 0;
     }
   }
-  if (In.peek('light') && (free || cancel || p.st === 'guard')) {
+  const act = free || chain || guard || roll;
+  if (In.peek('light', B) && act && !deep) {
     In.eat('light');
-    aimAssist(p, mvv);
-    if (p.counter > 0) {
-      p.counter = 0;
-      p.inv = 0.3;
-      startMove(p, MV.counter);
-      gainBreath(6);
-    } else if (p.z > 6) {
-      if ((p.air2 = (p.vz < -260 ? 0 : p.air2 || 0) + 1) < 7) {
-        p.vz = Math.max(p.vz, 74);
-        startMove(p, elWep(MV[S.a]));
-      }
-    } else {
-      p.ci = R.t - (p.lastL || 0) < 0.75 ? ((p.ci || 0) + 1) % S.l.length : 0;
-      const m = elWep(MV[S.l[p.ci]]);
-      startMove(p, m);
-      if (p.ci === S.l.length - 1 && ((G.mast[wk] | 0) >= 6 || curWep().sp === 'tide')) p.wv = 1;
-    }
-    p.lastL = R.t + 0.3;
-    return;
+    return lightAttack(p, S, mvv, dash);
+  }
+  if (In.peek('heavy', B) && act && !deep) {
+    In.eat('heavy');
+    return heavyAttack(p, S, mvv);
   }
   if (p.wv && p.fired) {
     p.wv = 0;
     fireMove(p, { k: 'wave', el: curWep().sp === 'tide' ? 'tide' : elWep(MV[S.l[0]]).el, sp: 260, rad: 14, rg: 130, d: 0.8, kb: 60 });
   }
-  if (In.peek('heavy') && (free || cancel || p.st === 'guard')) {
-    In.eat('heavy');
-    aimAssist(p, mvv);
-    if (p.z > 6) {
-      p.st = 'plunge';
-      p.t = 0;
-      p.vz = -430;
-      Snd.play('heavy');
-    } else startMove(p, elWep(MV[S.h]));
-    return;
-  }
-  if (In.peek('jump')) {
-    if (cancel && p.z <= 0 && p.mv && p.mv.d) {
+  if (In.peek('jump', B)) {
+    if (soft && p.z <= 0 && p.mv && p.mv.d) {
       In.eat('jump');
-      aimAssist(p, mvv);
-      startMove(p, elWep((G.mast[wk] | 0) >= 3 ? Object.assign({}, MV.rise, { lift: 290 }) : MV.rise));
+      const t = aimAssist(p, mvv);
+      startMove(p, elWep((G.mast[G.wk()] | 0) >= 3 ? MV.rise3 : MV.rise), t);
       p.air2 = 0;
       return;
     }
-    if ((free || p.st === 'guard') && (p.z <= 0 || (G.shard === 'heron' && (p.jumps | 0) < 2)) && !deep) {
+    if ((free || guard || roll) && (p.z <= 0 || (G.shard === 'heron' && (p.jumps | 0) < 2)) && !deep) {
       In.eat('jump');
       p.vz = TUNE.jumpV;
       p.z = Math.max(p.z, 0.1);
       p.jumps = (p.jumps | 0) + 1;
       p.air2 = 0;
       p.st = 'idle';
+      if (roll) {
+        // out of a roll the jump keeps its speed
+        p.vx *= 0.55;
+        p.vy *= 0.55;
+      }
+      VFX.dust(p.x, p.y, 4, 36);
       Snd.play('jump');
     }
   }
-  if (G.shard && (free || cancel)) {
+  if (G.shard && (free || soft || guard)) {
     const D = SHARDS[G.shard],
       sv = G.shards[G.shard];
-    ['s1', 's2', 's3'].forEach((k, i) => {
-      if (In.hit(k)) {
-        if (sv.lv < [1, 2, 4][i]) {
-          toast(`${D.m[i].nm} opens at shard mastery ${[1, 2, 4][i]}`);
-          return;
-        }
-        if (p.cd[k] > 0) return;
-        castShard(p, D.m[i], k, mvv);
-      }
-    });
+    for (let i = 0; i < 3; i++) {
+      const k = 's' + (i + 1),
+        lv = [1, 2, 4][i];
+      if (!In.hit(k)) continue;
+      if (sv.lv < lv) toast(`${D.m[i].nm} opens at shard mastery ${lv}`);
+      else if (!(p.cd[k] > 0)) return castShard(p, D.m[i], k, mvv);
+    }
     if (In.hit('ult')) {
       if (sv.lv < 3) toast('The great peal opens at shard mastery 3');
       else if (p.ult >= 100) {
         p.ult = 0;
-        ultCine(p, D, mvv);
+        return ultCine(p, D, mvv);
       } else toast('Peal not ready: land more hits');
     }
   }
@@ -445,55 +557,63 @@ function updPlayer(p, dt) {
       UI.hud(1);
     }
   }
-  if (In.peek('swap') && G.eq[1] !== null && G.eq[1] !== undefined && (free || cancel)) {
+  if (In.peek('swap') && G.eq[1] !== null && G.eq[1] !== undefined && (free || soft)) {
     In.eat('swap');
     G.cur = 1 - G.cur;
     derive();
+    p.hotT = R.t;
+    p.cn = 0;
+    p.chainT = 0;
     Snd.play('metal');
+    VFX.add({ k: 'pop', x: p.x, y: p.y, z: 14, r: 18, dur: 0.18, c: '#ffe9c0' });
     UI.hud(1);
     toast(curWep().n);
   }
   if (In.hit('use')) interact();
-  // travel
-  const can = free || p.st === 'plunge';
-  if (mvv.m > 0.12 && (can || p.st === 'guard')) {
-    const engaged = nearestFoe(p, 170);
-    p.run = engaged ? 0 : (p.run || 0) + dt;
-    let sp =
-      (engaged ? 92 : p.run > 0.7 ? TUNE.sprint : TUNE.walk + 22) *
-      (p.st === 'guard' ? 0.4 : 1) *
-      (deep ? 0.62 : water ? 0.8 : tile === T.SHAL ? 0.8 : 1) *
+  movePlayer(p, dt, mvv, { tile, deep, water, foe: nd < 170 && near.alert, since });
+}
+/** Travel. Speed builds and fades instead of switching, a little on sand and stone, a lot on ice and under water. */
+function movePlayer(p, dt, mvv, o) {
+  if (p.st === 'atk' && mvv.m > 0.3 && o.since > p.rc * 0.66) {
+    p.st = 'idle';
+    p.t = 0;
+    p.hold = 0;
+  }
+  const can = p.st === 'idle' || p.st === 'land' || p.st === 'plunge' || p.st === 'guard' || p.st === 'parry',
+    go = can && mvv.m > 0.12 && !(p.fx.root > 0);
+  p.mx = p.mx || 0;
+  p.my = p.my || 0;
+  if (!can) {
+    p.mx = p.my = 0;
+    p.run = 0;
+    return;
+  }
+  p.run = go && !o.foe && p.st !== 'guard' ? (p.run || 0) + dt : 0;
+  const sp = go
+    ? (o.foe ? TUNE.engaged : p.run > 0.45 ? TUNE.sprint : TUNE.walk) *
+      (p.st === 'guard' ? 0.45 : 1) *
+      (o.deep ? 0.6 : o.water ? 0.85 : o.tile === T.SHAL && p.z <= 0 ? 0.8 : 1) *
       (p.fx.slow > 0 ? 0.6 : 1) *
       (p.form === 'heron' ? 1.35 : 1) *
       (R.set && R.set.k === 'flood' ? 0.82 : 1) *
-      mvv.m;
-    if (p.fx.root > 0) sp = 0;
-    if ((tile === T.ICE && p.z <= 0) || water) {
-      p.vx += mvv.x * sp * 5.5 * dt;
-      p.vy += mvv.y * sp * 4.6 * dt;
-      const v = hypot(p.vx, p.vy);
-      if (v > sp * 1.25) {
-        p.vx *= (sp * 1.25) / v;
-        p.vy *= (sp * 1.25) / v;
-      }
-      if (tile === T.ICE) {
-        p.vx *= 1 + 7 * dt;
-        p.vy *= 1 + 7 * dt;
-      }
-    } else moveIn(z, p, mvv.x * sp * dt, mvv.y * sp * 0.85 * dt, 'swim');
+      mvv.m
+    : 0;
+  const slick = o.tile === T.ICE && p.z <= 0,
+    k = slick ? (go ? 2.6 : 1.1) : o.water || o.deep ? (go ? 5 : 3) : p.z > 0 ? 6 : go ? 17 : 22,
+    u = 1 - Math.exp(-k * dt);
+  p.mx += (mvv.x / (mvv.m || 1) * sp - p.mx) * u;
+  p.my += (mvv.y / (mvv.m || 1) * sp - p.my) * u;
+  const v = hypot(p.mx, p.my);
+  if (v > 2) moveIn(R.z, p, p.mx * dt, p.my * 0.85 * dt, 'swim');
+  else p.mx = p.my = 0;
+  if (go) {
     if (p.st !== 'guard') {
       p.aim = Math.atan2(mvv.y, mvv.x);
       if (Math.abs(mvv.x) > 0.15) p.f = mvv.x > 0 ? 1 : -1;
     }
     p.mvA = R.t;
     p.mvS = sp;
-    if (p.run > 0.7 && p.z <= 0 && rnd() < 0.16 && !water) part(p.x, p.y, 1, { c: tile <= 1 ? '#e4f6f2' : '#d9c8a4', vz: 20, l: 0.3, s: 2 });
-    const sf = Math.floor(p.at * 4.4);
-    if (sf !== p.sf && p.z <= 0) {
-      p.sf = sf;
-      if (tile <= 1 && rnd() < 0.5) Snd.play('splash');
-    }
-  } else p.run = 0;
+  } else if (v > 14 && !slick) p.mvA = R.t; // the last step still gets walked
 }
 function castShard(p, m, k, mvv) {
   const t = aimAssist(p, mvv),
@@ -689,14 +809,13 @@ function aiCrew(e, dt) {
   const t = d < 230 && !(R.boss && R.boss.peace) && nearestFoe(e, G.shard === 'hush' ? 200 : 150);
   e.think -= dt;
   if (t) {
-    const danger = R.haz.find(h => h.own && h.own.team !== 'player' && (h.k === 'blast' || h.k === 'zone') && h.rad && dist(h, e) < h.rad + 6);
-    if (danger && often(3.6, dt)) {
-      const a = angTo(danger, e);
-      e.vx = Math.cos(a) * 200;
-      e.vy = Math.sin(a) * 160;
-      e.st = 'dodge';
-      e.t = 0;
-      return;
+    e.alert = 1;
+    e.tgt = t;
+    e.hotT = R.t;
+    const danger = underFire(e);
+    if (danger && (e.dodgeT || 0) < R.t && often(5, dt)) {
+      e.dodgeT = R.t + 0.8;
+      return hop(e, danger, 260);
     }
     const m = e.next || (e.next = pickMove(e, dist(e, t))),
       rc = reach(m);
@@ -704,11 +823,15 @@ function aiCrew(e, dt) {
     if (dist(e, t) < rc && e.think <= 0) {
       startMove(e, m, t);
       e.next = null;
-      e.think = rnd.r(0.4, 1.1);
+      // light blows run together, then a breather
+      e.think = !e.cre && e.sty !== 'cast' && e.step < STYLE[e.sty].l.length ? 0.03 : rnd.r(0.7, 1.4);
       if (rnd() < 0.05) say(e, rnd.pick(crewDef(e.c).bark || ['Ha!']));
     } else if (dist(e, t) >= rc) goTo(e, t.x, t.y, e.spd, dt);
+    else hover(e, t, Math.max(40, rc * 0.8), e.spd * 0.6, dt);
     return;
   }
+  e.alert = 0;
+  e.tgt = null;
   // each companion keeps their own place in a loose fan behind the captain
   const slot = Math.PI / 2 + (e.slot - 1) * 1.15,
     fx = p.x - p.f * 8 + Math.cos(slot) * 34,
@@ -1091,7 +1214,12 @@ function enterZone(z, x, y) {
   R.z = z;
   R.haz = [];
   R.parts = [];
+  R.fx = [];
+  R.decals = [];
   R.says = [];
+  R.foeC = R.tgt = R.vic = null;
+  endExec();
+  R.p.mx = R.p.my = 0;
   R.p.x = x;
   R.p.y = y;
   R.p.z = 0;

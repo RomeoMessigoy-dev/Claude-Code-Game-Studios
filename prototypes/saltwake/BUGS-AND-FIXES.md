@@ -37,20 +37,25 @@ and drags at iPhone sizes. Nobody has playtested this build and it has not run o
 | G14 | Enemy dodging and chatter happened more often on faster screens | Chances were rolled per frame | Chances are per second | Code change; same rates by calculation | Fixed, not measured |
 | G15 | Thunder, chat and some decisions ran on while paused | They used real-time timers | They use game time | Full suites pass | Fixed, no separate test |
 | G16 | Some story steps wait on chance events with no hint | No marker exists for them | | | Open |
-| G17 | Guns give no sign they are reloading | No feedback on the fire button | | | Open |
+| G17 | The ship's cannons gave no sign they were reloading | No feedback on the fire button | The fire button shows the reload, and shot type has its own button | Screenshots | Fixed in Stage 3 |
 | G18 | Every boss thinks the same way | One shared brain | | | Open |
 | G19 | Doors do not open; there are no interiors | Never built | | | Open |
 | G20 | Weapons cannot be sold or compared in shops | Shops are plain text lists | | | Open |
+| G21 | Guns missed anyone standing right in front of them, for you and for enemies | The shot was born beyond the target | A shot now sweeps the whole path from the shooter's body | Fire at touching distance with both guns | Fixed: no damage before |
+| G22 | Springing back out of a blow never counted as a perfect dodge | Only being hit while rolling was checked | A blow that would have landed an instant ago now counts | 14 enemy types, 6 dodges each | Fixed: 6 of 6 for 12 types. The golem's ground slam and the shark's charge need different timing |
+| G23 | Lunging enemies ended up inside you | Their step was a fixed length | A lunge stops in front of its target | Film of 18 enemy types | Fixed |
+| G24 | A captain could sit exactly on the point where they should change phase and not change | A rounding error in the comparison | A tiny allowance | Set health to the exact point | Fixed for all 15 |
 
 ## Animation
 
 | # | Bug | Cause | Fix | Test | Result |
 |---|---|---|---|---|---|
-| A1 | Feet slide on the ground | The walk cycle ran on a clock, not on distance | | | Open |
-| A2 | Walking up or down shows a side view | Only one direction was ever drawn | | | Open |
-| A3 | Most fighters share the same swings | Attacks reuse a small set of poses | | | Open |
-| A4 | Movement looks choppy and snaps between actions | 14 frames a second and no blending | | | Open |
-| A5 | Every boss uses the same entrance, rage and defeat | One shared scene | | | Open |
+| A1 | Feet slide on the ground | The walk cycle ran on a clock, not on distance | Feet follow the distance really travelled and stay planted while the body moves over them | Measured the foot on the ground while walking and running | Fixed: slips 0.2 units while the body moves 9 |
+| A2 | Walking up or down shows a side view | Only one direction was ever drawn | People and animals are now jointed figures drawn from any angle | Film of eight directions | Fixed |
+| A3 | Most fighters share the same swings | Attacks reuse a small set of poses | 43 player attacks and 27 enemy attacks have their own animation: gather, strike, follow through, recover | Counted, and watched on film | Fixed: 15 before |
+| A4 | Movement looks choppy and snaps between actions | 14 frames a second and no blending | Every body is redrawn each frame and blends from the pose it was in | Film at 30 frames a second | Fixed |
+| A5 | Every boss uses the same entrance, rage and defeat | One shared scene | | | Open, next stage |
+| A6 | Portraits had closed eyes and faced away | The still picture was taken in the middle of a blink | Eyes open, turned toward you | Screenshots | Fixed |
 
 ## User interface
 
@@ -67,27 +72,31 @@ and drags at iPhone sizes. Nobody has playtested this build and it has not run o
 | U9 | Character creator is one long form that rebuilds on every tap and starts with no confirmation | Never designed for phones | | | Open |
 | U10 | A quick tap on Block did nothing | It only worked while held | A tap raises your guard long enough to parry | Tap block just before a blow | Fixed: failed before |
 | U11 | "Next step" messages covered the screen and repeated the story line | Shown in both places | The story line opens itself for a few seconds instead | Screenshots | Fixed |
+| U12 | Award banners covered the captain you were fighting | They appeared the moment they were earned | They wait until the fight or scene is over | Earn a title in a boss fight | Fixed |
 
 ## Performance
 
 | # | Problem | Cause | Fix | Test | Result |
 |---|---|---|---|---|---|
-| P1 | Hitches when the camera zooms | Every canvas was recreated on each step of the zoom | | | Open |
-| P2 | Memory grows during long play | Up to 2,600 separate sprite images; ship, prop and portrait images never released | Portraits now reuse one image per face; the rest is open | Draw one face 200 times | Partly fixed: 200 copies before, none now |
+| P1 | Hitches when the camera zooms | Every canvas was recreated on each step of the zoom | The picture is drawn once at the target size and eased | Count canvases rebuilt during 2 seconds of zooming | Improved: 90 before, 13 now |
+| P2 | Memory grows during long play | Up to 2,600 separate sprite images; ship, prop and portrait images never released | People own one small canvas each, given back when out of sight. Ship and prop images are still kept for ever | Draw one face 200 times | Partly fixed |
 | P3 | Interface work many times a second even when nothing changed | HUD text and map redrawn on a timer | The page is only written to when a value changes, and map colours are worked out once | Full suites pass | Fixed, speed not measured yet |
 | P4 | Many effects at once cost more and more | Lists searched against themselves every frame | | | Open |
 | P5 | Titles were checked in full every frame | No timer | Checked once a second | Titles still awarded in the full run | Fixed |
-| P6 | Blank squares at the edge when moving fast | Ground is painted only when already visible | | | Open |
+| P6 | Blank squares at the edge when moving fast | Ground is painted only when already visible | One square ahead of you is painted each frame, and a jump paints everything at once | 10 seconds at 250 units a second, with a jump | Fixed: none missing |
 
 ## Visual
 
 | # | Problem | Cause | Fix | Test | Result |
 |---|---|---|---|---|---|
-| V1 | Pixels shimmer while walking | The picture is scaled by an uneven amount | | | Open |
-| V2 | Names print over each other | No check for overlap | | | Open |
-| V3 | Nights are too dark on a phone | Light level tuned on a monitor | | | Open |
+| V1 | Pixels shimmer while walking | The picture is scaled by an uneven amount | Every art pixel now covers a whole number of screen pixels | Measured on an iPhone-sized screen | Fixed: 5.52 before, 3 now |
+| V2 | Names print over each other | No check for overlap | Names look for a free spot and the nearest one wins | Six people in one place, before and after | Fixed |
+| V3 | Nights are too dark on a phone | Light level tuned on a monitor | Moonlight is brighter and bluer, and lamps are warmer | Same street at one in the morning, before and after | Improved. Needs a look on a real phone outdoors |
 | V4 | Every town has the same layout | One template | | | Open |
 | V5 | Title text is hard to read over the sun | No backing | | | Open |
+| V6 | "How to fight" read as "How to Aght" | The heading font joins f and i into one shape | Joined letters are off | Screenshot | Fixed |
+| V7 | Striped grass, and a sea pattern that visibly repeated | Small tiles with straight-line noise | New textures from waves, with slow shadows several screens wide over the sea | Screenshots | Fixed |
+| V8 | Damage numbers covered each other and crew hits were as loud as yours | All were drawn at one size in one place | Your numbers push older ones up. Crew damage adds up in one small number | Film with three crewmates | Fixed |
 
 ## Fixed in the first version
 

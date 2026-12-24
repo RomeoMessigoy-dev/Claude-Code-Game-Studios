@@ -105,10 +105,11 @@ Object.assign(UI, {
     setT(H.thp, `${Math.ceil(hp)}/${Math.round(mx)}`);
     setC(H.bhp.parentNode, 'low', hp < mx * 0.28);
     const reef = R.z.kind === 'reef',
-      st = sail ? 1 - (R.gustCd || 0) / 5 : reef ? p.air / 100 : Math.min(p.stam === undefined ? 100 : p.stam, p.gd === undefined ? 100 : p.gd) / 100;
+      st = sail ? 1 - (R.gustCd || 0) / 5 : reef ? p.air / 100 : (p.stam === undefined ? 100 : p.stam) / 100;
     setB(H.bst, st);
     setC(H.bst.parentNode, 'air', reef);
-    setC(H.bst.parentNode, 'low', st < 0.25);
+    setC(H.bst.parentNode, 'low', st < 0.25 || (!sail && !reef && !!p.tired));
+    setC(H.bst.parentNode, 'wind', !sail && R.windT > 0);
     const br = !sail && G.breath;
     show(H.bbr.parentNode, br);
     if (br) {
@@ -125,6 +126,10 @@ Object.assign(UI, {
     setH(H.clock, `${icon(nt ? 'moon' : 'sun')}${String(Math.floor(hh)).padStart(2, '0')}:${Math.floor((hh % 1) * 6)}0`);
     this.track();
     this.bossBar();
+    if (held.length && now > (this.heldT || 0) && !fightOn()) {
+      this.heldT = now + 1500;
+      toast(held.shift(), 'big');
+    }
     this.comboTick(dt);
     // companions
     if (!sail) {
@@ -190,7 +195,8 @@ Object.assign(UI, {
   },
   bossBar() {
     const H = this.h,
-      b = R.boss && !R.boss.dead ? R.boss : R.eel;
+      B = R.boss,
+      b = B && !B.dead && !B.gone && !R.sail && dist(B, R.p) < 620 ? B : R.sail ? R.eel : null;
     show(H.boss, !!b);
     setC(document.body, 'has-boss', !!b);
     if (!b) return;
