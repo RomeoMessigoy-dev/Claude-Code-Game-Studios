@@ -1,32 +1,95 @@
 # Bugs and fixes
 
-"Tested" means the fix was run again in Chromium, either by a scripted bot using the game's inputs or by a real tap, key press or drag. No person has playtested the game, and it has not run on a physical phone.
+How to read this: **Fixed** means the check named in "Test" was run on the build with the bug and failed, then run on the
+fixed build and passed. **Open** means nothing has been done yet. Tests run in Chromium with scripted input or real taps
+and drags at iPhone sizes. Nobody has playtested this build and it has not run on a physical iPhone.
 
-| Bug | Cause | Fix | Tested |
-|---|---|---|---|
-| Heavy-attack button did not finish a beaten boss | The attack code consumed the press before the finisher check | Finisher is checked first; it also triggers by itself after 12 seconds | Yes, boss runs |
-| A beaten boss could wake and attack during its aftermath | It stayed hostile until removed | It turns peaceful as soon as it is resolved | Yes, boss runs |
-| Burn or bleed could "beat" a boss a second time and leave a stuck prompt | Damage over time kept ticking through the finisher | Effects are cleared and a boss can only fall once | Yes, boss runs |
-| Player could die while the boss knelt | Lingering hazards | Player cannot be hurt until the finisher | Boss runs passed; not isolated in its own test |
-| Could not board the ship from the end of the dock | Ship moored 96 px away, reach was 92 px | Reach is now 135 px | Yes |
-| Parry lesson could never be passed | Parries were not counted | They are counted | Yes |
-| Crew beat your sparring master for you | They joined lessons | They stand aside and return afterwards | Yes, lessons run |
-| Perfect dodge almost never triggered | Dodging moved you out of reach, so no hit was judged | Slipping just out of reach now counts | Yes, lesson passes |
-| Crash when some residents chatted | One of them had no profile | Only residents with profiles chat | Yes |
-| Crash writing news about a raid from a reef or ship | No island name was available there | Falls back to the home port | Yes |
-| Cannonballs could vanish before landing | Removed when their timer ended, before the hit check | Kept until they land | Yes, naval duels |
-| Interrupted attacks lost their next lunge | A flag was not reset | Reset at the start of each attack | Not isolated |
-| Move and weapon names were overwritten by numbers | One field had two meanings | Separate fields | Yes, data check |
-| Early camps died in 2 to 3 seconds, bosses too quickly | Health too low | Both raised | Bot only; needs human feel |
-| Messages covered the fight; boss card overlapped dialogue on phones; wind arrow sat under Menu | Layout | Moved | Yes, screenshots |
+## Critical
 
-## Known gaps
-- No house interiors. Doors do not open.
-- 15 bosses plus the rival, 14 shards, 26 weapons, 11 named companions, 15 islands: a complete set, not hundreds.
-- Several shard powers and weapons share attack animations.
-- Factions raid and take islands by simulation. You fight raids on foot; there are no armies to command.
-- Sinking puts you back in port with a repaired ship and 15% less coin. Ships cannot be lost for good.
-- One save slot, kept in the browser. Clearing site data deletes it.
-- Hob Brask, Juno Halloway and the final secret boss beat the test bot often. They may be too hard on Fair.
-- Offline, the pixel font falls back to a system font.
-- Not tested: Safari, Firefox, gamepads, physical phones, sessions longer than a few minutes of real time.
+| # | Bug | Cause | Fix | Test | Result |
+|---|---|---|---|---|---|
+| C1 | Dodge, attack, jump and ability presses were often ignored | A press was used up before the game checked whether you could act, so anything pressed mid-swing or while flinching was thrown away | Presses now wait up to 0.3 s and are only used up when the action starts. Dodge cancels any swing | Press dodge and heavy during a light swing, press attack while hurt | Fixed: 3 of 3 failed before, pass now |
+| C2 | "New voyage" wiped your save with no warning | Starting a game overwrote the only save slot | It asks first, and the old voyage is set aside and can be taken back from the title screen | Press New voyage with a save present | Fixed |
+| C3 | A damaged or older save could stop the game loading | Saves were loaded without checking | Every load is repaired: missing parts restored, impossible numbers and removed items dropped | Load a save with missing sections, bad gear and unknown crew | Fixed: crashed before, loads now |
+| C4 | Sound stayed dead after a phone call or lock screen | iPhones pause sound with an "interrupted" state the game did not know | Any stopped state is resumed on the next touch | Simulated interruption | Fixed in simulation; not checked on a phone |
+| C5 | One error froze the game with no message | The main loop hid every error after the first | Each new error is reported, and repeated errors clear the broken scene, keep you alive and save | Force an error every frame during a cutscene | Fixed |
+| C6 | An attack on another island cancelled the raid you were fighting, with no reward | Ending any raid cleared the current one | Only its own raid is cleared, and a raid you are in is decided by the fight, not the clock | End a second raid during a first | Fixed |
+| C7 | Your own island could be attacked while you stood on it and fall with no enemies appearing | The attack only sent a message | The raid starts around you | Attack an owned island while on it | Fixed |
+| C8 | Closing the game before a story decision left that story stuck for good | The decision only existed as a timer in memory | It is part of the save and is offered at the next quiet moment. Old stuck saves recover too | Finish a story, save, reload | Fixed |
+
+## Gameplay
+
+| # | Bug | Cause | Fix | Test | Result |
+|---|---|---|---|---|---|
+| G1 | People and enemies stood inside each other | Nothing kept bodies apart | Overlapping bodies ease apart; heavier ones give less ground | Drop five people on one spot | Fixed: 0 px apart before |
+| G2 | Townspeople walked through houses and stalls | They moved in a mode that ignored walls | They walk and find a way round | 2.5 minutes in each of three towns | Fixed: inside something 4.2% of the time before |
+| G3 | Enemies got stuck behind walls | They only walked straight at you | They search for a route | Enemy behind a U-shaped wall | Fixed: still stuck after 14 s before |
+| G4 | Anything pushed into a wall could walk on through it | Collision was switched off once inside | It is eased back out to open ground | Start inside rock and push deeper | Fixed |
+| G5 | Burning or drowning to death said you had beaten yourself | Damage with no attacker was credited to the player | The cause is named, and kills by fire or bleeding go to whoever caused them | Die to fire | Fixed |
+| G6 | The ship prompt hid people standing next to it | The ship always won | The nearest thing comes first, and the second is offered too | Stand by a sailor and the ship | Fixed |
+| G7 | After a boss, reward and decision windows opened in the wrong order | Waiting windows were added to the front of the queue | They open in the order they happened | Open three at once | Fixed |
+| G8 | A robbed stranger stood frozen for ever | They were turned into an object nothing controlled | They get up and leave | Rob one, wait 10 s | Fixed |
+| G9 | Practice dummies could be stacked | Each use made a new one | Using it again resets the one that is there | Use it four times | Fixed: 4 dummies before |
+| G10 | "Camps cleared" paid out with no fight | It only checked that no camp fighters were left | They must have been there today and your side must have beaten them | Remove the camp without fighting | Fixed |
+| G11 | Peddlers, strangers and packs piled up on an island | They were never removed | They leave once you are far away | Eight peddlers in a row | Fixed: 8 at once before |
+| G12 | The derelict ship gave its prize before the fight | The reward ran on boarding | It is given when the deck is clear | Board it | Fixed |
+| G13 | Bosses kept reacting to habits from much earlier fights | Habits were never forgotten | They fade over about 25 seconds | 30 dodges, wait a minute | Fixed |
+| G14 | Enemy dodging and chatter happened more often on faster screens | Chances were rolled per frame | Chances are per second | Code change; same rates by calculation | Fixed, not measured |
+| G15 | Thunder, chat and some decisions ran on while paused | They used real-time timers | They use game time | Full suites pass | Fixed, no separate test |
+| G16 | Some story steps wait on chance events with no hint | No marker exists for them | | | Open |
+| G17 | Guns give no sign they are reloading | No feedback on the fire button | | | Open |
+| G18 | Every boss thinks the same way | One shared brain | | | Open |
+| G19 | Doors do not open; there are no interiors | Never built | | | Open |
+| G20 | Weapons cannot be sold or compared in shops | Shops are plain text lists | | | Open |
+
+## Animation
+
+| # | Bug | Cause | Fix | Test | Result |
+|---|---|---|---|---|---|
+| A1 | Feet slide on the ground | The walk cycle ran on a clock, not on distance | | | Open |
+| A2 | Walking up or down shows a side view | Only one direction was ever drawn | | | Open |
+| A3 | Most fighters share the same swings | Attacks reuse a small set of poses | | | Open |
+| A4 | Movement looks choppy and snaps between actions | 14 frames a second and no blending | | | Open |
+| A5 | Every boss uses the same entrance, rage and defeat | One shared scene | | | Open |
+
+## User interface
+
+| # | Bug | Cause | Fix | Test | Result |
+|---|---|---|---|---|---|
+| U1 | Tapping "Use" could instantly pick an answer in the window it opened | The browser's follow-up click landed on whatever had appeared under the finger | A click only counts on the layer where the press began | Real tap on Use beside a townsperson, then on Goodbye | Fixed: the window closed itself before |
+| U2 | Touch buttons overlap and cover the fight | Fixed positions that ignore screen size | | | Open |
+| U3 | The joystick can die mid-fight until you lift your thumb | The controls were rebuilt while being held | | | Open |
+| U4 | Button names are cut to seven letters | Text used as icons | | | Open |
+| U5 | Menu, map, boss bar, crew and messages overlap on phones | Fixed positions | | | Open |
+| U6 | The action prompt cannot be tapped | It is only a label | | | Open |
+| U7 | Menu tabs run off the side of the screen | Nine tabs in one row | | | Open |
+| U8 | Swimming and guard stamina are nearly invisible | They borrow another bar | | | Open |
+| U9 | Character creator is one long form that rebuilds on every tap and starts with no confirmation | Never designed for phones | | | Open |
+
+## Performance
+
+| # | Problem | Cause | Fix | Test | Result |
+|---|---|---|---|---|---|
+| P1 | Hitches when the camera zooms | Every canvas was recreated on each step of the zoom | | | Open |
+| P2 | Memory grows during long play | Up to 2,600 separate sprite images; ship, prop and portrait images never released | | | Open |
+| P3 | Interface work many times a second even when nothing changed | HUD text and map redrawn on a timer | | | Open |
+| P4 | Many effects at once cost more and more | Lists searched against themselves every frame | | | Open |
+| P5 | Titles were checked in full every frame | No timer | Checked once a second | Titles still awarded in the full run | Fixed |
+| P6 | Blank squares at the edge when moving fast | Ground is painted only when already visible | | | Open |
+
+## Visual
+
+| # | Problem | Cause | Fix | Test | Result |
+|---|---|---|---|---|---|
+| V1 | Pixels shimmer while walking | The picture is scaled by an uneven amount | | | Open |
+| V2 | Names print over each other | No check for overlap | | | Open |
+| V3 | Nights are too dark on a phone | Light level tuned on a monitor | | | Open |
+| V4 | Every town has the same layout | One template | | | Open |
+| V5 | Title text is hard to read over the sun | No backing | | | Open |
+
+## Fixed in the first version
+
+Finisher button ignored; beaten bosses waking up; burn finishing a boss twice; dying during a finisher; boarding from the
+dock; parry lesson never passing; crew fighting your sparring partner; perfect dodge almost never triggering; crashes in
+town chat and in news written at sea; cannonballs vanishing; interrupted attacks losing their lunge; move names replaced
+by numbers; fights ending too quickly.
