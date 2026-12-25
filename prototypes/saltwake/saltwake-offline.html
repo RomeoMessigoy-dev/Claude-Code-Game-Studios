@@ -3698,6 +3698,22 @@ const Snd = {
       this.ac = null;
     }
   },
+  /** Silence while the page is out of sight; pick up again when it comes back. */
+  rest(off) {
+    if (!this.ac) return;
+    if (off) {
+      if (this.ac.state === 'running') this.ac.suspend().catch(() => {});
+    } else this.unlock();
+  },
+  /** One more voice, unless too many are sounding already. Tidies up after itself: iPhones keep what is still connected. */
+  voice(s, v) {
+    this.n = (this.n | 0) + 1;
+    s.onended = () => {
+      this.n--;
+      s.disconnect();
+      v.disconnect();
+    };
+  },
   /** `loud` lets sound play with the iPhone's silent switch on, where Safari supports asking for it. */
   set(v, m, loud) {
     this.vol = v;
@@ -3711,7 +3727,7 @@ const Snd = {
     }
   },
   tone(f0, f1, d, type = 'square', g = 0.2, at = 0, bus) {
-    if (!this.ac) return;
+    if (!this.ac || this.n > 48) return;
     const t = this.ac.currentTime + at,
       o = this.ac.createOscillator(),
       v = this.ac.createGain();
@@ -3722,11 +3738,12 @@ const Snd = {
     v.gain.exponentialRampToValueAtTime(0.001, t + d);
     o.connect(v);
     v.connect(bus || this.out);
+    this.voice(o, v);
     o.start(t);
     o.stop(t + d + 0.02);
   },
   noise(d, f, g = 0.3, q = 1, type = 'bandpass', f1 = f, at = 0, bus) {
-    if (!this.ac) return;
+    if (!this.ac || this.n > 48) return;
     const t = this.ac.currentTime + at,
       s = this.ac.createBufferSource(),
       b = this.ac.createBiquadFilter(),
@@ -3741,6 +3758,7 @@ const Snd = {
     s.connect(b);
     b.connect(v);
     v.connect(bus || this.out);
+    this.voice(s, v);
     s.start(t, Math.random() * 0.5, d + 0.02);
   },
   /** Play a named effect from the SFX table. The same one twice within a few hundredths of a second plays once. */
@@ -3993,10 +4011,38 @@ const touchLook = L => {
 };
 /* ---------- props ---------- */
 const propCache = new Map();
+/* Pictures are kept for as long as somebody looks at them. When together they need more room than this, the ones
+   nobody has looked at for longest are let go, and drawn again if they are ever wanted. */
+const PICS = {
+  room: 40e6, // bytes
+  now: 0, // seconds, counted by AHEAD
+  held: 0,
+  weigh(s) {
+    const n = c => (c ? c.width * c.height * 4 : 0);
+    return n(s.c) + n(s.lit) + (s.glow ? n(s.glow.c) : 0);
+  },
+  tidy() {
+    let sum = 0;
+    for (const s of propCache.values()) sum += this.weigh(s);
+    if (sum > this.room) {
+      const old = [...propCache].filter(q => this.now - (q[1].seen || 0) > 15).sort((a, b) => (a[1].seen || 0) - (b[1].seen || 0));
+      for (const [k, s] of old) {
+        if (sum < this.room * 0.75) break;
+        sum -= this.weigh(s);
+        s.old = 1; // whoever still holds on to it should ask for a new one
+        propCache.delete(k);
+      }
+      // the things in the world remember their pictures too
+      if (WORLD) for (const q of WORLD.props) if (q.pic && q.pic.old) q.pic = null;
+    }
+    this.held = sum;
+  },
+};
 /** Something drawn once and kept: fn() makes the picture the first time it is asked for. */
 function prop(key, fn) {
   let s = propCache.get(key);
   if (!s) propCache.set(key, (s = fn()));
+  s.seen = PICS.now;
   return s;
 }
 /** A brush on a canvas, in world units: flat shapes, which pic() turns into pixel art. */
@@ -4049,7 +4095,10 @@ const brush = g => {
 /** A picture drawn with the brush and made into pixel art: hard edges, one dark outline. It stands at 0,0; w wide, `up` above and `down` below. */
 function pic(key, w, up, down, draw, ol = 0xff30131b) {
   let s = propCache.get(key);
-  if (s) return s;
+  if (s) {
+    s.seen = PICS.now;
+    return s;
+  }
   const c = mkCanvas(w * 2, (up + down) * 2),
     g = c.getContext('2d', { willReadFrequently: true }),
     W = c.width,
@@ -4068,7 +4117,7 @@ function pic(key, w, up, down, draw, ol = 0xff30131b) {
           ? ol
           : 0;
   g.putImageData(im, 0, 0);
-  s = { c, ox: -w / 2, oy: -up, w, h: up + down };
+  s = { c, ox: -w / 2, oy: -up, w, h: up + down, seen: PICS.now };
   propCache.set(key, s);
   return s;
 }
@@ -9323,7 +9372,10 @@ const ARCH = (() => {
    */
   function build(key, o) {
     const old = propCache.get(key);
-    if (old) return old;
+    if (old) {
+      old.seen = PICS.now;
+      return old;
+    }
     const W = o.w * 2,
       H = o.h * 2,
       D = (o.d || 48) * 2,
@@ -17550,11 +17602,19 @@ function findPath(z, x0, y0, x1, y1, mode, max = 900) {
 let WORLD = null;
 /** Build the whole archipelago for a seed. Same seed, same world. */
 function genWorld(seed) {
+  const it = raising(seed);
+  for (;;) {
+    const r = it.next();
+    if (r.done) return r.value;
+  }
+}
+/** The same, one island at a time, for a screen that wants to go on moving meanwhile. */
+function* raising(seed) {
   const z = mkZone('world', WW, WH, 'world', T.DEEP),
     R = RNG(seed);
   z.info = {};
   z.pal = {};
-  ISL.forEach((id, i) => {
+  const raise = (id, i) => {
     const D = ISLES[id],
       cx = Math.round(D.x * WW + R.r(-9, 9)),
       cy = Math.round(D.y * WH + R.r(-9, 9)),
@@ -17879,7 +17939,11 @@ function genWorld(seed) {
       const k = at(x, y);
       return z.is[k] === num && z.t[k] === (t || T.GND) && !res.has(k);
     });
-  });
+  };
+  for (let i = 0; i < ISL.length; i++) {
+    raise(ISL[i], i);
+    yield;
+  }
   WORLD = z;
   return z;
 }
@@ -18564,7 +18628,11 @@ const GROUND = (() => {
     D = new Uint32Array(img.data.buffer),
     spare = [],
     OPEN = { open: 1 };
-  function paint(z, cx, cy) {
+  /**
+   * Paint one square of ground, a step at a time: every yield is a chance to stop until the next frame. All squares
+   * share one set of work buffers, so only one of these can be under way; see `work`.
+   */
+  function* painting(z, cx, cy) {
     const X0 = cx * CH,
       Y0 = cy * CH,
       world = z.kind === 'world',
@@ -18572,26 +18640,68 @@ const GROUND = (() => {
       N = CH * 2;
     let sea = 0,
       dry = 0;
-    for (let y = 0; y < W; y++)
+    for (let y = 0; y < W; y += 40) {
+      const n = survey(z, X0, Y0, world, y, y + 40);
+      sea += n;
+      dry += W * 40 - n;
+      yield;
+    }
+    if (!dry && (world || z.kind === 'deck')) return OPEN;
+    const toLand = t => wet(t) || t === T.DOCK || t === T.RAIL;
+    if (sea) {
+      spread(dl, toLand);
+      yield;
+      spread(dd, t => t === T.DEEP || t === T.VOID);
+    } else {
+      if (gt.includes(T.SHAL)) spread(dl, toLand);
+      else dl.fill(250);
+      dd.fill(250);
+    }
+    yield;
+    runs();
+    yield;
+    for (let j = 0; j < N; j += 16) {
+      tint(z, X0, Y0, world, deflt, j, j + 16);
+      yield;
+    }
+    litter(z, X0, Y0, world, deflt);
+    yield;
+    const c = spare.pop() || mkCanvas(N, N);
+    c.getContext('2d').putImageData(img, 0, 0);
+    // does any of the moving water show through?
+    let wetIn = false;
+    for (let i = 0; i < D.length && !wetIn; i += 3) wetIn = D[i] >>> 24 < 255;
+    return { c, foam: lace(X0, Y0), wet: wetIn };
+  }
+  let job = null;
+  /** Go on painting this square until it is done or the time is up. Returns it when finished. */
+  function work(z, k, cx, cy, until) {
+    if (!job || job.z !== z || job.k !== k) job = { z, k, it: painting(z, cx, cy) };
+    for (;;) {
+      const r = job.it.next();
+      if (r.done) {
+        job = null;
+        return r.value;
+      }
+      if (performance.now() >= until) return null;
+    }
+  }
+  const paint = (z, cx, cy) => work(z, cx + cy * 1000, cx, cy, Infinity);
+  /** Look up what lies under rows y0 to y1. Returns how much of it is deep water. */
+  function survey(z, X0, Y0, world, y0, y1) {
+    let sea = 0;
+    for (let y = y0; y < y1; y++)
       for (let x = 0; x < W; x++) {
         const q = y * W + x,
           t = typeAt(z, X0 + x - M, Y0 + y - M);
         gt[q] = t;
         if (t === T.DEEP || t === T.VOID) sea++;
-        else dry++;
         gi[q] = world ? islAt(z, X0 + x - M, Y0 + y - M) : 0;
       }
-    if (!dry && (world || z.kind === 'deck')) return OPEN;
-    if (sea) {
-      spread(dl, t => wet(t) || t === T.DOCK || t === T.RAIL);
-      spread(dd, t => t === T.DEEP || t === T.VOID);
-    } else {
-      let any = 0;
-      for (let i = 0; i < gt.length && !any; i++) any = gt[i] === T.SHAL ? 1 : 0;
-      if (any) spread(dl, t => wet(t) || t === T.DOCK || t === T.RAIL);
-      else dl.fill(250);
-      dd.fill(250);
-    }
+    return sea;
+  }
+  /** How far each kind of ground goes on, downward and upward. */
+  function runs() {
     for (let x = 0; x < W; x++) {
       dn[(W - 1) * W + x] = 40;
       for (let y = W - 2; y >= 0; y--) {
@@ -18604,7 +18714,11 @@ const GROUND = (() => {
         up[q] = gt[q] === gt[q - W] ? Math.min(250, up[q - W] + 1) : 0;
       }
     }
-    const veils = z.veils || (z.veils = {});
+  }
+  /** Colour rows j0 to j1 of the picture. */
+  function tint(z, X0, Y0, world, deflt, j0, j1) {
+    const N = CH * 2,
+      veils = z.veils || (z.veils = {});
     const V = id =>
       veils[id] ||
       (veils[id] = (() => {
@@ -18620,7 +18734,7 @@ const GROUND = (() => {
           foam: SEA.foam,
         };
       })());
-    for (let j = 0; j < N; j++) {
+    for (let j = j0; j < j1; j++) {
       const v = (j >> 1) + M,
         y = Y0 + (j >> 1),
         py = Y0 * 2 + j,
@@ -18777,10 +18891,9 @@ const GROUND = (() => {
         D[j * N + i] = k;
       }
     }
-    litter(z, X0, Y0, world, deflt);
-    const c = spare.pop() || mkCanvas(N, N);
-    c.getContext('2d').putImageData(img, 0, 0);
-    // where the sea meets the land, for the lapping foam
+  }
+  /** Where the sea meets the land, for the lapping foam: x, y, the way to the land, and when it laps. */
+  function lace(X0, Y0) {
     const foam = [];
     for (let y = M; y < W - M; y++)
       for (let x = M; x < W - M; x++) {
@@ -18791,7 +18904,7 @@ const GROUND = (() => {
           ny = (land(gt[q - W]) ? 1 : 0) - (land(gt[q + W]) ? 1 : 0);
         foam.push(X0 + x - M, Y0 + y - M, nx, ny, nz(N1, X0 + x, Y0 + y) * 4 + (X0 + x) * 0.03);
       }
-    return { c, foam: Float32Array.from(foam) };
+    return Float32Array.from(foam);
   }
   /** Scatter flowers, shells, bones and other small things over a freshly painted tile. */
   function litter(z, X0, Y0, world, deflt) {
@@ -18848,43 +18961,57 @@ const GROUND = (() => {
     WN = 256,
     seas = {};
   /** Blotches that tile over the sea's own, larger square. */
-  const soft = (seed, kx, ky, n) => {
+  function* soft(seed, kx, ky, n) {
     const r = RNG(seed),
       o = new Float32Array(WN * WN),
       C_ = Float32Array.from({ length: WN }, (_, i) => Math.cos((i / WN) * TAU)),
       m = 1.3 / Math.sqrt(n);
     for (let q = 0; q < n; q++) {
       const a = r() * TAU,
-        d = 0.5 + r() * 0.5,
-        i = Math.round(Math.cos(a) * kx * d) || 1,
-        j = Math.round(Math.sin(a) * ky * d),
-        s = (r() * WN) | 0;
-      for (let y = 0; y < WN; y++) for (let x = 0, w = y * WN, v = j * y + s; x < WN; x++, w++, v += i) o[w] += C_[v & 255] * m;
+        d = 0.5 + r() * 0.5;
+      ripple(o, C_, Math.round(Math.cos(a) * kx * d) || 1, Math.round(Math.sin(a) * ky * d), (r() * WN) | 0, m);
+      yield;
     }
     return o;
-  };
-  function sea(kind) {
-    if (seas[kind]) return seas[kind];
-    const rough = kind === 'rough';
-    return (seas[kind] = {
-      rough,
-      n: rough ? 8 : 10, // crests from top to bottom of a tile
-      bend: soft(61, 3, 3, 8),
-      gap: soft(67, 7, 9, 12),
-      deep: soft(71, 3, 4, 7),
-      col: (rough ? [0x133a5c, 0x17456b, 0x1c5179, 0x2a6a92, 0x5fa3bd, 0xe4f6f2] : [0x18507c, 0x1c5985, 0x20628e, 0x2b76a1, 0x4a9abd, 0xb4e2ea]).map(packC),
-      p: [],
-    });
   }
-  function water(kind, k) {
-    const S = sea(kind),
-      m = mkCanvas(WN, WN),
-      g = m.getContext('2d'),
-      im = g.createImageData(WN, WN),
-      d = new Uint32Array(im.data.buffer),
-      c = S.col,
+  function ripple(o, C_, i, j, s, m) {
+    for (let y = 0; y < WN; y++) for (let x = 0, w = y * WN, v = j * y + s; x < WN; x++, w++, v += i) o[w] += C_[v & 255] * m;
+  }
+  /** Make what one kind of sea still lacks, a step at a time: the shape of its waves, then its twelve pictures, picture k0 first. */
+  function* brew(kind, k0 = 0, only) {
+    const rough = kind === 'rough',
+      S =
+        seas[kind] ||
+        (seas[kind] = {
+          rough,
+          n: rough ? 8 : 10, // crests from top to bottom of a tile
+          col: (rough ? [0x133a5c, 0x17456b, 0x1c5179, 0x2a6a92, 0x5fa3bd, 0xe4f6f2] : [0x18507c, 0x1c5985, 0x20628e, 0x2b76a1, 0x4a9abd, 0xb4e2ea]).map(packC),
+          m: [],
+          p: [],
+        });
+    if (!S.bend) S.bend = yield* soft(61, 3, 3, 8);
+    if (!S.gap) S.gap = yield* soft(67, 7, 9, 12);
+    if (!S.deep) S.deep = yield* soft(71, 3, 4, 7);
+    for (let q = 0; q < (only ? 1 : FR); q++) {
+      const k = (k0 + q) % FR;
+      if (S.m[k]) continue;
+      const m = mkCanvas(WN, WN),
+        g = m.getContext('2d'),
+        im = g.createImageData(WN, WN),
+        d = new Uint32Array(im.data.buffer);
+      for (let y = 0; y < WN; y += 64) {
+        water(S, d, k, y, y + 64);
+        yield;
+      }
+      g.putImageData(im, 0, 0);
+      S.m[k] = m;
+      yield;
+    }
+  }
+  function water(S, d, k, y0, y1) {
+    const c = S.col,
       wd = S.rough ? 0.15 : 0.1;
-    for (let y = 0, i = 0; y < WN; y++)
+    for (let y = y0, i = y0 * WN; y < y1; y++)
       for (let x = 0; x < WN; x++, i++) {
         const v = (y * S.n) / WN + S.bend[i] * (S.rough ? 0.42 : 0.34) - k / FR,
           u = v - Math.floor(v), // 0 at the crest, rising to 1 as the next one comes
@@ -18898,19 +19025,29 @@ const GROUND = (() => {
         } else if (e < -0.55 && u < 0.05) q = 3;
         d[i] = c[q];
       }
-    g.putImageData(im, 0, 0);
-    return m;
   }
-  function drawSea(g, x0, y0, w, h, t, rough) {
+  const flow = { t: 0, x: 0, y: 0 }; // how far the wind has carried the sea
+  /** The moving sea. `box` [x, y, x, y] limits it to the part of the view where there is water. */
+  function drawSea(g, x0, y0, w, h, t, rough, box) {
     const kind = rough > 0.45 ? 'rough' : 'calm',
-      s = sea(kind),
-      k = Math.floor(t * (s.rough ? 12 : 8)) % FR,
-      p = s.p[k] || (s.p[k] = g.createPattern(water(kind, k), 'repeat')),
+      k = Math.floor(t * (kind === 'rough' ? 12 : 8)) % FR;
+    if (!seas[kind] || !seas[kind].m[k]) for (const _ of brew(kind, k, 1)); // not ready yet: make this one now
+    const s = seas[kind],
+      p = s.p[k] || (s.p[k] = g.createPattern(s.m[k], 'repeat')),
       wd = G ? G.wind : 0,
-      dx = x0 - Math.cos(wd) * t * (3 + rough * 9),
-      dy = y0 - Math.sin(wd) * t * (2 + rough * 6),
-      ox_ = -Math.round((((dx * 2) % WN) + WN) % WN),
-      oy_ = -Math.round((((dy * 2) % WN) + WN) % WN);
+      dt = clamp(t - flow.t, 0, 0.1);
+    flow.t = t;
+    flow.x += Math.cos(wd) * dt * (3 + rough * 9);
+    flow.y += Math.sin(wd) * dt * (2 + rough * 6);
+    if (box && box[2] <= box[0]) return;
+    const ox_ = -Math.round(((((x0 - flow.x) * 2) % WN) + WN) % WN),
+      oy_ = -Math.round(((((y0 - flow.y) * 2) % WN) + WN) % WN);
+    g.save();
+    if (box) {
+      g.beginPath();
+      g.rect(box[0], box[1], box[2] - box[0], box[3] - box[1]);
+      g.clip();
+    }
     g.save();
     g.scale(0.5, 0.5);
     g.translate(ox_, oy_);
@@ -18921,7 +19058,6 @@ const GROUND = (() => {
     const Q = 9,
       S = 128 * Q,
       b = broad();
-    g.save();
     g.imageSmoothingEnabled = true;
     const bx = -((((x0 + t * 3) % S) + S) % S),
       by = -((((y0 - t * 2) % S) + S) % S);
@@ -18952,61 +19088,96 @@ const GROUND = (() => {
     g.putImageData(im, 0, 0);
     return (broadC = c);
   }
-  /** Draw the ground that is in view. New tiles are painted a little at a time, ahead of need. */
+  const see = []; // the squares in view
+  /** Draw the ground that is in view. New squares are painted a little at a time, ahead of need. */
   function draw(g, z, x0, y0, w, h) {
     if (z.kind === 'room') return INDOORS.draw(g, z, x0, y0, w, h);
     const wetZone = z.kind === 'world' || z.kind === 'deck',
       t = R.t,
-      rough = wetZone ? seaWx() * R.wxAmt : 0;
-    if (wetZone) drawSea(g, x0, y0, w, h, t, rough);
+      rough = wetZone ? seaWx() * R.wxAmt : 0,
+      X0 = Math.floor(x0 / CH),
+      Y0 = Math.floor(y0 / CH),
+      X1 = Math.floor((x0 + w) / CH),
+      Y1 = Math.floor((y0 + h) / CH),
+      box = [w, h, 0, 0];
+    see.length = 0;
+    for (let cy = Y0; cy <= Y1; cy++)
+      for (let cx = X0; cx <= X1; cx++) {
+        const k = cx + cy * 1000;
+        let c = z.chunks.get(k);
+        if (c) {
+          // the ones in use go to the back of the queue for clearing away
+          z.chunks.delete(k);
+          z.chunks.set(k, c);
+        } else c = keep(z, k, paint(z, cx, cy)); // never a gap: what is in view is painted at once
+        see.push(c);
+        if (c.c && !c.wet) continue;
+        box[0] = Math.max(0, Math.min(box[0], cx * CH - x0));
+        box[1] = Math.max(0, Math.min(box[1], cy * CH - y0));
+        box[2] = Math.min(w, Math.max(box[2], cx * CH + CH - x0));
+        box[3] = Math.min(h, Math.max(box[3], cy * CH + CH - y0));
+      }
+    if (wetZone) drawSea(g, x0, y0, w, h, t, rough, box);
     else {
       g.fillStyle = z.kind === 'reef' ? '#12384f' : '#120d1c';
       g.fillRect(0, 0, w, h);
     }
-    let left = z.warm ? 1 : 999;
-    z.warm = true;
+    for (let cy = Y0, i = 0; cy <= Y1; cy++)
+      for (let cx = X0; cx <= X1; cx++, i++) if (see[i].c) g.drawImage(see[i].c, cx * CH - x0, cy * CH - y0, CH, CH);
+    if (wetZone) shore(g, z, x0, y0, X0, Y0, X1, Y1, t, rough);
+    glints(g, z, x0, y0, w, h, t);
+  }
+  function keep(z, k, c) {
+    z.chunks.set(k, c);
+    if (z.chunks.size > 96) {
+      const [f, o] = z.chunks.entries().next().value;
+      z.chunks.delete(f);
+      if (o.c && spare.length < 8) spare.push(o.c);
+    }
+    return c;
+  }
+  /** Leaving a place for good: hand its painted squares back. */
+  function free(z) {
+    if (job && job.z === z) job = null;
+    for (const c of z.chunks.values())
+      if (c.c) {
+        if (spare.length < 8) spare.push(c.c);
+        else c.c.width = c.c.height = 0; // iPhones only give the memory back when told
+      }
+    z.chunks.clear();
+  }
+  /**
+   * Paint squares that will soon come into view, the soonest first, until the time is up. vx, vy: how the view is
+   * moving, in units a second. Returns false when there is nothing left to do.
+   */
+  function ahead(z, x0, y0, w, h, vx, vy, until) {
+    if (z.kind === 'room') return false;
     const X0 = Math.floor(x0 / CH),
       Y0 = Math.floor(y0 / CH),
       X1 = Math.floor((x0 + w) / CH),
-      Y1 = Math.floor((y0 + h) / CH);
-    // the picture has jumped somewhere new: catch up at once instead of showing gaps
-    let gap = 0;
-    for (let cy = Y0; cy <= Y1; cy++) for (let cx = X0; cx <= X1; cx++) if (!z.chunks.has(cx + cy * 1000)) gap++;
-    left = Math.max(left, gap);
-    const get = (cx, cy) => {
-      const k = cx + cy * 1000;
-      let c = z.chunks.get(k);
-      if (c) {
-        z.chunks.delete(k);
-        z.chunks.set(k, c);
-        return c;
-      }
-      if (left <= 0) return null;
-      c = paint(z, cx, cy);
-      if (c !== OPEN) left--;
-      z.chunks.set(k, c);
-      if (z.chunks.size > 90) {
-        const [f, o] = z.chunks.entries().next().value;
-        z.chunks.delete(f);
-        if (o.c && spare.length < 8) spare.push(o.c);
-      }
-      return c;
-    };
-    for (let cy = Y0; cy <= Y1; cy++)
-      for (let cx = X0; cx <= X1; cx++) {
-        const c = get(cx, cy);
-        if (c && c.c) g.drawImage(c.c, cx * CH - x0, cy * CH - y0, CH, CH);
-      }
-    // paint the ring just outside the view while there is time
-    if (left > 0 && left < 9)
-      ring: for (let cy = Y0 - 1; cy <= Y1 + 1; cy++)
-        for (let cx = X0 - 1; cx <= X1 + 1; cx++) {
+      Y1 = Math.floor((y0 + h) / CH),
+      wait = (gap, v) => (gap <= 0 ? 0 : v > 0 ? gap / Math.max(v, 16) : 6 + gap / 16);
+    for (;;) {
+      let best = 1e9,
+        bx = 0,
+        by = 0;
+      for (let cy = Y0 - 2; cy <= Y1 + 2; cy++)
+        for (let cx = X0 - 2; cx <= X1 + 2; cx++) {
           if (z.chunks.has(cx + cy * 1000)) continue;
-          get(cx, cy);
-          if (left <= 0) break ring;
+          const l = x0 - (cx * CH + CH),
+            r = cx * CH - (x0 + w),
+            u = y0 - (cy * CH + CH),
+            d = cy * CH - (y0 + h),
+            s = Math.max(l > r ? wait(l, -vx) : wait(r, vx), u > d ? wait(u, -vy) : wait(d, vy));
+          if (s < best) (best = s), (bx = cx), (by = cy);
         }
-    if (wetZone) shore(g, z, x0, y0, X0, Y0, X1, Y1, t, rough);
-    glints(g, z, x0, y0, w, h, t);
+      if (best > 15) return false;
+      const k = bx + by * 1000,
+        c = work(z, k, bx, by, until);
+      if (!c) return true;
+      keep(z, k, c);
+      if (performance.now() >= until) return true;
+    }
   }
   /** Foam that laps up and down the beach. */
   function shore(g, z, x0, y0, X0, Y0, X1, Y1, t, rough) {
@@ -19052,7 +19223,7 @@ const GROUND = (() => {
       }
     g.globalAlpha = 1;
   }
-  return { draw, drawSea, paint, TEX, tones, inks, tileNoise };
+  return { draw, ahead, free, brew, drawSea, paint, TEX, tones, inks, tileNoise };
 })();
 
 /** How badly raiders have left a building: 0 whole, 2 a wreck. */
@@ -19079,7 +19250,7 @@ const VFX = (() => {
   let turn = 0;
   function part(x, y, z, o) {
     const L = R.parts,
-      cap = G && G.opt.fx === 0 ? 90 : 340;
+      cap = G && (G.opt.fx === 0 || R.lean) ? 90 : 340;
     let q;
     if (L.length >= cap) q = L[(turn = (turn + 1) % L.length)];
     else L.push((q = free.pop() || {}));
@@ -33753,6 +33924,7 @@ function enterZone(z, x, y) {
 }
 /** The move itself: the new ground, the player on it, and nothing left over from the last place. */
 function goZone(z, x, y) {
+  if (R.z && R.z !== z && R.z !== WORLD) GROUND.free(R.z); // rooms, caves and decks are made anew each time
   R.z = z;
   R.haz = [];
   R.parts = [];
@@ -33771,7 +33943,6 @@ function goZone(z, x, y) {
   if (!R.ents.includes(R.p)) R.ents.push(R.p);
   R.cam.x = x;
   R.cam.y = y;
-  z.warm = false;
   UI.zone(z);
 }
 function enterCave(id) {
@@ -33886,10 +34057,184 @@ const LIV = {
   choir: { hullC: '#14464a', sailC: '#f0d98a', flagS: 4, flagC: '#14464a' },
   rival: { hullC: '#2a2148', sailC: '#d95fd0', flagS: 5, flagC: '#fff' },
 };
+
+/* ---------- the way across the water ---------- */
+/**
+ * Ships steer by how far every patch of open water is from where they are bound, so they round the islands instead of
+ * running into them. Every harbour has a few anchorages, so that nobody lies on the pier or on top of somebody else.
+ */
+const SEAWAY = (() => {
+  const C = 4, // tiles to a patch
+    P = C * TS, // the same in world units
+    NONE = 65535,
+    STEP = [
+      [1, 0, 5],
+      [-1, 0, 5],
+      [0, 1, 5],
+      [0, -1, 5],
+      [1, 1, 7],
+      [1, -1, 7],
+      [-1, 1, 7],
+      [-1, -1, 7],
+    ];
+  let z = null,
+    w = 0,
+    h = 0,
+    open, // 0 land, 1 open water, 2 water that hugs a shore
+    ways, // per harbour: how far it is from every patch
+    lies; // per harbour: where a ship can lie at anchor
+  function survey() {
+    z = WORLD;
+    w = Math.floor(z.w / C);
+    h = Math.floor(z.h / C);
+    ways = {};
+    lies = {};
+    const wet = new Uint8Array(w * h);
+    for (let y = 1; y < h - 1; y++)
+      for (let x = 1; x < w - 1; x++) {
+        let ok = 1;
+        for (let j = 0; j < C && ok; j++)
+          for (let i = 0, k = (y * C + j) * z.w + x * C; i < C; i++, k++)
+            if (z.t[k] !== T.DEEP && z.t[k] !== T.SHAL) {
+              ok = 0;
+              break;
+            }
+        wet[y * w + x] = ok;
+      }
+    open = wet.slice();
+    for (let y = 1; y < h - 1; y++)
+      for (let x = 1; x < w - 1; x++) {
+        const k = y * w + x;
+        if (wet[k] && STEP.some(q => !wet[k + q[0] + q[1] * w])) open[k] = 2;
+      }
+  }
+  const patch = (x, y) => clamp(Math.floor(y / P), 1, h - 2) * w + clamp(Math.floor(x / P), 1, w - 2),
+    midX = k => ((k % w) + 0.5) * P,
+    midY = k => (Math.floor(k / w) + 0.5) * P;
+  /** The nearest open patch to a point. */
+  function afloat(x, y) {
+    if (z !== WORLD) survey();
+    const k0 = patch(x, y);
+    if (open[k0]) return k0;
+    let best = k0,
+      bd = Infinity;
+    for (let r = 1; r < 14 && bd === Infinity; r++)
+      for (let j = -r; j <= r; j++)
+        for (let i = -r; i <= r; i++) {
+          if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
+          const px = (k0 % w) + i,
+            py = Math.floor(k0 / w) + j;
+          if (px < 1 || py < 1 || px > w - 2 || py > h - 2 || !open[py * w + px]) continue;
+          const d = hypot(midX(py * w + px) - x, midY(py * w + px) - y);
+          if (d < bd) {
+            bd = d;
+            best = py * w + px;
+          }
+        }
+    return best;
+  }
+  /** How far every patch is from a harbour. Water that hugs a shore counts three times: nobody likes a lee shore. */
+  function way(id) {
+    if (z !== WORLD) survey();
+    if (ways[id]) return ways[id];
+    const F = (ways[id] = new Uint16Array(w * h).fill(NONE)),
+      s = WORLD.info[id].spots.ship || WORLD.info[id],
+      B = Array.from({ length: 32 }, () => []),
+      k0 = afloat(s.x === undefined ? s.cx : s.x, s.y === undefined ? s.cy : s.y);
+    F[k0] = 0;
+    B[0].push(k0);
+    for (let d = 0, left = 1; left > 0; d++) {
+      const L = B[d & 31];
+      for (let i = 0; i < L.length; i++) {
+        const k = L[i];
+        left--;
+        if (F[k] !== d) continue;
+        for (const q of STEP) {
+          const n = k + q[0] + q[1] * w;
+          if (!open[n] || (q[0] && q[1] && (!open[k + q[0]] || !open[k + q[1] * w]))) continue;
+          const e = d + q[2] * (open[n] === 2 ? 3 : 1);
+          if (e < F[n]) {
+            F[n] = e;
+            B[e & 31].push(n);
+            left++;
+          }
+        }
+      }
+      L.length = 0;
+    }
+    return F;
+  }
+  /** The next patch on the way there. */
+  function on(F, k) {
+    let b = k;
+    for (const q of STEP) {
+      const n = k + q[0] + q[1] * w;
+      if (open[n] && F[n] < F[b] && !(q[0] && q[1] && (!open[k + q[0]] || !open[k + q[1] * w]))) b = n;
+    }
+    return b;
+  }
+  /** Nothing but water on the straight line between two points. */
+  function clear(x0, y0, x1, y1) {
+    const n = Math.ceil(hypot(x1 - x0, y1 - y0) / (P * 0.4));
+    for (let i = 0; i <= n; i++) if (!open[patch(lerp(x0, x1, i / (n || 1)), lerp(y0, y1, i / (n || 1)))]) return false;
+    return true;
+  }
+  /** Where ships lie off a harbour: up to six places, clear of the pier, of the shore and of each other. */
+  function roads(id) {
+    if (z !== WORLD) survey();
+    if (lies[id]) return lies[id];
+    const F = way(id),
+      s = WORLD.info[id].spots.ship || { x: WORLD.info[id].cx, y: WORLD.info[id].cy },
+      L = [];
+    for (const shy of [1, 2]) {
+      const near = [];
+      for (let k = 0; k < F.length; k++) if (F[k] < 60 && open[k] === shy) near.push(k);
+      near.sort((a, b) => F[a] - F[b] || a - b);
+      for (const k of near) {
+        if (L.length >= 6) break;
+        const q = { x: midX(k) + ((k * 7) % 19) - 9, y: midY(k) + ((k * 5) % 15) - 7 };
+        if (hypot(q.x - s.x, q.y - s.y) > 130 && L.every(o => hypot(o.x - q.x, o.y - q.y) > 135)) L.push(q);
+      }
+    }
+    if (!L.length) L.push({ x: midX(afloat(s.x, s.y)), y: midY(afloat(s.x, s.y)) });
+    return (lies[id] = L);
+  }
+  /** The point to steer for on the way from here to a place off a harbour: as far ahead as the eye can follow the water. */
+  function steer(x, y, id, end) {
+    const F = way(id);
+    let k = afloat(x, y);
+    if (!open[patch(x, y)]) return { x: midX(k), y: midY(k) };
+    if (hypot(end.x - x, end.y - y) < P * 5 && clear(x, y, end.x, end.y)) return end;
+    let b = k;
+    for (let i = 0; i < 7; i++) {
+      const n = on(F, k);
+      if (n === k) break;
+      k = n;
+      if (!clear(x, y, midX(k), midY(k))) break;
+      b = k;
+    }
+    return b === afloat(x, y) ? { x: midX(k), y: midY(k) } : { x: midX(b), y: midY(b) };
+  }
+  /** A place part of the way (0 to 1) from one harbour to another. */
+  function along(a, b, u) {
+    const F = way(b),
+      s = roads(a)[0];
+    let k = afloat(s.x, s.y);
+    const stop = F[k] * (1 - u);
+    for (let i = 0; i < 900 && F[k] > stop; i++) {
+      const n = on(F, k);
+      if (n === k) break;
+      k = n;
+    }
+    return { x: midX(k), y: midY(k) };
+  }
+  return { way, roads, steer, along, clear, afloat };
+})();
+
 let fleetSeq = 1;
 /** A vessel in the persistent world fleet. */
 function mkVessel(fac, cls, from, to, o) {
-  const a = WORLD.info[from].spots.ship,
+  const a = rnd.pick(SEAWAY.roads(from)),
     S = shipStat(cls);
   return Object.assign(
     {
@@ -34066,25 +34411,27 @@ function seaUse() {
     sightUse(R.sight);
     return;
   }
-  const v = nearVessel(82, x => x.hp < x.max * 0.4 || x.crew < 40 || x.sail < 30);
-  if (v && (v.combat || vHostile(v))) {
+  const v = nearVessel(0, x => (x.hp < x.max * 0.4 || x.crew < 40 || x.sail < 30) && (x.combat || vHostile(x)));
+  if (v) {
     boardVessel(v);
     return;
   }
-  const f = nearVessel(80, x => !vHostile(x));
-  if (f && !f.met) {
+  const f = nearVessel(0, x => !vHostile(x) && !x.met);
+  if (f) {
     hail(f);
     return;
   }
   tryLand();
 }
+/** The nearest ship within r of yours, or, with 0, within a rope's throw: longer hulls keep further apart. */
 const nearVessel = (r, fn) => {
-  let b = null;
+  let b = null,
+    bd = Infinity;
   for (const v of G.fleet) {
     if (v.gone || v.sinking || (fn && !fn(v))) continue;
     const d = dist(v, G.ship);
-    if (d < r) {
-      r = d;
+    if (d < bd && d < (r || 54 + (SHIPS[v.cls].len + SHIPS[G.ship.cls].len) * 0.75)) {
+      bd = d;
       b = v;
     }
   }
@@ -34278,6 +34625,18 @@ function sinkMe() {
   });
 }
 
+/** Where a ship is bound: a place off that harbour which nobody else has taken. */
+function berthOf(v) {
+  const L = SEAWAY.roads(v.to);
+  if (v.slot === undefined || v.slotAt !== v.to || v.slot >= L.length) {
+    const taken = new Set(G.fleet.filter(o => o !== v && o.to === v.to && o.slotAt === v.to && !o.gone).map(o => o.slot)),
+      free = L.map((_, i) => i).filter(i => !taken.has(i));
+    v.slot = free.length ? rnd.pick(free) : rnd.i(0, L.length - 1);
+    v.slotAt = v.to;
+  }
+  return L[v.slot];
+}
+const aims = new WeakMap(); // where each ship is steering right now
 /** Every ship in the world sails its own route; nearby ones think harder. */
 function updFleet(dt) {
   const s = G.ship;
@@ -34292,12 +34651,7 @@ function updFleet(dt) {
     const near = R.z === WORLD && hypot(v.x - R.p.x, v.y - R.p.y) < 620,
       st = shipStat(v.cls),
       d = dist(v, s);
-    let tx,
-      ty,
-      foe = null;
-    const D = WORLD.info[v.to].spots.ship;
-    tx = D.x;
-    ty = D.y;
+    let foe = null;
     if (R.sail && near && !R.cine) {
       if (v.combat || (vHostile(v) && d < 330) || v.hunt) {
         foe = s;
@@ -34324,6 +34678,8 @@ function updFleet(dt) {
     if (foe) {
       const a = angTo(v, foe),
         q = dist(v, foe);
+      v.rest = 0;
+      aims.delete(v);
       want = q > 170 ? a : q < 90 ? a + Math.PI : a + (((Math.sin(angDiff(v.dir, a)) > 0 ? -1 : 1) * Math.PI) / 2) * -1;
       if (q <= 170 && q >= 90) {
         const o1 = a + Math.PI / 2,
@@ -34346,8 +34702,34 @@ function updFleet(dt) {
         v.combat = 0;
         v.hunt = 0;
       }
-    } else want = Math.atan2(ty - v.y, tx - v.x);
+    } else if (v.rest > 0) {
+      // at anchor: sails furled, bow swinging slowly to the wind
+      v.rest -= dt;
+      v.v = lerp(v.v || 0, 0, Math.min(1, dt * 1.2));
+      if (near) {
+        v.dir += clamp(angDiff(v.dir, G.wind + Math.PI), -0.12 * dt, 0.12 * dt);
+        moveIn(WORLD, v, Math.cos(v.dir) * v.v * dt, Math.sin(v.dir) * v.v * 0.82 * dt, 'ship');
+      }
+      if (v.rest <= 0) arrive(v);
+      continue;
+    } else {
+      const end = berthOf(v);
+      if (hypot(end.x - v.x, end.y - v.y) < 34) {
+        v.rest = rnd.r(50, 170);
+        aims.delete(v);
+        continue;
+      }
+      let q = aims.get(v);
+      if (!q || (q.t -= dt) < 0 || q.to !== v.to || hypot(q.x - v.x, q.y - v.y) < 40) {
+        q = Object.assign({ to: v.to, t: near ? 1 : 3 }, SEAWAY.steer(v.x, v.y, v.to, end));
+        aims.set(v, q);
+      }
+      want = Math.atan2(q.y - v.y, q.x - v.x);
+      // ease off on the way in
+      if (q.x === end.x && q.y === end.y) sp *= clamp(hypot(end.x - v.x, end.y - v.y) / 150, 0.35, 1);
+    }
     if (near) {
+      want = giveWay(v, want);
       for (let i = 0; i < 6; i++) {
         const a = want + [0, 0.5, -0.5, 1.1, -1.1, 2][i];
         if (!solid(WORLD, v.x + Math.cos(a) * 70, v.y + Math.sin(a) * 60, 'ship')) {
@@ -34355,10 +34737,12 @@ function updFleet(dt) {
           break;
         }
       }
-      v.dir += clamp(angDiff(v.dir, want), -st.turn * 0.75 * dt, st.turn * 0.75 * dt);
-      v.v = lerp(v.v || 0, sp, dt);
+      const turn = angDiff(v.dir, want);
+      v.dir += clamp(turn, -st.turn * 0.75 * dt, st.turn * 0.75 * dt);
+      // nobody comes about under full sail
+      v.v = lerp(v.v || 0, sp * (Math.abs(turn) > 1.2 ? 0.45 : 1), dt);
       moveIn(WORLD, v, Math.cos(v.dir) * v.v * dt, Math.sin(v.dir) * v.v * 0.82 * dt, 'ship');
-      if (rnd() < 0.2)
+      if (v.v > 12 && rnd() < 0.2)
         part(v.x - Math.cos(v.dir) * SHIPS[v.cls].len * 0.8, v.y - Math.sin(v.dir) * SHIPS[v.cls].len * 0.6, 0, { c: '#d8f1f0', l: 0.9, s: 2 });
     } else {
       v.dir = want;
@@ -34367,9 +34751,97 @@ function updFleet(dt) {
       v.y += Math.sin(want) * sp * dt;
       if (v.combat) v.combat = 0;
     }
-    if (hypot(D.x - v.x, D.y - v.y) < 60) arrive(v);
   }
+  fendOff();
   G.fleet = G.fleet.filter(v => !v.gone);
+}
+/** Turn aside for a hull ahead. Two that meet bow to bow both go to the right, as sailors do. */
+function giveWay(v, want) {
+  const L = SHIPS[v.cls].len;
+  let turn = 0;
+  const look = o => {
+    const d = hypot(o.x - v.x, (o.y - v.y) * 1.2),
+      lim = (L + SHIPS[o.cls].len) * 1.9;
+    if (d > lim || d < 1) return;
+    const b = angDiff(want, Math.atan2(o.y - v.y, o.x - v.x));
+    if (Math.abs(b) > 1.25) return;
+    turn += (b > 0.25 ? -1 : 1) * (1.25 - Math.abs(b) * 0.5) * (1.3 - d / lim);
+  };
+  for (const o of G.fleet) if (o !== v && !o.gone && !o.sinking) look(o);
+  look(G.ship);
+  return want + clamp(turn, -1.5, 1.5);
+}
+/** Hulls never share the same water: they shove each other aside, the lighter one further. */
+function fendOff() {
+  if (R.z !== WORLD || R.cine) return;
+  const s = G.ship,
+    L = G.fleet.filter(v => !v.gone && !v.sinking && hypot(v.x - R.p.x, v.y - R.p.y) < 620);
+  if (!L.length) return;
+  L.push(s);
+  for (let i = 0; i < L.length; i++)
+    for (let j = 0; j < i; j++) {
+      const a = L[j],
+        b = L[i],
+        A = SHIPS[a.cls],
+        B = SHIPS[b.cls];
+      if (hypot(b.x - a.x, (b.y - a.y) * 1.25) > (A.len + B.len) * 1.3 + A.wid + B.wid) continue;
+      // three rounds along each hull are close enough to its shape
+      let deep = 0,
+        nx = 0,
+        ny = 0,
+        hx = 0,
+        hy = 0;
+      for (const u of [-0.75, 0, 0.75])
+        for (const w of [-0.75, 0, 0.75]) {
+          const ax = a.x + Math.cos(a.dir) * u * A.len,
+            ay = a.y + Math.sin(a.dir) * u * A.len * 0.8,
+            bx = b.x + Math.cos(b.dir) * w * B.len,
+            by = b.y + Math.sin(b.dir) * w * B.len * 0.8,
+            dx = bx - ax,
+            dy = (by - ay) * 1.25,
+            d = hypot(dx, dy) || 0.01,
+            p = (A.wid + B.wid) * 1.15 + 5 - d;
+          if (p > deep) {
+            deep = p;
+            nx = d > 0.02 ? dx / d : 1;
+            ny = d > 0.02 ? dy / d : 0;
+            hx = (ax + bx) / 2;
+            hy = (ay + by) / 2;
+          }
+        }
+      if (!deep) continue;
+      const moored = b === s && !R.sail,
+        ma = A.len * A.wid,
+        mb = moored ? 1e9 : B.len * B.wid,
+        k = Math.min(deep, 6);
+      if (b === s && R.sail) thump(a, nx, ny, hx, hy);
+      moveIn(WORLD, a, (-nx * k * mb) / (ma + mb), (-ny * k * 0.8 * mb) / (ma + mb), 'ship');
+      if (!moored) moveIn(WORLD, b, (nx * k * ma) / (ma + mb), (ny * k * 0.8 * ma) / (ma + mb), 'ship');
+    }
+  if (R.sail) {
+    R.p.x = s.x;
+    R.p.y = s.y;
+  }
+}
+/** Your bow meets somebody's side. At speed that hurts, them more than you; a friend only gets a shove. */
+function thump(v, nx, ny, x, y) {
+  const s = G.ship,
+    q =
+      (Math.cos(s.dir) * s.v - Math.cos(v.dir) * (v.v || 0)) * -nx + (Math.sin(s.dir) * s.v - Math.sin(v.dir) * (v.v || 0)) * -ny;
+  if (q < 26 || R.ramT > R.t) return;
+  R.ramT = R.t + 1.4;
+  const war = v.combat || vHostile(v),
+    S = SHIPS[s.cls],
+    V = SHIPS[v.cls],
+    k = (S.len * S.wid) / (S.len * S.wid + V.len * V.wid);
+  Snd.play('crash');
+  shake(war ? 7 : 3);
+  burst(x, y, war ? 14 : 5, ['#e4f6f2', '#8a5a34', '#c98f52'], 8, 80);
+  s.v *= 0.4;
+  if (war) {
+    dmgVessel(v, { d: q * (0.35 + k) * (1 + G.lvl * 0.06), my: 1 });
+    s.hp -= q * (0.4 - k * 0.2);
+  } else toast(rnd.pick(['Mind your bow!', 'They fend you off with an oar and a few words']));
 }
 function hail(v) {
   v.met = 1;
@@ -34378,7 +34850,7 @@ function hail(v) {
     n: `The ${v.n}`,
     t: FAC[v.fac].n,
     s: m
-      ? `Fair tide! ${rnd.pick(['We have goods below and gossip above.', 'Bound for ' + ISLES[v.to].n + ', if the wind agrees.'])}`
+      ? `Fair tide! ${rnd.pick(['We have goods below and gossip above.', v.rest > 0 ? 'Waiting on the tide off ' + ISLES[v.to].n + '.' : 'Bound for ' + ISLES[v.to].n + ', if the wind agrees.'])}`
       : v.fac === 'ledger'
         ? 'Heave to and... oh. You are not on our list. Carry on, citizen.'
         : 'You have the look of one of ours. Drink?',
@@ -34997,13 +35469,19 @@ function landWatch(dt) {
 const mkSky = () => ({ team: 'sky', kind: 'sky', x: 0, y: 0, z: 0, atk: 10 + G.lvl * 1.6, fx: {}, st: 'x', n: 'The storm' });
 
 /* ---------- fleet ---------- */
-function keepFleet() {
+/** Too close to the captain for a ship to appear out of nowhere. */
+const inSight = id => {
+  const q = WORLD.info[id].spots.ship;
+  return hypot(q.x - R.p.x, q.y - R.p.y) < 900;
+};
+/** Keep the sea busy. With `out`, before anybody is looking, ships may already be under way. */
+function keepFleet(out) {
   const want = 18,
     f = wantedShip();
   // a story that needs a ship of some flag can always find one within a few minutes' sail
   if (f && !G.fleet.some(v => v.fac === f && !v.gone && !v.sinking && dist(v, G.ship) < 2600)) {
     const L = mainIsl.slice().sort((a, b) => dist(WORLD.info[a].spots.ship, G.ship) - dist(WORLD.info[b].spots.ship, G.ship)),
-      from = L[1],
+      from = L.slice(1).find(i => !inSight(i)) || L[1],
       lv = ISLES[from].lvl;
     G.fleet.push(mkVessel(f, f === 'ledger' ? (lv > 11 ? 'warship' : 'cutter') : f === 'free' ? 'sloop' : lv > 11 ? 'brig' : 'sloop', from, L[0]));
   }
@@ -35012,10 +35490,9 @@ function keepFleet() {
     const fac = rnd.pick(['ledger', 'ledger', 'pirate', 'pirate', 'pirate', 'free', 'free', 'free', 'choir']),
       from = rnd.pick(mainIsl),
       to = rnd.pick(mainIsl.filter(i => i !== from));
-    if (G.p0 && hypot(WORLD.info[from].cx - R.p.x, WORLD.info[from].cy - R.p.y) < 700 && rnd() < 0.7) continue;
-    const lv = ISLES[from].lvl;
-    G.fleet.push(
-      mkVessel(
+    if (!out && inSight(from)) continue;
+    const lv = ISLES[from].lvl,
+      v = mkVessel(
         fac,
         fac === 'ledger'
           ? lv > 11 && rnd() < 0.4
@@ -35028,8 +35505,14 @@ function keepFleet() {
               : rnd.pick(['sloop', 'skiff', 'brig']),
         from,
         to,
-      ),
-    );
+      );
+    G.fleet.push(v);
+    // when the world begins, everybody is already somewhere on the way, or lying at anchor
+    if (!out) v.rest = rnd.r(4, 40);
+    else if (rnd() < 0.3) {
+      Object.assign(v, berthOf(v));
+      v.rest = rnd.r(20, 160);
+    } else Object.assign(v, SEAWAY.along(from, to, rnd.r(0.05, 0.9)));
   }
 }
 function arrive(v) {
@@ -35038,6 +35521,7 @@ function arrive(v) {
   const o = v.to;
   v.to = rnd.pick(mainIsl.filter(i => i !== o));
   v.from = o;
+  v.rest = 0;
   v.hp = Math.min(v.max, v.hp + v.max * 0.5);
   v.crew = v.sail = 100;
   v.met = 0;
@@ -37430,10 +37914,10 @@ const UI = {
               this.talk({ n: 'That code does not work', s: 'It may have been cut short. Copy the whole thing and try again.', o: [{ t: 'Back' }] });
               return;
             }
-            WASH.over(() => {
+            WASH.over(function* () {
               shelveSave();
               Store.set('save', s);
-              begin(s, false);
+              yield* setOut(s, false);
               toast(`Welcome back, ${s.name}`, 'big');
             }, 1);
           },
@@ -44546,8 +45030,23 @@ const WASH = (() => {
         // one more frame, so the water is on the screen before the page is busy
         setTimeout(work, 30);
       }
-    } else if (st.ph === 'hold') paint(1.08, t);
-    else {
+    } else if (st.ph === 'hold') {
+      paint(1.08, t);
+      // the water stays until everything behind it is drawn, though not for ever
+      try {
+        if (st.done && !more(now + 13)) {
+          const busy = G && R.p && AHEAD.settle(now + 13);
+          if (now >= st.t && (!busy || now > st.t + 2200)) {
+            st.ph = 'down';
+            st.t = now;
+          }
+        }
+      } catch (e) {
+        console.error(e);
+        st.ph = 'down';
+        st.t = now;
+      }
+    } else {
       const u = Math.min(1, Math.max(0, now - st.t) / 620);
       if (st.calm) el.style.opacity = 1 - u;
       else paint((1 - smoothly(u)) * 1.08, t);
@@ -44556,17 +45055,29 @@ const WASH = (() => {
     }
     requestAnimationFrame(loop);
   }
+  /** Do each of these; one that answers with a generator is worth doing in steps. */
+  function* all(...fs) {
+    for (const f of fs) {
+      const r = f();
+      if (r && r.next) yield* r;
+    }
+  }
+  /** Start on what is to happen behind the water. */
   function work() {
     if (!st || st.done) return;
     st.done = 1;
-    const s = st;
-    try {
-      s.fn();
-    } finally {
-      const left = Math.max(0, (s.tip ? 1100 : 60) - (performance.now() - s.t));
-      s.ph = 'down';
-      s.t = performance.now() + left;
+    st.it = all(st.fn);
+    st.t = Math.max(performance.now(), st.t + (st.tip ? 1100 : 60));
+  }
+  /** Go on with it until the time is up. Returns true while there is more. */
+  function more(until) {
+    while (st.it) {
+      const it = st.it;
+      st.it = null; // if it breaks, the water still runs off
+      if (!it.next().done) st.it = it;
+      if (performance.now() >= until) break;
     }
+    return !!st.it;
   }
   function end() {
     el.hidden = true;
@@ -44579,8 +45090,11 @@ const WASH = (() => {
       // one is already on its way: do this as well when it gets here
       if (!st.done) {
         const f = st.fn;
-        st.fn = () => (f(), fn());
-      } else fn();
+        st.fn = () => all(f, fn);
+      } else if (st.ph === 'hold') {
+        const was = st.it;
+        st.it = all(() => was, fn);
+      } else for (const _ of all(fn));
       return;
     }
     if (!el) build();
@@ -44593,7 +45107,11 @@ const WASH = (() => {
     setTimeout(() => {
       if (st && !st.done) {
         work();
-        st.ph = 'down';
+        try {
+          more(Infinity);
+        } finally {
+          st.ph = 'down';
+        }
       }
     }, 1400);
     requestAnimationFrame(loop);
@@ -44783,7 +45301,7 @@ const Title = (() => {
     turn: n => turn(n),
     go() {
       const o = this.o;
-      begin(
+      return setOut(
         newG({
           name: o.name.trim() || 'Rowan Tide',
           crewName: o.crewName.trim() || 'Late Arrivals',
@@ -44829,7 +45347,7 @@ const Title = (() => {
           break;
         case 'cont': {
           const s = mendSave(Store.get('save'));
-          if (s) WASH.over(() => begin(s, false), 1);
+          if (s) WASH.over(() => setOut(s, false), 1);
           break;
         }
         case 'unshelve': {
@@ -44839,7 +45357,7 @@ const Title = (() => {
           WASH.over(() => {
             if (s) Store.set('bak', s);
             else Store.del('bak');
-            begin(b, false);
+            return setOut(b, false);
           }, 1);
           break;
         }
@@ -46112,6 +46630,8 @@ const VIEW = (() => {
     [5, 104, 110, 184],
     [6.5, 228, 176, 162],
     [8, 255, 249, 238],
+    [9.5, 255, 255, 255], // plain daylight needs no light layer at all
+    [14.5, 255, 255, 255],
     [16, 255, 251, 240],
     [18.5, 255, 192, 144],
     [20, 146, 122, 184],
@@ -46207,7 +46727,7 @@ const VIEW = (() => {
     const c = ambientLight(),
       dark = 1 - (c[0] + c[1] + c[2]) / 765;
     night = dark;
-    if (dark < 0.02) return;
+    if (dark < 0.004) return;
     const w = li.width,
       h = li.height,
       fx = w / VW,
@@ -46506,7 +47026,7 @@ const VIEW = (() => {
       return;
     }
     const a = R.wxAmt,
-      many = (G.opt.fx ? 1 : 0.4) * clamp((VW * VH) / 90000, 0.7, 1.8);
+      many = (G.opt.fx && !R.lean ? 1 : 0.4) * clamp((VW * VH) / 90000, 0.7, 1.8);
     if (w === 'wind' || w === 'storm') {
       g.strokeStyle = '#ffffff';
       g.lineWidth = 0.6;
@@ -46600,11 +47120,44 @@ const VIEW = (() => {
   /** The picture of a prop, remembered on the prop until something about it changes. */
   function propPic(q) {
     const st = q.k === 'bld' ? dmgOf(q) : q.k === 'chest' ? (G.done[q.id] ? 1 : 0) : q.open ? 1 : 0;
-    if (!q.pic || q.picS !== st) {
+    if (!q.pic || q.picS !== st || q.pic.old) {
       q.pic = propSprite(q);
       q.picS = st;
     }
+    q.pic.seen = PICS.now;
     return q.pic;
+  }
+  /* what stands around the view and has no picture yet, nearest last */
+  let todo = [];
+  const looked = { z: null, x: 0, y: 0, n: 0 };
+  /** Draw the pictures of things that may soon come into view, one after another, until the time is up. Returns false when all are done. */
+  function ahead(until) {
+    const z = R.z,
+      dusk = night > 0.04;
+    if (looked.z !== z || looked.n !== dusk || Math.abs(R.vx - looked.x) + Math.abs(R.vy - looked.y) > 48) {
+      looked.z = z;
+      looked.x = R.vx;
+      looked.y = R.vy;
+      looked.n = dusk;
+      todo = [];
+      const mx = R.vx + VW / 2,
+        my = R.vy + VH / 2;
+      propsIn(z, R.vx - 360, R.vy - 240, R.vx + VW + 360, R.vy + VH + 420, q => {
+        if (q.k === 'door' || q.k === 'string' || q.gone || q.hidden || (q.act === 'dig' && G.done[q.id])) return;
+        if (!q.pic || q.pic.old || (dusk && q.k === 'bld' && q.pic.glow === undefined)) todo.push([Math.max(Math.abs(q.x - mx) - VW / 2, Math.abs(q.y - my) - VH / 2), q]);
+      });
+      todo.sort((a, b) => b[0] - a[0]);
+    }
+    while (todo.length) {
+      const q = todo.pop()[1],
+        s = propPic(q);
+      if (dusk && q.k === 'bld') {
+        glowOf(s);
+        panesOf(s);
+      }
+      if (performance.now() >= until) return true;
+    }
+    return false;
   }
   /** Is there anything painted at this point of a sprite (world units from its foot)? Read once, at a quarter of the size. */
   function covers(s, x, y) {
@@ -46847,6 +47400,11 @@ const VIEW = (() => {
       // thumbs cover the bottom of an upright phone, so the captain stands a little above the middle
       if (tall && In.touch) ty += VH * 0.07;
     }
+    if (!(Math.abs(R.cam.x) + Math.abs(R.cam.y) < 1e6)) {
+      // lost: go back to the captain
+      R.cam.x = p.x;
+      R.cam.y = p.y;
+    }
     const kk = 1 - Math.exp(-(foc ? 9 : 6.5) * dt);
     R.cam.x = lerp(R.cam.x, tx, kk);
     R.cam.y = lerp(R.cam.y, ty, kk);
@@ -46954,7 +47512,7 @@ const VIEW = (() => {
         if (R.sail && !R.sinkMe) drawDeckCrew(g, X, Y, bob);
       } else if (o.k === 'v') {
         const v = o.o;
-        drawShip(g, vLook(v), v.dir, v.x - X, v.y - Y, { full: v.sail > 40, dmg: v.hp < v.max * 0.35 ? 2 : v.hp < v.max * 0.7 ? 1 : 0, sink: v.sinking });
+        drawShip(g, vLook(v), v.dir, v.x - X, v.y - Y, { full: v.sail > 40 && !(v.rest > 0), dmg: v.hp < v.max * 0.35 ? 2 : v.hp < v.max * 0.7 ? 1 : 0, sink: v.sinking });
         if (v.combat && !v.sinking) shipBars(g, v, v.x - X, v.y - Y - SHIPS[v.cls].mast - 18);
       } else drawEel(g, o.o, o.i, X, Y);
     }
@@ -47219,9 +47777,78 @@ const VIEW = (() => {
   };
   addEventListener('resize', fit);
   addEventListener('orientationchange', () => setTimeout(fit, 260));
-  return { fit, render, drawShip, edge, txt, toWorld, toScreen, get k() { return k; }, get want() { return want; } };
+  /** Settle size, zoom and camera for wherever the captain is, without drawing anything. */
+  function aim() {
+    camera(0);
+  }
+  return { fit, render, aim, ahead, drawShip, edge, txt, toWorld, toScreen, get k() { return k; }, get want() { return want; } };
 })();
 const wxK = () => R.wxForce || R.wx.k;
+</script>
+    <script>/* PROTOTYPE - NOT FOR PRODUCTION
+   Saltwake, work done ahead of need: ground, pictures and the moving sea are made a little at a time in the moments
+   a frame has to spare, so that nothing has to be drawn in a hurry when it comes into view. */
+'use strict';
+const AHEAD = (() => {
+  const at = { x: 0, y: 0, z: null },
+    v = { x: 0, y: 0 };
+  let jobs = [], // things to make when there is nothing more pressing, as generators with short steps
+    sweep = 0;
+  const seas = () => [GROUND.brew('calm'), GROUND.brew('rough')];
+  /** Go on with the waiting jobs until the time is up. Returns true while there are any left. */
+  function idle(until) {
+    while (jobs.length) {
+      if (jobs[0].next().done) jobs.shift();
+      if (performance.now() >= until) break;
+    }
+    return jobs.length > 0;
+  }
+  return {
+    /** Work for the spare part of one frame. */
+    tick(dt, until) {
+      const z = R.z,
+        f = Math.min(1, dt * 4);
+      if (at.z !== z) {
+        at.z = z;
+        v.x = v.y = 0;
+      } else if (dt > 0) {
+        v.x = lerp(v.x, clamp((R.vx - at.x) / dt, -400, 400), f);
+        v.y = lerp(v.y, clamp((R.vy - at.y) / dt, -400, 400), f);
+      }
+      at.x = R.vx;
+      at.y = R.vy;
+      PICS.now += dt;
+      if ((sweep += dt) > 5) {
+        sweep = 0;
+        PICS.tidy();
+      }
+      if (GROUND.ahead(z, R.vx, R.vy, VW, VH, v.x, v.y, until)) return true;
+      return VIEW.ahead(until) || idle(until);
+    },
+    /** A new voyage: start on the sea first, it is the largest thing. */
+    begin() {
+      jobs = seas();
+      at.z = null;
+    },
+    /** Behind the wave: everything the first minute needs. Returns true while there is still something to do. */
+    settle(until) {
+      if (at.z !== R.z) {
+        VIEW.aim();
+        at.z = R.z;
+        at.x = R.vx;
+        at.y = R.vy;
+        v.x = v.y = 0;
+      }
+      if (GROUND.ahead(R.z, R.vx, R.vy, VW, VH, 0, 0, until) || VIEW.ahead(until)) return true;
+      // the calm sea is needed at once; the rough one can be made while you play
+      if (R.z === WORLD && jobs.length > 1) idle(until);
+      return R.z === WORLD && jobs.length > 1;
+    },
+    get left() {
+      return jobs.length;
+    },
+  };
+})();
 </script>
     <script>/* PROTOTYPE - NOT FOR PRODUCTION
    Saltwake main: interactions, title and creator, saving, loop. */
@@ -47236,10 +47863,10 @@ function findNear() {
 function nearList() {
   const p = R.p;
   if (R.sail) {
-    const v = nearVessel(82, x => (x.hp < x.max * 0.4 || x.crew < 40 || x.sail < 30) && (x.combat || vHostile(x)));
+    const v = nearVessel(0, x => (x.hp < x.max * 0.4 || x.crew < 40 || x.sail < 30) && (x.combat || vHostile(x)));
     if (v) return [{ label: `Board the ${v.n}` }];
     if (R.sight && dist(R.sight, p) < 70) return [{ label: 'Investigate' }];
-    const f = nearVessel(80, x => !vHostile(x) && !x.met);
+    const f = nearVessel(0, x => !vHostile(x) && !x.met);
     if (f) return [{ label: `Hail the ${f.n}` }];
     for (let a = 0; a < 12; a++)
       for (const r of [40, 70]) {
@@ -47922,23 +48549,41 @@ function step(dt) {
   } else R.near = null;
 }
 let last = 0,
-  fpsA = 60,
+  fpsA = 60, // frames a second lately
+  slowT = 0, // for how long it has been too slow
+  cost = 0, // milliseconds of work in a frame
+  titleT = 0,
   moodT = 0;
 function frame(t) {
   requestAnimationFrame(frame);
-  let dt = Math.min(0.05, (t - last) / 1000 || 0.016);
+  const dt = clamp((t - last) / 1000 || 0.016, 0, 0.05);
   last = t;
   if (!G || !R.p) {
-    Title.draw(t / 1000);
+    // the title is a slow picture: half the frames are plenty, and kinder to a battery
+    if (!WASH.full && (WASH.on || t - titleT > 30)) {
+      titleT = t;
+      Title.draw(t / 1000);
+    }
     return;
   }
   fpsA = lerp(fpsA, 1 / Math.max(dt, 0.001), 0.04);
+  // a phone that cannot keep up gets fewer sparks and raindrops; one that is only saving power is left alone
+  slowT = fpsA < 40 && cost > 15 && !WASH.on ? slowT + dt : 0;
+  if (slowT > 6) R.lean = true;
+  const t0 = performance.now();
   try {
     // behind the wave the game waits for you
-    if (((!UI.blocking() && !UI.editing) || (R.cine && !UI.talking)) && !WASH.full) step(dt);
+    if (((!UI.blocking() && !UI.editing) || (R.cine && !UI.talking)) && !WASH.full) {
+      // iPhones draw 30 frames a second in low power mode; the world still moves in the same small steps
+      const n = dt > 0.022 ? 2 : 1;
+      for (let i = 0; i < n; i++) step(dt / n);
+    }
     PAD.frame();
-    // nothing to draw behind a page that covers the whole screen
-    if (!UI.covered()) VIEW.render(dt);
+    // nothing to draw behind a page that covers the whole screen, or a wave
+    if (!UI.covered() && !WASH.full) {
+      VIEW.render(dt);
+      AHEAD.tick(dt, performance.now() + (UI.blocking() ? 5 : fpsA > 50 ? 2.5 : 1.5));
+    }
     if (UI.talking && UI.talking.tick) UI.talking.tick($('talk'), dt);
     UI.hud();
     if ((moodT -= dt) < 0) {
@@ -47950,6 +48595,7 @@ function frame(t) {
     trouble(e);
   }
   Snd.tick();
+  cost = lerp(cost, performance.now() - t0, 0.05);
 }
 /** An error never freezes the game silently: each new one is reported, and a run of them clears the scene. */
 function trouble(e) {
@@ -48135,20 +48781,26 @@ function newG(o) {
   };
 }
 function begin(g, fresh) {
+  for (const _ of setOut(g, fresh));
+}
+/** The same in short steps, so that the wave in front of it keeps moving. */
+function* setOut(g, fresh) {
+  if (R.z) GROUND.free(R.z);
+  if (WORLD) GROUND.free(WORLD);
+  const z = yield* raising(g.seed);
   G = g;
   attachG();
   UI.fade(1);
   Title.shut();
   R.sail = false;
-  R.z = genWorld(G.seed);
+  R.z = z;
+  AHEAD.begin();
   mkPlayer(0, 0);
   R.ents = [R.p];
   R.timers = [];
   R.enc = 40;
   UI.applyOpt();
-  keepFleet();
-  keepFleet();
-  keepFleet();
+  for (let i = 0; i < 3; i++) keepFleet(true);
   setWeather();
   if (fresh) {
     shelveSave();
@@ -48349,6 +49001,7 @@ VIEW.fit();
 Title.show();
 addEventListener('pagehide', () => save());
 document.addEventListener('visibilitychange', () => {
+  Snd.rest(document.hidden);
   if (document.hidden) {
     save();
     In.clear();

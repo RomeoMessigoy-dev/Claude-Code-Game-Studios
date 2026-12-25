@@ -1096,6 +1096,7 @@ function enterZone(z, x, y) {
 }
 /** The move itself: the new ground, the player on it, and nothing left over from the last place. */
 function goZone(z, x, y) {
+  if (R.z && R.z !== z && R.z !== WORLD) GROUND.free(R.z); // rooms, caves and decks are made anew each time
   R.z = z;
   R.haz = [];
   R.parts = [];
@@ -1114,7 +1115,6 @@ function goZone(z, x, y) {
   if (!R.ents.includes(R.p)) R.ents.push(R.p);
   R.cam.x = x;
   R.cam.y = y;
-  z.warm = false;
   UI.zone(z);
 }
 function enterCave(id) {

@@ -323,11 +323,19 @@ function findPath(z, x0, y0, x1, y1, mode, max = 900) {
 let WORLD = null;
 /** Build the whole archipelago for a seed. Same seed, same world. */
 function genWorld(seed) {
+  const it = raising(seed);
+  for (;;) {
+    const r = it.next();
+    if (r.done) return r.value;
+  }
+}
+/** The same, one island at a time, for a screen that wants to go on moving meanwhile. */
+function* raising(seed) {
   const z = mkZone('world', WW, WH, 'world', T.DEEP),
     R = RNG(seed);
   z.info = {};
   z.pal = {};
-  ISL.forEach((id, i) => {
+  const raise = (id, i) => {
     const D = ISLES[id],
       cx = Math.round(D.x * WW + R.r(-9, 9)),
       cy = Math.round(D.y * WH + R.r(-9, 9)),
@@ -652,7 +660,11 @@ function genWorld(seed) {
       const k = at(x, y);
       return z.is[k] === num && z.t[k] === (t || T.GND) && !res.has(k);
     });
-  });
+  };
+  for (let i = 0; i < ISL.length; i++) {
+    raise(ISL[i], i);
+    yield;
+  }
   WORLD = z;
   return z;
 }

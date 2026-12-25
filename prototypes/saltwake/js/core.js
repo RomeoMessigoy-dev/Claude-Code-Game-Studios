@@ -411,6 +411,22 @@ const Snd = {
       this.ac = null;
     }
   },
+  /** Silence while the page is out of sight; pick up again when it comes back. */
+  rest(off) {
+    if (!this.ac) return;
+    if (off) {
+      if (this.ac.state === 'running') this.ac.suspend().catch(() => {});
+    } else this.unlock();
+  },
+  /** One more voice, unless too many are sounding already. Tidies up after itself: iPhones keep what is still connected. */
+  voice(s, v) {
+    this.n = (this.n | 0) + 1;
+    s.onended = () => {
+      this.n--;
+      s.disconnect();
+      v.disconnect();
+    };
+  },
   /** `loud` lets sound play with the iPhone's silent switch on, where Safari supports asking for it. */
   set(v, m, loud) {
     this.vol = v;
@@ -424,7 +440,7 @@ const Snd = {
     }
   },
   tone(f0, f1, d, type = 'square', g = 0.2, at = 0, bus) {
-    if (!this.ac) return;
+    if (!this.ac || this.n > 48) return;
     const t = this.ac.currentTime + at,
       o = this.ac.createOscillator(),
       v = this.ac.createGain();
@@ -435,11 +451,12 @@ const Snd = {
     v.gain.exponentialRampToValueAtTime(0.001, t + d);
     o.connect(v);
     v.connect(bus || this.out);
+    this.voice(o, v);
     o.start(t);
     o.stop(t + d + 0.02);
   },
   noise(d, f, g = 0.3, q = 1, type = 'bandpass', f1 = f, at = 0, bus) {
-    if (!this.ac) return;
+    if (!this.ac || this.n > 48) return;
     const t = this.ac.currentTime + at,
       s = this.ac.createBufferSource(),
       b = this.ac.createBiquadFilter(),
@@ -454,6 +471,7 @@ const Snd = {
     s.connect(b);
     b.connect(v);
     v.connect(bus || this.out);
+    this.voice(s, v);
     s.start(t, Math.random() * 0.5, d + 0.02);
   },
   /** Play a named effect from the SFX table. The same one twice within a few hundredths of a second plays once. */

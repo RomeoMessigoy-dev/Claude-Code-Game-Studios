@@ -275,13 +275,19 @@ function landWatch(dt) {
 const mkSky = () => ({ team: 'sky', kind: 'sky', x: 0, y: 0, z: 0, atk: 10 + G.lvl * 1.6, fx: {}, st: 'x', n: 'The storm' });
 
 /* ---------- fleet ---------- */
-function keepFleet() {
+/** Too close to the captain for a ship to appear out of nowhere. */
+const inSight = id => {
+  const q = WORLD.info[id].spots.ship;
+  return hypot(q.x - R.p.x, q.y - R.p.y) < 900;
+};
+/** Keep the sea busy. With `out`, before anybody is looking, ships may already be under way. */
+function keepFleet(out) {
   const want = 18,
     f = wantedShip();
   // a story that needs a ship of some flag can always find one within a few minutes' sail
   if (f && !G.fleet.some(v => v.fac === f && !v.gone && !v.sinking && dist(v, G.ship) < 2600)) {
     const L = mainIsl.slice().sort((a, b) => dist(WORLD.info[a].spots.ship, G.ship) - dist(WORLD.info[b].spots.ship, G.ship)),
-      from = L[1],
+      from = L.slice(1).find(i => !inSight(i)) || L[1],
       lv = ISLES[from].lvl;
     G.fleet.push(mkVessel(f, f === 'ledger' ? (lv > 11 ? 'warship' : 'cutter') : f === 'free' ? 'sloop' : lv > 11 ? 'brig' : 'sloop', from, L[0]));
   }
@@ -290,10 +296,9 @@ function keepFleet() {
     const fac = rnd.pick(['ledger', 'ledger', 'pirate', 'pirate', 'pirate', 'free', 'free', 'free', 'choir']),
       from = rnd.pick(mainIsl),
       to = rnd.pick(mainIsl.filter(i => i !== from));
-    if (G.p0 && hypot(WORLD.info[from].cx - R.p.x, WORLD.info[from].cy - R.p.y) < 700 && rnd() < 0.7) continue;
-    const lv = ISLES[from].lvl;
-    G.fleet.push(
-      mkVessel(
+    if (!out && inSight(from)) continue;
+    const lv = ISLES[from].lvl,
+      v = mkVessel(
         fac,
         fac === 'ledger'
           ? lv > 11 && rnd() < 0.4
@@ -306,8 +311,14 @@ function keepFleet() {
               : rnd.pick(['sloop', 'skiff', 'brig']),
         from,
         to,
-      ),
-    );
+      );
+    G.fleet.push(v);
+    // when the world begins, everybody is already somewhere on the way, or lying at anchor
+    if (!out) v.rest = rnd.r(4, 40);
+    else if (rnd() < 0.3) {
+      Object.assign(v, berthOf(v));
+      v.rest = rnd.r(20, 160);
+    } else Object.assign(v, SEAWAY.along(from, to, rnd.r(0.05, 0.9)));
   }
 }
 function arrive(v) {
@@ -316,6 +327,7 @@ function arrive(v) {
   const o = v.to;
   v.to = rnd.pick(mainIsl.filter(i => i !== o));
   v.from = o;
+  v.rest = 0;
   v.hp = Math.min(v.max, v.hp + v.max * 0.5);
   v.crew = v.sail = 100;
   v.met = 0;

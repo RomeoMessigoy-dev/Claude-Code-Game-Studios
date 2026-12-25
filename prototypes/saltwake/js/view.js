@@ -122,6 +122,8 @@ const VIEW = (() => {
     [5, 104, 110, 184],
     [6.5, 228, 176, 162],
     [8, 255, 249, 238],
+    [9.5, 255, 255, 255], // plain daylight needs no light layer at all
+    [14.5, 255, 255, 255],
     [16, 255, 251, 240],
     [18.5, 255, 192, 144],
     [20, 146, 122, 184],
@@ -217,7 +219,7 @@ const VIEW = (() => {
     const c = ambientLight(),
       dark = 1 - (c[0] + c[1] + c[2]) / 765;
     night = dark;
-    if (dark < 0.02) return;
+    if (dark < 0.004) return;
     const w = li.width,
       h = li.height,
       fx = w / VW,
@@ -516,7 +518,7 @@ const VIEW = (() => {
       return;
     }
     const a = R.wxAmt,
-      many = (G.opt.fx ? 1 : 0.4) * clamp((VW * VH) / 90000, 0.7, 1.8);
+      many = (G.opt.fx && !R.lean ? 1 : 0.4) * clamp((VW * VH) / 90000, 0.7, 1.8);
     if (w === 'wind' || w === 'storm') {
       g.strokeStyle = '#ffffff';
       g.lineWidth = 0.6;
@@ -610,11 +612,44 @@ const VIEW = (() => {
   /** The picture of a prop, remembered on the prop until something about it changes. */
   function propPic(q) {
     const st = q.k === 'bld' ? dmgOf(q) : q.k === 'chest' ? (G.done[q.id] ? 1 : 0) : q.open ? 1 : 0;
-    if (!q.pic || q.picS !== st) {
+    if (!q.pic || q.picS !== st || q.pic.old) {
       q.pic = propSprite(q);
       q.picS = st;
     }
+    q.pic.seen = PICS.now;
     return q.pic;
+  }
+  /* what stands around the view and has no picture yet, nearest last */
+  let todo = [];
+  const looked = { z: null, x: 0, y: 0, n: 0 };
+  /** Draw the pictures of things that may soon come into view, one after another, until the time is up. Returns false when all are done. */
+  function ahead(until) {
+    const z = R.z,
+      dusk = night > 0.04;
+    if (looked.z !== z || looked.n !== dusk || Math.abs(R.vx - looked.x) + Math.abs(R.vy - looked.y) > 48) {
+      looked.z = z;
+      looked.x = R.vx;
+      looked.y = R.vy;
+      looked.n = dusk;
+      todo = [];
+      const mx = R.vx + VW / 2,
+        my = R.vy + VH / 2;
+      propsIn(z, R.vx - 360, R.vy - 240, R.vx + VW + 360, R.vy + VH + 420, q => {
+        if (q.k === 'door' || q.k === 'string' || q.gone || q.hidden || (q.act === 'dig' && G.done[q.id])) return;
+        if (!q.pic || q.pic.old || (dusk && q.k === 'bld' && q.pic.glow === undefined)) todo.push([Math.max(Math.abs(q.x - mx) - VW / 2, Math.abs(q.y - my) - VH / 2), q]);
+      });
+      todo.sort((a, b) => b[0] - a[0]);
+    }
+    while (todo.length) {
+      const q = todo.pop()[1],
+        s = propPic(q);
+      if (dusk && q.k === 'bld') {
+        glowOf(s);
+        panesOf(s);
+      }
+      if (performance.now() >= until) return true;
+    }
+    return false;
   }
   /** Is there anything painted at this point of a sprite (world units from its foot)? Read once, at a quarter of the size. */
   function covers(s, x, y) {
@@ -857,6 +892,11 @@ const VIEW = (() => {
       // thumbs cover the bottom of an upright phone, so the captain stands a little above the middle
       if (tall && In.touch) ty += VH * 0.07;
     }
+    if (!(Math.abs(R.cam.x) + Math.abs(R.cam.y) < 1e6)) {
+      // lost: go back to the captain
+      R.cam.x = p.x;
+      R.cam.y = p.y;
+    }
     const kk = 1 - Math.exp(-(foc ? 9 : 6.5) * dt);
     R.cam.x = lerp(R.cam.x, tx, kk);
     R.cam.y = lerp(R.cam.y, ty, kk);
@@ -964,7 +1004,7 @@ const VIEW = (() => {
         if (R.sail && !R.sinkMe) drawDeckCrew(g, X, Y, bob);
       } else if (o.k === 'v') {
         const v = o.o;
-        drawShip(g, vLook(v), v.dir, v.x - X, v.y - Y, { full: v.sail > 40, dmg: v.hp < v.max * 0.35 ? 2 : v.hp < v.max * 0.7 ? 1 : 0, sink: v.sinking });
+        drawShip(g, vLook(v), v.dir, v.x - X, v.y - Y, { full: v.sail > 40 && !(v.rest > 0), dmg: v.hp < v.max * 0.35 ? 2 : v.hp < v.max * 0.7 ? 1 : 0, sink: v.sinking });
         if (v.combat && !v.sinking) shipBars(g, v, v.x - X, v.y - Y - SHIPS[v.cls].mast - 18);
       } else drawEel(g, o.o, o.i, X, Y);
     }
@@ -1229,6 +1269,10 @@ const VIEW = (() => {
   };
   addEventListener('resize', fit);
   addEventListener('orientationchange', () => setTimeout(fit, 260));
-  return { fit, render, drawShip, edge, txt, toWorld, toScreen, get k() { return k; }, get want() { return want; } };
+  /** Settle size, zoom and camera for wherever the captain is, without drawing anything. */
+  function aim() {
+    camera(0);
+  }
+  return { fit, render, aim, ahead, drawShip, edge, txt, toWorld, toScreen, get k() { return k; }, get want() { return want; } };
 })();
 const wxK = () => R.wxForce || R.wx.k;

@@ -25,10 +25,184 @@ const LIV = {
   choir: { hullC: '#14464a', sailC: '#f0d98a', flagS: 4, flagC: '#14464a' },
   rival: { hullC: '#2a2148', sailC: '#d95fd0', flagS: 5, flagC: '#fff' },
 };
+
+/* ---------- the way across the water ---------- */
+/**
+ * Ships steer by how far every patch of open water is from where they are bound, so they round the islands instead of
+ * running into them. Every harbour has a few anchorages, so that nobody lies on the pier or on top of somebody else.
+ */
+const SEAWAY = (() => {
+  const C = 4, // tiles to a patch
+    P = C * TS, // the same in world units
+    NONE = 65535,
+    STEP = [
+      [1, 0, 5],
+      [-1, 0, 5],
+      [0, 1, 5],
+      [0, -1, 5],
+      [1, 1, 7],
+      [1, -1, 7],
+      [-1, 1, 7],
+      [-1, -1, 7],
+    ];
+  let z = null,
+    w = 0,
+    h = 0,
+    open, // 0 land, 1 open water, 2 water that hugs a shore
+    ways, // per harbour: how far it is from every patch
+    lies; // per harbour: where a ship can lie at anchor
+  function survey() {
+    z = WORLD;
+    w = Math.floor(z.w / C);
+    h = Math.floor(z.h / C);
+    ways = {};
+    lies = {};
+    const wet = new Uint8Array(w * h);
+    for (let y = 1; y < h - 1; y++)
+      for (let x = 1; x < w - 1; x++) {
+        let ok = 1;
+        for (let j = 0; j < C && ok; j++)
+          for (let i = 0, k = (y * C + j) * z.w + x * C; i < C; i++, k++)
+            if (z.t[k] !== T.DEEP && z.t[k] !== T.SHAL) {
+              ok = 0;
+              break;
+            }
+        wet[y * w + x] = ok;
+      }
+    open = wet.slice();
+    for (let y = 1; y < h - 1; y++)
+      for (let x = 1; x < w - 1; x++) {
+        const k = y * w + x;
+        if (wet[k] && STEP.some(q => !wet[k + q[0] + q[1] * w])) open[k] = 2;
+      }
+  }
+  const patch = (x, y) => clamp(Math.floor(y / P), 1, h - 2) * w + clamp(Math.floor(x / P), 1, w - 2),
+    midX = k => ((k % w) + 0.5) * P,
+    midY = k => (Math.floor(k / w) + 0.5) * P;
+  /** The nearest open patch to a point. */
+  function afloat(x, y) {
+    if (z !== WORLD) survey();
+    const k0 = patch(x, y);
+    if (open[k0]) return k0;
+    let best = k0,
+      bd = Infinity;
+    for (let r = 1; r < 14 && bd === Infinity; r++)
+      for (let j = -r; j <= r; j++)
+        for (let i = -r; i <= r; i++) {
+          if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
+          const px = (k0 % w) + i,
+            py = Math.floor(k0 / w) + j;
+          if (px < 1 || py < 1 || px > w - 2 || py > h - 2 || !open[py * w + px]) continue;
+          const d = hypot(midX(py * w + px) - x, midY(py * w + px) - y);
+          if (d < bd) {
+            bd = d;
+            best = py * w + px;
+          }
+        }
+    return best;
+  }
+  /** How far every patch is from a harbour. Water that hugs a shore counts three times: nobody likes a lee shore. */
+  function way(id) {
+    if (z !== WORLD) survey();
+    if (ways[id]) return ways[id];
+    const F = (ways[id] = new Uint16Array(w * h).fill(NONE)),
+      s = WORLD.info[id].spots.ship || WORLD.info[id],
+      B = Array.from({ length: 32 }, () => []),
+      k0 = afloat(s.x === undefined ? s.cx : s.x, s.y === undefined ? s.cy : s.y);
+    F[k0] = 0;
+    B[0].push(k0);
+    for (let d = 0, left = 1; left > 0; d++) {
+      const L = B[d & 31];
+      for (let i = 0; i < L.length; i++) {
+        const k = L[i];
+        left--;
+        if (F[k] !== d) continue;
+        for (const q of STEP) {
+          const n = k + q[0] + q[1] * w;
+          if (!open[n] || (q[0] && q[1] && (!open[k + q[0]] || !open[k + q[1] * w]))) continue;
+          const e = d + q[2] * (open[n] === 2 ? 3 : 1);
+          if (e < F[n]) {
+            F[n] = e;
+            B[e & 31].push(n);
+            left++;
+          }
+        }
+      }
+      L.length = 0;
+    }
+    return F;
+  }
+  /** The next patch on the way there. */
+  function on(F, k) {
+    let b = k;
+    for (const q of STEP) {
+      const n = k + q[0] + q[1] * w;
+      if (open[n] && F[n] < F[b] && !(q[0] && q[1] && (!open[k + q[0]] || !open[k + q[1] * w]))) b = n;
+    }
+    return b;
+  }
+  /** Nothing but water on the straight line between two points. */
+  function clear(x0, y0, x1, y1) {
+    const n = Math.ceil(hypot(x1 - x0, y1 - y0) / (P * 0.4));
+    for (let i = 0; i <= n; i++) if (!open[patch(lerp(x0, x1, i / (n || 1)), lerp(y0, y1, i / (n || 1)))]) return false;
+    return true;
+  }
+  /** Where ships lie off a harbour: up to six places, clear of the pier, of the shore and of each other. */
+  function roads(id) {
+    if (z !== WORLD) survey();
+    if (lies[id]) return lies[id];
+    const F = way(id),
+      s = WORLD.info[id].spots.ship || { x: WORLD.info[id].cx, y: WORLD.info[id].cy },
+      L = [];
+    for (const shy of [1, 2]) {
+      const near = [];
+      for (let k = 0; k < F.length; k++) if (F[k] < 60 && open[k] === shy) near.push(k);
+      near.sort((a, b) => F[a] - F[b] || a - b);
+      for (const k of near) {
+        if (L.length >= 6) break;
+        const q = { x: midX(k) + ((k * 7) % 19) - 9, y: midY(k) + ((k * 5) % 15) - 7 };
+        if (hypot(q.x - s.x, q.y - s.y) > 130 && L.every(o => hypot(o.x - q.x, o.y - q.y) > 135)) L.push(q);
+      }
+    }
+    if (!L.length) L.push({ x: midX(afloat(s.x, s.y)), y: midY(afloat(s.x, s.y)) });
+    return (lies[id] = L);
+  }
+  /** The point to steer for on the way from here to a place off a harbour: as far ahead as the eye can follow the water. */
+  function steer(x, y, id, end) {
+    const F = way(id);
+    let k = afloat(x, y);
+    if (!open[patch(x, y)]) return { x: midX(k), y: midY(k) };
+    if (hypot(end.x - x, end.y - y) < P * 5 && clear(x, y, end.x, end.y)) return end;
+    let b = k;
+    for (let i = 0; i < 7; i++) {
+      const n = on(F, k);
+      if (n === k) break;
+      k = n;
+      if (!clear(x, y, midX(k), midY(k))) break;
+      b = k;
+    }
+    return b === afloat(x, y) ? { x: midX(k), y: midY(k) } : { x: midX(b), y: midY(b) };
+  }
+  /** A place part of the way (0 to 1) from one harbour to another. */
+  function along(a, b, u) {
+    const F = way(b),
+      s = roads(a)[0];
+    let k = afloat(s.x, s.y);
+    const stop = F[k] * (1 - u);
+    for (let i = 0; i < 900 && F[k] > stop; i++) {
+      const n = on(F, k);
+      if (n === k) break;
+      k = n;
+    }
+    return { x: midX(k), y: midY(k) };
+  }
+  return { way, roads, steer, along, clear, afloat };
+})();
+
 let fleetSeq = 1;
 /** A vessel in the persistent world fleet. */
 function mkVessel(fac, cls, from, to, o) {
-  const a = WORLD.info[from].spots.ship,
+  const a = rnd.pick(SEAWAY.roads(from)),
     S = shipStat(cls);
   return Object.assign(
     {
@@ -205,25 +379,27 @@ function seaUse() {
     sightUse(R.sight);
     return;
   }
-  const v = nearVessel(82, x => x.hp < x.max * 0.4 || x.crew < 40 || x.sail < 30);
-  if (v && (v.combat || vHostile(v))) {
+  const v = nearVessel(0, x => (x.hp < x.max * 0.4 || x.crew < 40 || x.sail < 30) && (x.combat || vHostile(x)));
+  if (v) {
     boardVessel(v);
     return;
   }
-  const f = nearVessel(80, x => !vHostile(x));
-  if (f && !f.met) {
+  const f = nearVessel(0, x => !vHostile(x) && !x.met);
+  if (f) {
     hail(f);
     return;
   }
   tryLand();
 }
+/** The nearest ship within r of yours, or, with 0, within a rope's throw: longer hulls keep further apart. */
 const nearVessel = (r, fn) => {
-  let b = null;
+  let b = null,
+    bd = Infinity;
   for (const v of G.fleet) {
     if (v.gone || v.sinking || (fn && !fn(v))) continue;
     const d = dist(v, G.ship);
-    if (d < r) {
-      r = d;
+    if (d < bd && d < (r || 54 + (SHIPS[v.cls].len + SHIPS[G.ship.cls].len) * 0.75)) {
+      bd = d;
       b = v;
     }
   }
@@ -417,6 +593,18 @@ function sinkMe() {
   });
 }
 
+/** Where a ship is bound: a place off that harbour which nobody else has taken. */
+function berthOf(v) {
+  const L = SEAWAY.roads(v.to);
+  if (v.slot === undefined || v.slotAt !== v.to || v.slot >= L.length) {
+    const taken = new Set(G.fleet.filter(o => o !== v && o.to === v.to && o.slotAt === v.to && !o.gone).map(o => o.slot)),
+      free = L.map((_, i) => i).filter(i => !taken.has(i));
+    v.slot = free.length ? rnd.pick(free) : rnd.i(0, L.length - 1);
+    v.slotAt = v.to;
+  }
+  return L[v.slot];
+}
+const aims = new WeakMap(); // where each ship is steering right now
 /** Every ship in the world sails its own route; nearby ones think harder. */
 function updFleet(dt) {
   const s = G.ship;
@@ -431,12 +619,7 @@ function updFleet(dt) {
     const near = R.z === WORLD && hypot(v.x - R.p.x, v.y - R.p.y) < 620,
       st = shipStat(v.cls),
       d = dist(v, s);
-    let tx,
-      ty,
-      foe = null;
-    const D = WORLD.info[v.to].spots.ship;
-    tx = D.x;
-    ty = D.y;
+    let foe = null;
     if (R.sail && near && !R.cine) {
       if (v.combat || (vHostile(v) && d < 330) || v.hunt) {
         foe = s;
@@ -463,6 +646,8 @@ function updFleet(dt) {
     if (foe) {
       const a = angTo(v, foe),
         q = dist(v, foe);
+      v.rest = 0;
+      aims.delete(v);
       want = q > 170 ? a : q < 90 ? a + Math.PI : a + (((Math.sin(angDiff(v.dir, a)) > 0 ? -1 : 1) * Math.PI) / 2) * -1;
       if (q <= 170 && q >= 90) {
         const o1 = a + Math.PI / 2,
@@ -485,8 +670,34 @@ function updFleet(dt) {
         v.combat = 0;
         v.hunt = 0;
       }
-    } else want = Math.atan2(ty - v.y, tx - v.x);
+    } else if (v.rest > 0) {
+      // at anchor: sails furled, bow swinging slowly to the wind
+      v.rest -= dt;
+      v.v = lerp(v.v || 0, 0, Math.min(1, dt * 1.2));
+      if (near) {
+        v.dir += clamp(angDiff(v.dir, G.wind + Math.PI), -0.12 * dt, 0.12 * dt);
+        moveIn(WORLD, v, Math.cos(v.dir) * v.v * dt, Math.sin(v.dir) * v.v * 0.82 * dt, 'ship');
+      }
+      if (v.rest <= 0) arrive(v);
+      continue;
+    } else {
+      const end = berthOf(v);
+      if (hypot(end.x - v.x, end.y - v.y) < 34) {
+        v.rest = rnd.r(50, 170);
+        aims.delete(v);
+        continue;
+      }
+      let q = aims.get(v);
+      if (!q || (q.t -= dt) < 0 || q.to !== v.to || hypot(q.x - v.x, q.y - v.y) < 40) {
+        q = Object.assign({ to: v.to, t: near ? 1 : 3 }, SEAWAY.steer(v.x, v.y, v.to, end));
+        aims.set(v, q);
+      }
+      want = Math.atan2(q.y - v.y, q.x - v.x);
+      // ease off on the way in
+      if (q.x === end.x && q.y === end.y) sp *= clamp(hypot(end.x - v.x, end.y - v.y) / 150, 0.35, 1);
+    }
     if (near) {
+      want = giveWay(v, want);
       for (let i = 0; i < 6; i++) {
         const a = want + [0, 0.5, -0.5, 1.1, -1.1, 2][i];
         if (!solid(WORLD, v.x + Math.cos(a) * 70, v.y + Math.sin(a) * 60, 'ship')) {
@@ -494,10 +705,12 @@ function updFleet(dt) {
           break;
         }
       }
-      v.dir += clamp(angDiff(v.dir, want), -st.turn * 0.75 * dt, st.turn * 0.75 * dt);
-      v.v = lerp(v.v || 0, sp, dt);
+      const turn = angDiff(v.dir, want);
+      v.dir += clamp(turn, -st.turn * 0.75 * dt, st.turn * 0.75 * dt);
+      // nobody comes about under full sail
+      v.v = lerp(v.v || 0, sp * (Math.abs(turn) > 1.2 ? 0.45 : 1), dt);
       moveIn(WORLD, v, Math.cos(v.dir) * v.v * dt, Math.sin(v.dir) * v.v * 0.82 * dt, 'ship');
-      if (rnd() < 0.2)
+      if (v.v > 12 && rnd() < 0.2)
         part(v.x - Math.cos(v.dir) * SHIPS[v.cls].len * 0.8, v.y - Math.sin(v.dir) * SHIPS[v.cls].len * 0.6, 0, { c: '#d8f1f0', l: 0.9, s: 2 });
     } else {
       v.dir = want;
@@ -506,9 +719,97 @@ function updFleet(dt) {
       v.y += Math.sin(want) * sp * dt;
       if (v.combat) v.combat = 0;
     }
-    if (hypot(D.x - v.x, D.y - v.y) < 60) arrive(v);
   }
+  fendOff();
   G.fleet = G.fleet.filter(v => !v.gone);
+}
+/** Turn aside for a hull ahead. Two that meet bow to bow both go to the right, as sailors do. */
+function giveWay(v, want) {
+  const L = SHIPS[v.cls].len;
+  let turn = 0;
+  const look = o => {
+    const d = hypot(o.x - v.x, (o.y - v.y) * 1.2),
+      lim = (L + SHIPS[o.cls].len) * 1.9;
+    if (d > lim || d < 1) return;
+    const b = angDiff(want, Math.atan2(o.y - v.y, o.x - v.x));
+    if (Math.abs(b) > 1.25) return;
+    turn += (b > 0.25 ? -1 : 1) * (1.25 - Math.abs(b) * 0.5) * (1.3 - d / lim);
+  };
+  for (const o of G.fleet) if (o !== v && !o.gone && !o.sinking) look(o);
+  look(G.ship);
+  return want + clamp(turn, -1.5, 1.5);
+}
+/** Hulls never share the same water: they shove each other aside, the lighter one further. */
+function fendOff() {
+  if (R.z !== WORLD || R.cine) return;
+  const s = G.ship,
+    L = G.fleet.filter(v => !v.gone && !v.sinking && hypot(v.x - R.p.x, v.y - R.p.y) < 620);
+  if (!L.length) return;
+  L.push(s);
+  for (let i = 0; i < L.length; i++)
+    for (let j = 0; j < i; j++) {
+      const a = L[j],
+        b = L[i],
+        A = SHIPS[a.cls],
+        B = SHIPS[b.cls];
+      if (hypot(b.x - a.x, (b.y - a.y) * 1.25) > (A.len + B.len) * 1.3 + A.wid + B.wid) continue;
+      // three rounds along each hull are close enough to its shape
+      let deep = 0,
+        nx = 0,
+        ny = 0,
+        hx = 0,
+        hy = 0;
+      for (const u of [-0.75, 0, 0.75])
+        for (const w of [-0.75, 0, 0.75]) {
+          const ax = a.x + Math.cos(a.dir) * u * A.len,
+            ay = a.y + Math.sin(a.dir) * u * A.len * 0.8,
+            bx = b.x + Math.cos(b.dir) * w * B.len,
+            by = b.y + Math.sin(b.dir) * w * B.len * 0.8,
+            dx = bx - ax,
+            dy = (by - ay) * 1.25,
+            d = hypot(dx, dy) || 0.01,
+            p = (A.wid + B.wid) * 1.15 + 5 - d;
+          if (p > deep) {
+            deep = p;
+            nx = d > 0.02 ? dx / d : 1;
+            ny = d > 0.02 ? dy / d : 0;
+            hx = (ax + bx) / 2;
+            hy = (ay + by) / 2;
+          }
+        }
+      if (!deep) continue;
+      const moored = b === s && !R.sail,
+        ma = A.len * A.wid,
+        mb = moored ? 1e9 : B.len * B.wid,
+        k = Math.min(deep, 6);
+      if (b === s && R.sail) thump(a, nx, ny, hx, hy);
+      moveIn(WORLD, a, (-nx * k * mb) / (ma + mb), (-ny * k * 0.8 * mb) / (ma + mb), 'ship');
+      if (!moored) moveIn(WORLD, b, (nx * k * ma) / (ma + mb), (ny * k * 0.8 * ma) / (ma + mb), 'ship');
+    }
+  if (R.sail) {
+    R.p.x = s.x;
+    R.p.y = s.y;
+  }
+}
+/** Your bow meets somebody's side. At speed that hurts, them more than you; a friend only gets a shove. */
+function thump(v, nx, ny, x, y) {
+  const s = G.ship,
+    q =
+      (Math.cos(s.dir) * s.v - Math.cos(v.dir) * (v.v || 0)) * -nx + (Math.sin(s.dir) * s.v - Math.sin(v.dir) * (v.v || 0)) * -ny;
+  if (q < 26 || R.ramT > R.t) return;
+  R.ramT = R.t + 1.4;
+  const war = v.combat || vHostile(v),
+    S = SHIPS[s.cls],
+    V = SHIPS[v.cls],
+    k = (S.len * S.wid) / (S.len * S.wid + V.len * V.wid);
+  Snd.play('crash');
+  shake(war ? 7 : 3);
+  burst(x, y, war ? 14 : 5, ['#e4f6f2', '#8a5a34', '#c98f52'], 8, 80);
+  s.v *= 0.4;
+  if (war) {
+    dmgVessel(v, { d: q * (0.35 + k) * (1 + G.lvl * 0.06), my: 1 });
+    s.hp -= q * (0.4 - k * 0.2);
+  } else toast(rnd.pick(['Mind your bow!', 'They fend you off with an oar and a few words']));
 }
 function hail(v) {
   v.met = 1;
@@ -517,7 +818,7 @@ function hail(v) {
     n: `The ${v.n}`,
     t: FAC[v.fac].n,
     s: m
-      ? `Fair tide! ${rnd.pick(['We have goods below and gossip above.', 'Bound for ' + ISLES[v.to].n + ', if the wind agrees.'])}`
+      ? `Fair tide! ${rnd.pick(['We have goods below and gossip above.', v.rest > 0 ? 'Waiting on the tide off ' + ISLES[v.to].n + '.' : 'Bound for ' + ISLES[v.to].n + ', if the wind agrees.'])}`
       : v.fac === 'ledger'
         ? 'Heave to and... oh. You are not on our list. Carry on, citizen.'
         : 'You have the look of one of ours. Drink?',

@@ -83,8 +83,23 @@ const WASH = (() => {
         // one more frame, so the water is on the screen before the page is busy
         setTimeout(work, 30);
       }
-    } else if (st.ph === 'hold') paint(1.08, t);
-    else {
+    } else if (st.ph === 'hold') {
+      paint(1.08, t);
+      // the water stays until everything behind it is drawn, though not for ever
+      try {
+        if (st.done && !more(now + 13)) {
+          const busy = G && R.p && AHEAD.settle(now + 13);
+          if (now >= st.t && (!busy || now > st.t + 2200)) {
+            st.ph = 'down';
+            st.t = now;
+          }
+        }
+      } catch (e) {
+        console.error(e);
+        st.ph = 'down';
+        st.t = now;
+      }
+    } else {
       const u = Math.min(1, Math.max(0, now - st.t) / 620);
       if (st.calm) el.style.opacity = 1 - u;
       else paint((1 - smoothly(u)) * 1.08, t);
@@ -93,17 +108,29 @@ const WASH = (() => {
     }
     requestAnimationFrame(loop);
   }
+  /** Do each of these; one that answers with a generator is worth doing in steps. */
+  function* all(...fs) {
+    for (const f of fs) {
+      const r = f();
+      if (r && r.next) yield* r;
+    }
+  }
+  /** Start on what is to happen behind the water. */
   function work() {
     if (!st || st.done) return;
     st.done = 1;
-    const s = st;
-    try {
-      s.fn();
-    } finally {
-      const left = Math.max(0, (s.tip ? 1100 : 60) - (performance.now() - s.t));
-      s.ph = 'down';
-      s.t = performance.now() + left;
+    st.it = all(st.fn);
+    st.t = Math.max(performance.now(), st.t + (st.tip ? 1100 : 60));
+  }
+  /** Go on with it until the time is up. Returns true while there is more. */
+  function more(until) {
+    while (st.it) {
+      const it = st.it;
+      st.it = null; // if it breaks, the water still runs off
+      if (!it.next().done) st.it = it;
+      if (performance.now() >= until) break;
     }
+    return !!st.it;
   }
   function end() {
     el.hidden = true;
@@ -116,8 +143,11 @@ const WASH = (() => {
       // one is already on its way: do this as well when it gets here
       if (!st.done) {
         const f = st.fn;
-        st.fn = () => (f(), fn());
-      } else fn();
+        st.fn = () => all(f, fn);
+      } else if (st.ph === 'hold') {
+        const was = st.it;
+        st.it = all(() => was, fn);
+      } else for (const _ of all(fn));
       return;
     }
     if (!el) build();
@@ -130,7 +160,11 @@ const WASH = (() => {
     setTimeout(() => {
       if (st && !st.done) {
         work();
-        st.ph = 'down';
+        try {
+          more(Infinity);
+        } finally {
+          st.ph = 'down';
+        }
       }
     }, 1400);
     requestAnimationFrame(loop);
@@ -320,7 +354,7 @@ const Title = (() => {
     turn: n => turn(n),
     go() {
       const o = this.o;
-      begin(
+      return setOut(
         newG({
           name: o.name.trim() || 'Rowan Tide',
           crewName: o.crewName.trim() || 'Late Arrivals',
@@ -366,7 +400,7 @@ const Title = (() => {
           break;
         case 'cont': {
           const s = mendSave(Store.get('save'));
-          if (s) WASH.over(() => begin(s, false), 1);
+          if (s) WASH.over(() => setOut(s, false), 1);
           break;
         }
         case 'unshelve': {
@@ -376,7 +410,7 @@ const Title = (() => {
           WASH.over(() => {
             if (s) Store.set('bak', s);
             else Store.del('bak');
-            begin(b, false);
+            return setOut(b, false);
           }, 1);
           break;
         }

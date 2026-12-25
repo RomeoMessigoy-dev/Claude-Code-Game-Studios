@@ -39,10 +39,38 @@ const touchLook = L => {
 };
 /* ---------- props ---------- */
 const propCache = new Map();
+/* Pictures are kept for as long as somebody looks at them. When together they need more room than this, the ones
+   nobody has looked at for longest are let go, and drawn again if they are ever wanted. */
+const PICS = {
+  room: 40e6, // bytes
+  now: 0, // seconds, counted by AHEAD
+  held: 0,
+  weigh(s) {
+    const n = c => (c ? c.width * c.height * 4 : 0);
+    return n(s.c) + n(s.lit) + (s.glow ? n(s.glow.c) : 0);
+  },
+  tidy() {
+    let sum = 0;
+    for (const s of propCache.values()) sum += this.weigh(s);
+    if (sum > this.room) {
+      const old = [...propCache].filter(q => this.now - (q[1].seen || 0) > 15).sort((a, b) => (a[1].seen || 0) - (b[1].seen || 0));
+      for (const [k, s] of old) {
+        if (sum < this.room * 0.75) break;
+        sum -= this.weigh(s);
+        s.old = 1; // whoever still holds on to it should ask for a new one
+        propCache.delete(k);
+      }
+      // the things in the world remember their pictures too
+      if (WORLD) for (const q of WORLD.props) if (q.pic && q.pic.old) q.pic = null;
+    }
+    this.held = sum;
+  },
+};
 /** Something drawn once and kept: fn() makes the picture the first time it is asked for. */
 function prop(key, fn) {
   let s = propCache.get(key);
   if (!s) propCache.set(key, (s = fn()));
+  s.seen = PICS.now;
   return s;
 }
 /** A brush on a canvas, in world units: flat shapes, which pic() turns into pixel art. */
@@ -95,7 +123,10 @@ const brush = g => {
 /** A picture drawn with the brush and made into pixel art: hard edges, one dark outline. It stands at 0,0; w wide, `up` above and `down` below. */
 function pic(key, w, up, down, draw, ol = 0xff30131b) {
   let s = propCache.get(key);
-  if (s) return s;
+  if (s) {
+    s.seen = PICS.now;
+    return s;
+  }
   const c = mkCanvas(w * 2, (up + down) * 2),
     g = c.getContext('2d', { willReadFrequently: true }),
     W = c.width,
@@ -114,7 +145,7 @@ function pic(key, w, up, down, draw, ol = 0xff30131b) {
           ? ol
           : 0;
   g.putImageData(im, 0, 0);
-  s = { c, ox: -w / 2, oy: -up, w, h: up + down };
+  s = { c, ox: -w / 2, oy: -up, w, h: up + down, seen: PICS.now };
   propCache.set(key, s);
   return s;
 }

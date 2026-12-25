@@ -11,7 +11,7 @@ const VFX = (() => {
   let turn = 0;
   function part(x, y, z, o) {
     const L = R.parts,
-      cap = G && G.opt.fx === 0 ? 90 : 340;
+      cap = G && (G.opt.fx === 0 || R.lean) ? 90 : 340;
     let q;
     if (L.length >= cap) q = L[(turn = (turn + 1) % L.length)];
     else L.push((q = free.pop() || {}));

@@ -58,6 +58,9 @@ and drags at iPhone sizes. Nobody has playtested this build and it has not run o
 | G35 | A new captain was level 2 before doing anything | Waking up at home counted as discovering an island | The home island no longer counts | New game, read the level | Fixed |
 | G36 | New captains could be ambushed, raided or struck by lightning within seconds of waking up | Random events ignored how new you were | Until your first story is done or you reach level 3 there are no ambushes, no raids at home, and no storm in the first hours | 72 new captains left standing for 25 seconds | Fixed: 4 of 48 hurt before, none of 72 now |
 | G37 | Choosing pirate or Ledger changed almost nothing | The answer was only stored | It sets your price, coin and who trusts you, and the page says so | Start both ways and compare | Fixed |
+| G38 | A bad clock reading could freeze the game for good | The camera ran off to infinity and the ground painter never finished | Time never runs backwards, and a lost camera returns to the captain | Feed the game a clock that jumps back | Fixed: froze before |
+| G39 | Ships piled up on one berth, lay on top of your own ship, stood on land and got stuck behind headlands | Every ship was made at, and steered straight for, the exact spot where your own ship lies, and nothing kept hulls apart | The water has proper routes around the islands, each harbour has up to six anchorages, ships give way to each other, and hulls push instead of passing through | Stand at 14 harbours for 150 seconds each and count, in two worlds | Fixed: 191 seconds inside each other, 101 on land and 128 stops before; 0, 0 and 1 now |
+| G40 | Ships sailed straight through each other, also through yours | No collision between hulls | Hulls shove each other aside, the lighter one further. Running into an enemy at speed damages both, them more | Ram a moored friend and a becalmed enemy | Fixed |
 
 ## Animation
 
@@ -99,11 +102,16 @@ and drags at iPhone sizes. Nobody has playtested this build and it has not run o
 | # | Problem | Cause | Fix | Test | Result |
 |---|---|---|---|---|---|
 | P1 | Hitches when the camera zooms | Every canvas was recreated on each step of the zoom | The picture is drawn once at the target size and eased | Count canvases rebuilt during 2 seconds of zooming | Improved: 90 before, 13 now |
-| P2 | Memory grows during long play | Up to 2,600 separate sprite images; ship, prop and portrait images never released | People own one small canvas each, given back when out of sight. Ship and prop images are still kept for ever | Draw one face 200 times | Partly fixed |
-| P3 | Interface work many times a second even when nothing changed | HUD text and map redrawn on a timer | The page is only written to when a value changes, and map colours are worked out once | Full suites pass | Fixed, speed not measured yet |
-| P4 | Many effects at once cost more and more | Lists searched against themselves every frame | | | Open |
+| P2 | Memory grows during long play | Up to 2,600 separate sprite images; ship, prop and portrait images never released, and the scenery itself held on to them | People own one small canvas each, given back when out of sight. Pictures nobody has looked at for a while are let go once they need more than 40 MB, and caves and decks hand theirs back when you leave | 24 rounds through every island: town, rooms, menus, fights, caves, captains, sailing | Fixed: levels off at 55 to 71 MB of pictures; it reached 144 MB before |
+| P3 | Interface work many times a second even when nothing changed | HUD text and map redrawn on a timer | The page is only written to when a value changes, and map colours are worked out once | Measure 3,000 frames of a journey | Fixed: 0.05 ms a frame |
+| P4 | Many effects at once cost more and more | Lists searched against themselves every frame | Every list of effects has a limit | Double the number of people, shots, sparks and blows and time each step | Fixed: eight times as many blows cost one and a half times as much |
 | P5 | Titles were checked in full every frame | No timer | Checked once a second | Titles still awarded in the full run | Fixed |
 | P6 | Blank squares at the edge when moving fast | Ground is painted only when already visible | One square ahead of you is painted each frame, and a jump paints everything at once | 10 seconds at 250 units a second, with a jump | Fixed: none missing |
+| P7 | Small hitches while walking and sailing | A square of ground was painted whole in one frame, and buildings were drawn the moment they came into view | Ground, buildings and the moving sea are made in small steps ahead of you, soonest needed first | Walk dock, town, camp and sail between three islands, timing every frame | Fixed: 11 slow frames on the first island before, 4 now, and none on the walks between town and camp |
+| P8 | The whole moving sea was drawn under dry land | No check for whether any water showed | Only the part of the view with water in it is drawn, and plain daylight needs no light layer | Time a frame in five places | Fixed: a town took 4.7 ms and now takes 2.2, the open sea 6.5 and now 3.1 |
+| P9 | The loading wave froze | The world was built in one go | One island at a time, and everything the first minute needs is drawn before the wave runs off | Time every frame of the wave, also with the processor slowed four times | Fixed: longest pause 492 ms before, 66 now |
+| P10 | Low power mode on iPhones runs games at 30 frames a second | Never considered | The world always moves in the same small steps, however few frames are drawn | Run, jump, dodge, strike and be shot at 60, 30 and 20 frames a second | Fixed: the same at 60 and 30 |
+| P11 | Sounds could pile up, and went on in the background | Finished sounds stayed connected | They disconnect themselves, there is a limit, and leaving the page silences the game | Read in the code; not heard on a phone | Fixed, needs a listen on a real phone |
 
 ## Visual
 
@@ -123,6 +131,7 @@ and drags at iPhone sizes. Nobody has playtested this build and it has not run o
 | V12 | Every wood looked the same, with bare ground between the trees | One tree drawing in different colours | Eighteen kinds of tree, with grass, flowers, mushrooms and stones that suit the island | Look at a wood on all twelve islands | Fixed, checked by eye |
 | V13 | A camp was one flame, and a cave was a black hole in a grey ball | Placeholder drawings | Tents, fire, seats, flags and stores; rock mouths that suit the island, and a lit way out | Look at a camp, a cave and a hideout on several islands | Fixed, checked by eye |
 | V14 | The ship you board had a bare deck | Never drawn | Masts with rigging, guns, hatch, wheel, rope and shot | Look at a small and a large ship from end to end | Fixed, checked by eye |
+| V15 | The sea slid sideways faster the longer you played | Its drift was worked out from the wind now and all the time you had played | The drift adds up little by little | Follow the pattern through an hour of play while the wind turns | Fixed |
 
 ## Fixed in the first version
 

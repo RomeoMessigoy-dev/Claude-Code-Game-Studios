@@ -478,10 +478,10 @@ const UI = {
               this.talk({ n: 'That code does not work', s: 'It may have been cut short. Copy the whole thing and try again.', o: [{ t: 'Back' }] });
               return;
             }
-            WASH.over(() => {
+            WASH.over(function* () {
               shelveSave();
               Store.set('save', s);
-              begin(s, false);
+              yield* setOut(s, false);
               toast(`Welcome back, ${s.name}`, 'big');
             }, 1);
           },

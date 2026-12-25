@@ -478,7 +478,10 @@ const ARCH = (() => {
    */
   function build(key, o) {
     const old = propCache.get(key);
-    if (old) return old;
+    if (old) {
+      old.seen = PICS.now;
+      return old;
+    }
     const W = o.w * 2,
       H = o.h * 2,
       D = (o.d || 48) * 2,

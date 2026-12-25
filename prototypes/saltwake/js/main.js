@@ -11,10 +11,10 @@ function findNear() {
 function nearList() {
   const p = R.p;
   if (R.sail) {
-    const v = nearVessel(82, x => (x.hp < x.max * 0.4 || x.crew < 40 || x.sail < 30) && (x.combat || vHostile(x)));
+    const v = nearVessel(0, x => (x.hp < x.max * 0.4 || x.crew < 40 || x.sail < 30) && (x.combat || vHostile(x)));
     if (v) return [{ label: `Board the ${v.n}` }];
     if (R.sight && dist(R.sight, p) < 70) return [{ label: 'Investigate' }];
-    const f = nearVessel(80, x => !vHostile(x) && !x.met);
+    const f = nearVessel(0, x => !vHostile(x) && !x.met);
     if (f) return [{ label: `Hail the ${f.n}` }];
     for (let a = 0; a < 12; a++)
       for (const r of [40, 70]) {
@@ -697,23 +697,41 @@ function step(dt) {
   } else R.near = null;
 }
 let last = 0,
-  fpsA = 60,
+  fpsA = 60, // frames a second lately
+  slowT = 0, // for how long it has been too slow
+  cost = 0, // milliseconds of work in a frame
+  titleT = 0,
   moodT = 0;
 function frame(t) {
   requestAnimationFrame(frame);
-  let dt = Math.min(0.05, (t - last) / 1000 || 0.016);
+  const dt = clamp((t - last) / 1000 || 0.016, 0, 0.05);
   last = t;
   if (!G || !R.p) {
-    Title.draw(t / 1000);
+    // the title is a slow picture: half the frames are plenty, and kinder to a battery
+    if (!WASH.full && (WASH.on || t - titleT > 30)) {
+      titleT = t;
+      Title.draw(t / 1000);
+    }
     return;
   }
   fpsA = lerp(fpsA, 1 / Math.max(dt, 0.001), 0.04);
+  // a phone that cannot keep up gets fewer sparks and raindrops; one that is only saving power is left alone
+  slowT = fpsA < 40 && cost > 15 && !WASH.on ? slowT + dt : 0;
+  if (slowT > 6) R.lean = true;
+  const t0 = performance.now();
   try {
     // behind the wave the game waits for you
-    if (((!UI.blocking() && !UI.editing) || (R.cine && !UI.talking)) && !WASH.full) step(dt);
+    if (((!UI.blocking() && !UI.editing) || (R.cine && !UI.talking)) && !WASH.full) {
+      // iPhones draw 30 frames a second in low power mode; the world still moves in the same small steps
+      const n = dt > 0.022 ? 2 : 1;
+      for (let i = 0; i < n; i++) step(dt / n);
+    }
     PAD.frame();
-    // nothing to draw behind a page that covers the whole screen
-    if (!UI.covered()) VIEW.render(dt);
+    // nothing to draw behind a page that covers the whole screen, or a wave
+    if (!UI.covered() && !WASH.full) {
+      VIEW.render(dt);
+      AHEAD.tick(dt, performance.now() + (UI.blocking() ? 5 : fpsA > 50 ? 2.5 : 1.5));
+    }
     if (UI.talking && UI.talking.tick) UI.talking.tick($('talk'), dt);
     UI.hud();
     if ((moodT -= dt) < 0) {
@@ -725,6 +743,7 @@ function frame(t) {
     trouble(e);
   }
   Snd.tick();
+  cost = lerp(cost, performance.now() - t0, 0.05);
 }
 /** An error never freezes the game silently: each new one is reported, and a run of them clears the scene. */
 function trouble(e) {
@@ -910,20 +929,26 @@ function newG(o) {
   };
 }
 function begin(g, fresh) {
+  for (const _ of setOut(g, fresh));
+}
+/** The same in short steps, so that the wave in front of it keeps moving. */
+function* setOut(g, fresh) {
+  if (R.z) GROUND.free(R.z);
+  if (WORLD) GROUND.free(WORLD);
+  const z = yield* raising(g.seed);
   G = g;
   attachG();
   UI.fade(1);
   Title.shut();
   R.sail = false;
-  R.z = genWorld(G.seed);
+  R.z = z;
+  AHEAD.begin();
   mkPlayer(0, 0);
   R.ents = [R.p];
   R.timers = [];
   R.enc = 40;
   UI.applyOpt();
-  keepFleet();
-  keepFleet();
-  keepFleet();
+  for (let i = 0; i < 3; i++) keepFleet(true);
   setWeather();
   if (fresh) {
     shelveSave();
@@ -1124,6 +1149,7 @@ VIEW.fit();
 Title.show();
 addEventListener('pagehide', () => save());
 document.addEventListener('visibilitychange', () => {
+  Snd.rest(document.hidden);
   if (document.hidden) {
     save();
     In.clear();

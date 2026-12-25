@@ -451,7 +451,11 @@ const GROUND = (() => {
     D = new Uint32Array(img.data.buffer),
     spare = [],
     OPEN = { open: 1 };
-  function paint(z, cx, cy) {
+  /**
+   * Paint one square of ground, a step at a time: every yield is a chance to stop until the next frame. All squares
+   * share one set of work buffers, so only one of these can be under way; see `work`.
+   */
+  function* painting(z, cx, cy) {
     const X0 = cx * CH,
       Y0 = cy * CH,
       world = z.kind === 'world',
@@ -459,26 +463,68 @@ const GROUND = (() => {
       N = CH * 2;
     let sea = 0,
       dry = 0;
-    for (let y = 0; y < W; y++)
+    for (let y = 0; y < W; y += 40) {
+      const n = survey(z, X0, Y0, world, y, y + 40);
+      sea += n;
+      dry += W * 40 - n;
+      yield;
+    }
+    if (!dry && (world || z.kind === 'deck')) return OPEN;
+    const toLand = t => wet(t) || t === T.DOCK || t === T.RAIL;
+    if (sea) {
+      spread(dl, toLand);
+      yield;
+      spread(dd, t => t === T.DEEP || t === T.VOID);
+    } else {
+      if (gt.includes(T.SHAL)) spread(dl, toLand);
+      else dl.fill(250);
+      dd.fill(250);
+    }
+    yield;
+    runs();
+    yield;
+    for (let j = 0; j < N; j += 16) {
+      tint(z, X0, Y0, world, deflt, j, j + 16);
+      yield;
+    }
+    litter(z, X0, Y0, world, deflt);
+    yield;
+    const c = spare.pop() || mkCanvas(N, N);
+    c.getContext('2d').putImageData(img, 0, 0);
+    // does any of the moving water show through?
+    let wetIn = false;
+    for (let i = 0; i < D.length && !wetIn; i += 3) wetIn = D[i] >>> 24 < 255;
+    return { c, foam: lace(X0, Y0), wet: wetIn };
+  }
+  let job = null;
+  /** Go on painting this square until it is done or the time is up. Returns it when finished. */
+  function work(z, k, cx, cy, until) {
+    if (!job || job.z !== z || job.k !== k) job = { z, k, it: painting(z, cx, cy) };
+    for (;;) {
+      const r = job.it.next();
+      if (r.done) {
+        job = null;
+        return r.value;
+      }
+      if (performance.now() >= until) return null;
+    }
+  }
+  const paint = (z, cx, cy) => work(z, cx + cy * 1000, cx, cy, Infinity);
+  /** Look up what lies under rows y0 to y1. Returns how much of it is deep water. */
+  function survey(z, X0, Y0, world, y0, y1) {
+    let sea = 0;
+    for (let y = y0; y < y1; y++)
       for (let x = 0; x < W; x++) {
         const q = y * W + x,
           t = typeAt(z, X0 + x - M, Y0 + y - M);
         gt[q] = t;
         if (t === T.DEEP || t === T.VOID) sea++;
-        else dry++;
         gi[q] = world ? islAt(z, X0 + x - M, Y0 + y - M) : 0;
       }
-    if (!dry && (world || z.kind === 'deck')) return OPEN;
-    if (sea) {
-      spread(dl, t => wet(t) || t === T.DOCK || t === T.RAIL);
-      spread(dd, t => t === T.DEEP || t === T.VOID);
-    } else {
-      let any = 0;
-      for (let i = 0; i < gt.length && !any; i++) any = gt[i] === T.SHAL ? 1 : 0;
-      if (any) spread(dl, t => wet(t) || t === T.DOCK || t === T.RAIL);
-      else dl.fill(250);
-      dd.fill(250);
-    }
+    return sea;
+  }
+  /** How far each kind of ground goes on, downward and upward. */
+  function runs() {
     for (let x = 0; x < W; x++) {
       dn[(W - 1) * W + x] = 40;
       for (let y = W - 2; y >= 0; y--) {
@@ -491,7 +537,11 @@ const GROUND = (() => {
         up[q] = gt[q] === gt[q - W] ? Math.min(250, up[q - W] + 1) : 0;
       }
     }
-    const veils = z.veils || (z.veils = {});
+  }
+  /** Colour rows j0 to j1 of the picture. */
+  function tint(z, X0, Y0, world, deflt, j0, j1) {
+    const N = CH * 2,
+      veils = z.veils || (z.veils = {});
     const V = id =>
       veils[id] ||
       (veils[id] = (() => {
@@ -507,7 +557,7 @@ const GROUND = (() => {
           foam: SEA.foam,
         };
       })());
-    for (let j = 0; j < N; j++) {
+    for (let j = j0; j < j1; j++) {
       const v = (j >> 1) + M,
         y = Y0 + (j >> 1),
         py = Y0 * 2 + j,
@@ -664,10 +714,9 @@ const GROUND = (() => {
         D[j * N + i] = k;
       }
     }
-    litter(z, X0, Y0, world, deflt);
-    const c = spare.pop() || mkCanvas(N, N);
-    c.getContext('2d').putImageData(img, 0, 0);
-    // where the sea meets the land, for the lapping foam
+  }
+  /** Where the sea meets the land, for the lapping foam: x, y, the way to the land, and when it laps. */
+  function lace(X0, Y0) {
     const foam = [];
     for (let y = M; y < W - M; y++)
       for (let x = M; x < W - M; x++) {
@@ -678,7 +727,7 @@ const GROUND = (() => {
           ny = (land(gt[q - W]) ? 1 : 0) - (land(gt[q + W]) ? 1 : 0);
         foam.push(X0 + x - M, Y0 + y - M, nx, ny, nz(N1, X0 + x, Y0 + y) * 4 + (X0 + x) * 0.03);
       }
-    return { c, foam: Float32Array.from(foam) };
+    return Float32Array.from(foam);
   }
   /** Scatter flowers, shells, bones and other small things over a freshly painted tile. */
   function litter(z, X0, Y0, world, deflt) {
@@ -735,43 +784,57 @@ const GROUND = (() => {
     WN = 256,
     seas = {};
   /** Blotches that tile over the sea's own, larger square. */
-  const soft = (seed, kx, ky, n) => {
+  function* soft(seed, kx, ky, n) {
     const r = RNG(seed),
       o = new Float32Array(WN * WN),
       C_ = Float32Array.from({ length: WN }, (_, i) => Math.cos((i / WN) * TAU)),
       m = 1.3 / Math.sqrt(n);
     for (let q = 0; q < n; q++) {
       const a = r() * TAU,
-        d = 0.5 + r() * 0.5,
-        i = Math.round(Math.cos(a) * kx * d) || 1,
-        j = Math.round(Math.sin(a) * ky * d),
-        s = (r() * WN) | 0;
-      for (let y = 0; y < WN; y++) for (let x = 0, w = y * WN, v = j * y + s; x < WN; x++, w++, v += i) o[w] += C_[v & 255] * m;
+        d = 0.5 + r() * 0.5;
+      ripple(o, C_, Math.round(Math.cos(a) * kx * d) || 1, Math.round(Math.sin(a) * ky * d), (r() * WN) | 0, m);
+      yield;
     }
     return o;
-  };
-  function sea(kind) {
-    if (seas[kind]) return seas[kind];
-    const rough = kind === 'rough';
-    return (seas[kind] = {
-      rough,
-      n: rough ? 8 : 10, // crests from top to bottom of a tile
-      bend: soft(61, 3, 3, 8),
-      gap: soft(67, 7, 9, 12),
-      deep: soft(71, 3, 4, 7),
-      col: (rough ? [0x133a5c, 0x17456b, 0x1c5179, 0x2a6a92, 0x5fa3bd, 0xe4f6f2] : [0x18507c, 0x1c5985, 0x20628e, 0x2b76a1, 0x4a9abd, 0xb4e2ea]).map(packC),
-      p: [],
-    });
   }
-  function water(kind, k) {
-    const S = sea(kind),
-      m = mkCanvas(WN, WN),
-      g = m.getContext('2d'),
-      im = g.createImageData(WN, WN),
-      d = new Uint32Array(im.data.buffer),
-      c = S.col,
+  function ripple(o, C_, i, j, s, m) {
+    for (let y = 0; y < WN; y++) for (let x = 0, w = y * WN, v = j * y + s; x < WN; x++, w++, v += i) o[w] += C_[v & 255] * m;
+  }
+  /** Make what one kind of sea still lacks, a step at a time: the shape of its waves, then its twelve pictures, picture k0 first. */
+  function* brew(kind, k0 = 0, only) {
+    const rough = kind === 'rough',
+      S =
+        seas[kind] ||
+        (seas[kind] = {
+          rough,
+          n: rough ? 8 : 10, // crests from top to bottom of a tile
+          col: (rough ? [0x133a5c, 0x17456b, 0x1c5179, 0x2a6a92, 0x5fa3bd, 0xe4f6f2] : [0x18507c, 0x1c5985, 0x20628e, 0x2b76a1, 0x4a9abd, 0xb4e2ea]).map(packC),
+          m: [],
+          p: [],
+        });
+    if (!S.bend) S.bend = yield* soft(61, 3, 3, 8);
+    if (!S.gap) S.gap = yield* soft(67, 7, 9, 12);
+    if (!S.deep) S.deep = yield* soft(71, 3, 4, 7);
+    for (let q = 0; q < (only ? 1 : FR); q++) {
+      const k = (k0 + q) % FR;
+      if (S.m[k]) continue;
+      const m = mkCanvas(WN, WN),
+        g = m.getContext('2d'),
+        im = g.createImageData(WN, WN),
+        d = new Uint32Array(im.data.buffer);
+      for (let y = 0; y < WN; y += 64) {
+        water(S, d, k, y, y + 64);
+        yield;
+      }
+      g.putImageData(im, 0, 0);
+      S.m[k] = m;
+      yield;
+    }
+  }
+  function water(S, d, k, y0, y1) {
+    const c = S.col,
       wd = S.rough ? 0.15 : 0.1;
-    for (let y = 0, i = 0; y < WN; y++)
+    for (let y = y0, i = y0 * WN; y < y1; y++)
       for (let x = 0; x < WN; x++, i++) {
         const v = (y * S.n) / WN + S.bend[i] * (S.rough ? 0.42 : 0.34) - k / FR,
           u = v - Math.floor(v), // 0 at the crest, rising to 1 as the next one comes
@@ -785,19 +848,29 @@ const GROUND = (() => {
         } else if (e < -0.55 && u < 0.05) q = 3;
         d[i] = c[q];
       }
-    g.putImageData(im, 0, 0);
-    return m;
   }
-  function drawSea(g, x0, y0, w, h, t, rough) {
+  const flow = { t: 0, x: 0, y: 0 }; // how far the wind has carried the sea
+  /** The moving sea. `box` [x, y, x, y] limits it to the part of the view where there is water. */
+  function drawSea(g, x0, y0, w, h, t, rough, box) {
     const kind = rough > 0.45 ? 'rough' : 'calm',
-      s = sea(kind),
-      k = Math.floor(t * (s.rough ? 12 : 8)) % FR,
-      p = s.p[k] || (s.p[k] = g.createPattern(water(kind, k), 'repeat')),
+      k = Math.floor(t * (kind === 'rough' ? 12 : 8)) % FR;
+    if (!seas[kind] || !seas[kind].m[k]) for (const _ of brew(kind, k, 1)); // not ready yet: make this one now
+    const s = seas[kind],
+      p = s.p[k] || (s.p[k] = g.createPattern(s.m[k], 'repeat')),
       wd = G ? G.wind : 0,
-      dx = x0 - Math.cos(wd) * t * (3 + rough * 9),
-      dy = y0 - Math.sin(wd) * t * (2 + rough * 6),
-      ox_ = -Math.round((((dx * 2) % WN) + WN) % WN),
-      oy_ = -Math.round((((dy * 2) % WN) + WN) % WN);
+      dt = clamp(t - flow.t, 0, 0.1);
+    flow.t = t;
+    flow.x += Math.cos(wd) * dt * (3 + rough * 9);
+    flow.y += Math.sin(wd) * dt * (2 + rough * 6);
+    if (box && box[2] <= box[0]) return;
+    const ox_ = -Math.round(((((x0 - flow.x) * 2) % WN) + WN) % WN),
+      oy_ = -Math.round(((((y0 - flow.y) * 2) % WN) + WN) % WN);
+    g.save();
+    if (box) {
+      g.beginPath();
+      g.rect(box[0], box[1], box[2] - box[0], box[3] - box[1]);
+      g.clip();
+    }
     g.save();
     g.scale(0.5, 0.5);
     g.translate(ox_, oy_);
@@ -808,7 +881,6 @@ const GROUND = (() => {
     const Q = 9,
       S = 128 * Q,
       b = broad();
-    g.save();
     g.imageSmoothingEnabled = true;
     const bx = -((((x0 + t * 3) % S) + S) % S),
       by = -((((y0 - t * 2) % S) + S) % S);
@@ -839,61 +911,96 @@ const GROUND = (() => {
     g.putImageData(im, 0, 0);
     return (broadC = c);
   }
-  /** Draw the ground that is in view. New tiles are painted a little at a time, ahead of need. */
+  const see = []; // the squares in view
+  /** Draw the ground that is in view. New squares are painted a little at a time, ahead of need. */
   function draw(g, z, x0, y0, w, h) {
     if (z.kind === 'room') return INDOORS.draw(g, z, x0, y0, w, h);
     const wetZone = z.kind === 'world' || z.kind === 'deck',
       t = R.t,
-      rough = wetZone ? seaWx() * R.wxAmt : 0;
-    if (wetZone) drawSea(g, x0, y0, w, h, t, rough);
+      rough = wetZone ? seaWx() * R.wxAmt : 0,
+      X0 = Math.floor(x0 / CH),
+      Y0 = Math.floor(y0 / CH),
+      X1 = Math.floor((x0 + w) / CH),
+      Y1 = Math.floor((y0 + h) / CH),
+      box = [w, h, 0, 0];
+    see.length = 0;
+    for (let cy = Y0; cy <= Y1; cy++)
+      for (let cx = X0; cx <= X1; cx++) {
+        const k = cx + cy * 1000;
+        let c = z.chunks.get(k);
+        if (c) {
+          // the ones in use go to the back of the queue for clearing away
+          z.chunks.delete(k);
+          z.chunks.set(k, c);
+        } else c = keep(z, k, paint(z, cx, cy)); // never a gap: what is in view is painted at once
+        see.push(c);
+        if (c.c && !c.wet) continue;
+        box[0] = Math.max(0, Math.min(box[0], cx * CH - x0));
+        box[1] = Math.max(0, Math.min(box[1], cy * CH - y0));
+        box[2] = Math.min(w, Math.max(box[2], cx * CH + CH - x0));
+        box[3] = Math.min(h, Math.max(box[3], cy * CH + CH - y0));
+      }
+    if (wetZone) drawSea(g, x0, y0, w, h, t, rough, box);
     else {
       g.fillStyle = z.kind === 'reef' ? '#12384f' : '#120d1c';
       g.fillRect(0, 0, w, h);
     }
-    let left = z.warm ? 1 : 999;
-    z.warm = true;
+    for (let cy = Y0, i = 0; cy <= Y1; cy++)
+      for (let cx = X0; cx <= X1; cx++, i++) if (see[i].c) g.drawImage(see[i].c, cx * CH - x0, cy * CH - y0, CH, CH);
+    if (wetZone) shore(g, z, x0, y0, X0, Y0, X1, Y1, t, rough);
+    glints(g, z, x0, y0, w, h, t);
+  }
+  function keep(z, k, c) {
+    z.chunks.set(k, c);
+    if (z.chunks.size > 96) {
+      const [f, o] = z.chunks.entries().next().value;
+      z.chunks.delete(f);
+      if (o.c && spare.length < 8) spare.push(o.c);
+    }
+    return c;
+  }
+  /** Leaving a place for good: hand its painted squares back. */
+  function free(z) {
+    if (job && job.z === z) job = null;
+    for (const c of z.chunks.values())
+      if (c.c) {
+        if (spare.length < 8) spare.push(c.c);
+        else c.c.width = c.c.height = 0; // iPhones only give the memory back when told
+      }
+    z.chunks.clear();
+  }
+  /**
+   * Paint squares that will soon come into view, the soonest first, until the time is up. vx, vy: how the view is
+   * moving, in units a second. Returns false when there is nothing left to do.
+   */
+  function ahead(z, x0, y0, w, h, vx, vy, until) {
+    if (z.kind === 'room') return false;
     const X0 = Math.floor(x0 / CH),
       Y0 = Math.floor(y0 / CH),
       X1 = Math.floor((x0 + w) / CH),
-      Y1 = Math.floor((y0 + h) / CH);
-    // the picture has jumped somewhere new: catch up at once instead of showing gaps
-    let gap = 0;
-    for (let cy = Y0; cy <= Y1; cy++) for (let cx = X0; cx <= X1; cx++) if (!z.chunks.has(cx + cy * 1000)) gap++;
-    left = Math.max(left, gap);
-    const get = (cx, cy) => {
-      const k = cx + cy * 1000;
-      let c = z.chunks.get(k);
-      if (c) {
-        z.chunks.delete(k);
-        z.chunks.set(k, c);
-        return c;
-      }
-      if (left <= 0) return null;
-      c = paint(z, cx, cy);
-      if (c !== OPEN) left--;
-      z.chunks.set(k, c);
-      if (z.chunks.size > 90) {
-        const [f, o] = z.chunks.entries().next().value;
-        z.chunks.delete(f);
-        if (o.c && spare.length < 8) spare.push(o.c);
-      }
-      return c;
-    };
-    for (let cy = Y0; cy <= Y1; cy++)
-      for (let cx = X0; cx <= X1; cx++) {
-        const c = get(cx, cy);
-        if (c && c.c) g.drawImage(c.c, cx * CH - x0, cy * CH - y0, CH, CH);
-      }
-    // paint the ring just outside the view while there is time
-    if (left > 0 && left < 9)
-      ring: for (let cy = Y0 - 1; cy <= Y1 + 1; cy++)
-        for (let cx = X0 - 1; cx <= X1 + 1; cx++) {
+      Y1 = Math.floor((y0 + h) / CH),
+      wait = (gap, v) => (gap <= 0 ? 0 : v > 0 ? gap / Math.max(v, 16) : 6 + gap / 16);
+    for (;;) {
+      let best = 1e9,
+        bx = 0,
+        by = 0;
+      for (let cy = Y0 - 2; cy <= Y1 + 2; cy++)
+        for (let cx = X0 - 2; cx <= X1 + 2; cx++) {
           if (z.chunks.has(cx + cy * 1000)) continue;
-          get(cx, cy);
-          if (left <= 0) break ring;
+          const l = x0 - (cx * CH + CH),
+            r = cx * CH - (x0 + w),
+            u = y0 - (cy * CH + CH),
+            d = cy * CH - (y0 + h),
+            s = Math.max(l > r ? wait(l, -vx) : wait(r, vx), u > d ? wait(u, -vy) : wait(d, vy));
+          if (s < best) (best = s), (bx = cx), (by = cy);
         }
-    if (wetZone) shore(g, z, x0, y0, X0, Y0, X1, Y1, t, rough);
-    glints(g, z, x0, y0, w, h, t);
+      if (best > 15) return false;
+      const k = bx + by * 1000,
+        c = work(z, k, bx, by, until);
+      if (!c) return true;
+      keep(z, k, c);
+      if (performance.now() >= until) return true;
+    }
   }
   /** Foam that laps up and down the beach. */
   function shore(g, z, x0, y0, X0, Y0, X1, Y1, t, rough) {
@@ -939,7 +1046,7 @@ const GROUND = (() => {
       }
     g.globalAlpha = 1;
   }
-  return { draw, drawSea, paint, TEX, tones, inks, tileNoise };
+  return { draw, ahead, free, brew, drawSea, paint, TEX, tones, inks, tileNoise };
 })();
 
 /** How badly raiders have left a building: 0 whole, 2 a wreck. */
