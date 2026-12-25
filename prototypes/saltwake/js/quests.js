@@ -760,7 +760,7 @@ function questPlace(id, Q, S) {
       if (G.flags.fogOpen) break;
       return G.verses.length < 5 ? verse() || captain() : captain() || verse();
     case 'recruit': {
-      const e = R.ents.find(q => q.rid && !q.gone);
+      const e = questWho();
       if (e) return { x: e.x, y: e.y, isl: R.isl, why: `${e.n} is looking for a ship` };
       const c = best(
         Object.keys(CREW).filter(q => info(CREW[q].isl) && (known(CREW[q].isl) || !ISLES[CREW[q].isl].hidden) && !G.crew.find(w => w.id === q) && !G.done['left.' + q]),
@@ -790,9 +790,38 @@ function questPlace(id, Q, S) {
   }
   const T_ = info(here).spots.town;
   if (S.ev === 'talk') return T_ && { x: T_.x, y: T_.y, isl: here, why: `${ISLES[here].n} is full of people` };
+  const M = S.ev === 'trial' && questWho();
+  if (M) return { x: M.x, y: M.y, isl: here, why: `${M.n} teaches here` };
   if (S.ev === 'trial') return T_ && { x: T_.x + 70, y: T_.y + 44, isl: here, why: `A master teaches on the square of ${ISLES[here].n}, by day` };
   if (/^(kill|hit|parry|dodge|tag)$/.test(S.ev)) return camp(here) || camp(best(mainIsl, mid));
   return null;
+}
+/** The person in the scene whom the tracked step is about. They get the mark, the arrow and the first prompt in a crowd. */
+function questWho() {
+  if (R.who && R.who.t === R.t) return R.who.e;
+  const q = G.track && G.quests[G.track],
+    S = q && !q.done && (qDef(G.track) || { s: [] }).s[q.s],
+    fit =
+      !S || R.sail || R.z.kind === 'room'
+        ? null
+        : S.ev === 'trial'
+          ? e => e.hermit || (e.d && e.d.job === 'master')
+          : S.ev === 'recruit'
+            ? e => e.rid
+            : null;
+  let b = null,
+    bd = Infinity;
+  if (fit)
+    for (const e of R.ents)
+      if (e.kind === 'npc' && !e.hidden && !e.gone && !e.dead && !e.leaving && fit(e)) {
+        const d = dist(e, R.p);
+        if (d < bd) {
+          bd = d;
+          b = e;
+        }
+      }
+  R.who = { t: R.t, e: b };
+  return b;
 }
 /**
  * Marker for the tracked quest. On foot, a place that needs a ship is marked by your own ship; `far` gives the place itself.

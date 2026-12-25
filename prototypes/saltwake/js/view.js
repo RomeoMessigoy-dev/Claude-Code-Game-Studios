@@ -1473,13 +1473,14 @@ const VIEW = (() => {
     boxes.length = 0;
     const talk = !R.cine && !R.sail;
     if (talk) {
-      const near = [];
+      const near = [],
+        W = questWho();
       for (const e of R.ents) {
         if (e.hidden || e.dead || e.gone || e.kind === 'player') continue;
         const D = dist(e, R.p);
         e.lab = D;
         if ((e.kind === 'npc' && D < 62 && !e.pet) || (e.elite && e.kind === 'foe' && D < 190)) near.push(e);
-        if (e.kind === 'npc' && D < 260 && (e.rid || (e.d && e.d.job === 'elder' && QUESTS['i_' + e.isl] && !G.quests['i_' + e.isl])))
+        if (e.kind === 'npc' && D < 260 && (e === W || e.rid || (e.d && e.d.job === 'elder' && QUESTS['i_' + e.isl] && !G.quests['i_' + e.isl])))
           show(txt('!', 24, '#ffe08a'), sx(e.x), sy(e.y - (D < 62 ? 52 : 42) * ((e.look && e.look.scale) || 1) + Math.sin(R.t * 4) * 2));
       }
       near.sort((a, b) => a.lab - b.lab);

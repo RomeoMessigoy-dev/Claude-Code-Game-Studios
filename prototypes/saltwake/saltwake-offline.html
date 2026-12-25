@@ -55,8 +55,15 @@
   --sb: env(safe-area-inset-bottom, 0px);
   --sl: env(safe-area-inset-left, 0px);
   --sr: env(safe-area-inset-right, 0px);
-  --ph: 0px;
   --po: 0.85;
+  /* set by the game: how far down your own column reaches, the size of the controls, and the free strip for prompts */
+  --col: 0px;
+  --kk: 1;
+  /* a dark edge round letters that stand on sand, snow or a white wall */
+  --edge: 1px 0 #0a1822, -1px 0 #0a1822, 0 1px #0a1822, 0 -1px #0a1822, 0 2px 3px #0a1822cc;
+  --ph: 92px;
+  --al: 16px;
+  --ar: 16px;
 }
 * {
   box-sizing: border-box;
@@ -208,10 +215,27 @@ input[type='range'] {
 .cine #touch * {
   pointer-events: none;
 }
-#me {
+/* Everything about you hangs in one column, so a part that grows moves the next one down instead of covering it. */
+#col {
   position: absolute;
   left: calc(10px + var(--sl));
   top: calc(8px + var(--st));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+#col > * {
+  flex: none;
+}
+#pack {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 12px;
+  max-width: calc(100vw - 120px - var(--sl) - var(--sr));
+}
+#me {
   display: flex;
   gap: 8px;
   width: min(222px, 52vw);
@@ -255,7 +279,8 @@ input[type='range'] {
 #hnm {
   display: block;
   font: 700 15px/17px var(--h);
-  text-shadow: 0 1px 0 #000, 0 0 4px #000a;
+  padding-left: 1px;
+  text-shadow: var(--edge);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -333,15 +358,16 @@ input[type='range'] {
 #purse,
 #clock {
   font: 700 13px/18px var(--f);
-  text-shadow: 0 1px 2px #000, 0 0 3px #000;
+}
+#purse > span,
+#clock {
+  background: #0a1822a8;
+  border-radius: 9px;
+  padding: 0 8px 1px 6px;
 }
 #purse {
-  position: absolute;
-  left: calc(14px + var(--sl));
-  top: calc(74px + var(--st));
   display: flex;
-  gap: 12px;
-  transition: opacity 0.25s;
+  gap: 5px;
 }
 #purse .ic {
   color: var(--brass);
@@ -353,12 +379,11 @@ input[type='range'] {
 #purse i {
   display: inline-block;
 }
-.sail #purse {
-  opacity: 1;
-}
 .fight:not(.sail) #purse,
-.fight #clock,
 .fight #track:not(.must):not(.open) {
+  display: none;
+}
+.fight #clock {
   opacity: 0;
 }
 #nav {
@@ -399,8 +424,9 @@ input[type='range'] {
 }
 #clock {
   grid-column: 2;
+  justify-self: center;
   text-align: center;
-  margin-top: 5px;
+  margin-top: 8px;
   transition: opacity 0.25s;
 }
 #clock .ic {
@@ -408,9 +434,7 @@ input[type='range'] {
   margin-right: 3px;
 }
 #track {
-  position: absolute;
-  left: calc(10px + var(--sl));
-  top: calc(98px + var(--st));
+  position: relative;
   max-width: min(270px, calc(100vw - 126px - var(--sl) - var(--sr)));
   min-height: 0;
   padding: 5px 10px 6px;
@@ -447,6 +471,9 @@ input[type='range'] {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+#track:not(.open) .why {
+  display: none;
+}
 #track small {
   display: none;
   align-items: center;
@@ -472,23 +499,18 @@ input[type='range'] {
   margin-top: 3px;
 }
 #crewbar {
-  position: absolute;
-  left: calc(10px + var(--sl));
-  top: calc(160px + var(--st));
-  display: grid;
-  gap: 5px;
+  display: flex;
+  gap: 8px;
+  margin-left: 4px;
+}
+#crewbar:empty {
+  display: none;
 }
 #crewbar > div {
-  display: grid;
-  grid-template-columns: 30px 46px;
-  grid-template-rows: 15px 9px;
-  column-gap: 5px;
-  align-items: center;
-  font: 700 12px/1 var(--f);
-  text-shadow: 0 1px 2px #000, 0 0 3px #000;
+  width: 30px;
 }
 #crewbar canvas {
-  grid-row: 1/3;
+  display: block;
   width: 30px;
   height: 30px;
   border-radius: 50%;
@@ -499,36 +521,34 @@ input[type='range'] {
 #crewbar .down canvas {
   filter: grayscale(1) brightness(0.6);
 }
-#crewbar span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 #crewbar .bar {
   height: 7px;
-  margin: 0;
+  margin: 1px -1px 0;
 }
 #crewbar .bar i {
   background: var(--teal);
 }
+/* in the middle, between your column and the map */
 #boss {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
+  position: fixed;
+  left: calc(252px + var(--sl));
+  right: calc(166px + var(--sr));
+  max-width: 520px;
+  margin-inline: auto;
   top: calc(10px + var(--st));
-  width: min(520px, calc(100vw - 480px - var(--sl) - var(--sr)));
   text-align: center;
   animation: tin2 0.4s;
 }
 #bnm {
   font: 700 21px/1 var(--h);
-  text-shadow: 0 2px 0 #000, 0 0 6px #000;
+  text-shadow: var(--edge), 0 2px 0 #0a1822;
 }
 #bmv {
   display: block;
   font-size: 13px;
   line-height: 16px;
   color: #ffd9b0;
-  text-shadow: 0 1px 2px #000, 0 0 3px #000;
+  text-shadow: var(--edge);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -610,12 +630,12 @@ input[type='range'] {
   display: block;
   font: 700 46px/0.9 var(--h);
   color: var(--brass);
-  text-shadow: 0 3px 0 var(--deep), 0 0 8px #0008;
+  text-shadow: var(--edge), 0 3px 0 var(--deep);
   animation: hit 0.16s;
 }
 #combo small {
   font: 700 16px/1 var(--h);
-  text-shadow: 0 2px 0 var(--deep), 0 0 4px #000;
+  text-shadow: var(--edge);
 }
 #combo u {
   display: block;
@@ -818,7 +838,7 @@ input[type='range'] {
 }
 /* while a captain's name is up: the name to the left, clear of what they are saying underneath */
 #card:not(.fin) {
-  bottom: calc(12vh + 34px);
+  bottom: calc(12vh + 40px);
 }
 #card:not([hidden]):not(.fin) ~ #sub b,
 #card:not([hidden]):not(.fin) ~ #sub br {
@@ -826,25 +846,33 @@ input[type='range'] {
 }
 @media (max-height: 480px) {
   #card:not(.fin) {
-    bottom: calc(11vh + 42px);
+    bottom: calc(11vh + 72px);
     left: calc(20px + var(--sl));
   }
   #card:not([hidden]):not(.fin) ~ #sub {
     bottom: calc(11vh + 6px);
   }
 }
+/* over everything, or a button in a menu would seem to do nothing */
 #toasts {
   position: fixed;
-  left: 50%;
+  left: calc(252px + var(--sl));
+  right: calc(166px + var(--sr));
   top: calc(12px + var(--st));
-  transform: translateX(-50%);
-  z-index: 8;
+  z-index: 17;
   display: grid;
   gap: 5px;
   justify-items: center;
   pointer-events: none;
-  width: min(420px, calc(100vw - 480px - var(--sl) - var(--sr)));
   font-size: 15px;
+}
+.desk #toasts {
+  inset: auto calc(16px + var(--sr)) calc(18px + var(--sb)) calc(16px + var(--sl));
+}
+.desk #toasts div:not(.big) {
+  background: var(--paper);
+  color: #2a1d14;
+  box-shadow: 0 0 0 2px #2a1d14, 0 6px 20px #000a;
 }
 .has-boss #toasts {
   top: calc(78px + var(--st));
@@ -1248,7 +1276,7 @@ table.file {
   margin-top: 6px;
 }
 @media (min-width: 640px) {
-  #talk.two .o,
+  #talk.pairs .o,
   #talk.game .o {
     grid-template-columns: 1fr 1fr;
   }
@@ -1264,8 +1292,22 @@ table.file {
     gap: 0 14px;
     align-items: center;
   }
-  #talk.side .bd > p {
+  #talk:is(.side, .pic) .bd > p {
     grid-column: 1/-1;
+  }
+  /* a picture with one big button beside it, under the thumb */
+  #talk.pic .bd {
+    display: grid;
+    grid-template-columns: auto minmax(150px, 1fr);
+    gap: 0 14px;
+  }
+  #talk.pic .stage {
+    width: calc(46vh * var(--r, 1.6));
+    max-width: 56vw;
+  }
+  #talk.pic .hit {
+    height: calc(100% - 16px);
+    margin: 4px 0 12px;
   }
   #talk.game .hd canvas {
     width: 44px;
@@ -2965,49 +3007,97 @@ canvas.f {
 }
 
 /* ---- shapes of screen ---- */
-@media (max-width: 720px) {
+/* prompts sit in the lowest strip that no thumb control reaches into; the second one shrinks to its picture */
+.touch #acts {
+  left: calc(var(--al) + var(--sl));
+  right: calc(var(--ar) + var(--sr));
+  bottom: calc(var(--ph) + var(--sb));
+  transform: none;
+  flex-direction: row;
+  justify-content: center;
+}
+.touch .act {
+  flex: 0 1 auto;
+}
+.touch .act b {
+  white-space: normal;
+  text-align: left;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.touch .act + .act {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+}
+.touch .act + .act b {
+  display: none;
+}
+.touch.fight #toasts div:not(:last-child) {
+  display: none;
+}
+/* an upright phone: one column from top to bottom */
+@media (max-aspect-ratio: 1/1) {
   #boss {
-    left: calc(12px + var(--sl));
-    right: calc(12px + var(--sr));
-    width: auto;
-    transform: none;
-    top: calc(104px + var(--st));
+    position: static;
+    width: calc(100vw - 20px - var(--sl) - var(--sr));
+    max-width: none;
   }
-  #toasts {
-    top: calc(172px + var(--st));
-    width: calc(100vw - 32px);
+  /* clear of the round map in the corner */
+  body:not(.crewed) #boss {
+    margin-top: 34px;
+  }
+  #toasts,
+  .has-boss #toasts {
+    left: calc(16px + var(--sl));
+    right: calc(16px + var(--sr));
+    top: max(calc(var(--col) + 8px), calc(122px + var(--st)));
     font-size: 14px;
   }
-  .has-boss #toasts {
-    top: calc(176px + var(--st));
+  .fight #toasts {
+    top: max(calc(var(--col) + 8px), calc(106px + var(--st)));
   }
-  .has-boss #crewbar {
-    top: calc(178px + var(--st));
+  .desk #toasts {
+    top: auto;
+    bottom: calc(66px + var(--sb));
   }
-  #radar {
-    width: 78px;
-    height: 78px;
-  }
-  .touch #acts {
-    bottom: calc(var(--ph) + 14px + var(--sb));
-    flex-direction: row;
-  }
-  /* the second choice shrinks to its picture so the pair never covers you */
-  .touch .act + .act {
-    width: 46px;
-    height: 46px;
-    padding: 0;
-    justify-content: center;
-    border-radius: 50%;
-  }
-  .touch .act + .act b {
-    display: none;
-  }
-  .fight #toasts div:not(:last-child) {
-    display: none;
+  #combo {
+    top: max(31%, calc(var(--col) + 60px));
   }
   #card:not(.fin) {
     bottom: 24vh;
+  }
+}
+/* a short one: a message takes the place of the quest for a moment */
+@media (max-aspect-ratio: 1/1) and (max-height: 700px) {
+  .said #track:not(.must) {
+    display: none;
+  }
+  #track .why {
+    display: none;
+  }
+  /* with a boss's bar in the column there is only room below the captain */
+  .has-boss #toasts {
+    top: auto;
+    bottom: calc(var(--ph) + 4px + var(--sb));
+  }
+  .has-boss #combo {
+    top: calc(var(--col) + 10px);
+  }
+}
+/* no room beside a captain's title for the marks of what is still to come */
+@media (max-width: 700px) {
+  .bb q {
+    top: 19px;
+    right: 1px;
+    gap: 3px;
+  }
+  .bb q i {
+    width: 8px;
+    height: 8px;
   }
 }
 @media (max-width: 359px) {
@@ -3030,38 +3120,63 @@ canvas.f {
     display: none;
   }
 }
-@media (max-height: 480px) {
-  .touch #acts {
-    bottom: calc(14px + var(--sb));
-    left: 47%;
+/* a phone held sideways */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  #boss,
+  #toasts {
+    left: calc(214px + var(--sl));
+    right: calc(160px + var(--sr));
+  }
+  #toasts {
+    font-size: 14px;
+  }
+  .desk #toasts {
+    left: calc(84px + var(--sl));
+    right: calc(16px + var(--sr));
+  }
+  /* what you carry goes under your companions, and nothing reaches the stick */
+  #col {
+    gap: 5px;
+    max-height: calc(100% - 8px - var(--st) - var(--sb) - 146px * var(--kk));
+  }
+  #pack {
+    width: 200px;
+  }
+  #crewbar > div,
+  #crewbar canvas {
+    width: 26px;
+  }
+  #crewbar canvas {
+    height: 26px;
+  }
+  #track {
+    flex: 0 1 auto;
+    overflow: hidden;
   }
   #combo {
-    right: calc(236px + var(--sr));
+    right: calc(236px * var(--kk) + var(--sr));
     top: 96px;
   }
-  .lefty #combo {
-    left: calc(236px + var(--sl));
+  .has-boss #combo {
+    top: 134px;
+  }
+  #combo b {
+    font-size: 36px;
+  }
+  #combo small {
+    font-size: 13px;
   }
   #clock {
     grid-column: 1;
     grid-row: 1;
-    margin: 48px -6px 0;
+    margin: 50px -6px 0;
+    padding-inline: 6px;
   }
   #me {
     width: 196px;
   }
   #clock .ic {
     display: none;
-  }
-  #toasts {
-    width: calc(100vw - 420px - var(--sl) - var(--sr));
-    font-size: 14px;
-  }
-  #combo b {
-    font-size: 36px;
-  }
-  #crewbar {
-    top: calc(154px + var(--st));
   }
   #card h2 {
     font-size: 42px;
@@ -3100,6 +3215,35 @@ canvas.f {
   #tedit b {
     grid-column: 1/-1;
   }
+  /* left-handed: the buttons are on the left, so you and the map change sides */
+  .touch.lefty #col {
+    left: auto;
+    right: calc(10px + var(--sr));
+    align-items: flex-end;
+  }
+  .touch.lefty #pack {
+    justify-content: flex-end;
+  }
+  .touch.lefty #nav {
+    right: auto;
+    left: calc(10px + var(--sl));
+    grid-template-columns: auto 44px;
+  }
+  .touch.lefty #radar {
+    grid-area: 1/1;
+  }
+  .touch.lefty #t_menu,
+  .touch.lefty #clock {
+    grid-area: 1/2;
+  }
+  .touch.lefty :is(#boss, #toasts) {
+    left: calc(160px + var(--sl));
+    right: calc(214px + var(--sr));
+  }
+  .touch.lefty #combo {
+    left: calc(236px * var(--kk) + var(--sl));
+    right: auto;
+  }
 }
 @media (min-width: 900px) and (min-height: 481px) {
   #menu {
@@ -3122,6 +3266,24 @@ canvas.f {
   }
   #body {
     padding: 20px 34px 40px;
+  }
+}
+/* during a conversation messages sit on its shoulder, never on its words */
+.talking #toasts {
+  inset: auto calc(10px + var(--sr)) min(calc(100% - var(--ty, 100%) + 10px), calc(100% - 44px - var(--st))) calc(10px + var(--sl));
+}
+@media (max-aspect-ratio: 1/1) {
+  #talk:not(.looks) {
+    max-height: calc(100% - 58px - var(--st) - var(--sb));
+  }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .talking #toasts {
+    inset: calc(var(--ty, 0px) + 9px) calc(50% - min(320px, 50% - 10px) + 12px) auto 50%;
+    justify-items: end;
+  }
+  .talking #toasts div:not(:last-child) {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -3249,27 +3411,31 @@ canvas.f {
   <body>
     <div id="stage"><canvas id="c"></canvas><canvas id="ov"></canvas></div>
     <div id="hud" hidden>
-      <div id="me">
-        <button id="face" data-a="go:name" aria-label="Your captain"><canvas id="mecv"></canvas><b id="hlv"></b></button>
-        <div id="vit">
-          <b id="hnm"></b>
-          <div class="bar hp"><s id="bhg"></s><i id="bhp"></i><em id="thp"></em></div>
-          <div class="bar stm"><i id="bst"></i></div>
-          <div class="bar brt" hidden><i id="bbr"></i></div>
+      <div id="col">
+        <div id="me">
+          <button id="face" data-a="go:name" aria-label="Your captain"><canvas id="mecv"></canvas><b id="hlv"></b></button>
+          <div id="vit">
+            <b id="hnm"></b>
+            <div class="bar hp"><s id="bhg"></s><i id="bhp"></i><em id="thp"></em></div>
+            <div class="bar stm"><i id="bst"></i></div>
+            <div class="bar brt" hidden><i id="bbr"></i></div>
+          </div>
         </div>
+        <div id="pack">
+          <div id="crewbar"></div>
+          <div id="purse"></div>
+        </div>
+        <div id="boss" hidden>
+          <b id="bnm"></b><span id="bmv"></span>
+          <div class="bar bb"><s id="bbg"></s><i id="bbh"></i><u id="bbp"></u></div>
+          <div class="bar po"><i id="bbo"></i></div>
+        </div>
+        <button id="track" data-a="trk:1" hidden></button>
       </div>
-      <div id="purse"></div>
-      <div id="crewbar"></div>
       <div id="nav">
         <button id="t_menu" data-a="open:1" aria-label="Menu"></button>
         <button id="radar" data-a="go:map" aria-label="Open the map"><canvas id="mini" width="112" height="112"></canvas></button>
         <div id="clock"></div>
-      </div>
-      <button id="track" data-a="trk:1" hidden></button>
-      <div id="boss" hidden>
-        <b id="bnm"></b><span id="bmv"></span>
-        <div class="bar bb"><s id="bbg"></s><i id="bbh"></i><u id="bbp"></u></div>
-        <div class="bar po"><i id="bbo"></i></div>
       </div>
       <div id="combo"></div>
       <div id="skills"></div>
@@ -35153,7 +35319,7 @@ function updSail(dt) {
   }
   R.brace = In.down('guard');
   if (R.brace) s.v *= 1 - 0.5 * dt;
-  if (In.hit('use')) seaUse();
+  if (In.hit('use')) interact();
   if (s.hp <= 0) sinkMe();
   for (const id in WORLD.info) {
     const I = WORLD.info[id];
@@ -35167,24 +35333,6 @@ function updSail(dt) {
       } else toast(`${ISLES[id].n} on the horizon`);
     }
   }
-}
-function seaUse() {
-  const s = G.ship;
-  if (R.sight && dist(R.sight, s) < 70) {
-    sightUse(R.sight);
-    return;
-  }
-  const v = nearVessel(0, x => (x.hp < x.max * 0.4 || x.crew < 40 || x.sail < 30) && (x.combat || vHostile(x)));
-  if (v) {
-    boardVessel(v);
-    return;
-  }
-  const f = nearVessel(0, x => !vHostile(x) && !x.met);
-  if (f) {
-    hail(f);
-    return;
-  }
-  tryLand();
 }
 /** The nearest ship within r of yours, or, with 0, within a rope's throw: longer hulls keep further apart. */
 const nearVessel = (r, fn) => {
@@ -38092,7 +38240,7 @@ function questPlace(id, Q, S) {
       if (G.flags.fogOpen) break;
       return G.verses.length < 5 ? verse() || captain() : captain() || verse();
     case 'recruit': {
-      const e = R.ents.find(q => q.rid && !q.gone);
+      const e = questWho();
       if (e) return { x: e.x, y: e.y, isl: R.isl, why: `${e.n} is looking for a ship` };
       const c = best(
         Object.keys(CREW).filter(q => info(CREW[q].isl) && (known(CREW[q].isl) || !ISLES[CREW[q].isl].hidden) && !G.crew.find(w => w.id === q) && !G.done['left.' + q]),
@@ -38122,9 +38270,38 @@ function questPlace(id, Q, S) {
   }
   const T_ = info(here).spots.town;
   if (S.ev === 'talk') return T_ && { x: T_.x, y: T_.y, isl: here, why: `${ISLES[here].n} is full of people` };
+  const M = S.ev === 'trial' && questWho();
+  if (M) return { x: M.x, y: M.y, isl: here, why: `${M.n} teaches here` };
   if (S.ev === 'trial') return T_ && { x: T_.x + 70, y: T_.y + 44, isl: here, why: `A master teaches on the square of ${ISLES[here].n}, by day` };
   if (/^(kill|hit|parry|dodge|tag)$/.test(S.ev)) return camp(here) || camp(best(mainIsl, mid));
   return null;
+}
+/** The person in the scene whom the tracked step is about. They get the mark, the arrow and the first prompt in a crowd. */
+function questWho() {
+  if (R.who && R.who.t === R.t) return R.who.e;
+  const q = G.track && G.quests[G.track],
+    S = q && !q.done && (qDef(G.track) || { s: [] }).s[q.s],
+    fit =
+      !S || R.sail || R.z.kind === 'room'
+        ? null
+        : S.ev === 'trial'
+          ? e => e.hermit || (e.d && e.d.job === 'master')
+          : S.ev === 'recruit'
+            ? e => e.rid
+            : null;
+  let b = null,
+    bd = Infinity;
+  if (fit)
+    for (const e of R.ents)
+      if (e.kind === 'npc' && !e.hidden && !e.gone && !e.dead && !e.leaving && fit(e)) {
+        const d = dist(e, R.p);
+        if (d < bd) {
+          bd = d;
+          b = e;
+        }
+      }
+  R.who = { t: R.t, e: b };
+  return b;
 }
 /**
  * Marker for the tracked quest. On foot, a place that needs a ship is marked by your own ship; `far` gives the place itself.
@@ -38274,9 +38451,18 @@ const toast = (s, k = '', once) => {
     d.className = k;
     d._s = d.textContent = s;
     T_.append(d);
-    while (T_.children.length > (innerWidth < 720 || innerHeight < 480 ? 2 : 3)) T_.firstChild.remove();
+    document.body.classList.add('said');
+    const up = innerHeight > innerWidth;
+    if (up && G && R.p) UI.track();
+    UI.perch();
+    // as many as fit above the captain's head
+    while (T_.children.length > (Math.min(innerWidth, innerHeight) < 720 ? 2 : 3)) T_.firstChild.remove();
+    if (!UI.open && !UI.talking) while (T_.children.length > 1 && T_.getBoundingClientRect().bottom > innerHeight * (up ? 0.43 : 0.5) - 30) T_.firstChild.remove();
   }
-  d._x = setTimeout(() => d.remove(), 3400);
+  d._x = setTimeout(() => {
+    d.remove();
+    if (!T_.firstChild) document.body.classList.remove('said');
+  }, 3400);
 };
 
 const UI = {
@@ -38377,6 +38563,7 @@ const UI = {
     if (o.look) portrait(T_.querySelector('canvas'), o.look, 'talk', 0.2, 2);
     if (o.draw) o.draw(T_);
     T_.scrollTop = top;
+    this.perch();
     T_.onclick = e => {
       const b = e.target.closest('button[data-i]');
       if (!b) return;
@@ -38388,6 +38575,10 @@ const UI = {
       const f = T_.querySelector('button:not([disabled])');
       if (f) f.focus({ preventScroll: true });
     }
+  },
+  /** Messages sit on the shoulder of an open conversation: tell them where that is. */
+  perch() {
+    if (this.talking && $('toasts').firstChild) $('toasts').style.setProperty('--ty', $('talk').offsetTop + 'px');
   },
   /** Close the conversation, do what was chosen, and go on to the next one waiting. */
   hush(f) {
@@ -38449,7 +38640,7 @@ const UI = {
         this.close();
         break;
       case 'use':
-        if (!this.blocking() && !R.cine) R.sail ? seaUse() : interact(+v);
+        if (!this.blocking() && !R.cine) interact(+v);
         break;
       case 'trk':
         this.tHold = !this.tHold && !$('track').classList.contains('open');
@@ -38872,6 +39063,15 @@ Object.assign(UI, {
     $('t_menu').innerHTML = icon('menu');
     this.h.acts.innerHTML = [0, 1].map(i => `<button class="act" data-a="use:${i}" hidden><kbd></kbd><span></span><b></b></button>`).join('');
     this.acts = [...this.h.acts.children].map(e => ({ e, k: e.children[0], ic: e.children[1], t: e.children[2] }));
+    // messages and the combo counter hang under your own column, however tall it is at the moment
+    const col = $('col'),
+      root = document.documentElement.style,
+      low = () => {
+        const y = col.offsetTop + col.offsetHeight;
+        if (col.offsetHeight && this.colY !== y) root.setProperty('--col', (this.colY = y) + 'px');
+      };
+    if (window.ResizeObserver) new ResizeObserver(low).observe(col);
+    addEventListener('resize', low);
   },
   h: {},
   /** True while something dangerous is close, so the screen can drop everything that is not about the fight. */
@@ -38899,7 +39099,14 @@ Object.assign(UI, {
     setC(document.body, 'fight', this.hot > 0);
     setC(document.body, 'sail', sail);
     // you
-    setT(H.hnm, sail ? s.name : G.name);
+    const nm = sail ? s.name : G.name;
+    if (H.hnm._t !== nm) {
+      // a long name is written smaller before it is cut short
+      setT(H.hnm, nm);
+      H.hnm.style.fontSize = '';
+      const f = H.hnm.clientWidth / H.hnm.scrollWidth;
+      if (f < 1) H.hnm.style.fontSize = Math.max(11, Math.floor(15 * f * 2) / 2) + 'px';
+    }
     setT(H.hlv, G.lvl + '');
     const xp = Math.round(clamp(G.xp / TUNE.xp(G.lvl), 0, 1) * 60) / 60;
     if (H.face._x !== xp) H.face.style.setProperty('--x', (H.face._x = xp));
@@ -38945,7 +39152,7 @@ Object.assign(UI, {
       if (this.ck !== ck) {
         this.ck = ck;
         H.crewbar._h = null;
-        setH(H.crewbar, C.map(e => `<div><canvas></canvas><span>${esc(e.n.split(' ')[0])}</span><div class="bar"><i></i></div></div>`).join(''));
+        setH(H.crewbar, C.map(e => `<div role="img" aria-label="${esc(e.n)}"><canvas></canvas><div class="bar"><i></i></div></div>`).join(''));
         C.forEach((e, i) => portrait(H.crewbar.children[i].firstChild, e.look, 'idle', 0, 2));
       }
       C.forEach((e, i) => {
@@ -38957,6 +39164,7 @@ Object.assign(UI, {
       this.ck = '';
       setH(H.crewbar, '');
     }
+    setC(document.body, 'crewed', !!this.ck);
     this.prompts();
     if (In.touch) PAD.tick();
     else this.keys();
@@ -39002,14 +39210,16 @@ Object.assign(UI, {
       this.tk = a + b.replace(/[\d/() ,s left]+$/, '');
       this.tOpen = R.t + 6;
     }
-    setC(e, 'open', this.tHold || (this.tOpen > R.t && !(this.hot > 0)));
+    // folded while there is something else to read on an upright phone
+    const busy = innerHeight > innerWidth && !!$('toasts').firstChild;
+    setC(e, 'open', !busy && (this.tHold || (this.tOpen > R.t && !(this.hot > 0))));
     setC(e, 'must', !!(T_ || R.raid || R.brawl));
     setH(e, `<b>${icon('quest')}<span>${esc(a)}</span></b><p>${esc(b)}</p>${why ? `<p class="why">${esc(why)}</p>` : ''}${far ? `<small>${far}</small>` : ''}`);
   },
   bossBar() {
     const H = this.h,
       B = R.boss,
-      b = B && !B.dead && !B.gone && !R.sail && dist(B, R.p) < 620 ? B : R.sail ? R.eel : null;
+      b = B && !B.dead && !B.gone && !B.peace && !R.sail && dist(B, R.p) < 620 ? B : R.sail ? R.eel : null;
     show(H.boss, !!b);
     setC(document.body, 'has-boss', !!b);
     if (!b) return;
@@ -39230,6 +39440,7 @@ Object.assign(UI, {
     const M = $('menu'),
       pl = placeOf(tab);
     M.hidden = false;
+    document.body.classList.add('desk');
     if (fresh || !M.firstChild) {
       M.innerHTML = `<header><h2 id="mh"></h2><span class="chip">${icon('coin')}<b id="mcoin"></b></span><button class="x" data-a="close:1" aria-label="Close">${icon('close')}</button></header><nav role="tablist">${PLACES.map(
         t => `<button role="tab" data-a="tab:${t[0]}">${icon(t[2])}<span>${t[1]}</span></button>`,
@@ -39250,6 +39461,7 @@ Object.assign(UI, {
   close() {
     this.open = false;
     $('menu').hidden = true;
+    document.body.classList.remove('desk');
     In.clear();
     PAD.sync();
     this.hud(1);
@@ -41465,7 +41677,7 @@ const PLAY = (() => {
       n: o.n,
       t: o.t,
       look: o.look,
-      cls: 'game' + (o.side ? ' side' : ''),
+      cls: 'game' + (o.side ? ' side' : ' pic'),
       html: `${o.s ? `<p>${esc(o.s)}</p>` : ''}<canvas class="stage" width="${o.w}" height="${o.h}" style="--r:${(o.w / o.h).toFixed(3)}"></canvas>${o.html || ''}${o.verb ? `<button class="hit">${icon(o.ic || 'use')}<span>${esc(o.verb)}</span></button>` : ''}`,
       o: (o.o || [{ t: 'Step away', f: o.left }]).map(q => Object.assign({}, q, { f: () => ((st.over = 1), q.f && q.f(st)) })),
       draw(el) {
@@ -43519,7 +43731,7 @@ const PLAY = (() => {
     UI.talk({
       n: 'The signpost',
       t: `${ISLES[id].n}. Pick a place and it goes on your map.`,
-      cls: 'wide two',
+      cls: 'wide pairs',
       s: 'It has been repainted by several people who disagreed.',
       o: L.map(([k, ic]) => ({ ic, t: `${up(k === 'yard' ? 'the boatyard' : ROOMS.nameOf(id, k))}: ${way(Rm[k])}`, f: go(k === 'yard' ? 'the boatyard' : ROOMS.nameOf(id, k), Rm[k]) })).concat(
         S.dock && { ic: 'anchor', t: `The harbour: ${way(S.dock)}`, f: go('the harbour', S.dock) },
@@ -46867,7 +47079,7 @@ const PAD = {
     s3: [155, 136, 48],
     ult: [155, 114, 52],
     breath: [155, 92, 46],
-    swap: [210, 90, 42],
+    swap: [210, 147, 42],
   },
   NAMES: {
     light: 'Attack',
@@ -46921,19 +47133,18 @@ const PAD = {
       off = L.left ? 'right' : 'left',
       safe = { left: 'var(--sl)', right: 'var(--sr)' };
     this.kk = k;
-    let top = 0;
     for (const b in this.B) {
       let [r, a, d] = this.B[b];
-      // held sideways, the map takes the top corner, so the weapon button moves out to the left
+      // held sideways there is room beside the others, and none above them
       if (b === 'swap' && land) [r, a] = [214, 170];
       // a separate heavy button takes a place on the inner arc and everything else makes room
       if (L.heavy) {
-        if (b === 'dodge') a = 182;
         if (b === 'heavy') a = 152;
         if (b === 'guard') a = 122;
-        if (r === 91) r = 114;
-        else if (r === 155) r = 178;
-        else if (r === 210) r = 232;
+        if (b === 's1') a = 186;
+        if (r === 91) r = 112;
+        else if (r === 155) r = 167;
+        else if (r === 210) r = 222;
       }
       const u = L.b[b] || {},
         z = Math.round(d * k * (u.z || 1)),
@@ -46945,9 +47156,7 @@ const PAD = {
       s[side] = `calc(${(x - z / 2).toFixed(1)}px + ${safe[side]})`;
       s.bottom = `calc(${(y - z / 2).toFixed(1)}px + var(--sb))`;
       s.fontSize = Math.round(z * 0.3) + 'px';
-      this.el[b].x = x;
-      this.el[b].y = y;
-      if (b !== 'swap') top = Math.max(top, y + z / 2);
+      Object.assign(this.el[b], { x, y, r: z / 2 });
     }
     const R_ = (this.R_ = Math.round(56 * k * (L.b.stk ? L.b.stk.z || 1 : 1))),
       u = L.b.stk || {};
@@ -46964,10 +47173,44 @@ const PAD = {
     zs[off] = '0';
     zs.width = land ? '44%' : '46%';
     zs.height = land ? '72%' : '46%';
-    const ds = document.documentElement.style;
-    ds.setProperty('--ph', Math.round(top) + 'px');
+    const ds = document.documentElement.style,
+      p = this.strip(w, h, land);
+    ds.setProperty('--kk', k.toFixed(3));
     ds.setProperty('--po', L.op);
+    ds.setProperty('--ph', p.y + 'px');
+    ds.setProperty('--al', Math.round(p.a) + 'px');
+    ds.setProperty('--ar', Math.round(p.W - p.b) + 'px');
     document.body.classList.toggle('lefty', !!L.left);
+  },
+  /**
+   * Where prompts can go: the lowest strip below the captain that is wide enough and that no control reaches into, wherever
+   * the player has put them. Returns {y: height above the bottom, a, b: its ends, W: width between the safe edges}.
+   */
+  strip(w, h, land) {
+    const s = this.measure(),
+      W = w - s.l - s.r,
+      feet = h * (land ? 0.5 : 0.57) - 12 - s.b,
+      left = !!this.L.left,
+      L = Object.keys(this.B)
+        .filter(b => b !== 'heavy' || this.L.heavy)
+        .map(b => {
+          const q = this.el[b];
+          return [left ? q.x : W - q.x, q.y, q.r];
+        });
+    L.push([left ? W - this.rest[0] : this.rest[0], this.rest[1], this.R_]);
+    let best = null;
+    for (let y = 14; !best || y + 48 <= feet; y += 4) {
+      let a = 12,
+        b = W - 12;
+      for (const [x, cy, r] of L)
+        if (cy + r > y - 6 && cy - r < y + 54) {
+          if (x < W / 2) a = Math.max(a, x + r + 9);
+          else b = Math.min(b, x - r - 9);
+        }
+      if (!best || b - a > best.b - best.a + 1) best = { y, a, b, W };
+      if (best.b - best.a >= Math.min(300, W - 24)) break;
+    }
+    return best;
   },
   /** Show the right buttons with the right pictures for what you carry and where you are. */
   sync() {
@@ -46993,7 +47236,6 @@ const PAD = {
         if (q.nm !== n) q.e.setAttribute('aria-label', (q.nm = n));
       };
     const broke = R.boss && R.boss.st === 'broken';
-    this.brk = broke;
     set('light', 1, sail ? 'cannon' : broke ? 'finish' : G.wk(), '', sail ? 'Fire' : broke ? 'Finish it' : 'Attack. Hold for a heavy attack');
     this.el.light.e.classList.toggle('fin', !!broke);
     const fin = !sail && !broke && this.fin;
@@ -47020,10 +47262,14 @@ const PAD = {
       H.bottom = J.bottom;
     }
   },
+  /** Everything the pictures on the buttons depend on. When it changes, wherever that happened, they are drawn again. */
+  sig() {
+    const w = i => (G.weps[G.eq[i]] || 0).id;
+    return `${R.sail}|${G.ship.ammo}|${G.cur}|${w(0)}|${w(1)}|${G.shard}|${G.shard && G.shards[G.shard] ? G.shards[G.shard].lv : 0}|${G.breath}|${!!(R.boss && R.boss.st === 'broken')}|${this.fin}`;
+  },
   /** Cooldowns and readiness, called with the HUD. */
   tick() {
     if ($('touch').hidden || !G || !R.p) return;
-    if (!!(R.boss && R.boss.st === 'broken') !== !!this.brk) this.sync();
     const p = R.p,
       s = G.ship,
       D = G.shard && SHARDS[G.shard],
@@ -47037,6 +47283,13 @@ const PAD = {
         if (q.rd !== !!rd) q.e.classList.toggle('rd', (q.rd = !!rd));
         if (q.dim !== !!dim) q.e.classList.toggle('dim', (q.dim = !!dim));
       };
+    // a staggered foe in reach turns the heavy button into a finisher
+    this.fin = !R.sail && p.z <= 0 && !!finTarget(p);
+    const k = this.sig();
+    if (this.k0 !== k) {
+      this.k0 = k;
+      this.sync();
+    }
     if (R.sail) {
       set('light', s.rl || 0, 2.3);
       set('dodge', R.gustCd || 0, 5);
@@ -47047,12 +47300,6 @@ const PAD = {
     set('light', 0, 0);
     set('dodge', 0, 0, 0, p.tired);
     set('guard', 0, 0, 0, p.tired);
-    // a staggered foe in reach turns the heavy button into a finisher
-    const fin = !!finTarget(p) && p.z <= 0;
-    if (this.fin !== fin) {
-      this.fin = fin;
-      this.sync();
-    }
     if (D) {
       set('s1', p.cd.s1 || 0, D.m[0].cd);
       set('s2', p.cd.s2 || 0, D.m[1].cd);
@@ -48761,13 +49008,14 @@ const VIEW = (() => {
     boxes.length = 0;
     const talk = !R.cine && !R.sail;
     if (talk) {
-      const near = [];
+      const near = [],
+        W = questWho();
       for (const e of R.ents) {
         if (e.hidden || e.dead || e.gone || e.kind === 'player') continue;
         const D = dist(e, R.p);
         e.lab = D;
         if ((e.kind === 'npc' && D < 62 && !e.pet) || (e.elite && e.kind === 'foe' && D < 190)) near.push(e);
-        if (e.kind === 'npc' && D < 260 && (e.rid || (e.d && e.d.job === 'elder' && QUESTS['i_' + e.isl] && !G.quests['i_' + e.isl])))
+        if (e.kind === 'npc' && D < 260 && (e === W || e.rid || (e.d && e.d.job === 'elder' && QUESTS['i_' + e.isl] && !G.quests['i_' + e.isl])))
           show(txt('!', 24, '#ffe08a'), sx(e.x), sy(e.y - (D < 62 ? 52 : 42) * ((e.look && e.look.scale) || 1) + Math.sin(R.t * 4) * 2));
       }
       near.sort((a, b) => a.lab - b.lab);
@@ -48913,26 +49161,40 @@ function findNear() {
 function nearList() {
   const p = R.p;
   if (R.sail) {
-    const v = nearVessel(0, x => (x.hp < x.max * 0.4 || x.crew < 40 || x.sail < 30) && (x.combat || vHostile(x)));
-    if (v) return [{ label: `Board the ${v.n}` }];
-    if (R.sight && dist(R.sight, p) < 70) return [{ label: 'Investigate' }];
-    const f = nearVessel(0, x => !vHostile(x) && !x.met);
-    if (f) return [{ label: `Hail the ${f.n}` }];
-    for (let a = 0; a < 12; a++)
-      for (const r of [40, 70]) {
-        const t = typeAt(WORLD, p.x + Math.cos((a / 12) * TAU) * r, p.y + Math.sin((a / 12) * TAU) * r);
-        if (t > 1 && !BLOCK[t]) return [{ label: 'Go ashore' }];
-      }
-    return [];
+    // whatever the button says is what it does: each offer carries its own deed
+    const L = [],
+      v = nearVessel(0, x => (x.hp < x.max * 0.4 || x.crew < 40 || x.sail < 30) && (x.combat || vHostile(x))),
+      s = R.sight && dist(R.sight, p) < 70 && R.sight,
+      f = nearVessel(0, x => !vHostile(x) && !x.met),
+      land = () => {
+        for (let a = 0; a < 12; a++)
+          for (const r of [40, 70]) {
+            const t = typeAt(WORLD, p.x + Math.cos((a / 12) * TAU) * r, p.y + Math.sin((a / 12) * TAU) * r);
+            if (t > 1 && !BLOCK[t]) return true;
+          }
+      };
+    if (v) L.push({ label: `Board the ${v.n}`, f: () => boardVessel(v) });
+    if (s) L.push({ label: 'Investigate', f: () => sightUse(s) });
+    if (f) L.push({ label: `Hail the ${f.n}`, f: () => hail(f) });
+    if (land()) {
+      // by a pier you mean to land; anywhere else whoever is alongside comes first
+      const D = WORLD.info[nearestIsl(p.x, p.y).id].spots.dock,
+        o = { label: 'Go ashore', f: tryLand };
+      if (D && dist(D, p) < 130 && !v) L.unshift(o);
+      else L.splice(1, 0, o);
+    }
+    return L.slice(0, 2);
   }
   // the nearest person and the nearest thing are both offered, closest first
+  const W = questWho();
   let who = null,
     wd = 34,
     q0 = null,
     qd = 25;
   for (const e of R.ents)
     if (e.kind === 'npc' && !e.hidden && !e.dead && !e.gone && !e.leaving && !(e.scare > 0) && !(e.petT > R.t)) {
-      const d = dist(e, p);
+      // in a crowd, whoever your business is with
+      const d = dist(e, p) - (e === W ? 14 : 0);
       if (d < wd) {
         wd = d;
         who = e;
@@ -48994,6 +49256,7 @@ const nearJob = j => R.ents.find(e => e.kind === 'npc' && e.job === j && !e.hidd
 function interact(i = 0) {
   if (R.boss && R.boss.st === 'broken') return finishBoss(R.boss);
   const n = (R.nears && R.nears[i]) || R.near;
+  if (R.sail) return n && n.f && n.f();
   if (!n || (R.boss && !R.boss.peace)) return;
   if (n.e) return talkTo(n.e);
   if (n.ship) return boardShip();
@@ -49595,8 +49858,9 @@ function step(dt) {
         quest('ashore', { isl: id });
       }
     }
-    R.near = R.boss && !R.boss.dead && !R.boss.peace ? null : findNear();
-  } else R.near = null;
+    if (R.boss && !R.boss.dead && !R.boss.peace) R.near = R.nears = null;
+    else R.near = findNear();
+  } else R.near = R.nears = null;
 }
 let last = 0,
   fpsA = 60, // frames a second lately

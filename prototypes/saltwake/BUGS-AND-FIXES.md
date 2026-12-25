@@ -61,6 +61,8 @@ and drags at iPhone sizes. Nobody has playtested this build and it has not run o
 | G38 | A bad clock reading could freeze the game for good | The camera ran off to infinity and the ground painter never finished | Time never runs backwards, and a lost camera returns to the captain | Feed the game a clock that jumps back | Fixed: froze before |
 | G39 | Ships piled up on one berth, lay on top of your own ship, stood on land and got stuck behind headlands | Every ship was made at, and steered straight for, the exact spot where your own ship lies, and nothing kept hulls apart | The water has proper routes around the islands, each harbour has up to six anchorages, ships give way to each other, and hulls push instead of passing through | Stand at 14 harbours for 150 seconds each and count, in two worlds | Fixed: 191 seconds inside each other, 101 on land and 128 stops before; 0, 0 and 1 now |
 | G40 | Ships sailed straight through each other, also through yours | No collision between hulls | Hulls shove each other aside, the lighter one further. Running into an enemy at speed damages both, them more | Ram a moored friend and a becalmed enemy | Fixed |
+| G41 | At sea the prompt could say one thing and do another, for example "Go ashore" and then hail a passing ship | The label and the action were worked out separately | Each offer carries its own action, two can be offered at once, and by a pier landing comes first | Hail, board, investigate and land by touch | Fixed |
+| G42 | In a crowd the prompt offered whoever stood a hair closer, and nothing showed which person taught the lesson a chapter asked for | Only distance counted; only recruits and elders had a mark | The person your chapter needs has the mark, the arrow and the first prompt | Story played by touch alone in both layouts | Fixed |
 
 ## Animation
 
@@ -96,6 +98,12 @@ and drags at iPhone sizes. Nobody has playtested this build and it has not run o
 | U17 | Captions and island names could not be read over sand | Plain text straight on the picture | They sit on a dark band at the bottom of the screen | Screenshots of the opening on all three starting islands, both ways up | Fixed |
 | U18 | Settings in a conversation did not show which choice was on | A general button style overrode the mark | The chosen one is marked | Screenshot | Fixed |
 | U19 | The ship page showed a toy boat on flat blue | It reused the small map picture | Your own ship under sail with your crew aboard, at the real time of day; ships for sale are shown in your colours; more colours and pictures of the flags | Four ships, both ways up | Fixed |
+| U20 | Pieces of the display covered each other: companions under the stick, messages over the quest box, the captain's bar over your own | Every piece had a fixed place, right for one screen only | One column that flows, and prompts look for a free strip wherever the buttons are | 17 situations on 16 iPhone shapes: 205 problems before, 1 or 2 now, only when three companions join in the same instant | Fixed |
+| U21 | Buttons in the menu seemed dead: messages such as "Saved" and "Not enough coin" were drawn behind the open menu | Drawing order | Messages are on top, and at the foot of the menu | Every such button on a phone | Fixed |
+| U22 | Buttons kept an old picture after a change of weapon, shard, breath, shot or sail | Pictures were only redrawn when something remembered to ask | They follow the state by themselves | Live touch run | Fixed |
+| U23 | Small text was unreadable on bright walls and snow | Plain text straight on the world | Dark pills and edges | Pictures of day, night, snow and town | Fixed |
+| U24 | Messages covered the words of an open conversation | One place for messages everywhere | They sit on the panel's shoulder, or beside the name on a phone held sideways | Ten kinds of conversation, both layouts | Fixed |
+| U25 | Sideways, the timing games (lock, anvil, fishing, coconuts, drum, vigil, hour bells) were taller than the screen and hid their last button; the signpost used half its width | Everything stacked; a style name used twice | Picture on one side, one large button under the thumb on the other | All 27 panels measured on four phone shapes | Fixed |
 
 ## Performance
 

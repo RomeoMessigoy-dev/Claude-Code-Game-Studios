@@ -44,6 +44,7 @@ Object.assign(UI, {
     const M = $('menu'),
       pl = placeOf(tab);
     M.hidden = false;
+    document.body.classList.add('desk');
     if (fresh || !M.firstChild) {
       M.innerHTML = `<header><h2 id="mh"></h2><span class="chip">${icon('coin')}<b id="mcoin"></b></span><button class="x" data-a="close:1" aria-label="Close">${icon('close')}</button></header><nav role="tablist">${PLACES.map(
         t => `<button role="tab" data-a="tab:${t[0]}">${icon(t[2])}<span>${t[1]}</span></button>`,
@@ -64,6 +65,7 @@ Object.assign(UI, {
   close() {
     this.open = false;
     $('menu').hidden = true;
+    document.body.classList.remove('desk');
     In.clear();
     PAD.sync();
     this.hud(1);

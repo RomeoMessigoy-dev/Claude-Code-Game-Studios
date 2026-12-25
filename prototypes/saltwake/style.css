@@ -15,8 +15,15 @@
   --sb: env(safe-area-inset-bottom, 0px);
   --sl: env(safe-area-inset-left, 0px);
   --sr: env(safe-area-inset-right, 0px);
-  --ph: 0px;
   --po: 0.85;
+  /* set by the game: how far down your own column reaches, the size of the controls, and the free strip for prompts */
+  --col: 0px;
+  --kk: 1;
+  /* a dark edge round letters that stand on sand, snow or a white wall */
+  --edge: 1px 0 #0a1822, -1px 0 #0a1822, 0 1px #0a1822, 0 -1px #0a1822, 0 2px 3px #0a1822cc;
+  --ph: 92px;
+  --al: 16px;
+  --ar: 16px;
 }
 * {
   box-sizing: border-box;
@@ -168,10 +175,27 @@ input[type='range'] {
 .cine #touch * {
   pointer-events: none;
 }
-#me {
+/* Everything about you hangs in one column, so a part that grows moves the next one down instead of covering it. */
+#col {
   position: absolute;
   left: calc(10px + var(--sl));
   top: calc(8px + var(--st));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+#col > * {
+  flex: none;
+}
+#pack {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 12px;
+  max-width: calc(100vw - 120px - var(--sl) - var(--sr));
+}
+#me {
   display: flex;
   gap: 8px;
   width: min(222px, 52vw);
@@ -215,7 +239,8 @@ input[type='range'] {
 #hnm {
   display: block;
   font: 700 15px/17px var(--h);
-  text-shadow: 0 1px 0 #000, 0 0 4px #000a;
+  padding-left: 1px;
+  text-shadow: var(--edge);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -293,15 +318,16 @@ input[type='range'] {
 #purse,
 #clock {
   font: 700 13px/18px var(--f);
-  text-shadow: 0 1px 2px #000, 0 0 3px #000;
+}
+#purse > span,
+#clock {
+  background: #0a1822a8;
+  border-radius: 9px;
+  padding: 0 8px 1px 6px;
 }
 #purse {
-  position: absolute;
-  left: calc(14px + var(--sl));
-  top: calc(74px + var(--st));
   display: flex;
-  gap: 12px;
-  transition: opacity 0.25s;
+  gap: 5px;
 }
 #purse .ic {
   color: var(--brass);
@@ -313,12 +339,11 @@ input[type='range'] {
 #purse i {
   display: inline-block;
 }
-.sail #purse {
-  opacity: 1;
-}
 .fight:not(.sail) #purse,
-.fight #clock,
 .fight #track:not(.must):not(.open) {
+  display: none;
+}
+.fight #clock {
   opacity: 0;
 }
 #nav {
@@ -359,8 +384,9 @@ input[type='range'] {
 }
 #clock {
   grid-column: 2;
+  justify-self: center;
   text-align: center;
-  margin-top: 5px;
+  margin-top: 8px;
   transition: opacity 0.25s;
 }
 #clock .ic {
@@ -368,9 +394,7 @@ input[type='range'] {
   margin-right: 3px;
 }
 #track {
-  position: absolute;
-  left: calc(10px + var(--sl));
-  top: calc(98px + var(--st));
+  position: relative;
   max-width: min(270px, calc(100vw - 126px - var(--sl) - var(--sr)));
   min-height: 0;
   padding: 5px 10px 6px;
@@ -407,6 +431,9 @@ input[type='range'] {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+#track:not(.open) .why {
+  display: none;
+}
 #track small {
   display: none;
   align-items: center;
@@ -432,23 +459,18 @@ input[type='range'] {
   margin-top: 3px;
 }
 #crewbar {
-  position: absolute;
-  left: calc(10px + var(--sl));
-  top: calc(160px + var(--st));
-  display: grid;
-  gap: 5px;
+  display: flex;
+  gap: 8px;
+  margin-left: 4px;
+}
+#crewbar:empty {
+  display: none;
 }
 #crewbar > div {
-  display: grid;
-  grid-template-columns: 30px 46px;
-  grid-template-rows: 15px 9px;
-  column-gap: 5px;
-  align-items: center;
-  font: 700 12px/1 var(--f);
-  text-shadow: 0 1px 2px #000, 0 0 3px #000;
+  width: 30px;
 }
 #crewbar canvas {
-  grid-row: 1/3;
+  display: block;
   width: 30px;
   height: 30px;
   border-radius: 50%;
@@ -459,36 +481,34 @@ input[type='range'] {
 #crewbar .down canvas {
   filter: grayscale(1) brightness(0.6);
 }
-#crewbar span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 #crewbar .bar {
   height: 7px;
-  margin: 0;
+  margin: 1px -1px 0;
 }
 #crewbar .bar i {
   background: var(--teal);
 }
+/* in the middle, between your column and the map */
 #boss {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
+  position: fixed;
+  left: calc(252px + var(--sl));
+  right: calc(166px + var(--sr));
+  max-width: 520px;
+  margin-inline: auto;
   top: calc(10px + var(--st));
-  width: min(520px, calc(100vw - 480px - var(--sl) - var(--sr)));
   text-align: center;
   animation: tin2 0.4s;
 }
 #bnm {
   font: 700 21px/1 var(--h);
-  text-shadow: 0 2px 0 #000, 0 0 6px #000;
+  text-shadow: var(--edge), 0 2px 0 #0a1822;
 }
 #bmv {
   display: block;
   font-size: 13px;
   line-height: 16px;
   color: #ffd9b0;
-  text-shadow: 0 1px 2px #000, 0 0 3px #000;
+  text-shadow: var(--edge);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -570,12 +590,12 @@ input[type='range'] {
   display: block;
   font: 700 46px/0.9 var(--h);
   color: var(--brass);
-  text-shadow: 0 3px 0 var(--deep), 0 0 8px #0008;
+  text-shadow: var(--edge), 0 3px 0 var(--deep);
   animation: hit 0.16s;
 }
 #combo small {
   font: 700 16px/1 var(--h);
-  text-shadow: 0 2px 0 var(--deep), 0 0 4px #000;
+  text-shadow: var(--edge);
 }
 #combo u {
   display: block;
@@ -778,7 +798,7 @@ input[type='range'] {
 }
 /* while a captain's name is up: the name to the left, clear of what they are saying underneath */
 #card:not(.fin) {
-  bottom: calc(12vh + 34px);
+  bottom: calc(12vh + 40px);
 }
 #card:not([hidden]):not(.fin) ~ #sub b,
 #card:not([hidden]):not(.fin) ~ #sub br {
@@ -786,25 +806,33 @@ input[type='range'] {
 }
 @media (max-height: 480px) {
   #card:not(.fin) {
-    bottom: calc(11vh + 42px);
+    bottom: calc(11vh + 72px);
     left: calc(20px + var(--sl));
   }
   #card:not([hidden]):not(.fin) ~ #sub {
     bottom: calc(11vh + 6px);
   }
 }
+/* over everything, or a button in a menu would seem to do nothing */
 #toasts {
   position: fixed;
-  left: 50%;
+  left: calc(252px + var(--sl));
+  right: calc(166px + var(--sr));
   top: calc(12px + var(--st));
-  transform: translateX(-50%);
-  z-index: 8;
+  z-index: 17;
   display: grid;
   gap: 5px;
   justify-items: center;
   pointer-events: none;
-  width: min(420px, calc(100vw - 480px - var(--sl) - var(--sr)));
   font-size: 15px;
+}
+.desk #toasts {
+  inset: auto calc(16px + var(--sr)) calc(18px + var(--sb)) calc(16px + var(--sl));
+}
+.desk #toasts div:not(.big) {
+  background: var(--paper);
+  color: #2a1d14;
+  box-shadow: 0 0 0 2px #2a1d14, 0 6px 20px #000a;
 }
 .has-boss #toasts {
   top: calc(78px + var(--st));
@@ -1208,7 +1236,7 @@ table.file {
   margin-top: 6px;
 }
 @media (min-width: 640px) {
-  #talk.two .o,
+  #talk.pairs .o,
   #talk.game .o {
     grid-template-columns: 1fr 1fr;
   }
@@ -1224,8 +1252,22 @@ table.file {
     gap: 0 14px;
     align-items: center;
   }
-  #talk.side .bd > p {
+  #talk:is(.side, .pic) .bd > p {
     grid-column: 1/-1;
+  }
+  /* a picture with one big button beside it, under the thumb */
+  #talk.pic .bd {
+    display: grid;
+    grid-template-columns: auto minmax(150px, 1fr);
+    gap: 0 14px;
+  }
+  #talk.pic .stage {
+    width: calc(46vh * var(--r, 1.6));
+    max-width: 56vw;
+  }
+  #talk.pic .hit {
+    height: calc(100% - 16px);
+    margin: 4px 0 12px;
   }
   #talk.game .hd canvas {
     width: 44px;
@@ -2925,49 +2967,97 @@ canvas.f {
 }
 
 /* ---- shapes of screen ---- */
-@media (max-width: 720px) {
+/* prompts sit in the lowest strip that no thumb control reaches into; the second one shrinks to its picture */
+.touch #acts {
+  left: calc(var(--al) + var(--sl));
+  right: calc(var(--ar) + var(--sr));
+  bottom: calc(var(--ph) + var(--sb));
+  transform: none;
+  flex-direction: row;
+  justify-content: center;
+}
+.touch .act {
+  flex: 0 1 auto;
+}
+.touch .act b {
+  white-space: normal;
+  text-align: left;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.touch .act + .act {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+}
+.touch .act + .act b {
+  display: none;
+}
+.touch.fight #toasts div:not(:last-child) {
+  display: none;
+}
+/* an upright phone: one column from top to bottom */
+@media (max-aspect-ratio: 1/1) {
   #boss {
-    left: calc(12px + var(--sl));
-    right: calc(12px + var(--sr));
-    width: auto;
-    transform: none;
-    top: calc(104px + var(--st));
+    position: static;
+    width: calc(100vw - 20px - var(--sl) - var(--sr));
+    max-width: none;
   }
-  #toasts {
-    top: calc(172px + var(--st));
-    width: calc(100vw - 32px);
+  /* clear of the round map in the corner */
+  body:not(.crewed) #boss {
+    margin-top: 34px;
+  }
+  #toasts,
+  .has-boss #toasts {
+    left: calc(16px + var(--sl));
+    right: calc(16px + var(--sr));
+    top: max(calc(var(--col) + 8px), calc(122px + var(--st)));
     font-size: 14px;
   }
-  .has-boss #toasts {
-    top: calc(176px + var(--st));
+  .fight #toasts {
+    top: max(calc(var(--col) + 8px), calc(106px + var(--st)));
   }
-  .has-boss #crewbar {
-    top: calc(178px + var(--st));
+  .desk #toasts {
+    top: auto;
+    bottom: calc(66px + var(--sb));
   }
-  #radar {
-    width: 78px;
-    height: 78px;
-  }
-  .touch #acts {
-    bottom: calc(var(--ph) + 14px + var(--sb));
-    flex-direction: row;
-  }
-  /* the second choice shrinks to its picture so the pair never covers you */
-  .touch .act + .act {
-    width: 46px;
-    height: 46px;
-    padding: 0;
-    justify-content: center;
-    border-radius: 50%;
-  }
-  .touch .act + .act b {
-    display: none;
-  }
-  .fight #toasts div:not(:last-child) {
-    display: none;
+  #combo {
+    top: max(31%, calc(var(--col) + 60px));
   }
   #card:not(.fin) {
     bottom: 24vh;
+  }
+}
+/* a short one: a message takes the place of the quest for a moment */
+@media (max-aspect-ratio: 1/1) and (max-height: 700px) {
+  .said #track:not(.must) {
+    display: none;
+  }
+  #track .why {
+    display: none;
+  }
+  /* with a boss's bar in the column there is only room below the captain */
+  .has-boss #toasts {
+    top: auto;
+    bottom: calc(var(--ph) + 4px + var(--sb));
+  }
+  .has-boss #combo {
+    top: calc(var(--col) + 10px);
+  }
+}
+/* no room beside a captain's title for the marks of what is still to come */
+@media (max-width: 700px) {
+  .bb q {
+    top: 19px;
+    right: 1px;
+    gap: 3px;
+  }
+  .bb q i {
+    width: 8px;
+    height: 8px;
   }
 }
 @media (max-width: 359px) {
@@ -2990,38 +3080,63 @@ canvas.f {
     display: none;
   }
 }
-@media (max-height: 480px) {
-  .touch #acts {
-    bottom: calc(14px + var(--sb));
-    left: 47%;
+/* a phone held sideways */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  #boss,
+  #toasts {
+    left: calc(214px + var(--sl));
+    right: calc(160px + var(--sr));
+  }
+  #toasts {
+    font-size: 14px;
+  }
+  .desk #toasts {
+    left: calc(84px + var(--sl));
+    right: calc(16px + var(--sr));
+  }
+  /* what you carry goes under your companions, and nothing reaches the stick */
+  #col {
+    gap: 5px;
+    max-height: calc(100% - 8px - var(--st) - var(--sb) - 146px * var(--kk));
+  }
+  #pack {
+    width: 200px;
+  }
+  #crewbar > div,
+  #crewbar canvas {
+    width: 26px;
+  }
+  #crewbar canvas {
+    height: 26px;
+  }
+  #track {
+    flex: 0 1 auto;
+    overflow: hidden;
   }
   #combo {
-    right: calc(236px + var(--sr));
+    right: calc(236px * var(--kk) + var(--sr));
     top: 96px;
   }
-  .lefty #combo {
-    left: calc(236px + var(--sl));
+  .has-boss #combo {
+    top: 134px;
+  }
+  #combo b {
+    font-size: 36px;
+  }
+  #combo small {
+    font-size: 13px;
   }
   #clock {
     grid-column: 1;
     grid-row: 1;
-    margin: 48px -6px 0;
+    margin: 50px -6px 0;
+    padding-inline: 6px;
   }
   #me {
     width: 196px;
   }
   #clock .ic {
     display: none;
-  }
-  #toasts {
-    width: calc(100vw - 420px - var(--sl) - var(--sr));
-    font-size: 14px;
-  }
-  #combo b {
-    font-size: 36px;
-  }
-  #crewbar {
-    top: calc(154px + var(--st));
   }
   #card h2 {
     font-size: 42px;
@@ -3060,6 +3175,35 @@ canvas.f {
   #tedit b {
     grid-column: 1/-1;
   }
+  /* left-handed: the buttons are on the left, so you and the map change sides */
+  .touch.lefty #col {
+    left: auto;
+    right: calc(10px + var(--sr));
+    align-items: flex-end;
+  }
+  .touch.lefty #pack {
+    justify-content: flex-end;
+  }
+  .touch.lefty #nav {
+    right: auto;
+    left: calc(10px + var(--sl));
+    grid-template-columns: auto 44px;
+  }
+  .touch.lefty #radar {
+    grid-area: 1/1;
+  }
+  .touch.lefty #t_menu,
+  .touch.lefty #clock {
+    grid-area: 1/2;
+  }
+  .touch.lefty :is(#boss, #toasts) {
+    left: calc(160px + var(--sl));
+    right: calc(214px + var(--sr));
+  }
+  .touch.lefty #combo {
+    left: calc(236px * var(--kk) + var(--sl));
+    right: auto;
+  }
 }
 @media (min-width: 900px) and (min-height: 481px) {
   #menu {
@@ -3082,6 +3226,24 @@ canvas.f {
   }
   #body {
     padding: 20px 34px 40px;
+  }
+}
+/* during a conversation messages sit on its shoulder, never on its words */
+.talking #toasts {
+  inset: auto calc(10px + var(--sr)) min(calc(100% - var(--ty, 100%) + 10px), calc(100% - 44px - var(--st))) calc(10px + var(--sl));
+}
+@media (max-aspect-ratio: 1/1) {
+  #talk:not(.looks) {
+    max-height: calc(100% - 58px - var(--st) - var(--sb));
+  }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .talking #toasts {
+    inset: calc(var(--ty, 0px) + 9px) calc(50% - min(320px, 50% - 10px) + 12px) auto 50%;
+    justify-items: end;
+  }
+  .talking #toasts div:not(:last-child) {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

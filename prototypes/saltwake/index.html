@@ -22,27 +22,31 @@
   <body>
     <div id="stage"><canvas id="c"></canvas><canvas id="ov"></canvas></div>
     <div id="hud" hidden>
-      <div id="me">
-        <button id="face" data-a="go:name" aria-label="Your captain"><canvas id="mecv"></canvas><b id="hlv"></b></button>
-        <div id="vit">
-          <b id="hnm"></b>
-          <div class="bar hp"><s id="bhg"></s><i id="bhp"></i><em id="thp"></em></div>
-          <div class="bar stm"><i id="bst"></i></div>
-          <div class="bar brt" hidden><i id="bbr"></i></div>
+      <div id="col">
+        <div id="me">
+          <button id="face" data-a="go:name" aria-label="Your captain"><canvas id="mecv"></canvas><b id="hlv"></b></button>
+          <div id="vit">
+            <b id="hnm"></b>
+            <div class="bar hp"><s id="bhg"></s><i id="bhp"></i><em id="thp"></em></div>
+            <div class="bar stm"><i id="bst"></i></div>
+            <div class="bar brt" hidden><i id="bbr"></i></div>
+          </div>
         </div>
+        <div id="pack">
+          <div id="crewbar"></div>
+          <div id="purse"></div>
+        </div>
+        <div id="boss" hidden>
+          <b id="bnm"></b><span id="bmv"></span>
+          <div class="bar bb"><s id="bbg"></s><i id="bbh"></i><u id="bbp"></u></div>
+          <div class="bar po"><i id="bbo"></i></div>
+        </div>
+        <button id="track" data-a="trk:1" hidden></button>
       </div>
-      <div id="purse"></div>
-      <div id="crewbar"></div>
       <div id="nav">
         <button id="t_menu" data-a="open:1" aria-label="Menu"></button>
         <button id="radar" data-a="go:map" aria-label="Open the map"><canvas id="mini" width="112" height="112"></canvas></button>
         <div id="clock"></div>
-      </div>
-      <button id="track" data-a="trk:1" hidden></button>
-      <div id="boss" hidden>
-        <b id="bnm"></b><span id="bmv"></span>
-        <div class="bar bb"><s id="bbg"></s><i id="bbh"></i><u id="bbp"></u></div>
-        <div class="bar po"><i id="bbo"></i></div>
       </div>
       <div id="combo"></div>
       <div id="skills"></div>

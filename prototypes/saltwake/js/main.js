@@ -11,26 +11,40 @@ function findNear() {
 function nearList() {
   const p = R.p;
   if (R.sail) {
-    const v = nearVessel(0, x => (x.hp < x.max * 0.4 || x.crew < 40 || x.sail < 30) && (x.combat || vHostile(x)));
-    if (v) return [{ label: `Board the ${v.n}` }];
-    if (R.sight && dist(R.sight, p) < 70) return [{ label: 'Investigate' }];
-    const f = nearVessel(0, x => !vHostile(x) && !x.met);
-    if (f) return [{ label: `Hail the ${f.n}` }];
-    for (let a = 0; a < 12; a++)
-      for (const r of [40, 70]) {
-        const t = typeAt(WORLD, p.x + Math.cos((a / 12) * TAU) * r, p.y + Math.sin((a / 12) * TAU) * r);
-        if (t > 1 && !BLOCK[t]) return [{ label: 'Go ashore' }];
-      }
-    return [];
+    // whatever the button says is what it does: each offer carries its own deed
+    const L = [],
+      v = nearVessel(0, x => (x.hp < x.max * 0.4 || x.crew < 40 || x.sail < 30) && (x.combat || vHostile(x))),
+      s = R.sight && dist(R.sight, p) < 70 && R.sight,
+      f = nearVessel(0, x => !vHostile(x) && !x.met),
+      land = () => {
+        for (let a = 0; a < 12; a++)
+          for (const r of [40, 70]) {
+            const t = typeAt(WORLD, p.x + Math.cos((a / 12) * TAU) * r, p.y + Math.sin((a / 12) * TAU) * r);
+            if (t > 1 && !BLOCK[t]) return true;
+          }
+      };
+    if (v) L.push({ label: `Board the ${v.n}`, f: () => boardVessel(v) });
+    if (s) L.push({ label: 'Investigate', f: () => sightUse(s) });
+    if (f) L.push({ label: `Hail the ${f.n}`, f: () => hail(f) });
+    if (land()) {
+      // by a pier you mean to land; anywhere else whoever is alongside comes first
+      const D = WORLD.info[nearestIsl(p.x, p.y).id].spots.dock,
+        o = { label: 'Go ashore', f: tryLand };
+      if (D && dist(D, p) < 130 && !v) L.unshift(o);
+      else L.splice(1, 0, o);
+    }
+    return L.slice(0, 2);
   }
   // the nearest person and the nearest thing are both offered, closest first
+  const W = questWho();
   let who = null,
     wd = 34,
     q0 = null,
     qd = 25;
   for (const e of R.ents)
     if (e.kind === 'npc' && !e.hidden && !e.dead && !e.gone && !e.leaving && !(e.scare > 0) && !(e.petT > R.t)) {
-      const d = dist(e, p);
+      // in a crowd, whoever your business is with
+      const d = dist(e, p) - (e === W ? 14 : 0);
       if (d < wd) {
         wd = d;
         who = e;
@@ -92,6 +106,7 @@ const nearJob = j => R.ents.find(e => e.kind === 'npc' && e.job === j && !e.hidd
 function interact(i = 0) {
   if (R.boss && R.boss.st === 'broken') return finishBoss(R.boss);
   const n = (R.nears && R.nears[i]) || R.near;
+  if (R.sail) return n && n.f && n.f();
   if (!n || (R.boss && !R.boss.peace)) return;
   if (n.e) return talkTo(n.e);
   if (n.ship) return boardShip();
@@ -693,8 +708,9 @@ function step(dt) {
         quest('ashore', { isl: id });
       }
     }
-    R.near = R.boss && !R.boss.dead && !R.boss.peace ? null : findNear();
-  } else R.near = null;
+    if (R.boss && !R.boss.dead && !R.boss.peace) R.near = R.nears = null;
+    else R.near = findNear();
+  } else R.near = R.nears = null;
 }
 let last = 0,
   fpsA = 60, // frames a second lately

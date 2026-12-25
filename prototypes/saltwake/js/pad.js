@@ -15,7 +15,7 @@ const PAD = {
     s3: [155, 136, 48],
     ult: [155, 114, 52],
     breath: [155, 92, 46],
-    swap: [210, 90, 42],
+    swap: [210, 147, 42],
   },
   NAMES: {
     light: 'Attack',
@@ -69,19 +69,18 @@ const PAD = {
       off = L.left ? 'right' : 'left',
       safe = { left: 'var(--sl)', right: 'var(--sr)' };
     this.kk = k;
-    let top = 0;
     for (const b in this.B) {
       let [r, a, d] = this.B[b];
-      // held sideways, the map takes the top corner, so the weapon button moves out to the left
+      // held sideways there is room beside the others, and none above them
       if (b === 'swap' && land) [r, a] = [214, 170];
       // a separate heavy button takes a place on the inner arc and everything else makes room
       if (L.heavy) {
-        if (b === 'dodge') a = 182;
         if (b === 'heavy') a = 152;
         if (b === 'guard') a = 122;
-        if (r === 91) r = 114;
-        else if (r === 155) r = 178;
-        else if (r === 210) r = 232;
+        if (b === 's1') a = 186;
+        if (r === 91) r = 112;
+        else if (r === 155) r = 167;
+        else if (r === 210) r = 222;
       }
       const u = L.b[b] || {},
         z = Math.round(d * k * (u.z || 1)),
@@ -93,9 +92,7 @@ const PAD = {
       s[side] = `calc(${(x - z / 2).toFixed(1)}px + ${safe[side]})`;
       s.bottom = `calc(${(y - z / 2).toFixed(1)}px + var(--sb))`;
       s.fontSize = Math.round(z * 0.3) + 'px';
-      this.el[b].x = x;
-      this.el[b].y = y;
-      if (b !== 'swap') top = Math.max(top, y + z / 2);
+      Object.assign(this.el[b], { x, y, r: z / 2 });
     }
     const R_ = (this.R_ = Math.round(56 * k * (L.b.stk ? L.b.stk.z || 1 : 1))),
       u = L.b.stk || {};
@@ -112,10 +109,44 @@ const PAD = {
     zs[off] = '0';
     zs.width = land ? '44%' : '46%';
     zs.height = land ? '72%' : '46%';
-    const ds = document.documentElement.style;
-    ds.setProperty('--ph', Math.round(top) + 'px');
+    const ds = document.documentElement.style,
+      p = this.strip(w, h, land);
+    ds.setProperty('--kk', k.toFixed(3));
     ds.setProperty('--po', L.op);
+    ds.setProperty('--ph', p.y + 'px');
+    ds.setProperty('--al', Math.round(p.a) + 'px');
+    ds.setProperty('--ar', Math.round(p.W - p.b) + 'px');
     document.body.classList.toggle('lefty', !!L.left);
+  },
+  /**
+   * Where prompts can go: the lowest strip below the captain that is wide enough and that no control reaches into, wherever
+   * the player has put them. Returns {y: height above the bottom, a, b: its ends, W: width between the safe edges}.
+   */
+  strip(w, h, land) {
+    const s = this.measure(),
+      W = w - s.l - s.r,
+      feet = h * (land ? 0.5 : 0.57) - 12 - s.b,
+      left = !!this.L.left,
+      L = Object.keys(this.B)
+        .filter(b => b !== 'heavy' || this.L.heavy)
+        .map(b => {
+          const q = this.el[b];
+          return [left ? q.x : W - q.x, q.y, q.r];
+        });
+    L.push([left ? W - this.rest[0] : this.rest[0], this.rest[1], this.R_]);
+    let best = null;
+    for (let y = 14; !best || y + 48 <= feet; y += 4) {
+      let a = 12,
+        b = W - 12;
+      for (const [x, cy, r] of L)
+        if (cy + r > y - 6 && cy - r < y + 54) {
+          if (x < W / 2) a = Math.max(a, x + r + 9);
+          else b = Math.min(b, x - r - 9);
+        }
+      if (!best || b - a > best.b - best.a + 1) best = { y, a, b, W };
+      if (best.b - best.a >= Math.min(300, W - 24)) break;
+    }
+    return best;
   },
   /** Show the right buttons with the right pictures for what you carry and where you are. */
   sync() {
@@ -141,7 +172,6 @@ const PAD = {
         if (q.nm !== n) q.e.setAttribute('aria-label', (q.nm = n));
       };
     const broke = R.boss && R.boss.st === 'broken';
-    this.brk = broke;
     set('light', 1, sail ? 'cannon' : broke ? 'finish' : G.wk(), '', sail ? 'Fire' : broke ? 'Finish it' : 'Attack. Hold for a heavy attack');
     this.el.light.e.classList.toggle('fin', !!broke);
     const fin = !sail && !broke && this.fin;
@@ -168,10 +198,14 @@ const PAD = {
       H.bottom = J.bottom;
     }
   },
+  /** Everything the pictures on the buttons depend on. When it changes, wherever that happened, they are drawn again. */
+  sig() {
+    const w = i => (G.weps[G.eq[i]] || 0).id;
+    return `${R.sail}|${G.ship.ammo}|${G.cur}|${w(0)}|${w(1)}|${G.shard}|${G.shard && G.shards[G.shard] ? G.shards[G.shard].lv : 0}|${G.breath}|${!!(R.boss && R.boss.st === 'broken')}|${this.fin}`;
+  },
   /** Cooldowns and readiness, called with the HUD. */
   tick() {
     if ($('touch').hidden || !G || !R.p) return;
-    if (!!(R.boss && R.boss.st === 'broken') !== !!this.brk) this.sync();
     const p = R.p,
       s = G.ship,
       D = G.shard && SHARDS[G.shard],
@@ -185,6 +219,13 @@ const PAD = {
         if (q.rd !== !!rd) q.e.classList.toggle('rd', (q.rd = !!rd));
         if (q.dim !== !!dim) q.e.classList.toggle('dim', (q.dim = !!dim));
       };
+    // a staggered foe in reach turns the heavy button into a finisher
+    this.fin = !R.sail && p.z <= 0 && !!finTarget(p);
+    const k = this.sig();
+    if (this.k0 !== k) {
+      this.k0 = k;
+      this.sync();
+    }
     if (R.sail) {
       set('light', s.rl || 0, 2.3);
       set('dodge', R.gustCd || 0, 5);
@@ -195,12 +236,6 @@ const PAD = {
     set('light', 0, 0);
     set('dodge', 0, 0, 0, p.tired);
     set('guard', 0, 0, 0, p.tired);
-    // a staggered foe in reach turns the heavy button into a finisher
-    const fin = !!finTarget(p) && p.z <= 0;
-    if (this.fin !== fin) {
-      this.fin = fin;
-      this.sync();
-    }
     if (D) {
       set('s1', p.cd.s1 || 0, D.m[0].cd);
       set('s2', p.cd.s2 || 0, D.m[1].cd);

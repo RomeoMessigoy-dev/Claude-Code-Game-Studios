@@ -352,7 +352,7 @@ function updSail(dt) {
   }
   R.brace = In.down('guard');
   if (R.brace) s.v *= 1 - 0.5 * dt;
-  if (In.hit('use')) seaUse();
+  if (In.hit('use')) interact();
   if (s.hp <= 0) sinkMe();
   for (const id in WORLD.info) {
     const I = WORLD.info[id];
@@ -366,24 +366,6 @@ function updSail(dt) {
       } else toast(`${ISLES[id].n} on the horizon`);
     }
   }
-}
-function seaUse() {
-  const s = G.ship;
-  if (R.sight && dist(R.sight, s) < 70) {
-    sightUse(R.sight);
-    return;
-  }
-  const v = nearVessel(0, x => (x.hp < x.max * 0.4 || x.crew < 40 || x.sail < 30) && (x.combat || vHostile(x)));
-  if (v) {
-    boardVessel(v);
-    return;
-  }
-  const f = nearVessel(0, x => !vHostile(x) && !x.met);
-  if (f) {
-    hail(f);
-    return;
-  }
-  tryLand();
 }
 /** The nearest ship within r of yours, or, with 0, within a rope's throw: longer hulls keep further apart. */
 const nearVessel = (r, fn) => {

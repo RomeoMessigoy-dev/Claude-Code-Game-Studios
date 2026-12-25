@@ -43,7 +43,7 @@ const PLAY = (() => {
       n: o.n,
       t: o.t,
       look: o.look,
-      cls: 'game' + (o.side ? ' side' : ''),
+      cls: 'game' + (o.side ? ' side' : ' pic'),
       html: `${o.s ? `<p>${esc(o.s)}</p>` : ''}<canvas class="stage" width="${o.w}" height="${o.h}" style="--r:${(o.w / o.h).toFixed(3)}"></canvas>${o.html || ''}${o.verb ? `<button class="hit">${icon(o.ic || 'use')}<span>${esc(o.verb)}</span></button>` : ''}`,
       o: (o.o || [{ t: 'Step away', f: o.left }]).map(q => Object.assign({}, q, { f: () => ((st.over = 1), q.f && q.f(st)) })),
       draw(el) {
@@ -2097,7 +2097,7 @@ const PLAY = (() => {
     UI.talk({
       n: 'The signpost',
       t: `${ISLES[id].n}. Pick a place and it goes on your map.`,
-      cls: 'wide two',
+      cls: 'wide pairs',
       s: 'It has been repainted by several people who disagreed.',
       o: L.map(([k, ic]) => ({ ic, t: `${up(k === 'yard' ? 'the boatyard' : ROOMS.nameOf(id, k))}: ${way(Rm[k])}`, f: go(k === 'yard' ? 'the boatyard' : ROOMS.nameOf(id, k), Rm[k]) })).concat(
         S.dock && { ic: 'anchor', t: `The harbour: ${way(S.dock)}`, f: go('the harbour', S.dock) },

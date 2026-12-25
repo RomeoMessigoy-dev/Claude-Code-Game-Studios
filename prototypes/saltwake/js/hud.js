@@ -67,6 +67,15 @@ Object.assign(UI, {
     $('t_menu').innerHTML = icon('menu');
     this.h.acts.innerHTML = [0, 1].map(i => `<button class="act" data-a="use:${i}" hidden><kbd></kbd><span></span><b></b></button>`).join('');
     this.acts = [...this.h.acts.children].map(e => ({ e, k: e.children[0], ic: e.children[1], t: e.children[2] }));
+    // messages and the combo counter hang under your own column, however tall it is at the moment
+    const col = $('col'),
+      root = document.documentElement.style,
+      low = () => {
+        const y = col.offsetTop + col.offsetHeight;
+        if (col.offsetHeight && this.colY !== y) root.setProperty('--col', (this.colY = y) + 'px');
+      };
+    if (window.ResizeObserver) new ResizeObserver(low).observe(col);
+    addEventListener('resize', low);
   },
   h: {},
   /** True while something dangerous is close, so the screen can drop everything that is not about the fight. */
@@ -94,7 +103,14 @@ Object.assign(UI, {
     setC(document.body, 'fight', this.hot > 0);
     setC(document.body, 'sail', sail);
     // you
-    setT(H.hnm, sail ? s.name : G.name);
+    const nm = sail ? s.name : G.name;
+    if (H.hnm._t !== nm) {
+      // a long name is written smaller before it is cut short
+      setT(H.hnm, nm);
+      H.hnm.style.fontSize = '';
+      const f = H.hnm.clientWidth / H.hnm.scrollWidth;
+      if (f < 1) H.hnm.style.fontSize = Math.max(11, Math.floor(15 * f * 2) / 2) + 'px';
+    }
     setT(H.hlv, G.lvl + '');
     const xp = Math.round(clamp(G.xp / TUNE.xp(G.lvl), 0, 1) * 60) / 60;
     if (H.face._x !== xp) H.face.style.setProperty('--x', (H.face._x = xp));
@@ -140,7 +156,7 @@ Object.assign(UI, {
       if (this.ck !== ck) {
         this.ck = ck;
         H.crewbar._h = null;
-        setH(H.crewbar, C.map(e => `<div><canvas></canvas><span>${esc(e.n.split(' ')[0])}</span><div class="bar"><i></i></div></div>`).join(''));
+        setH(H.crewbar, C.map(e => `<div role="img" aria-label="${esc(e.n)}"><canvas></canvas><div class="bar"><i></i></div></div>`).join(''));
         C.forEach((e, i) => portrait(H.crewbar.children[i].firstChild, e.look, 'idle', 0, 2));
       }
       C.forEach((e, i) => {
@@ -152,6 +168,7 @@ Object.assign(UI, {
       this.ck = '';
       setH(H.crewbar, '');
     }
+    setC(document.body, 'crewed', !!this.ck);
     this.prompts();
     if (In.touch) PAD.tick();
     else this.keys();
@@ -197,14 +214,16 @@ Object.assign(UI, {
       this.tk = a + b.replace(/[\d/() ,s left]+$/, '');
       this.tOpen = R.t + 6;
     }
-    setC(e, 'open', this.tHold || (this.tOpen > R.t && !(this.hot > 0)));
+    // folded while there is something else to read on an upright phone
+    const busy = innerHeight > innerWidth && !!$('toasts').firstChild;
+    setC(e, 'open', !busy && (this.tHold || (this.tOpen > R.t && !(this.hot > 0))));
     setC(e, 'must', !!(T_ || R.raid || R.brawl));
     setH(e, `<b>${icon('quest')}<span>${esc(a)}</span></b><p>${esc(b)}</p>${why ? `<p class="why">${esc(why)}</p>` : ''}${far ? `<small>${far}</small>` : ''}`);
   },
   bossBar() {
     const H = this.h,
       B = R.boss,
-      b = B && !B.dead && !B.gone && !R.sail && dist(B, R.p) < 620 ? B : R.sail ? R.eel : null;
+      b = B && !B.dead && !B.gone && !B.peace && !R.sail && dist(B, R.p) < 620 ? B : R.sail ? R.eel : null;
     show(H.boss, !!b);
     setC(document.body, 'has-boss', !!b);
     if (!b) return;

@@ -58,9 +58,18 @@ const toast = (s, k = '', once) => {
     d.className = k;
     d._s = d.textContent = s;
     T_.append(d);
-    while (T_.children.length > (innerWidth < 720 || innerHeight < 480 ? 2 : 3)) T_.firstChild.remove();
+    document.body.classList.add('said');
+    const up = innerHeight > innerWidth;
+    if (up && G && R.p) UI.track();
+    UI.perch();
+    // as many as fit above the captain's head
+    while (T_.children.length > (Math.min(innerWidth, innerHeight) < 720 ? 2 : 3)) T_.firstChild.remove();
+    if (!UI.open && !UI.talking) while (T_.children.length > 1 && T_.getBoundingClientRect().bottom > innerHeight * (up ? 0.43 : 0.5) - 30) T_.firstChild.remove();
   }
-  d._x = setTimeout(() => d.remove(), 3400);
+  d._x = setTimeout(() => {
+    d.remove();
+    if (!T_.firstChild) document.body.classList.remove('said');
+  }, 3400);
 };
 
 const UI = {
@@ -161,6 +170,7 @@ const UI = {
     if (o.look) portrait(T_.querySelector('canvas'), o.look, 'talk', 0.2, 2);
     if (o.draw) o.draw(T_);
     T_.scrollTop = top;
+    this.perch();
     T_.onclick = e => {
       const b = e.target.closest('button[data-i]');
       if (!b) return;
@@ -172,6 +182,10 @@ const UI = {
       const f = T_.querySelector('button:not([disabled])');
       if (f) f.focus({ preventScroll: true });
     }
+  },
+  /** Messages sit on the shoulder of an open conversation: tell them where that is. */
+  perch() {
+    if (this.talking && $('toasts').firstChild) $('toasts').style.setProperty('--ty', $('talk').offsetTop + 'px');
   },
   /** Close the conversation, do what was chosen, and go on to the next one waiting. */
   hush(f) {
@@ -233,7 +247,7 @@ const UI = {
         this.close();
         break;
       case 'use':
-        if (!this.blocking() && !R.cine) R.sail ? seaUse() : interact(+v);
+        if (!this.blocking() && !R.cine) interact(+v);
         break;
       case 'trk':
         this.tHold = !this.tHold && !$('track').classList.contains('open');
