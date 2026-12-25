@@ -4305,6 +4305,9 @@ const YOURS = {
     flurry: X('Through You', 'charge', { an: 'ble', w: 0.56, r: 0.7, dur: 0.2, sp: 760, d: 1.6, kb: 120 }),
     rise: X('Upward Cut', 'arc', { an: 'rise', rg: 46, a: 160, w: 0.32, r: 0.5, d: 0.9, kb: 30, lift: 190, big: 0 }),
     drop: X('Falling Cut', 'leap', { an: 'plunge', rg: 180, rad: 44, w: 0.4, r: 0.6, hi: 86, ld: 0.52, d: 1.4 }),
+    four: X('The Boot', 'line', { an: 'fboot', rg: 42, wd: 24, w: 0.3, r: 0.3, d: 0.7, st: 150, kb: 130, big: 0, el: 'fist' }),
+    run: X('Running Cut', 'charge', { an: 'blq', w: 0.42, r: 0.55, dur: 0.26, sp: 470, d: 1.35, kb: 200 }),
+    cross: X('Crossed Tides', 'arc', { an: 'blg', rg: 54, a: 160, w: 0.44, r: 0.6, d: 0.85, st: 160, kb: 90, mt: [2, 0.2] }),
   },
   heavy: {
     one: X('First Swing', 'arc', { an: 'hv1', rg: 58, a: 140, w: 0.5, r: 0.34, d: 1.1, st: 130, kb: 150 }),
@@ -4315,6 +4318,9 @@ const YOURS = {
     flurry: X('Millstone', 'circle', { an: 'hve', rg: 54, w: 0.56, r: 0.7, d: 0.7, kb: 60, big: 0, mt: [4, 0.24], run: 92, rc: 90 }),
     rise: X('Up and Over', 'arc', { an: 'rise', rg: 54, a: 160, w: 0.42, r: 0.6, d: 1.1, kb: 30, lift: 200 }),
     drop: X('Millstone Drop', 'leap', { an: 'plunge', rg: 190, rad: 56, w: 0.52, r: 0.8, hi: 92, ld: 0.6, d: 1.7 }),
+    four: X('Under the Keel', 'arc', { an: 'hv4', rg: 56, a: 120, w: 0.46, r: 0.46, d: 1.15, st: 140, kb: 40, lift: 170 }),
+    run: X('Dragged Iron', 'charge', { an: 'hvq', w: 0.52, r: 0.62, dur: 0.34, sp: 420, d: 1.5, kb: 60, lift: 200 }),
+    cross: X('Keelbreaker', 'circle', { an: 'hvg', rg: 46, off: 28, w: 0.76, r: 0.85, d: 2, st: 170, kb: 260, quake: 1, nopar: 1 }),
   },
   spear: {
     one: X('First Thrust', 'line', { an: 'sp1', rg: 74, wd: 14, w: 0.36, r: 0.24, d: 0.8, st: 90, kb: 60, big: 0 }),
@@ -4325,6 +4331,9 @@ const YOURS = {
     flurry: X('Six Thrusts', 'line', { an: 'spe', rg: 74, wd: 20, w: 0.46, r: 0.6, d: 0.45, kb: 14, big: 0, mt: [6, 0.1] }),
     rise: X('Vault', 'arc', { an: 'rise', rg: 54, a: 160, w: 0.34, r: 0.5, d: 0.95, kb: 30, lift: 190, big: 0 }),
     drop: X('Falling Point', 'leap', { an: 'plunge', rg: 200, rad: 42, w: 0.42, r: 0.65, hi: 100, ld: 0.56, d: 1.5 }),
+    four: X('The Other End', 'line', { an: 'sp4', rg: 52, wd: 24, w: 0.3, r: 0.34, d: 0.8, st: 130, kb: 70, big: 0 }),
+    run: X('Over the Rail', 'charge', { an: 'fvault', w: 0.48, r: 0.55, dur: 0.3, sp: 480, d: 1.3, kb: 300 }),
+    cross: X('Round the Horn', 'circle', { an: 'spg', rg: 62, w: 0.46, r: 0.6, d: 0.55, kb: 50, big: 0, mt: [4, 0.16] }),
   },
   fists: {
     one: X('Left', 'arc', { an: 'fi1', rg: 38, a: 110, w: 0.3, r: 0.18, d: 0.62, st: 120, kb: 34, big: 0 }),
@@ -4335,6 +4344,9 @@ const YOURS = {
     flurry: X('Drum Roll', 'arc', { an: 'fie', rg: 42, a: 110, w: 0.4, r: 0.6, d: 0.34, kb: 6, big: 0, mt: [8, 0.085], run: 70 }),
     rise: X('Uppercut', 'arc', { an: 'rise', rg: 42, a: 150, w: 0.3, r: 0.5, d: 0.95, kb: 30, lift: 210, big: 0 }),
     drop: X('Heel Drop', 'leap', { an: 'plunge', rg: 170, rad: 42, w: 0.38, r: 0.6, hi: 86, ld: 0.5, d: 1.35 }),
+    four: X('Elbow', 'arc', { an: 'fi4', rg: 40, a: 130, w: 0.24, r: 0.28, d: 0.7, st: 130, kb: 60, big: 0 }),
+    run: X('Running Knee', 'charge', { an: 'fknee', w: 0.38, r: 0.5, dur: 0.28, sp: 490, d: 1.25, kb: 250 }),
+    cross: X('Forehead', 'line', { an: 'fhead', rg: 40, wd: 28, w: 0.44, r: 0.55, d: 1.45, st: 190, kb: 180 }),
   },
   gun: {
     one: X('First Shot', 'proj', { an: 'gu1', n: 1, sp: 340, rad: 5, life: 1, w: 0.42, r: 0.26, d: 0.8, kb: 50, big: 0, el: 'shot', shp: 'ball' }),
@@ -4345,6 +4357,9 @@ const YOURS = {
     flurry: X('Fan the Hammer', 'proj', { an: 'gue', n: 1, sp: 330, rad: 5, life: 0.9, w: 0.55, r: 0.7, d: 0.55, kb: 40, big: 0, mt: [6, 0.13], wob: 14, el: 'shot', shp: 'ball' }),
     rise: X('Boot and Barrel', 'arc', { an: 'rise', rg: 44, a: 150, w: 0.34, r: 0.5, d: 0.9, kb: 30, lift: 190, big: 0 }),
     drop: X('Hands Down', 'leap', { an: 'plunge', rg: 170, rad: 42, w: 0.4, r: 0.6, hi: 86, ld: 0.52, d: 1.35 }),
+    four: X('The Butt', 'arc', { an: 'fbutt', rg: 40, a: 140, w: 0.28, r: 0.32, d: 0.8, st: 140, kb: 80, big: 0 }),
+    run: X('Diving Shots', 'proj', { an: 'guq', n: 1, sp: 340, rad: 5, life: 0.9, w: 0.42, r: 0.55, d: 0.65, st: 260, kb: 80, big: 0, mt: [2, 0.17], el: 'shot', shp: 'ball' }),
+    cross: X('Parting Gift', 'do', { an: 'gug', w: 0.46, r: 0.5, d: 1.5, kb: 240, rad: 46, el: 'shot', fn: (e, m) => partingGift(e, m) }),
   },
 };
 /** Which of them a blow of yours is. */
@@ -4352,7 +4367,10 @@ const ECHO = {};
 for (const [k, L] of Object.entries({
   one: 'bl1 hv1 sp1 fi1 gu1',
   two: 'bl2 hv2 sp2 fi2 gu2',
-  three: 'bl3 hv3 sp3 fi3 fi4 gu3 fir',
+  three: 'bl3 hv3 sp3 fi3 gu3 fir',
+  four: 'fboot hv4 sp4 fi4 fbutt',
+  run: 'blq hvq fvault fknee guq',
+  cross: 'blg hvg spg fthrow fhead gug',
   heavy: 'blh hvh sph fih guh counter',
   flurry: 'ble hve spe fie gue',
   dash: 'bld hvd spd fid gud',
@@ -4360,6 +4378,9 @@ for (const [k, L] of Object.entries({
   drop: 'plunge',
 }))
   for (const a of L.split(' ')) ECHO[a] = k;
+
+/** And your techniques, one after the other: what he makes of each. */
+const ECHO_ART = ['flurry', 'dash', 'cross', 'heavy'];
 
 /* ---------- Nobody ----------
    Whatever you are holding, so is he. Whatever you did, he remembers, and does it back to you in the same order. */
@@ -4492,9 +4513,10 @@ REBOOK.nobody = () => {
       const p = R.p;
       // watch, and remember
       if (!e.tape) e.tape = [];
-      if (p.st === 'atk' && p.mv && p.mvN !== e.sawN) {
-        e.sawN = p.mvN;
-        const n = ECHO[p.mv.an];
+      const now = p.st === 'art' ? p.art : p.st === 'atk' && p.mv ? p.mvN : 0;
+      if (now && now !== e.sawN) {
+        e.sawN = now;
+        const n = p.st === 'art' ? ECHO_ART[ARTS[G.wk()].indexOf(p.art.m)] || (p.art.m.art === 'heave' ? 'cross' : '') : ECHO[p.mv.an];
         if (n) {
           if (R.t - (e.tapeT || 0) > 1.6) e.tape = [];
           e.tapeT = R.t;
@@ -4536,9 +4558,9 @@ REBOOK.nobody = () => {
         far,
         str: [
           [['echo'], 7, 0, 260, 5],
-          [['one', 'two', 'three'], 4, 0, 96],
+          [['one', 'two', 'four', 'three'], 4, 0, 96],
           [['heavy'], 2, 0, 120, 4],
-          [['dash', 'two'], 3, 60, 260, 4],
+          [['run', 'two'], 3, 60, 260, 4],
           [['rise', 'drop'], 2, 0, 80, 7],
         ],
       },
@@ -4552,6 +4574,7 @@ REBOOK.nobody = () => {
           [['echo'], 7, 0, 260, 5],
           [['slip', 'one', 'two', 'three'], 5, 50, 260, 4],
           [['one', 'two', 'flurry'], 3, 0, 96],
+          [['one', 'two', 'four', 'cross'], 3, 0, 96, 6],
           [['none'], 3, 0, 260, 13],
           [['dash', 'heavy'], 3, 60, 260, 5],
         ],
@@ -4566,6 +4589,8 @@ REBOOK.nobody = () => {
           [['echo'], 7, 0, 260, 4],
           [['slip', 'one', 'two', 'three'], 4, 40, 260, 4],
           [['one', 'two', 'flurry', 'heavy'], 4, 0, 96],
+          [['one', 'two', 'four', 'cross'], 4, 0, 96, 5],
+          [['run', 'three'], 3, 70, 260, 5],
           [['self'], 2, 0, 260, 16],
           [['none'], 3, 0, 260, 11],
           [['rise', 'drop'], 3, 0, 90, 6],
@@ -4728,8 +4753,9 @@ REBOOK.rival = () => {
         str: [
           [['one', 'two', 'three'], 5, 0, gun ? 260 : 98],
           [['one', 'two'], 3, 0, 98],
+          [['one', 'four', 'three'], 2, 0, 90, 5],
           [['heavy'], 3, 0, k === 'spear' ? 260 : 116, 4],
-          [['dash', 'two'], 3, 60, 260, 4],
+          [['run', 'two'], 3, 60, 260, 4],
           [['smoke', 'two'], 2, 0, 160, 11],
         ].concat(V.lvl >= 5 ? [[['s1'], 3, 50, 300, 6]] : []),
       },
@@ -4745,8 +4771,9 @@ REBOOK.rival = () => {
         look: { outfit: 'vest', cape: null, face: 'fierce' },
         far: gun ? ['one', 'three'] : ['dash', 'two'],
         str: [
-          [['one', 'two', 'three', 'heavy'], 4, 0, gun ? 260 : 98],
+          [['one', 'two', 'four', 'three'], 4, 0, gun ? 120 : 98],
           [['one', 'two', 'flurry'], 4, 0, gun ? 260 : 98],
+          [['one', 'two', 'four', 'cross'], 3, 0, 98, 6],
           [['rise', 'drop'], 3, 0, 80, 6],
           [['dash', 'two', 'three'], 3, 50, 260, 4],
           [[V.lvl >= 9 ? 's2' : 's1'], 3, 40, 300, 5],
@@ -4770,6 +4797,7 @@ REBOOK.rival = () => {
         [['ult'], 4, 0, 300, 14],
         [['one', 'two', 'flurry', 'three'], 4, 0, gun ? 260 : 98],
         [['dash', 'rise', 'drop'], 4, 40, 260, 5],
+        [['run', 'four', 'cross'], 4, 50, 260, 5],
         [['s3'], 3, 40, 300, 6],
         [['smoke', 'one', 'two', 'three'], 3, 0, 160, 8],
         [['potion'], 9, 70, 400, 30],

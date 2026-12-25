@@ -64,11 +64,16 @@ function useXp(k, v) {
     M[k] = (M[k] | 0) + 1;
     toast(`${k === 'breath' ? 'Breath' : STYLE[k].n} mastery ${M[k]}`);
     Snd.play('level');
+    const i = k === 'breath' ? 0 : ART_LV.indexOf(M[k]);
+    if (i > 0) {
+      toast(`New ${i > 2 ? 'ultimate' : 'technique'}: ${ARTS[k][i].nm}`, 'big');
+      UI.hud(1);
+    }
     if (k !== 'breath' && [3, 6, 10].includes(M[k]))
       toast(
         {
           3: 'Learned: jump mid-combo to launch foes higher',
-          6: 'Learned: light chain gains a finishing wave',
+          6: 'Learned: the last light blow throws a wave',
           10: 'Learned: heavy attacks cannot be interrupted',
         }[M[k]],
       );
@@ -171,6 +176,8 @@ function onPlayerHit(m, n) {
   const p = R.p;
   R.combo += n;
   R.comboT = TUNE.comboDrop;
+  // some weapons like being in the middle of things: every blow makes the next one quicker, until somebody interrupts
+  p.tempo = STYLE[artKey(p)].tempo ? Math.min(12, (p.tempo || 0) + n) : 0;
   if (R.combo > G.st.combo) G.st.combo = R.combo;
   // one blow of a flurry is worth less than a whole swing
   const w = n * clamp(m.d || 1, 0.3, 1);
@@ -290,7 +297,7 @@ function elWep(m) {
   let r = c.get(m);
   if (!r) {
     const sp = { burn: 'kiln', storm: 'storm', frost: 'frost', slow: 'hush', bleed: 'glass', bell: 'bell', tide: 'tide' }[W.sp];
-    c.set(m, (r = Object.assign({}, m, { el: m.el || sp || (W.k === 'fists' ? 'fist' : 'steel'), rg: (m.rg || 0) * W.rg })));
+    c.set(m, (r = Object.assign({}, m, { el: m.el || sp || (STYLE[W.k] && STYLE[W.k].el ? STYLE[W.k].el : 'steel'), rg: (m.rg || 0) * W.rg })));
   }
   return r;
 }
@@ -338,26 +345,40 @@ const winded = p => {
   R.windT = 0.5;
   Snd.play('tired');
 };
-/** The next light blow: a counter, a dash attack, an air strike or the next one of the string. */
-function lightAttack(p, S, mvv, dash) {
+/** Begin one of the weapon's own strikes. Some of them are little scripts, played like techniques. */
+const strikeWith = (p, m, t) => (m.art ? beginArt(p, m, t) : startMove(p, elWep(m), t));
+/** The next light blow: a counter, a dash or running attack, an air strike or the next one of the string. */
+function lightAttack(p, S, mvv, dash, run) {
   const t = aimAssist(p, mvv);
   if (p.counter > 0) {
     p.counter = 0;
     p.inv = Math.max(p.inv, 0.32);
     p.cn = 0;
-    startMove(p, elWep(MV.counter), t);
+    startMove(p, elWep(MV[S.c || 'counter']), t);
     gainBreath(6);
+  } else if (p.st === 'guard' && S.x && !p.plate) {
+    // out from behind the shield with the shield itself, and the string goes on from there
+    p.cn = 1;
+    p.ci = 0;
+    startMove(p, elWep(MV[S.x]), t);
   } else if (p.z > 6) {
     if ((p.air2 = (p.vz < -260 ? 0 : p.air2 || 0) + 1) < 7) {
       p.vz = Math.max(p.vz, 78);
-      startMove(p, elWep(MV[S.a[(p.air2 - 1) % S.a.length]]), t);
+      strikeWith(p, MV[S.a[(p.air2 - 1) % S.a.length]], t);
     }
     return;
   } else if (dash) {
     p.dashT = 0;
     p.cn = 1;
     p.ci = 0;
-    startMove(p, elWep(MV[S.d]), t);
+    strikeWith(p, MV[S.d], t);
+  } else if (run) {
+    // everything the sprint had in it goes into this one
+    p.cn = 1;
+    p.ci = 0;
+    p.vx += p.mx * 0.9;
+    p.vy += p.my * 0.76;
+    strikeWith(p, MV[S.r], t);
   } else {
     const on = R.t < (p.chainT || 0);
     p.ci = on ? ((p.ci || 0) + 1) % S.l.length : 0;
@@ -365,7 +386,7 @@ function lightAttack(p, S, mvv, dash) {
     startMove(p, elWep(MV[S.l[p.ci]]), t);
     if (p.ci === S.l.length - 1 && ((G.mast[G.wk()] | 0) >= 6 || curWep().sp === 'tide')) p.wv = 1;
   }
-  p.chainT = R.t + p.wd + p.rc + (p.hold || 0) + 0.4;
+  if (p.st === 'atk') p.chainT = R.t + p.wd + p.rc + (p.hold || 0) + 0.4;
 }
 function heavyAttack(p, S, mvv) {
   const v = p.z <= 0 && finTarget(p);
@@ -373,30 +394,33 @@ function heavyAttack(p, S, mvv) {
   const t = aimAssist(p, mvv);
   if (p.z > 6) {
     p.st = 'plunge';
-    p.t = 0;
-    p.vz = -440;
+    p.t = p.plg = 0;
+    p.vz = Math.max(p.vz, 40);
     p.vx *= 0.4;
     p.vy *= 0.4;
     p.mv = null;
-    if (t && dist(p, t) < 70) {
-      // come down on them, not beside them
-      p.vx = (t.x - p.x) * 4;
-      p.vy = (t.y - p.y) * 4;
+    p.mTgt = t;
+    const d = t ? dist(p, t) : 99;
+    if (d < 70) {
+      // come down on them, not beside them; but next to somebody who is being driven down first
+      const k = t.z > 8 ? Math.max(0, 1 - 24 / Math.max(1, d)) * 7 : 4;
+      p.vx = (t.x - p.x) * k;
+      p.vy = (t.y - p.y) * k;
     }
     Snd.play('heavy');
     return;
   }
-  const end = (p.cn || 0) >= 2 && R.t < (p.chainT || 0);
+  const n = R.t < (p.chainT || 0) ? p.cn || 0 : 0,
+    m = MV[n > 2 ? S.g : n > 1 ? S.e : S.h];
   p.cn = 0;
   p.ci = -1;
-  startMove(p, elWep(MV[end ? S.e : S.h]), t);
-  if (end) {
+  strikeWith(p, m, t);
+  if (n > 1) {
     p.chg = 0;
-    useNote(ENDER[G.wk()], elOf(p.mv).c);
+    useNote(ENDER[artKey(p)][n > 2 ? 1 : 0], elOf(elWep(m)).c);
   }
   spend(p, TUNE.stamHeavy);
 }
-const ENDER = { blade: 'Slack Water', heavy: 'Millstone', spear: 'Six Bells', fists: 'Drum Roll', gun: 'Fan the Hammer' };
 function updPlayer(p, dt) {
   const mvv = In.move(),
     z = R.z,
@@ -413,7 +437,8 @@ function updPlayer(p, dt) {
   }
   if (p.act && (mvv.m > 0.2 || p.st !== 'idle')) p.act = null;
   for (const k in p.cd) if (p.cd[k] > 0) p.cd[k] -= dt;
-  if (R.comboT > 0 && (R.comboT -= dt) <= 0) R.combo = 0;
+  if (p.shadow) echoStep(p, dt);
+  if (R.comboT > 0 && (R.comboT -= dt) <= 0) R.combo = p.tempo = 0;
   if (R.windT > 0) R.windT -= dt;
   if (G.shard === 'lantern' && isNight() && !R.boss) p.hp = Math.min(p.max, p.hp + p.max * 0.004 * dt);
   const near = nearestFoe(p, 200),
@@ -430,6 +455,14 @@ function updPlayer(p, dt) {
   updDive(p, dt, deep);
   ALOFT.grope(p);
   if (p.fx.stun > 0 || p.dead) return;
+  if (p.st === 'art') {
+    artOut(p, mvv);
+    if (p.st === 'art') {
+      p.mx = p.my = p.run = p.still = 0;
+      if (In.hit('breath')) useBreath(p);
+      return;
+    }
+  }
   if (p.st === 'slide') updSlide(p, dt, mvv);
 
   /* What can happen right now. A press waits a moment in the buffer (In.peek), so nothing pressed mid-swing is lost;
@@ -442,8 +475,9 @@ function updPlayer(p, dt) {
     guard = p.st === 'guard',
     slide = p.st === 'slide' && p.t > 0.08,
     roll = (p.st === 'dodge' && p.t > (p.slip === 2 ? 0.1 : 0.13)) || p.st === 'tumble',
-    dash = p.z <= 0 && ((R.t < (p.dashT || 0) && (roll || free)) || slide || p.st === 'tumble' || (free && p.run > 0.45 && hypot(p.mx, p.my) > 100)),
-    S = STYLE[p.form === 'bear' ? 'fists' : G.wk()],
+    dash = p.z <= 0 && ((R.t < (p.dashT || 0) && (roll || free)) || slide || p.st === 'tumble'),
+    run = p.z <= 0 && free && p.run > 0.45 && hypot(p.mx, p.my) > 100,
+    S = STYLE[artKey(p)],
     B = TUNE.buffer;
 
   if (deep && !water && In.peek('dodge', B) && free) {
@@ -463,8 +497,10 @@ function updPlayer(p, dt) {
     if (p.tired) winded(p);
     else return startSlide(p, mvv);
   }
-  // a quick tap raises the guard for as long as a parry takes; holding keeps it up
-  if ((In.down('guard') || In.peek('guard', 220)) && !guard && (free || soft || (atk && !p.fired && p.t < p.wd * 0.5)) && p.z <= 0 && !deep) {
+  // a quick tap raises the guard for as long as a parry takes; holding keeps it up.
+  // Only a fresh press calls a blow back, or nobody could ever strike out of a guard they are holding.
+  const tap = In.peek('guard', 220);
+  if ((((In.down('guard') || tap) && (free || soft)) || (tap && atk && !p.fired && p.t < p.wd * 0.5)) && !guard && p.z <= 0 && !deep) {
     In.eat('guard');
     if (p.tired) R.windT > 0 || winded(p);
     else {
@@ -495,7 +531,7 @@ function updPlayer(p, dt) {
   const act = free || chain || guard || roll || slide;
   if (In.peek('light', B) && act && !deep) {
     In.eat('light');
-    return lightAttack(p, S, mvv, dash);
+    return lightAttack(p, S, mvv, dash, run);
   }
   if (In.peek('heavy', B) && act && !deep) {
     In.eat('heavy');
@@ -521,7 +557,17 @@ function updPlayer(p, dt) {
       leap(p, mvv, roll, slide);
     }
   }
-  if (G.shard && (free || soft || guard)) {
+  if (artsOn()) {
+    // the weapon's own techniques: a press waits for the blow in progress, or for solid ground
+    if ((act || soft) && !deep)
+      for (let i = 0; i < 4; i++) {
+        const k = i < 3 ? 's' + (i + 1) : 'ult';
+        if (!In.peek(k, B)) continue;
+        const r = castArt(p, i, mvv);
+        if (r) In.eat(k);
+        if (r > 0) return;
+      }
+  } else if (free || soft || guard) {
     const D = SHARDS[G.shard],
       sv = G.shards[G.shard];
     for (let i = 0; i < 3; i++) {
@@ -539,6 +585,7 @@ function updPlayer(p, dt) {
       } else toast('Peal not ready: land more hits');
     }
   }
+  if (In.hit('flip')) flipSet();
   if (In.hit('breath')) useBreath(p);
   if (In.hit('swapb')) {
     const o = Object.keys(G.breaths);

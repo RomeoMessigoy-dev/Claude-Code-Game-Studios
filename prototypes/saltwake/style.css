@@ -1771,6 +1771,120 @@ canvas.f {
 .stats .dn {
   color: #ff9d86;
 }
+/* fighting styles */
+.ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(58px, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.ways button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 48px;
+  padding: 4px;
+  font-size: 15px;
+}
+.ways button > .ic {
+  font-size: 23px;
+}
+.ways .no {
+  color: #6d8a95;
+}
+.demo {
+  position: relative;
+  height: 158px;
+  margin: 8px 0 6px;
+  border-radius: 9px;
+  overflow: hidden;
+  background: #8fc4d8;
+}
+.demo canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.demo span {
+  position: absolute;
+  left: 8px;
+  top: 6px;
+  font: 700 13px/1.2 var(--f);
+  color: #0d2230;
+}
+.kit {
+  gap: 5px;
+}
+.kit button {
+  flex: 1 1 auto;
+  min-height: 40px;
+  padding: 5px 9px;
+  font-size: 14px;
+}
+.gb {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  gap: 6px 9px;
+  margin: 0 0 10px;
+  font-size: 15px;
+  line-height: 1.3;
+}
+.gb dt {
+  color: var(--brass);
+  font-size: 18px;
+  line-height: 1;
+  padding-top: 1px;
+}
+.gb dd {
+  margin: 0;
+}
+.gb .up {
+  color: #8fe08a;
+}
+.gb .dn {
+  color: #ff9d86;
+}
+.rungs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 11px;
+}
+.rungs li {
+  display: grid;
+  grid-template-columns: 22px 28px 1fr;
+  gap: 4px 8px;
+  align-items: start;
+  color: #7f9ba6;
+}
+.rungs i {
+  font: 700 15px/26px var(--f);
+  text-align: right;
+}
+.rungs .ic {
+  font-size: 25px;
+}
+.rungs span {
+  font-size: 14px;
+  line-height: 1.32;
+}
+.rungs b {
+  display: block;
+  font-size: 17px;
+}
+.rungs .ok {
+  color: #cfe3ea;
+}
+.rungs .ok .ic,
+.rungs .ok i {
+  color: var(--c, #9df5b5);
+}
+.rungs .ok b {
+  color: var(--paper);
+}
 .pw {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

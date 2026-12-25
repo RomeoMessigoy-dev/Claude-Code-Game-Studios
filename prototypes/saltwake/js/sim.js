@@ -958,7 +958,9 @@ function giveShard(id) {
   UI.item({ n: S.n, s: `${S.d} ${S.pass}`, toll: S.toll, el: S.el });
   if (!G.shard) {
     G.shard = id;
+    G.set = 's';
     derive();
+    later(3.4, () => toast(In.touch ? 'Its powers are on the four buttons now. The small round button goes back to your weapon.' : 'Its powers are on U, O, P and Y now. T goes back to your weapon.', '', 'flip1'));
   }
   UI.hud(1);
   quest('shard', { id });

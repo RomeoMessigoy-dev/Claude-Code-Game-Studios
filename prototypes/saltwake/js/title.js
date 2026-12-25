@@ -847,6 +847,18 @@ const Title = (() => {
   function practice(cv, o) {
     const g = cv.getContext('2d'),
       e = { x: 26, y: 0, z: 0, f: 1, rad: 7, look: null, an: { nm: 'bl1', key: '', phase: 0, th: 0, mir: 1, sty: 'blade' }, mv: null, st: 'idle', tr: null };
+    /* The sparks here are not the world's: its own lists are put aside for as long as this takes. */
+    const own = [[], [], []],
+      inside = fn => (...a) => {
+        const w = [R.fx, R.parts, R.decals];
+        [R.fx, R.parts, R.decals] = own;
+        try {
+          return fn(...a);
+        } finally {
+          [own[0], own[1], own[2]] = [R.fx, R.parts, R.decals];
+          [R.fx, R.parts, R.decals] = w;
+        }
+      };
     let i = 0,
       t = 0,
       clock = 0,
@@ -858,37 +870,52 @@ const Title = (() => {
       H = 0,
       s = null,
       big = null;
-    const list = () => PLAYED[o.sty];
+    /* o.list the moves to show, o.from where they come from: 'run' (out of a sprint or a dodge) or 'air' */
+    const shown = i => (MV[i].show ? Object.assign({}, MV[i], MV[i].show) : MV[i]),
+      list = () => o.list || PLAYED[o.sty] || STYLE[o.sty].l,
+      kind = m => m.hk || HIT_KIND[o.sty] || (o.sty === 'heavy' || o.sty === 'fists' ? 'blunt' : o.sty === 'blade' ? 'cut' : 'pierce'),
+      gap = m => (/proj|do/.test(m.k) ? 54 : clamp((m.rg || 40) * 0.86, 25, 46)),
+      more = m => (m.mt ? (m.mt[0] - 1) * m.mt[1] : 0);
     const reset = say => {
       i = t = struck = 0;
       loud = say ? list().length : 0;
       e.tr = null;
+      e.z = 0;
       big = Object.assign({}, o.look);
-      R.fx.length = R.parts.length = R.decals.length = 0;
+      for (const L of own) L.length = 0;
     };
     reset(0);
     return {
       set: reset,
       drop() {
-        R.fx.length = R.parts.length = R.decals.length = 0;
+        for (const L of own) L.length = 0;
       },
-      tick(dt) {
+      tick: inside(dt => {
         clock += dt;
         t += dt;
         hit += dt;
-        const m = MV[list()[i]],
-          far = o.sty === 'gun',
-          aunt = e.x + (far ? 54 : clamp((m.rg || 40) * 0.86, 25, 46)),
-          end = m.w + m.r + (i === list().length - 1 ? 0.75 : 0.02);
-        if (!struck && t >= m.w) {
-          struck = 1;
+        const m = shown(list()[i]),
+          far = /proj|do/.test(m.k),
+          aunt = 26 + Math.max(...list().map(k => gap(shown(k)))),
+          last = i === list().length - 1,
+          run = o.from === 'run' && !i,
+          hold = more(m),
+          end = m.w + hold + m.r + (last ? 0.75 : 0.02);
+        // a step in for the short ones, a step back for the long ones, and all the way from the edge out of a run
+        const home = aunt - gap(m),
+          come = clamp(t / Math.max(0.05, m.w), 0, 1);
+        if (run) e.x = home - 58 * (1 - come) * (1 - come * 0.3);
+        else e.x += (home - e.x) * Math.min(1, dt * 16);
+        if (o.from === 'air') e.z = 20 + Math.sin(clock * 5) * 2;
+        if (struck < (m.mt ? m.mt[0] : 1) && t >= m.w + (m.mt ? struck * m.mt[1] : 0)) {
+          struck++;
           hit = 0;
-          const v = { x: aunt, y: 0, z: 0, rad: 6, look: null };
+          const v = { x: aunt, y: 0, z: o.from === 'air' ? 6 : 0, rad: 6, look: null };
           const had = R.fx.length;
-          VFX.hit(v, 0, m, EL[m.el || (o.sty === 'fists' ? 'fist' : 'steel')], o.sty === 'heavy' || o.sty === 'fists' ? 'blunt' : o.sty === 'blade' ? 'cut' : 'pierce', !!m.big);
+          VFX.hit(v, 0, m, EL[m.el || STYLE[o.sty].el || 'steel'], kind(m), !!m.big);
           for (let k = had; k < R.fx.length; k++) R.fx[k].r *= 0.6;
           if (far) VFX.streaks(e.x + 16, 0, 16, 0, 8, 380, ['#ffd98a', '#fff', '#ff8a3c'], 1, 0.16);
-          if (loud > 0) Snd.hit(o.sty === 'heavy' || o.sty === 'fists' ? 'blunt' : 'cut', !!m.big, i);
+          if (loud > 0) Snd.hit(kind(m) === 'pierce' ? 'cut' : kind(m), !!m.big, i + struck);
         }
         if (t > end) {
           t = struck = 0;
@@ -916,13 +943,13 @@ const Title = (() => {
         const gy = Math.round(H * 0.82),
           ox = Math.round(W / 2 - 100);
         beach(g, W, H, clock, gy, true);
-        const blot = x => {
+        const blot = (x, q = 1) => {
           g.fillStyle = 'rgba(16,12,34,.3)';
           g.beginPath();
-          g.ellipse(ox + x * 2, gy, 17, 5, 0, 0, TAU);
+          g.ellipse(ox + x * 2, gy, 17 * q, 5 * q, 0, 0, TAU);
           g.fill();
         };
-        blot(e.x);
+        blot(e.x, e.z ? 0.7 : 1);
         blot(aunt);
         const q = THING.dummy.art({ x: 0, y: 0 }),
           a = hit < 1 ? Math.sin(hit * 26) * Math.exp(-hit * 5.5) * (m.big ? 0.34 : 0.2) : 0;
@@ -932,10 +959,10 @@ const Title = (() => {
         g.drawImage(q.c, Math.round(q.ox * 2), Math.round(q.oy * 2));
         g.restore();
         const P = e.an,
-          active = t < m.w + m.r * 1.02;
+          active = t < m.w + hold + m.r * 1.02;
         P.nm = m.an;
         P.sty = o.sty;
-        P.phase = strikePhase(t, m.w, m.r);
+        P.phase = strikePhase(t, m.w, m.r, hold, m.mt ? m.mt[1] * ((ANIM[m.an] || {}).cyc || 1) : 0);
         P.key = i + '|' + m.an;
         e.look = big;
         e.mv = m;
@@ -946,14 +973,14 @@ const Title = (() => {
         g.setTransform(2, 0, 0, 2, ox, gy);
         VFX.drawTrail(g, e, 0, 0, 0, clock);
         g.setTransform(1, 0, 0, 1, 0, 0);
-        g.drawImage(s.c, 0, 0, s.w, s.h, Math.round(ox + e.x * 2 - s.ox), Math.round(gy - s.oy), s.w, s.h);
+        g.drawImage(s.c, 0, 0, s.w, s.h, Math.round(ox + e.x * 2 - s.ox), Math.round(gy - s.oy - e.z * 2), s.w, s.h);
         g.setTransform(2, 0, 0, 2, ox, gy);
         VFX.drawTrail(g, e, 0, 0, 1, clock);
         VFX.drawParts(g, 0, 0, 0);
         VFX.drawFx(g, 0, 0);
         VFX.drawParts(g, 0, 0, 1);
         g.setTransform(1, 0, 0, 1, 0, 0);
-      },
+      }),
     };
   }
 
@@ -1019,7 +1046,7 @@ const Title = (() => {
       n: 'How do you fight?',
       ic: 'blade',
       html: () =>
-        `<div class="stg"><canvas></canvas></div><div class="sty" role="group" aria-label="Weapon">${Object.keys(STYLE)
+        `<div class="stg"><canvas></canvas></div><div class="sty" role="group" aria-label="Weapon">${Object.keys(FIRST_WEP)
           .map(k => `<button data-a="csty:${k}">${icon(k)}<span>${STYLE[k].n}</span></button>`)
           .join('')}</div><div class="wd"></div>`,
       on(m, o) {
@@ -1045,7 +1072,7 @@ const Title = (() => {
         };
       },
       any(o) {
-        o.sty = other(Object.keys(STYLE), o.sty);
+        o.sty = other(Object.keys(FIRST_WEP), o.sty);
         arm();
       },
     },
@@ -1124,6 +1151,8 @@ const Title = (() => {
   ];
   const CARD = {};
   T_.flag = FLAGS;
+  T_.practice = practice;
+  T_.RATE = RATE;
 
   return T_;
 })();

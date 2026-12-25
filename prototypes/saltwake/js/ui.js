@@ -358,8 +358,18 @@ const UI = {
         this.body(1);
         break;
       }
+      case 'sty':
+        this.sty = v;
+        this.way = 'str';
+        this.body(1);
+        break;
+      case 'way':
+        this.way = v;
+        this.showWay(1);
+        break;
       case 'bind':
         G.shard = v;
+        G.set = 's';
         R.p.cd = {};
         derive();
         this.touch();

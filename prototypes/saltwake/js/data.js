@@ -123,6 +123,7 @@ const MV = {
   /* shared: each style has its own animation for these */
   rise: { an: 'rise', k: 'arc', w: 0.15, r: 0.26, d: 1.2, rg: 40, a: 160, st: 70, kb: 26, lift: 260, po: 1.4, self: 180, mg: 40 },
   plunge: { an: 'plunge', k: 'plunge', w: 0.1, r: 0.32, d: 2.2, rg: 42, kb: 230, po: 2.6, big: 1, quake: 1 },
+  spike: { an: 'plunge', k: 'plunge', d: 0.9, rg: 40, kb: 0, po: 1.4 }, // the same, on somebody who is up there as well
   counter: { an: 'counter', k: 'circle', w: 0.05, r: 0.28, d: 2.6, rg: 46, st: 160, kb: 260, po: 5, big: 1, mg: 60 },
 };
 /** l light string, h heavy, e heavy after two lights, d attack out of a dodge, a strikes in the air. */
@@ -130,7 +131,7 @@ const STYLE = {
   blade: { n: 'Blade', l: ['bl1', 'bl2', 'bl3'], h: 'blh', e: 'ble', d: 'bld', a: ['bla', 'blb'], blurb: 'Quick cuts, a spinning heavy, and a draw cut that passes right through them.' },
   heavy: { n: 'Greatweapon', l: ['hv1', 'hv2', 'hv3'], h: 'hvh', e: 'hve', d: 'hvd', a: ['hva'], blurb: 'Slow and wide. Breaks guards, cracks the ground, whirls like a millstone.' },
   spear: { n: 'Spear', l: ['sp1', 'sp2', 'sp3'], h: 'sph', e: 'spe', d: 'spd', a: ['spa', 'spb'], blurb: 'Long reach, a throw, and six thrusts where one would do.' },
-  fists: { n: 'Brawler', l: ['fi1', 'fi2', 'fi4', 'fi3'], h: 'fih', e: 'fie', d: 'fid', a: ['fia', 'fib'], blurb: 'Fastest hands afloat. A drum roll of punches ends in an uppercut.' },
+  fists: { n: 'Brawler', el: 'fist', l: ['fi1', 'fi2', 'fi4', 'fi3'], h: 'fih', e: 'fie', d: 'fid', a: ['fia', 'fib'], blurb: 'Fastest hands afloat. A drum roll of punches ends in an uppercut.' },
   gun: { n: 'Pistol and blade', l: ['gu1', 'gu2', 'gu3'], h: 'guh', e: 'gue', d: 'gud', a: ['gua'], blurb: 'Shoots, slashes, slides, and fans the hammer when it counts.' },
 };
 const STYLE_VERB = { blade: 'cuts', heavy: 'crushes', spear: 'runs through', fists: 'floors', gun: 'shoots down' };
@@ -193,7 +194,6 @@ const WEAPONS = {
   ),
   hushgloves: W_('Hushgloves', 'fists', 3, 1.3, 1.1, 1, { c: '#8c7bd0' }, 'slow', 'Every punch lands a half-second late, for them.'),
   notary: W_('The Notary', 'gun', 3, 1.32, 1, 1, { c: '#2c2c44', l: 13, g: '#e4572e' }, 'pierce', 'Stamps the page and the wall behind it.'),
-  gullwing: W_('Gullwing Pair', 'blade', 3, 1.24, 1.2, 0.96, { c: '#f1f5ff', l: 14, cv: 1.6, dual: 1 }, 'quick', 'Carried as two, forged as one.'),
   glazier: W_("Glazier's Mercy", 'blade', 4, 1.55, 1.04, 1.12, { c: '#ffc4de', l: 21, g: '#fff' }, 'bleed', 'A blade poured, not beaten.'),
   oldpromise: W_('Old Promise', 'heavy', 4, 1.64, 0.92, 1.14, { c: '#cfd3c0', g: '#6b8a4a' }, 'guardbreak', 'Swung once a century, on schedule.'),
   longnight: W_('Long Night', 'spear', 4, 1.56, 1.04, 1.2, { c: '#9fd6ff', h: '#25304f' }, 'frost', 'Winter on a stick.'),
@@ -248,7 +248,7 @@ const SPECIAL = {
   bleed: 'Opens wounds',
   frost: 'Chills foes',
   bell: 'Heavies ring out a shockwave',
-  tide: 'Third cut throws a wave',
+  tide: 'The last blow of a string throws a wave',
   hollow: 'Damage rises as your health falls',
   homing: 'Shots curve to their mark',
 };

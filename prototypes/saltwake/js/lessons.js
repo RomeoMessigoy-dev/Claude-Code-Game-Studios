@@ -132,13 +132,14 @@ const LESSON = (() => {
         T_.push = 0;
         T_.bash = 1;
         startMove(e, foeMv(e, 'bash'), p);
-      } else if (p.st !== 'atk' && e.t > 0.35) e.st = 'idle';
+      } else if (p.st !== 'atk' && p.st !== 'art' && e.t > 0.35) e.st = 'idle';
       return;
     }
     if (e.st !== 'idle') return;
     e.f = p.x > e.x ? 1 : -1;
-    if (!T_.firm && p.st === 'atk' && !p.fired && d < 74 && e.saw !== p.mvN) {
-      e.saw = p.mvN;
+    const inc = incoming(p);
+    if (!T_.firm && inc && d < 74 && e.saw !== inc) {
+      e.saw = inc;
       if (!(T_.told > R.t)) say(e, rnd.pick(L.hit), 2.6);
       T_.told = R.t + 5;
       return raiseGuard(e, p, 0.8);
@@ -183,8 +184,9 @@ const LESSON = (() => {
       fresh = at && p.t < 0.1;
     if (at && !T_.was) T_.was = left;
     T_.cue = helped(T_) && left < 0.32 && !at ? 1 : 0;
-    if (T_.cue && p.st === 'atk') {
+    if (T_.cue && (p.st === 'atk' || p.st === 'art')) {
       // while the button is lit it is the only one that does anything
+      if (p.art) dropArt(p);
       p.st = 'idle';
       p.t = 0;
       p.mv = null;

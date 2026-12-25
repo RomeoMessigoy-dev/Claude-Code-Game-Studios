@@ -21,7 +21,7 @@ const PAGES = {
     ['gear', 'Weapons'],
     ['shard', 'Shards'],
     ['breath', 'Breaths'],
-    ['mast', 'Mastery'],
+    ['mast', 'Styles'],
   ],
   name: [
     ['name', 'Captain'],
@@ -330,14 +330,82 @@ Object.assign(UI, {
   d_gear(b) {
     b.querySelectorAll('canvas[data-w]').forEach(c => drawWep(c, c.dataset.w));
   },
+  /** The styles: which one is being looked at, shown at work, and what comes with practice. */
+  sty: null,
+  way: 'str',
+  /** Have you ever held one of these? */
+  knows: k => !STYLE[k].late || (G.mast[k] | 0) > 0 || G.weps.some(w => WEAPONS[w.id].k === k),
+  /** The weapon to show a style with: the one in your hand, else the best you own, else what beginners get. */
+  wepFor(k) {
+    const o = G.weps.filter(w => WEAPONS[w.id].k === k).sort((a, b) => WEAPONS[b.id].gr - WEAPONS[a.id].gr)[0];
+    return WEAPONS[curWep() && WEAPONS[G.weps[G.eq[G.cur]].id].k === k ? G.weps[G.eq[G.cur]].id : o ? o.id : STYLE[k].first || FIRST_WEP[k]];
+  },
+  /** What there is to be shown: name, moves, where they come from. */
+  waysOf(k) {
+    const S = STYLE[k],
+      all = L => L.flatMap(i => (MV[i].then ? [i, MV[i].then] : [i]));
+    return {
+      str: ['String', S.l],
+      h: ['Heavy', all([S.h])],
+      r: ['Running', [S.r], 'run', 'Attack at a sprint'],
+      d: ['Dodging', [S.d], 'run', 'Attack out of a dodge'],
+      a: ['Air', S.a, 'air', 'Attack off the ground'],
+      e: [ENDER[k][0], all([S.l[0], S.l[1], S.e]), '', 'A heavy after two blows'],
+      g: [ENDER[k][1], all([S.l[0], S.l[1], S.l[2], S.g]), '', 'A heavy after three or four'],
+    };
+  },
   p_mast() {
-    return `<p class="dim">Every style grows as you use it.</p><div class="cols">${Object.keys(STYLE)
-      .concat('breath')
-      .map(k => {
-        const l = G.mast[k] | 0;
-        return `<div class="it"><div class="ti">${icon(k)}<b>${k === 'breath' ? 'Breath' : STYLE[k].n}</b><span class="tag">${l}</span></div>${meter(((G.mx[k] || 0) / (30 + l * 26)) * 100)}<p>${k === 'breath' ? 'Grows from parries and perfect dodges.' : STYLE[k].blurb}</p></div>`;
+    const k = STYLE[this.sty] ? this.sty : (this.sty = G.wk()),
+      S = STYLE[k],
+      l = G.mast[k] | 0,
+      ok = this.knows(k),
+      way = this.waysOf(k),
+      rungs = [
+        ...ARTS[k].map((m, i) => [ART_LV[i], m.ic, m.nm, m.d + (i < 3 ? ` Every ${m.cd} seconds.` : ' Your ultimate.'), m.c]),
+        [3, 'rise', 'A higher launch', 'Jump in the middle of a string and they go up further.'],
+        [6, 'wave', 'The last blow carries', 'It leaves the weapon and goes on without it.'],
+        [10, 'heavy', 'Nothing stops you', 'Your heavy blows are finished whatever happens to you meanwhile.'],
+      ].sort((a, b) => a[0] - b[0]);
+    return `<div class="ways" role="group" aria-label="Style">${Object.keys(STYLE)
+      .map(q => {
+        const y = this.knows(q);
+        return `<button data-a="sty:${q}" class="${q === k ? 'on' : ''} ${y ? '' : 'no'}" aria-pressed="${q === k}" aria-label="${STYLE[q].n}${y ? `, mastery ${G.mast[q] | 0}` : ', not learned'}">${icon(q)}<b>${y ? G.mast[q] | 0 : icon('lock')}</b></button>`;
       })
-      .join('')}</div>`;
+      .join('')}</div><div class="cols"><div class="it"><div class="ti"><b>${S.n}</b><span class="tag">${ok ? 'Mastery ' + l : 'Not learned'}</span></div>${meter(((G.mx[k] || 0) / (30 + l * 26)) * 100, '', 'Towards the next mastery')}<div class="demo"><canvas></canvas><span id="wayn"></span></div><div class="row kit">${Object.keys(way)
+      .map(q => `<button data-a="way:${q}">${way[q][0]}</button>`)
+      .join('')}</div><p>${S.blurb}</p>${S.late && !ok ? `<p class="warn">${S.late}</p>` : ''}<dl class="gb"><dt>${icon('compass')}</dt><dd>${S.play}</dd><dt class="up">${icon('buff')}</dt><dd>${S.good}</dd><dt class="dn">${icon('break')}</dt><dd>${S.bad}</dd></dl><div class="stats">${['Power', 'Speed', 'Reach']
+      .map((n, i) => `<span>${n}</span>${meter(Title.RATE[k][i] * 100, 'var(--brass)', `${n} ${Math.round(Title.RATE[k][i] * 100)} of 100`)}<em></em>`)
+      .join('')}</div></div><div class="it"><h3>What practice brings</h3><ul class="rungs">${rungs
+      .map(([n, ic, t, d, c]) => `<li class="${l >= n && ok ? 'ok' : ''}" ${c ? `style="--c:${c}"` : ''}><i>${n || ''}</i>${icon(ic)}<span><b>${esc(t)}</b>${esc(d)}</span></li>`)
+      .join('')}</ul></div><div class="it"><div class="ti">${icon('breath')}<b>Breath</b><span class="tag">Mastery ${G.mast.breath | 0}</span></div>${meter(((G.mx.breath || 0) / (30 + (G.mast.breath | 0) * 26)) * 100)}<p>Grows from parries and perfect dodges.</p></div></div>`;
+  },
+  /** The stage on that page: somebody practising on a straw aunt for as long as the page is open. */
+  d_mast(b) {
+    const c = b.querySelector('.demo canvas'),
+      o = { sty: this.sty, look: Object.assign({}, G.look, { wpn: this.wepFor(this.sty).look }), list: null, from: '' },
+      P = Title.practice(c, o);
+    this.demo = { P, o };
+    this.showWay(0);
+    let last = 0;
+    const go = now => {
+      if (!c.isConnected) return P.drop();
+      if (!document.hidden) P.tick(clamp((now - (last || now)) / 1000, 0, 0.05));
+      last = now;
+      requestAnimationFrame(go);
+    };
+    requestAnimationFrame(go);
+  },
+  /** Show one of the ways to strike; `loud` lets it be heard once. */
+  showWay(loud) {
+    const w = this.waysOf(this.sty),
+      q = w[this.way] || w.str;
+    this.demo.o.list = q[1];
+    this.demo.o.from = q[2] || '';
+    this.demo.P.set(loud);
+    $('wayn').textContent = q[3] || '';
+    $('body')
+      .querySelectorAll('.kit button')
+      .forEach(b => b.classList.toggle('on', b.dataset.a === 'way:' + this.way));
   },
   p_shard() {
     const o = Object.keys(G.shards).sort((a, b) => (b === G.shard) - (a === G.shard));
@@ -517,7 +585,9 @@ UI.howTo = function () {
     k = (touch, key) => (t ? touch : `<kbd>${key}</kbd>`),
     L = [
       [G && G.wk ? G.wk() : 'blade', `${k('Tap attack', 'J')} for a string of blows. ${t ? 'Hold it' : '<kbd>K</kbd>'} for a heavy: it breaks guards, and hits harder the longer you gather it.`],
-      ['combo', `End a string with a heavy after two, three or four blows. Each gives a different last strike.`],
+      ['combo', `End a string with a heavy. After two blows it is one last strike, after three or four quite another.`],
+      ['charge', `Run at somebody and attack: every weapon has a blow for that.`],
+      [ARTS[G && G.wk ? G.wk() : 'blade'][0].ic, `${t ? 'The buttons above attack' : '<kbd>U</kbd> <kbd>O</kbd> <kbd>P</kbd>'} are your weapon's techniques, and ${t ? 'the last one' : '<kbd>Y</kbd>'} its ultimate. They open as you get better with it. ${t ? 'The small round button' : '<kbd>T</kbd>'} changes to a shard's powers and back.`],
       ['guard', `${k('Hold block', 'I')} to soak a blow. Raise it just before the blow lands to parry, then attack at once to counter. At a sprint it is a slide, under shots and through ankles.`],
       ['dodge', `${k('Dodge', 'L')} goes where you push: in under their guard, round them, or back. At the last instant the world slows for everyone but you. Attack out of it for a dash strike. In deep water it dives.`],
       ['jump', `${k('Jump', 'Space')}, and jump again in the air. In the middle of a string it launches them, and you carry on up there. A heavy from the air plunges.`],
@@ -525,7 +595,7 @@ UI.howTo = function () {
       ['breath', `The green bar is your wind. Dodges, heavies and blocked blows spend it. Run dry and you are slow until it returns.`],
     ];
   return `<ul class="how">${L.map(([i, s]) => `<li>${icon(i)}<span>${s}</span></li>`).join('')}</ul><p class="wn"><i class="am"></i>Amber on the ground can be blocked. <i class="rd"></i>Red cannot: move.</p>${
-    t ? '' : '<p><kbd>WASD</kbd> or arrows move, <kbd>E</kbd> uses, <kbd>U</kbd> <kbd>O</kbd> <kbd>P</kbd> <kbd>Y</kbd> are shard powers, <kbd>H</kbd> breathes, <kbd>G</kbd> changes breath, <kbd>R</kbd> swaps weapon, <kbd>Tab</kbd> menu, <kbd>M</kbd> map, <kbd>Q</kbd> crew.</p>'
+    t ? '' : '<p><kbd>WASD</kbd> or arrows move, <kbd>E</kbd> uses, <kbd>H</kbd> breathes, <kbd>G</kbd> changes breath, <kbd>R</kbd> swaps weapon, <kbd>Tab</kbd> menu, <kbd>M</kbd> map, <kbd>Q</kbd> crew.</p>'
   }`;
 };
 const wepPics = new Map();
@@ -581,6 +651,7 @@ function drawChart(c, V, sel) {
   const X = x => (x / 16 - V.ox) * f,
     Y = y => (y / 16 - V.oy) * f,
     lab = (s, x, y, col = '#fff', sz = 13) => {
+      s = apart(s);
       g.font = `700 ${sz}px "Pixelify Sans","Atkinson Hyperlegible",sans-serif`;
       g.textAlign = 'center';
       g.lineWidth = 4;

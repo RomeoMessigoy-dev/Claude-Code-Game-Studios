@@ -271,11 +271,13 @@ const ANSWER = {
   },
 };
 function bossAnswer(e, t, d, P) {
-  if (t.st !== 'atk' || t.fired || !t.mv || e.saw === t.mvN || R.t < (e.ansT || 0)) return false;
-  const far = /proj|beam|wave|rain|crawl|chain/.test(t.mv.k),
+  const inc = incoming(t);
+  if (!inc || e.saw === inc || R.t < (e.ansT || 0)) return false;
+  // a technique is read by how far it reaches, a swing by what it is
+  const far = t.st === 'art' ? t.art.m.far > 150 : /proj|beam|wave|rain|crawl|chain/.test(t.mv.k),
     L = far ? e.D.shot : P.ans || e.D.ans;
   if (!L || (!far && d > 88)) return false;
-  e.saw = t.mvN;
+  e.saw = inc;
   let r = rnd() / [0.55, 1, 1.35][G.opt.diff];
   for (const [k, p] of L) {
     if (r >= p) {
@@ -811,7 +813,8 @@ function bossEscape(e) {
 }
 
 /* ---------- the last blow ---------- */
-const FINAL = { blade: 'Slack Water', heavy: 'Harbour Bell', spear: 'Keel to Crown', fists: 'Last Orders', gun: 'Paid in Full' };
+const FINAL = { blade: 'Slack Water', heavy: 'Harbour Bell', spear: 'Keel to Crown', fists: 'Last Orders', gun: 'Paid in Full' },
+  LAST_POSE = { blade: 'blc', heavy: 'hvh', spear: 'sp3', fists: 'fih', gun: 'guh' };
 /** You walk up, you say something, your weapon does what it does best, and they go down in their own way. */
 function finishBoss(e) {
   const p = R.p,
@@ -819,7 +822,7 @@ function finishBoss(e) {
     S = G.shard && SHARDS[G.shard],
     E = S ? EL[S.el] : EL.steel,
     C = SCENE[e.bid] || {},
-    end = { blade: 'blc', heavy: 'hvh', spear: 'sp3', fists: 'fih', gun: 'guh' }[k];
+    end = LAST_POSE[k];
   UI.prompt(null);
   G.st.finish++;
   clearSet();

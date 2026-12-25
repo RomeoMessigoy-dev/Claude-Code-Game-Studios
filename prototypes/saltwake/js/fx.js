@@ -272,7 +272,8 @@ const VFX = (() => {
   }
 
   /* ---------- weapon trails ----------
-     The blade's real path through the air, stretched out to where the blow really reaches. */
+     The blade's real path through the air, stretched out to where the blow really reaches. SPAN is where the edge
+     begins and ends; a third number means there is another one just like it in the left hand. */
   const tmp = new Float32Array(PL),
     SPAN = { blade: [3, 17], heavy: [6, 25], spear: [9, 27], hook: [8, 22], quill: [9, 27], sticks: [3, 15], staff: [11, 22], whip: [6, 30] },
     LIMB = ['haR', 'haL', 'toR', 'toL'],
@@ -307,93 +308,108 @@ const VFX = (() => {
       sp = w && SPAN[w.k];
     readAnim(tmp, an.nm, sty, STANCE[sty], ph);
     solve(L, tmp, an.th, an.mir);
-    const S = e.tr.s,
-      cz = 11 * s;
-    let bx, by, bz, tx, ty, tz;
     if (sp && !(an.nm[0] === 'f')) {
-      const H = J.haR,
-        W = A.W,
-        l = (w.k === 'blade' ? w.l || 17 : sp[1]) * s;
-      bx = H[0] + W[0] * sp[0] * s;
-      by = H[1] + W[1] * sp[0] * s;
-      bz = H[2] + W[2] * sp[0] * s;
-      tx = H[0] + W[0] * l;
-      ty = H[1] + W[1] * l;
-      tz = H[2] + W[2] * l;
+      const l = (/^(blade|twin|buckler)$/.test(w.k) ? w.l || sp[1] : sp[1]) * s;
+      const ed = (sp[2] && ANIM[an.nm] && ANIM[an.nm].ed) || 3; // ed: 1 the right hand cuts, 2 the left, both unless it says so
+      if (ed & 1) edge(e, e.tr.s, J.haR, A.W, sp[0] * s, l, s, at, reach, 2.3);
+      if (sp[2] && ed & 2) edge(e, e.tr.o, J.haL, A.O, sp[0] * s, l, s, at, reach, 2.3);
     } else {
-      const p = J[limbOf(L, an.nm, sty)],
+      const cz = 11 * s,
+        p = J[limbOf(L, an.nm, sty)],
         n = Math.hypot(p[0], p[1], p[2] - cz) || 1;
-      bx = p[0];
-      by = p[1];
-      bz = p[2];
-      tx = p[0] + (p[0] / n) * 3 * s;
-      ty = p[1] + (p[1] / n) * 3 * s;
-      tz = p[2] + ((p[2] - cz) / n) * 3 * s;
+      LD[0] = p[0] / n;
+      LD[1] = p[1] / n;
+      LD[2] = (p[2] - cz) / n;
+      edge(e, e.tr.s, p, LD, 0, 3 * s, s, at, reach, 1.12);
     }
-    const d = Math.hypot(tx, ty, tz - cz) || 1,
-      f = clamp(reach / d, 1, sp && !(an.nm[0] === 'f') ? 2.3 : 1.12);
-    S.push([e.x + bx, e.y - e.z - bz + by * 0.5, e.x + tx * f, e.y - e.z - Math.max(0.5, cz + (tz - cz) * f) + ty * 0.5 * (1 + (f - 1) * 1.3), at, by + ty > 0 ? 1 : 0]);
-    if (S.length > 34) S.shift();
+  }
+  const LD = [0, 0, 0];
+  /** One moment of one edge: from `a` to `l` along W out of the hand H, stretched out to `reach` but never more than `mx` times. */
+  function edge(e, S, H, W, a, l, s, at, reach, mx) {
+    const cz = 11 * s,
+      by = H[1] + W[1] * a,
+      tx = H[0] + W[0] * l,
+      ty = H[1] + W[1] * l,
+      tz = H[2] + W[2] * l,
+      f = clamp(reach / (Math.hypot(tx, ty, tz - cz) || 1), 1, mx);
+    S.push([e.x + H[0] + W[0] * a, e.y - e.z - H[2] - W[2] * a + by * 0.5, e.x + tx * f, e.y - e.z - Math.max(0.5, cz + (tz - cz) * f) + ty * 0.5 * (1 + (f - 1) * 1.3), at, by + ty > 0 ? 1 : 0]);
+    if (S.length > 46) S.shift();
   }
   /** Follow the weapon. Call after the body was posed for this frame. */
   function follow(e, now) {
     const an = e.an,
       m = e.mv,
-      on = m && (e.st === 'atk' || e.st === 'plunge') && an.phase >= 1 && !/proj|beam|rain|zone|ring|cast|summon|buff|ally/.test(m.k);
+      on = m && (e.st === 'atk' || e.st === 'plunge' || e.st === 'art') && an.phase >= 1 && !/proj|beam|rain|zone|ring|cast|summon|buff|ally/.test(m.k);
     let q = e.tr;
     if (on && an.phase < 2.95) {
-      if (!q) q = e.tr = { s: [], key: '', ph: 1, t: now, m: null };
+      if (!q) q = e.tr = { s: [], o: [], key: '', ph: 1, t: now, m: null };
       if (q.key !== an.key) {
         q.key = an.key;
         q.ph = /circle/.test(m.k) ? 1.3 : 1.02; // a spin begins by gathering: that part is not a cut
         q.t = now - 0.016;
-        q.s.length = 0;
+        q.s.length = q.o.length = 0;
       }
       q.m = m;
       // a flurry runs the same blow again and again: pick the trail up where the arm really is
       if (an.phase < q.ph - 0.3) {
         q.ph = Math.min(an.phase, 2);
-        q.s.length = 0;
+        q.s.length = q.o.length = 0;
       }
       const to = Math.min(an.phase, 2.8),
         r = /circle/.test(m.k) && m.off ? 0 : Math.min(70, m.rg || 0);
       if (to > q.ph) {
-        const n = Math.min(12, Math.ceil((to - q.ph) / 0.11)),
+        const n = Math.min(16, Math.ceil((to - q.ph) / 0.06)),
           p0 = q.ph,
           t0 = Math.max(q.t, now - 0.05);
         for (let i = 1; i <= n; i++) sample(e, lerp(p0, to, i / n), lerp(t0, now, i / n), r);
         q.ph = to;
       }
       q.t = now;
-    } else if (q && q.s.length && now - q.s[q.s.length - 1][4] > 0.22) q.s.length = 0;
+    } else if (q && (q.s.length || q.o.length)) {
+      const S = q.s.length ? q.s : q.o;
+      if (now - S[S.length - 1][4] > 0.22) q.s.length = q.o.length = 0;
+    }
   }
   const RUN = [];
+  /** The sweep of a blow: a sickle along the path of the point, broadest where the edge went fastest. */
   function drawTrail(g, e, X, Y, front, now) {
     const q = e.tr;
-    if (!q || q.s.length < 2 || !q.m) return;
-    const E = elOf(q.m),
-      life = q.m.big ? 0.17 : 0.125,
-      S = q.s;
+    if (!q || !q.m) return;
+    sweepOf(g, q.s, q.m, X, Y, front, now);
+    if (q.o.length) sweepOf(g, q.o, q.m, X, Y, front, now);
+  }
+  function sweepOf(g, S, m, X, Y, front, now) {
+    if (S.length < 2) return;
+    const E = elOf(m),
+      life = m.big ? 0.17 : 0.125,
+      end = S.length - 1;
     let i = 0;
-    while (i < S.length - 1) {
-      if (S[i][5] !== front || now - S[i][4] > life) {
+    while (i < end && now - S[i][4] > life) i++;
+    const first = i,
+      span = Math.max(1, end - first);
+    while (i < end) {
+      if (S[i][5] !== front) {
         i++;
         continue;
       }
       RUN.length = 0;
-      if (i > 0 && now - S[i - 1][4] <= life) RUN.push(S[i - 1]);
-      while (i < S.length && S[i][5] === front) RUN.push(S[i++]);
+      if (i > first) RUN.push(i - 1);
+      while (i <= end && S[i][5] === front) RUN.push(i++);
       if (RUN.length < 2) continue;
       for (let L = 0; L < 3; L++) {
         const k = [0, 0.38, 0.8][L];
         g.globalAlpha = [0.5, 0.8, 0.95][L];
         g.fillStyle = [E.c2, E.c, '#fff'][L];
         g.beginPath();
-        for (const p of RUN) g.lineTo(p[2] - X, p[3] - Y);
-        for (let j = RUN.length - 1; j >= 0; j--) {
-          const p = RUN[j],
+        for (const j of RUN) g.lineTo(S[j][2] - X, S[j][3] - Y);
+        for (let n = RUN.length - 1; n >= 0; n--) {
+          const j = RUN[n],
+            p = S[j],
             u = clamp((now - p[4]) / life, 0, 1),
-            v = lerp(k, 1, Math.pow(u, 0.75) * (L === 2 ? 1.25 : 1) > 1 ? 1 : Math.pow(u, 0.75) * (L === 2 ? 1.25 : 1));
+            old = Math.min(1, Math.pow(u, 0.75) * (L === 2 ? 1.25 : 1)),
+            tail = 1 - Math.min(1, ((j - first) / span) * 1.7),
+            lead = 1 - Math.min(1, ((end - j) / span) * 3.4),
+            v = lerp(k, 1, Math.max(old, tail * (2 - tail), lead * lead * 0.94));
           g.lineTo(lerp(p[0], p[2], v) - X, lerp(p[1], p[3], v) - Y);
         }
         g.fill();
@@ -409,6 +425,13 @@ const VFX = (() => {
       x = v.x - Math.cos(dir) * v.rad * 0.55,
       y = v.y + 1 - Math.sin(dir) * v.rad * 0.35,
       z = v.z + (v.z > 2 || v.st === 'air' ? 19 : 13) * s;
+    if (m.ns && !big) {
+      // one of very many: a spark, not a firework
+      const o = rnd.r(-9, 9);
+      add({ k: 'star', x: x - Math.sin(dir) * o, y: y + Math.cos(dir) * o * 0.4, z: z + rnd.r(-7, 9), a: rnd() * 3, r: rnd.r(8, 12), n: 5, dur: 0.09, c: E.c, c2: E.c2 });
+      streaks(x, y, z, dir, 2, 260, [E.c, '#fff'], 0.8);
+      return;
+    }
     add({ k: 'star', x, y, z, a: dir + rnd.r(-0.3, 0.3), r: (big ? 27 : 15) * rnd.r(0.9, 1.1), n: kind === 'blunt' ? 7 : 5, dur: big ? 0.19 : 0.12, c: E.c, c2: E.c2 });
     if (kind === 'cut' || (kind === 'pierce' && big)) {
       const a = kind === 'cut' ? dir + (rnd() < 0.5 ? 1 : -1) * rnd.r(0.7, 1.25) : dir;
@@ -418,10 +441,10 @@ const VFX = (() => {
     streaks(x, y, z, dir, big ? 13 : 6, big ? 420 : 270, [E.c, '#fff', E.c2], big ? 0.9 : 0.55);
     for (let i = 0; i < (big ? 9 : 4); i++)
       part(x, y, z, { vx: Math.cos(dir) * rnd.r(20, 130) + rnd.r(-60, 60), vy: Math.sin(dir) * rnd.r(20, 90) + rnd.r(-40, 40), vz: rnd.r(40, 170), g: 420, c: rnd() < 0.5 ? E.c : E.c2, l: rnd.r(0.3, 0.6), s: rnd.r(1, 2.4), gl: 1 });
-    if (big) {
+    if (big && v.z < 8) {
       ring(v.x, v.y, 40, E.c, 0.28);
       dust(v.x, v.y, 7, 90);
-    }
+    } else if (big) add({ k: 'pop', x: v.x, y: v.y, z, r: 26, dur: 0.18, c: E.c });
   }
   function block(v, dir, hard) {
     const x = v.x - Math.cos(dir) * 9,
@@ -492,6 +515,10 @@ const VFX = (() => {
           g.globalAlpha = 1;
           break;
         }
+        case 'do': // a picture that belongs to one technique only
+          h.draw(g, x, y, u, h);
+          g.globalAlpha = 1;
+          break;
         case 'flash': {
           // muzzle flash
           const c = Math.cos(h.a),
@@ -584,7 +611,7 @@ const VFX = (() => {
         y = h.y - Y,
         fr = h.own && h.own.team === 'player',
         col = fr ? OURS : RED;
-      if (h.k === 'blast' && h.t < h.delay)
+      if (h.k === 'blast' && h.t < h.delay && !h.quiet)
         fillShape(
           g,
           f => {
@@ -597,7 +624,15 @@ const VFX = (() => {
           y,
           0.82,
         );
-      else if (h.k === 'zone') {
+      else if (h.k === 'smoke') {
+        // what the cloud does to the light underneath it
+        g.globalAlpha = 0.3 * clamp(h.t * 6, 0, 1) * clamp((h.dur - h.t) * 1.6, 0, 1);
+        g.fillStyle = '#3c3450';
+        g.beginPath();
+        g.ellipse(x, y + 3, h.rad * 1.05, h.rad * 0.72, 0, 0, TAU);
+        g.fill();
+        g.globalAlpha = 1;
+      } else if (h.k === 'zone') {
         const a = (h.t < (h.arm || 0) ? 0.3 : 0.5) * clamp((h.dur - h.t) * 2, 0, 1);
         g.save();
         g.translate(x, y);
@@ -855,6 +890,34 @@ const VFX = (() => {
       lens(g, x - c * r * 2.4, y - s * r * 2.4, x + c * r * 2, y + s * r * 2, r * 2, '#1b1330', 1, 0.6);
       lens(g, x - c * r * 1.8, y - s * r * 1.8, x + c * r * 1.6, y + s * r * 1.6, r * 1.3, '#8a93a8', 1, 0.6);
     },
+    /** A small barrel, banded, with a fuse. */
+    keg(g, x, y, r, a) {
+      g.save();
+      g.translate(x, y - r * 0.4);
+      if (a) g.rotate(a);
+      g.fillStyle = '#1b1330';
+      g.beginPath();
+      g.ellipse(0, 0, r * 1.05 + 0.8, r * 1.3 + 0.8, 0, 0, TAU);
+      g.fill();
+      g.fillStyle = '#8a5a34';
+      g.beginPath();
+      g.ellipse(0, 0, r * 1.05, r * 1.3, 0, 0, TAU);
+      g.fill();
+      g.fillStyle = '#b07a48';
+      g.fillRect(-r * 0.55, -r * 1.05, r * 0.4, r * 2.1);
+      g.fillStyle = '#3a3444';
+      g.fillRect(-r * 1.02, -r * 0.72, r * 2.04, r * 0.3);
+      g.fillRect(-r * 1.02, r * 0.42, r * 2.04, r * 0.3);
+      g.fillStyle = '#d8402c';
+      g.fillRect(-r * 0.28, -r * 0.2, r * 0.56, r * 0.42);
+      g.strokeStyle = '#e8dcc0';
+      g.lineWidth = 0.8;
+      g.beginPath();
+      g.moveTo(0, -r * 1.25);
+      g.quadraticCurveTo(r * 0.2, -r * 1.9, r * 0.6, -r * 1.9);
+      g.stroke();
+      g.restore();
+    },
     crate(g, x, y) {
       const p = THING.crate.art();
       g.drawImage(p.c, x + p.ox, y + p.oy, p.w, p.h);
@@ -916,6 +979,16 @@ const VFX = (() => {
             PUP.put(g, s, x, y);
             break;
           }
+          if (h.shp === 'cross') {
+            // two cuts, one over the other, flying side by side
+            const r = h.rad * 1.35,
+              c = Math.cos(h.dir) * 3,
+              s = Math.sin(h.dir) * 3,
+              q = 1 - Math.max(0, u - 0.6) * 2.5;
+            for (const k of [-1, 1])
+              for (let L = 0; L < 3; L++) lens(g, x - c * L - r * 0.62, yy + k * r * 0.8 - s * L, x - c * L + r * 0.62, yy - k * r * 0.8 - s * L, [9, 5.5, 2][L] * q, [h.el.c2, h.el.c, '#fff'][L], [0.55, 0.9, 1][L], 0.5);
+            break;
+          }
           if (h.wave || h.shp === 'wave' || h.m.shp === 'wave') {
             const r = h.rad * 1.5,
               px = x - Math.cos(h.dir) * r * 0.6,
@@ -958,8 +1031,42 @@ const VFX = (() => {
           orb(g, x, yy, h.rad + 1, h.dir, h.el, 10 + h.rad * 2.2);
           break;
         }
+        case 'smoke': {
+          // one cloud in three tones: the same billows, each time smaller, higher and lighter
+          const a = clamp(h.t * 7, 0, 1) * clamp((h.dur - h.t) * 1.7, 0, 1),
+            grow = 1 - Math.exp(-h.t * 8);
+          for (let L = 0; L < 3; L++) {
+            g.globalAlpha = a * [0.5, 0.4, 0.34][L];
+            g.fillStyle = ['#8d86a0', '#b7b0c6', '#dcd7e6'][L];
+            g.beginPath();
+            for (let i = 0; i < 13 - L * 2; i++) {
+              const w = i * 2.39996 + h.x,
+                d = h.rad * 0.78 * Math.sqrt((i + 0.4) / 13) * grow,
+                r = h.rad * (0.31 + 0.05 * Math.sin(h.t * 1.9 + i * 1.7)) * [1, 0.72, 0.42][L] * (0.5 + 0.5 * grow),
+                bx = x + Math.cos(w) * d + Math.sin(h.t * 0.8 + i) * 3 - L * 2.4,
+                by = y + Math.sin(w) * d * 0.7 - 9 - L * 6.5 - h.t * 1.6;
+              g.moveTo(bx + r, by);
+              g.ellipse(bx, by, r, r * 0.86, 0, 0, TAU);
+            }
+            g.fill();
+          }
+          g.globalAlpha = 1;
+          break;
+        }
         case 'blast':
           if (h.t < h.delay) {
+            if (h.lie) {
+              // already on the ground with its fuse going, or still rolling there
+              const k = h.rt ? Math.pow(1 - clamp(h.t / h.rt, 0, 1), 1.7) : 0,
+                bx = x + (h.rx || 0) * k,
+                by = y + (h.ry || 0) * k - (k > 0.02 ? Math.abs(Math.sin(k * 11)) * 5 * k : 0),
+                f = (h.t * 30) | 0,
+                l = Math.min(1, h.t / Math.max(0.6, h.delay));
+              BITS[h.lie](g, bx, by - 5, 6, k * (h.rx || 1) * 0.12, h.el);
+              star(g, bx + 3, by - 16 + l * 4, 4 + (f % 2) * 2, 5, f, 0.4, '#ffe08a');
+              star(g, bx + 3, by - 16 + l * 4, 2, 5, f, 0.5, '#fff');
+              break;
+            }
             // shells come down in the last moment, everything else takes its time
             const quick = h.m.shp === 'shell',
               fall = quick ? (h.delay - h.t) / 0.3 : 1 - h.t / h.delay;
@@ -1012,6 +1119,9 @@ const VFX = (() => {
           }
           break;
         }
+        case 'fn':
+          if (h.draw) h.draw(g, x, y, u, h);
+          break;
         case 'orbit': {
           const a = h.a * 3;
           crescent(g, x, y - 14, 9, 0.8, a, a + 3.6, 6, h.el.c2, 0.9);
@@ -1109,7 +1219,7 @@ const VFX = (() => {
           s = e.look ? e.look.scale || 1 : 1;
         for (let i = 0; i < e.aura * 2; i++) part(e.x + rnd.r(-12, 12) * s, e.y + 1, rnd.r(0, 26), { k: rnd() < 0.4 ? 1 : 0, vz: rnd.r(50, 110), c: rnd() < 0.5 ? E.c : E.c2, l: 0.45, s: 1.6, gl: 1 });
       }
-      if (e.kind === 'player' && e.ult >= 100 && rnd() < 0.5 && G.shard) part(e.x + rnd.r(-8, 8), e.y + 1, rnd.r(0, 20), { vz: rnd.r(30, 60), c: EL[SHARDS[G.shard].el].c, l: 0.6, s: 1, gl: 1 });
+      if (e.kind === 'player' && e.ult >= 100 && rnd() < 0.5 && ultOpen()) part(e.x + rnd.r(-8, 8), e.y + 1, rnd.r(0, 20), { vz: rnd.r(30, 60), c: powers()[3].c, l: 0.6, s: 1, gl: 1 });
     }
     if (R.star && rnd() < 0.9) part(R.star.x + rnd.r(-6, 6), R.star.y, 4, { vz: 60, c: rnd.pick(['#fffbd0', '#8fe3c0', '#c9f3ff']), l: 0.9, s: 1.5, gl: 1 });
     if (R.sight && R.sight.k === 'reef' && rnd() < 0.8) part(R.sight.x + rnd.r(-14, 14), R.sight.y + rnd.r(-9, 9), 0, { vz: 20, c: '#e4f6f2', l: 0.5 });
@@ -1157,5 +1267,5 @@ const VFX = (() => {
     part(e.x + bx * 3, e.y + by * 2, 0.5, { k: 2, vx: bx * rnd.r(6, 16), vy: by * rnd.r(6, 16), vz: rnd.r(6, 14), c, l: 0.35, s: hard ? 3.4 : 2.2, dr: 3 });
     if (hard && (u === 'sand' || u === 'snow' || u === 'grass' || u === 'ash')) for (let i = 0; i < 2; i++) part(e.x + bx * 2, e.y, 1, { vx: bx * rnd.r(16, 46) + rnd.r(-8, 8), vy: by * rnd.r(10, 30), vz: rnd.r(26, 58), g: 240, c: u === 'grass' ? '#7f9a56' : c, l: 0.36, s: 1.2 });
   }
-  return { BITS, dot, part, burst, dust, streaks, stepParts, drawParts, disc, decal, drawDecals, add, ring, stepFx, drawFx, star, crescent, lens, bolt, follow, drawTrail, hit, block, parry, drawWarn, drawGlint, drawHaz, ambient, footfall, melee, slip, splash, under };
+  return { BITS, SPAN, dot, part, burst, dust, streaks, stepParts, drawParts, disc, decal, drawDecals, add, ring, stepFx, drawFx, star, crescent, lens, bolt, follow, drawTrail, hit, block, parry, drawWarn, drawGlint, drawHaz, ambient, footfall, melee, slip, splash, under };
 })();

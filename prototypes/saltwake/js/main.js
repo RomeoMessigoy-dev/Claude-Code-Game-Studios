@@ -614,7 +614,7 @@ function step(dt) {
     if (R.slowT <= 0) R.slow = 1;
   }
   if (R.still > 0) R.still -= dt;
-  if (R.hush > 0) R.hush -= dt;
+  if (R.hush > 0 && (R.hush -= dt) <= 0) R.calm = 0; // `calm`: foes held for an ultimate, not by a bell
   R.t += sd;
   const cine = !!R.cine;
   // sparks keep flying, slowly, while a blow freezes the fighters

@@ -90,13 +90,16 @@ const FIG = (() => {
   /* ---------- weapons ---------- */
   /** Draw weapon `w` held at H, pointing along W, with its edge toward E. */
   function weapon(w, H, W, E, s, id, stowed) {
-    const c = ramp(w.c || '#cfd6e0', 'metal'),
+    const c = ramp((id === OFF && w.c2) || w.c || '#cfd6e0', 'metal'),
       h = ramp(w.h || '#5a3b28'),
       g = ramp(w.g || '#d8a94a', 'metal'),
       P = (t, e = 0) => v3(H[0] + (W[0] * t + E[0] * e) * s, H[1] + (W[1] * t + E[1] * e) * s, H[2] + (W[2] * t + E[2] * e) * s),
       e3 = v3(E[0] * s, E[1] * s, E[2] * s),
-      l = w.l || 17;
+      l = w.l || (w.k === 'twin' ? 15 : 17);
+    if (w.k === 'buckler' && id === OFF) return plate(w, add(H, W, 1.3 * s), W, A.Ut, s, id);
     switch (w.k) {
+      case 'twin':
+      case 'buckler':
       case 'blade': {
         cap(P(-2.2), P(1.2), 0.62 * s, 0.62 * s, h, id);
         ball(P(-2.6), 0.8 * s, g, id);
@@ -207,6 +210,32 @@ const FIG = (() => {
         break;
     }
   }
+  /** A round shield around C with its face turned along N; `up` is which way its picture stands. Look: s face, s2 the other colour, sg metal of the rim, sr radius, sp pattern. */
+  function plate(w, C, N, up, s, id) {
+    const r = (w.sr || 5.2) * s,
+      k = up[0] * N[0] + up[1] * N[1] + up[2] * N[2],
+      flat = Math.abs(k) > 0.94,
+      a = flat ? v3(1, 0, 0) : up,
+      q = flat ? N[0] : k,
+      U = RIG.nrm(v3(a[0] - N[0] * q, a[1] - N[1] * q, a[2] - N[2] * q)),
+      S = v3(U[1] * N[2] - U[2] * N[1], U[2] * N[0] - U[0] * N[2], U[0] * N[1] - U[1] * N[0]),
+      m = ramp(w.s || '#8a5a34', w.sm ? 'metal' : undefined),
+      m2 = ramp(w.s2 || css(shade(w.s || '#8a5a34', -0.16)), w.sm ? 'metal' : undefined),
+      rim = ramp(w.sg || w.g || '#b9bfca', 'metal'),
+      back = ramp('#8a6238'),
+      p = w.sp;
+    ell(C, N, S, U, 1.5 * s, r, r, m, id, (f, x, y) => {
+      if (f < -0.12) return back;
+      const d = x * x + y * y;
+      if (d > 0.7) return rim;
+      if (p === 'cask') return ((x + 1) * 3) % 1 < 0.16 ? m2 : Math.abs(y) > 0.4 && Math.abs(y) < 0.56 ? rim : m;
+      if (p === 'half') return x > 0 ? m2 : m;
+      if (p === 'star') return Math.sqrt(d) < 0.3 + 0.42 * Math.abs(Math.cos(2 * Math.atan2(y, x))) ** 5 ? m2 : m;
+      if (p === 'lamp') return ((Math.atan2(y, x) * 8) / Math.PI + 16) % 2 < 1 ? m2 : m;
+      return d > 0.3 && d < 0.42 ? m2 : m;
+    });
+    ball(add(C, N, 1.15 * s), (p === 'lamp' ? 2 : 1.4) * s, p === 'lamp' ? ramp(w.s2, 'glow') : rim, id);
+  }
   /** A whip has no fixed shape: it trails behind the hand that swings it. */
   function whip(w, H, W, E, s, o, id) {
     const c = ramp(w.c || '#6f9a45'),
@@ -238,6 +267,12 @@ const FIG = (() => {
         U = A.U,
         B = J.N;
       if (/tool|mug/.test(w.k)) return;
+      if (w.k === 'twin') {
+        // one over each shoulder, crossed
+        for (const sd of [1, -1])
+          weapon(w, pt(B, A.Ft, -3.4 * s, A.St, 3.3 * sd * s, A.Ut, 1.6 * s), RIG.nrm(v3(A.St[0] * -0.62 * sd - A.Ut[0] * 0.78, A.St[1] * -0.62 * sd - A.Ut[1] * 0.78, A.St[2] * -0.62 * sd - A.Ut[2] * 0.78)), A.St, s, sd > 0 ? WPN : OFF, true);
+        return;
+      }
       if (/heavy|spear|staff|hook|rod|axe|broom/.test(w.k)) {
         const k = w.k === 'heavy' ? 0.62 : 0.74,
           W = RIG.nrm(v3(A.St[0] * -0.52 + A.Ut[0] * -k, A.St[1] * -0.52 + A.Ut[1] * -k, A.St[2] * -0.52 + A.Ut[2] * -k)),
@@ -253,6 +288,7 @@ const FIG = (() => {
             ball(pt(H, Fp, Math.cos(i * 0.7) * 1.6 * s, Sp, 0.5 * s, U, (Math.sin(i * 0.7) * 1.8 - 1.4) * s), 0.6 * s, ramp(i % 3 ? w.c : w.g || '#e4572e'), WPN);
         } else weapon(w, H, W, U, s, WPN, true);
       }
+      if (w.k === 'buckler' && !o.lone) plate(w, pt(B, A.Ft, -3.5 * s, A.Ut, -2.4 * s, A.St, 0), v3(-A.Ft[0], -A.Ft[1], -A.Ft[2]), A.Ut, s, OFF);
       return;
     }
     if (o.empty) return;
@@ -268,7 +304,15 @@ const FIG = (() => {
         bar(q(0, 0.2), q(3.9 * sd, 1.3), 3.3, 3.3, F, ramp(w.book), OFF);
         bar(q(0, 0.9), q(3.5 * sd, 2), 2.8, 2.8, F, ramp('#f3ead6'), OFF);
       }
-    } else if (w.dual) weapon(w, J.haL, A.O, A.E, s, OFF);
+    } else if (w.k === 'buckler') {
+      if (o.lone) return void RIG.ground(0); // it is out there somewhere, on its way back
+      if (A.O[2] < -0.85) {
+        // face down and stood upon
+        const F = [J.toR, J.toL, J.heR, J.heL],
+          m = i => (F[0][i] + F[1][i] + F[2][i] + F[3][i]) / 4;
+        plate(w, v3(m(0), m(1), Math.max(1.1 * s, Math.min(J.toR[2], J.toL[2], J.heR[2], J.heL[2]) - 0.7 * s)), A.O, A.F, s, OFF);
+      } else weapon(w, J.haL, A.O, A.E, s, OFF);
+    } else if (w.dual || w.k === 'twin') weapon(w, J.haL, A.O, A.E, s, OFF);
     else if (w.k === 'gun') weapon({ k: 'blade', c: '#cfd6e0', h: w.h, g: w.g, l: 9, w: 0.8 }, J.haL, A.O, A.E, s, OFF);
     RIG.ground(0);
   }
@@ -1040,11 +1084,35 @@ const FIG = (() => {
       }
       return PUP.bake(slot);
     }
+    if (w.k === 'twin') {
+      const l = w.l || 15;
+      RIG.begin(Math.min(4.2, 62 / ((l + 5) * 0.8)), 176, 176);
+      for (const sd of [-1, 1]) weapon(w, v3(sd * l * 0.36, sd * 0.6, -l * 0.34), v3(-0.66 * sd, 0, 0.75), v3(0.75 * sd, 0, 0.66), 1, sd > 0 ? WPN : OFF);
+      return PUP.bake(slot);
+    }
+    if (w.k === 'buckler') {
+      RIG.begin(3.5, 176, 176);
+      weapon(w, v3(-6.4, -2, -6.4), v3(0.72, 0, 0.69), v3(-0.69, 0, 0.72), 1, WPN);
+      plate(w, v3(1.6, 3, -1.8), RIG.nrm(v3(0.2, 0.94, 0.3)), v3(0.16, 0, 1), 1.12, OFF);
+      return PUP.bake(slot);
+    }
     const l = w.k === 'spear' || w.k === 'staff' ? 34 : (w.l || 17) + 6,
       K = Math.min(4.2, 62 / (l * 0.74));
     RIG.begin(K, 176, 176);
     weapon(w, v3(0, 0, 0), W, E, 1, WPN);
     return PUP.bake(slot);
   }
-  return { draw, dress, weapon, alone, HAIRLINE };
+  /** A shield the size of a gate, standing on its rim and facing `a`; `tilt` degrees further forward, 90 is flat on its face. */
+  function giant(slot, w, a, tilt) {
+    const s = 4.4,
+      r = (w.sr || 5.2) * s,
+      ca = Math.cos(a),
+      sa = Math.sin(a),
+      c = Math.cos((tilt * Math.PI) / 180),
+      q = Math.sin((tilt * Math.PI) / 180);
+    RIG.begin(2, 176, 236);
+    plate(w, v3(ca * r * q, sa * r * q, r * c + 3 * q), v3(ca * c, sa * c, -q), v3(ca * q, sa * q, c), s, OFF);
+    return PUP.bake(slot);
+  }
+  return { draw, dress, weapon, alone, giant, HAIRLINE };
 })();

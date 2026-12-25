@@ -40,7 +40,7 @@ function squareUp(p, dt, mvv, near, nd) {
   else p.flee = Math.max(0, (p.flee || 0) - dt * (mvv.m > 0.35 ? 4 : 1.4));
   p.flee = Math.min(p.flee, MOVE.turnBack + 0.3);
   p.lock = t;
-  p.square = !!t && p.flee < MOVE.turnBack;
+  p.square = !!t && p.flee < MOVE.turnBack && !(p.run > 0.45); // whoever arrives at a run keeps running until they strike or stop
   if (!t) p.flee = 0;
   else p.hotT = R.t; // steel out
 }
@@ -261,7 +261,7 @@ function movePlayer(p, dt, mvv, o) {
     face = p.square && p.st !== 'guard',
     q = face && go ? Math.cos(angDiff(angTo(p, p.lock), a)) : 1,
     v0 = hypot(p.mx, p.my),
-    slow = o.foe && !(p.lock && !p.square); // turn your back on them and you may run
+    slow = o.foe && !(p.run > 0.45) && !(p.lock && !p.square); // turn your back on them and you may run
   p.run = go && !slow && p.st !== 'guard' ? (p.run || 0) + dt : 0;
   const top = p.run > 0.45,
     sp = go

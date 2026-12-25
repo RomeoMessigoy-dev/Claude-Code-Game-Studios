@@ -16,6 +16,7 @@ const PAD = {
     ult: [155, 114, 52],
     breath: [155, 92, 46],
     swap: [210, 147, 42],
+    flip: [212, 131, 42],
   },
   NAMES: {
     light: 'Attack',
@@ -23,12 +24,13 @@ const PAD = {
     dodge: 'Dodge',
     guard: 'Block',
     jump: 'Jump',
-    s1: 'First ability',
-    s2: 'Second ability',
-    s3: 'Third ability',
-    ult: 'Great peal',
+    s1: 'First technique',
+    s2: 'Second technique',
+    s3: 'Third technique',
+    ult: 'Ultimate',
     breath: 'Breath',
     swap: 'Swap weapon',
+    flip: 'Techniques or shard',
   },
   el: {},
   /** Which finger holds what. */
@@ -73,6 +75,7 @@ const PAD = {
       let [r, a, d] = this.B[b];
       // held sideways there is room beside the others, and none above them
       if (b === 'swap' && land) [r, a] = [214, 170];
+      if (b === 'flip' && land) [r, a] = [214, 148];
       // a separate heavy button takes a place on the inner arc and everything else makes room
       if (L.heavy) {
         if (b === 'heavy') a = 152;
@@ -80,7 +83,7 @@ const PAD = {
         if (b === 's1') a = 186;
         if (r === 91) r = 112;
         else if (r === 155) r = 167;
-        else if (r === 210) r = 222;
+        else if (r === 210 || r === 212) r += 12;
       }
       const u = L.b[b] || {},
         z = Math.round(d * k * (u.z || 1)),
@@ -156,8 +159,7 @@ const PAD = {
     T_.hidden = !In.touch || !G;
     if (T_.hidden) return;
     const sail = R.sail && !ed,
-      D = G.shard && SHARDS[G.shard],
-      sv = D ? G.shards[G.shard].lv : 0,
+      W = powers(),
       set = (b, on, ic, c, nm) => {
         const q = this.el[b];
         if (q.e.hidden === !!on) q.e.hidden = !on;
@@ -182,11 +184,9 @@ const PAD = {
     set('dodge', 1, sail ? 'wheel' : w ? (w > 1 ? 'rise' : 'dive') : 'dodge', '', sail ? 'Hard over' : w ? (w > 1 ? 'Come up' : 'Dive') : 'Dodge');
     set('guard', 1, this.sl && !ed && !sail ? 'slide' : 'guard', '', sail ? 'Brace' : this.sl && !ed ? 'Slide' : 'Block');
     set('jump', !sail, 'jump', '');
-    ['s1', 's2', 's3'].forEach((b, i) => {
-      const m = D && D.m[i];
-      set(b, !sail && (ed || (D && sv >= [1, 2, 4][i])), m ? powerIcon(m) : ['proj', 'ring', 'charge'][i], m ? EL[m.el].c : '#8fdcf5', m && m.nm);
-    });
-    set('ult', !sail && (ed || (D && sv >= 3)), 'peal', D ? EL[D.el].c : '#e9b44a', D && D.u.nm);
+    ['s1', 's2', 's3', 'ult'].forEach((b, i) => set(b, !sail && (ed || W[i].open), W[i].ic, W[i].c, W[i].nm));
+    const w0 = artsOn();
+    set('flip', !sail && (ed || !!G.shard), w0 ? 'shard' : G.wk(), w0 && G.shard ? EL[SHARDS[G.shard].el].c : '#e9b44a', w0 ? 'Use shard powers' : 'Use weapon techniques');
     set('breath', !sail && (ed || !!G.breath), 'breath', '#c9f3ff', G.breath && BREATH[G.breath].n);
     const o = G.weps[G.eq[1 - G.cur]];
     set('swap', !sail && (ed || !!o), o ? WEAPONS[o.id].k : 'swap', '#e9b44a', 'Swap weapon');
@@ -202,14 +202,13 @@ const PAD = {
   /** Everything the pictures on the buttons depend on. When it changes, wherever that happened, they are drawn again. */
   sig() {
     const w = i => (G.weps[G.eq[i]] || 0).id;
-    return `${R.sail}|${G.ship.ammo}|${G.cur}|${w(0)}|${w(1)}|${G.shard}|${G.shard && G.shards[G.shard] ? G.shards[G.shard].lv : 0}|${G.breath}|${!!(R.boss && R.boss.st === 'broken')}|${this.fin}|${this.wet}|${this.sl}`;
+    return `${R.sail}|${G.ship.ammo}|${G.cur}|${w(0)}|${w(1)}|${G.shard}|${G.shard && G.shards[G.shard] ? G.shards[G.shard].lv : 0}|${G.breath}|${G.set}|${G.mast[artKey(R.p)]}|${R.p.form}|${!!(R.boss && R.boss.st === 'broken')}|${this.fin}|${this.wet}|${this.sl}`;
   },
   /** Cooldowns and readiness, called with the HUD. */
   tick() {
     if ($('touch').hidden || !G || !R.p) return;
     const p = R.p,
       s = G.ship,
-      D = G.shard && SHARDS[G.shard],
       set = (b, left, full, rd, dim) => {
         const q = this.el[b];
         if (q.e.hidden) return;
@@ -245,12 +244,7 @@ const PAD = {
     set('light', 0, 0);
     set('dodge', 0, 0, 0, p.tired);
     set('guard', 0, 0, 0, p.tired);
-    if (D) {
-      set('s1', p.cd.s1 || 0, D.m[0].cd);
-      set('s2', p.cd.s2 || 0, D.m[1].cd);
-      set('s3', p.cd.s3 || 0, D.m[2].cd);
-      set('ult', 100 - (p.ult || 0), 100, p.ult >= 100);
-    }
+    for (const q of powers()) set(q.i < 3 ? 's' + (q.i + 1) : 'ult', q.left, q.full, q.i > 2 && q.left <= 0);
     if (G.breath) set('breath', Math.max(0, breathCost() - p.br), breathCost(), p.br >= breathCost());
   },
   /** Once a frame: holding attack turns into a heavy, and holding breath changes which one is ready. */

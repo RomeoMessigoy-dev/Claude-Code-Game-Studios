@@ -6,7 +6,7 @@
    g two-handed grip 0..1, go where the left hand holds, ex face (1 shout, 2 hurt, 3 blink, 4 happy).
    Angles are degrees; "round" 0 is straight ahead, positive to the figure's right. */
 'use strict';
-const PL = 38; // numbers in a pose
+const PL = 39; // numbers in a pose
 const POSE = (() => {
   const D = Math.PI / 180,
     dir = (p, i, az, el) => {
@@ -75,6 +75,9 @@ const POSE = (() => {
           break;
         case 'go':
           p[37] = v;
+          break;
+        case 'cs':
+          p[38] = v;
           break;
       }
     }

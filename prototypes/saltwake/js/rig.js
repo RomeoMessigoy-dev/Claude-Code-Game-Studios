@@ -310,6 +310,18 @@ const RIG = (() => {
   const t1 = [0, 0, 0],
     t2 = [0, 0, 0],
     t3 = [0, 0, 0];
+  /** Lift a weapon held `z` above the ground until all `l` of it is clear of it. */
+  function clear(W, z, l) {
+    if (W[2] >= 0 || W[2] <= -0.95) return;
+    const n = (0.5 - z) / l;
+    if (W[2] >= n) return;
+    const q = Math.hypot(W[0], W[1]) || 1,
+      m = Math.min(0, Math.max(n, -1)),
+      r = Math.sqrt(1 - m * m);
+    W[0] = (W[0] / q) * r;
+    W[1] = (W[1] / q) * r;
+    W[2] = m;
+  }
   /** Turn a pose into joint positions (J) and axes (A) around the ground point, facing angle `th`. `mir` -1 swaps hands. */
   function solve(L, p, th, mir = 1) {
     const sc = L.scale || 1,
@@ -382,18 +394,9 @@ const RIG = (() => {
     };
     arm(J.shR, 9, p[12], 1, J.elR, J.haR, 0);
     const wl = L.wpn && WLEN[L.wpn.k];
-    if (wl && !p[32] && W[2] < 0 && W[2] > -0.95) {
-      const n = (0.5 - J.haR[2] - p[34]) / (L.wpn.l || wl);
-      if (W[2] < n) {
-        const q = Math.hypot(W[0], W[1]) || 1,
-          m = Math.min(0, Math.max(n, -1)),
-          r = Math.sqrt(1 - m * m);
-        W[0] = (W[0] / q) * r;
-        W[1] = (W[1] / q) * r;
-        W[2] = m;
-      }
-    }
+    if (wl && !p[32]) clear(W, J.haR[2] + p[34], L.wpn.l || wl);
     arm(J.shL, 13, p[16], -1, J.elL, J.haL, p[35]);
+    if (wl && !p[32] && L.wpn.k === 'twin') clear(O, J.haL[2] + p[34], L.wpn.l || wl);
     // legs: the ball of the foot stays put while the heel lifts
     const leg = (hp, i0, sg, kn, an, to, he) => {
       const pi = p[i0 + 3] * D,
@@ -484,6 +487,17 @@ const RIG = (() => {
         S[i] = f * c - u * s;
       }
     }
+    if (p[38]) {
+      // turning about the length of the body, whichever way that points: a corkscrew
+      const c = cc(p[38] * D),
+        s = ss(p[38] * D);
+      for (let i = 0; i < 3; i++) {
+        const f = F[i],
+          q = S[i];
+        F[i] = f * c + q * s;
+        S[i] = q * c - f * s;
+      }
+    }
     const zz = HC + p[34];
     for (const key in J) {
       const o = J[key],
@@ -522,6 +536,7 @@ const RIG = (() => {
     A,
     D,
     HR,
+    WLEN,
     begin,
     ramp,
     ball,

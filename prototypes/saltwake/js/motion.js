@@ -6,10 +6,10 @@
 const MOTION = (() => {
   const DEG = Math.PI / 180,
     DIRS = [9, 13, 17, 20], // hands and weapons: directions, three numbers each
-    PLAIN = [0, 1, 2, 3, 4, 5, 6, 7, 8, 12, 16, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 37];
+    PLAIN = [0, 1, 2, 3, 4, 5, 6, 7, 8, 12, 16, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 37, 38];
   // how much speed a part may keep when it is already where it should be: enough to follow through, never to flail
   const LOOSE = new Float32Array(PL).fill(26);
-  for (const i of [3, 4, 5, 6, 7, 8, 26, 30, 31, 32, 33]) LOOSE[i] = 150;
+  for (const i of [3, 4, 5, 6, 7, 8, 26, 30, 31, 32, 33, 38]) LOOSE[i] = 150;
   for (const i of [12, 16, 35, 37]) LOOSE[i] = 1.6;
   const turnOf = a => a - 360 * Math.round(a / 360),
     A = [0, 0, 0],
@@ -51,7 +51,7 @@ const MOTION = (() => {
     for (const i of PLAIN) {
       let x = p[i] - to[i],
         v = p[i] - q[i];
-      if (i > 30 && i < 34) (x = turnOf(x)), (v = turnOf(v));
+      if ((i > 30 && i < 34) || i === 38) (x = turnOf(x)), (v = turnOf(v));
       tame(c, i, x, v / dt, T, LOOSE[i]);
     }
     for (let j = 0; j < 4; j++) {
@@ -100,8 +100,9 @@ const MOTION = (() => {
       p[i + 2] = n[2] * k + (x * n[1] - y * n[0]) * s + z * d;
     }
   }
-  /** The body turned past the viewer and the weapon goes to the other hand: the same body, described from the other side. */
-  function mirror(p) {
+  /** The body turned past the viewer and the weapon goes to the other hand: the same body, described from the other side.
+      Whoever has one in each hand (`pair`) keeps them there. */
+  function mirror(p, pair) {
     p[1] = -p[1];
     p[3] = -p[3];
     p[5] = -p[5];
@@ -111,6 +112,13 @@ const MOTION = (() => {
     p[21] = -p[21];
     p[31] = -p[31];
     p[33] = -p[33];
+    p[38] = -p[38];
+    if (pair)
+      for (let i = 17; i < 20; i++) {
+        const t = p[i];
+        p[i] = p[i + 3];
+        p[i + 3] = t;
+      }
     for (let i = 0; i < 4; i++) {
       let t = p[9 + i];
       p[9 + i] = p[13 + i];
@@ -261,7 +269,7 @@ const MOTION = (() => {
     }
     lerpP(p, p, gb, an.ra);
   }
-  return { carry, settle, mirror, lean, swing, gaze, rest, paced, runArms };
+  return { carry, settle, mirror, lean, swing, gaze, rest, paced, runArms, PACE, RUN_UP };
 })();
 
 /* ---------- poses for getting about ---------- */

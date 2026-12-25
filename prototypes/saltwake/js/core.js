@@ -75,6 +75,7 @@ const KEYMAP = {
   KeyE: 'use',
   KeyF: 'use2',
   KeyR: 'swap',
+  KeyT: 'flip',
   KeyM: 'map',
   Tab: 'menu',
   Escape: 'menu',
@@ -326,6 +327,28 @@ const SFX = {
   },
   steam: S => S.noise(0.7, 5200, 0.2, 0.5, 'highpass', 2600),
   bubble: S => [260, 340, 300, 420].forEach((f, i) => S.tone(f, f * 1.7, 0.07, 'sine', 0.12, i * 0.07)),
+  fuse: S => {
+    S.noise(0.55, 5200, 0.12, 0.8, 'highpass', 7600);
+    S.noise(0.04, 3000, 0.2, 2, 'bandpass', 1800);
+  },
+  /** Steel going home: a long hiss, then a click. */
+  sheath: S => {
+    S.noise(0.2, 2600, 0.12, 2.4, 'bandpass', 6400);
+    S.noise(0.025, 2400, 0.4, 2.4, 'bandpass', 1500, 0.19);
+    S.tone(2300, 2250, 0.16, 'triangle', 0.08, 0.19);
+  },
+  /** Something thin and fast going by. */
+  whip: S => {
+    S.noise(0.16, 1200, 0.16, 1.2, 'bandpass', 5200);
+    S.noise(0.03, 5200, 0.42, 0.8, 'highpass', 2600, 0.15);
+  },
+  /** Iron links running out. */
+  links: S => {
+    for (let i = 0; i < 9; i++) {
+      S.noise(0.025, 2600 + ((i * 733) % 1500), 0.17, 3, 'bandpass', 1500, i * 0.034);
+      if (i % 3 === 0) S.tone(1500 + i * 60, 1420, 0.06, 'triangle', 0.05, i * 0.034);
+    }
+  },
   glass: S => {
     [3100, 3900].forEach(f => S.tone(f, f * 0.8, 0.12, 'triangle', 0.09));
     S.noise(0.16, 4200, 0.2, 2);
@@ -563,10 +586,11 @@ const Snd = {
     (STEPS[on] || STEPS.dirt)(this, rnd.r(0.88, 1.14));
     this.amp = 1;
   },
+  PITCH: { heavy: 620, spear: 1500, fists: 1150, blade: 2300 },
   /** Air moving round a weapon: light blades hiss, great ones groan. */
   swing(w, big, near = true) {
     if (!this.ac || this.vol <= 0 || !near) return;
-    const f = ({ heavy: 620, spear: 1500, fists: 1150, blade: 2300 }[w] || 1700) * rnd.r(0.9, 1.12),
+    const f = (this.PITCH[w] || 1700) * rnd.r(0.9, 1.12),
       d = big ? 0.24 : w === 'fists' ? 0.09 : 0.13;
     this.noise(d, f, big ? 0.3 : 0.17, 0.9, 'bandpass', f * 0.36);
     if (w === 'heavy') this.tone(120, 62, 0.2, 'sine', 0.14);

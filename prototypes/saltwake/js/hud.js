@@ -288,8 +288,6 @@ Object.assign(UI, {
   keys() {
     const p = R.p,
       s = G.ship,
-      D = G.shard && SHARDS[G.shard],
-      lv = D ? G.shards[G.shard].lv : 0,
       kk = R.sail
         ? [
             ['J', 'Fire', 'cannon', (s.rl || 0) / 2.3],
@@ -297,15 +295,13 @@ Object.assign(UI, {
             ['L', 'Hard over', 'wheel', (R.gustCd || 0) / 5],
             ['I', 'Brace', 'guard', 0],
           ]
-        : (D
-            ? [
-                ['U', D.m[0].nm, powerIcon(D.m[0]), (p.cd.s1 || 0) / D.m[0].cd, EL[D.m[0].el].c],
-                lv >= 2 && ['O', D.m[1].nm, powerIcon(D.m[1]), (p.cd.s2 || 0) / D.m[1].cd, EL[D.m[1].el].c],
-                lv >= 4 && ['P', D.m[2].nm, powerIcon(D.m[2]), (p.cd.s3 || 0) / D.m[2].cd, EL[D.m[2].el].c],
-                lv >= 3 && ['Y', D.u.nm, 'peal', 1 - (p.ult || 0) / 100, EL[D.el].c],
-              ]
-            : []
-          ).concat([G.breath && ['H', BREATH[G.breath].n, 'breath', 1 - p.br / breathCost(), '#c9f3ff']]).filter(Boolean),
+        : powers()
+            .map(q => q.open && ['UOPY'[q.i], q.nm, q.ic, q.left / q.full, q.c])
+            .concat([
+              G.shard && (artsOn() ? ['T', SHARDS[G.shard].n, 'shard', 0, EL[SHARDS[G.shard].el].c] : ['T', 'Techniques', G.wk(), 0, '#e9b44a']),
+              G.breath && ['H', BREATH[G.breath].n, 'breath', 1 - p.br / breathCost(), '#c9f3ff'],
+            ])
+            .filter(Boolean),
       e = this.h.skills;
     setH(e, kk.map(k => `<div style="--c:${k[4] || 'var(--paper)'}"><kbd>${k[0]}</kbd>${icon(k[2])}<span>${esc(k[1])}</span><u></u></div>`).join(''));
     kk.forEach((k, i) => {

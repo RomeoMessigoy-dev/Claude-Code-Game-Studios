@@ -9,6 +9,8 @@ const mixC = (a, b, t) => {
   const f = s => Math.round(lerp((a >> s) & 255, (b >> s) & 255, t));
   return (f(16) << 16) | (f(8) << 8) | f(0);
 };
+/** The heading font joins f to f, i and l in a sign nobody can read. In a canvas only a gap of no width stops that. */
+const apart = s => String(s).replace(/f(?=[fil])/g, 'f\u200c');
 const css = c => '#' + rgb(c).toString(16).padStart(6, '0');
 const shade = (c, t) => (t < 0 ? mixC(c, 0x120c22, -t) : mixC(c, 0xfff2d0, t));
 function mkCanvas(w, h) {

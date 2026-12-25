@@ -302,7 +302,7 @@ const VIEW = (() => {
   function afterimages(g, e, X, Y, now) {
     const an = e.an,
       L = an.gh;
-    if (DASH.has(e.st) && R.stop <= 0) {
+    if ((DASH.has(e.st) || (e.art && e.art.gho)) && R.stop <= 0) {
       if (!(now - (an.gT || -9) < 0.05)) {
         an.gT = now;
         const l = an.gh || (an.gh = []);
@@ -359,6 +359,7 @@ const VIEW = (() => {
     else if (e.hld && e.chg > 0.4) x += (flick ? 0.5 : -0.5) * (e.chg > 0.9 ? 1 : 0.5); // straining to hold it back
     if (!e.cre) {
       VFX.follow(e, now);
+      if (e.shadow) drawEcho(g, e, X, Y, now);
       afterimages(g, e, X, Y, now);
       VFX.drawTrail(g, e, X, Y, 0, now);
     }
@@ -1127,19 +1128,36 @@ const VIEW = (() => {
       VFX.drawTrail(g, e, X, Y, 1, R.t);
     }
   }
+  /** For the length of an ultimate the world steps back into the dark, and only the fighters stay lit. */
+  function drawDusk(g, X, Y, now, dt) {
+    const q = R.dusk;
+    q.t += dt;
+    const a = q.a * clamp(q.t / 0.18, 0, 1) * clamp((q.d - q.t) / 0.25, 0, 1);
+    if (q.t >= q.d || R.cine) {
+      R.dusk = null;
+      return;
+    }
+    g.globalAlpha = a;
+    g.fillStyle = q.c;
+    g.fillRect(0, 0, VW, VH);
+    g.globalAlpha = 1;
+    for (const e of R.ents.filter(e => !e.hidden && !e.gone && (e === R.p || (hostile(R.p, e) && dist(e, R.p) < 260))).sort((a, b) => a.y - b.y)) drawEnt(g, e, X, Y, now);
+  }
   const lead = { x: 0, y: 0 };
   function camera(dt) {
     const z = R.z,
       p = R.p,
-      foc = R.focus && R.cine ? R.focus : null,
+      foc = R.focus && (R.cine || R.focus.art) ? R.focus : null,
       tall = innerHeight > innerWidth;
     if (R.sail) {
       // close by a pier or at rest, wide when there is way on her or iron in the air
       const s = G.ship;
       R.wide = s.v > (R.wide ? 20 : 46) || !!R.eel || G.fleet.some(v => v.combat && !v.sinking && dist(v, s) < 420);
     }
-    zoomTo(R.sail ? (R.wide ? 286 : 222) : z.kind === 'reef' ? 215 : R.boss && !R.boss.dead && !R.boss.peace ? 228 : p.st === 'perch' ? 290 : z.view || 190, dt);
-    R.zoom = lerp(R.zoom, R.zoomT, 1 - Math.exp(-7 * dt));
+    // pulling back means drawing more of the world; only closing in is left to the browser's scaler
+    const base = R.sail ? (R.wide ? 286 : 222) : z.kind === 'reef' ? 215 : R.boss && !R.boss.dead && !R.boss.peace ? 228 : p.st === 'perch' ? 290 : z.view || 190;
+    zoomTo(R.zoomT < 1 ? Math.min(330, Math.max(base, Math.round(190 / R.zoomT))) : base, dt);
+    R.zoom = lerp(R.zoom, Math.max(1, R.zoomT), 1 - Math.exp(-7 * dt));
     let lx0 = 0,
       ly0 = 0;
     if (R.sail) {
@@ -1171,6 +1189,7 @@ const VIEW = (() => {
       // thumbs cover the bottom of an upright phone, so the captain stands a little above the middle
       if (tall && In.touch) ty += VH * 0.07;
     }
+    if (foc && foc.art && tall && In.touch) ty += VH * 0.07;
     if (!(Math.abs(R.cam.x) + Math.abs(R.cam.y) < 1e6)) {
       // lost: go back to the captain
       R.cam.x = p.x;
@@ -1306,12 +1325,13 @@ const VIEW = (() => {
       VFX.star(g, x, y, q, 4, 0, 0.2, '#8fe3c0');
       VFX.star(g, x, y, q * 0.7, 4, 0, 0.24, '#fffbd0');
     }
+    if (R.dusk) drawDusk(g, X, Y, now, dt);
     VFX.drawHaz(g, X, Y);
     if (place && place.over) place.over(g, X, Y, R.set, now);
     VFX.drawParts(g, X, Y, 1);
     VFX.drawFx(g, X, Y);
     VFX.drawGlint(g, X, Y);
-    if (R.still > 0 || R.hush > 0) edge(g, R.hush > 0 ? '#6d52b8' : '#8fe0ff', 0.55);
+    if ((R.still > 0 || (R.hush > 0 && !R.calm)) && !R.dusk) edge(g, R.hush > 0 ? '#6d52b8' : '#8fe0ff', 0.55);
     if (p.hp < p.max * 0.28 && !R.sail && !p.dead) edge(g, '#d0302c', 0.42 + Math.sin(now * 5) * 0.16);
     if (R.hurtT > 0) {
       edge(g, '#e0362c', Math.min(0.75, R.hurtT * 2.6));
@@ -1348,6 +1368,7 @@ const VIEW = (() => {
   const txtC = new Map();
   /** A piece of outlined text as a picture; drawing pictures is far cheaper than drawing letters. */
   function txt(s, z, c, f = '"Pixelify Sans"') {
+    s = apart(s);
     const key = s + '|' + z + '|' + c + f;
     let q = txtC.get(key);
     if (q) {
@@ -1520,10 +1541,10 @@ const VIEW = (() => {
     for (const q of R.nums) {
       const t = q.t,
         fig = /^\+?\d+$/.test(q.s),
-        pop = t < 0.07 ? lerp(1.9, 1, t / 0.07) : t > 0.6 ? 1 - (t - 0.6) * 1.2 : 1,
+        pop = t < 0.07 ? lerp(1.6, 1, t / 0.07) : t > 0.6 ? 1 - (t - 0.6) * 1.2 : 1,
         c = fig ? digits(q.s, q.c) : txt(q.s, q.big ? 26 : 18, q.c),
         // figures scale by whole device pixels so that every one of their pixels stays square
-        k = fig ? Math.max(1, Math.round((q.big ? 2.7 : q.sm ? 1.3 : 1.8) * d * Math.max(0.2, pop) * 2) / 2) : Math.max(0.2, pop);
+        k = fig ? Math.max(1, Math.round((q.big ? 2.3 : q.sm ? 1.3 : 1.7) * d * Math.max(0.2, pop) * 2) / 2) : Math.max(0.2, pop);
       g.imageSmoothingEnabled = !fig;
       q.uq += (q.up - q.uq) * 0.3;
       show(c, sx(q.x + q.dx * (1 - Math.pow(1 - Math.min(1, t * 1.5), 2))), sy(q.y - q.z - q.uq - 22 * (1 - Math.pow(1 - Math.min(1, t * 1.7), 3))), k, clamp(3.4 - t * 4.2, 0, 1));

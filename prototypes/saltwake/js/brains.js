@@ -103,7 +103,7 @@ const foeMvC = new Map();
 /** The version of a blow this fighter uses: foes have their own, friends use the player's at full speed. */
 function foeMv(e, k) {
   const pal = e.team === 'player',
-    el = e.el || (e.sty === 'fists' ? 'fist' : 'steel'),
+    el = e.el || (STYLE[e.sty] && STYLE[e.sty].el) || 'steel',
     key = k + el + (pal ? '+' : '');
   let m = foeMvC.get(key);
   if (m) return m;
@@ -246,6 +246,21 @@ function aiFoe(e, dt) {
   if (e.st === 'guard') return foeGuard(e, dt);
   if (e.st !== 'idle' || e.straw) return;
   if (e.peace) return idleWander(e, dt);
+  if (e.blind > R.t) {
+    // not a hand in front of their face, and it stings
+    if (!e.cre) e.act = 'cough';
+    e.next = null;
+    e.think = Math.max(e.think, 0.35);
+    return;
+  }
+  if (e.act === 'cough') e.act = null;
+  if (e.tgt && e.tgt.veil > R.t && dist(e, e.tgt) > 46) {
+    // they were here a moment ago
+    e.f = e.tgt.x > e.x ? 1 : -1;
+    e.act = 'look';
+    return;
+  }
+  if (e.act === 'look' && e.alert) e.act = null;
   const B = BRAIN[e.type] || BRAIN[e.cre] || BRAIN.cutter,
     lit = G.shard === 'lantern' ? 60 : 0;
   let t = e.tgt;
@@ -283,10 +298,13 @@ function aiFoe(e, dt) {
   foeThink(e, t, d, pl, B, dt);
   e.lockF = 0;
 }
+/** The blow or technique somebody has begun and not yet landed, to be compared with the last one seen. 0 when there is none. */
+const incoming = t => (t.st === 'atk' ? (!t.fired && t.mv ? t.mvN : 0) : t.st === 'art' && t.art && !t.art.soft ? t.art : 0);
 function foeThink(e, t, d, pl, B, dt) {
   // answer a swing once: step back, cover up, or take it
-  if (t.st === 'atk' && !t.fired && d < 74 && e.saw !== t.mvN && e.hp > e.max * 0.12) {
-    e.saw = t.mvN;
+  const inc = incoming(t);
+  if (inc && d < 74 && e.saw !== inc && e.hp > e.max * 0.12) {
+    e.saw = inc;
     const r = rnd() / [0.6, 1, 1.4][G.opt.diff];
     if (B.guard && r < B.guard) return raiseGuard(e, t, rnd.r(0.7, 1.4));
     if (B.hop && r < B.hop) return hop(e, t);
