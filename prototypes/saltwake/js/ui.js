@@ -70,12 +70,20 @@ const UI = {
   queue: [],
   cur: null,
   lay: null,
+  /** Is the world completely hidden behind a page? */
+  covered() {
+    return this.open || (!!this.talking && this.talking.cls === 'looks');
+  },
   blocking() {
     return this.open || !!this.talking || !$('title').classList.contains('hid');
   },
   key(a) {
     if (this.talking) {
-      const b = [...$('talk').querySelectorAll('button')],
+      if (this.talking.key && this.talking.key(a)) {
+        In.buf = {};
+        return;
+      }
+      const b = [...$('talk').querySelectorAll('button:not([disabled])')],
         i = b.indexOf(document.activeElement);
       if (a === 'down' || a === 'right') b[(i + 1) % b.length].focus();
       if (a === 'up' || a === 'left') b[(i - 1 + b.length) % b.length].focus();
@@ -112,8 +120,11 @@ const UI = {
     $('sub').hidden = !s;
     if (s) $('sub').innerHTML = `<b>${esc(n)}</b><br>${esc(s)}`;
   },
-  fade(v) {
-    $('fade').style.opacity = v;
+  /** Darken the screen (1) or let it back in (0), with a line of story in the dark if there is one. */
+  fade(v, s) {
+    const f = $('fade');
+    f.style.opacity = v;
+    if (v) f.innerHTML = s ? `<p>${esc(s)}</p>` : '';
   },
   prompt(k) {
     this.pk = k;
@@ -128,38 +139,51 @@ const UI = {
   },
 
   /* ---- dialogue ---- */
-  /** Queue a conversation: {n name, t subtitle, s line, o options[{t, f}], look}. */
+  /**
+   * Queue a conversation: {n name, t subtitle, s line, o options[{t, f}], look}. Options marked `hid` are not listed: the page in
+   * `html` has its own buttons for them (data-i). `draw(el)` runs once, `tick(el, dt)` every frame, `key(action)` may take a key
+   * for itself, and `keep` holds the page where it was scrolled to.
+   */
   talk(o) {
     if (this.talking) {
       this.queue.push(o);
       return;
     }
+    const T_ = $('talk'),
+      top = o.keep ? this.talkY || 0 : 0;
     this.talking = o;
+    document.body.classList.add('talking');
     In.clear();
-    const T_ = $('talk');
     PAD.drop();
     T_.hidden = false;
-    T_.className = (o.look ? 'face ' : '') + (o.html ? 'rich ' : '') + (o.cls || '');
-    T_.innerHTML = `<div class="hd">${o.look ? '<canvas></canvas>' : ''}<div><h3>${esc(o.n || '')}</h3>${o.t ? `<div class="t">${esc(o.t)}</div>` : ''}</div></div><div class="bd">${o.html || `<p>${esc(o.s || '')}</p>`}</div><div class="o">${(o.o || [{ t: 'Continue' }]).map((q, i) => `<button data-i="${i}" ${q.no ? 'disabled' : ''}>${q.ic ? icon(q.ic) : ''}<span>${esc(q.t)}</span></button>`).join('')}</div>`;
+    T_.className = (o.look ? 'face ' : '') + (o.html ? 'rich ' : '') + (o.keep ? 'kept ' : '') + (o.cls || '');
+    T_.innerHTML = `<div class="hd">${o.look ? '<canvas></canvas>' : ''}<div><h3>${esc(o.n || '')}</h3>${o.t ? `<div class="t">${esc(o.t)}</div>` : ''}</div></div><div class="bd">${o.html || `<p>${esc(o.s || '')}</p>`}</div><div class="o">${(o.o || [{ t: 'Continue' }]).map((q, i) => (q.hid ? '' : `<button data-i="${i}" ${q.no ? 'disabled' : ''}>${q.ic ? icon(q.ic) : ''}<span>${esc(q.t)}</span></button>`)).join('')}</div>`;
     if (o.look) portrait(T_.querySelector('canvas'), o.look, 'talk', 0.2, 2);
     if (o.draw) o.draw(T_);
-    T_.scrollTop = 0;
+    T_.scrollTop = top;
     T_.onclick = e => {
       const b = e.target.closest('button[data-i]');
       if (!b) return;
       Snd.play('ui');
       const q = (o.o || [{}])[+b.dataset.i];
-      this.talking = null;
-      T_.hidden = true;
-      In.clear();
-      if (q && q.f) q.f();
-      if (!this.talking && this.queue.length) this.talk(this.queue.shift());
-      if (!this.talking) this.hud(1);
+      this.hush(q && q.f);
     };
     if (!In.touch) {
-      const f = T_.querySelector('button');
-      if (f) f.focus();
+      const f = T_.querySelector('button:not([disabled])');
+      if (f) f.focus({ preventScroll: true });
     }
+  },
+  /** Close the conversation, do what was chosen, and go on to the next one waiting. */
+  hush(f) {
+    this.talkY = $('talk').scrollTop;
+    this.talking = null;
+    $('talk').hidden = true;
+    In.clear();
+    if (f) f();
+    if (!this.talking && this.queue.length) this.talk(this.queue.shift());
+    if (this.talking) return;
+    document.body.classList.remove('talking');
+    this.hud(1);
   },
   item(o) {
     this.talk({
@@ -548,6 +572,14 @@ const tileCol = (t, p) => {
       return 0xa8d2e8;
     case 12:
       return p.g1;
+    case T.BLD:
+      return p.roof || 0x8a4a3a;
+    case T.FIELD:
+      return mixC(p.path || 0x8a6a4a, 0x5a3b28, 0.6);
+    case T.TILE:
+      return p.tile ? rgb(p.tile[0]) : p.path;
+    case T.STEP:
+      return shade(p.path || 0xcccccc, 0.1);
     default:
       return shade(p.rock || 0x333344, -0.4);
   }

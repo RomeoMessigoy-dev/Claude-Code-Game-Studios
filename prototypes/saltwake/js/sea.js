@@ -124,7 +124,7 @@ function updSail(dt) {
   const wa = S.legend ? 1 : Math.cos(angDiff(s.dir, G.wind)),
     wf = 1 + wa * 0.28 - rough * 0.12;
   R.windF = wf;
-  const top = TUNE.sail * st.spd * wf * (hasRole('Helm') ? 1.08 : 1) * (R.gust > 0 ? 1.8 : 1) * (R.ropes > 0 ? 0.4 : 1);
+  const top = TUNE.sail * st.spd * wf * (hasRole('Helm') ? 1.08 : 1) * (boon('orchardback') ? 1.12 : 1) * (R.gust > 0 ? 1.8 : 1) * (R.ropes > 0 ? 0.4 : 1);
   s.v += (want * top - s.v) * Math.min(1, dt * (want ? 0.9 : 0.5));
   if (R.gust > 0) R.gust -= dt;
   if (R.ropes > 0) R.ropes -= dt;

@@ -308,6 +308,46 @@ const SFX = {
     [3100, 3900].forEach(f => S.tone(f, f * 0.8, 0.12, 'triangle', 0.09));
     S.noise(0.16, 4200, 0.2, 2);
   },
+  door: S => {
+    S.tone(210, 150, 0.16, 'sawtooth', 0.035);
+    S.noise(0.07, 300, 0.4, 0.8, 'lowpass', 90, 0.17);
+    S.noise(0.03, 1900, 0.16, 1.4, 'bandpass', 900, 0.17);
+  },
+  locked: S => {
+    S.noise(0.04, 1500, 0.3, 1.2, 'bandpass', 600);
+    S.noise(0.05, 700, 0.35, 1, 'bandpass', 260, 0.09);
+  },
+  click: S => S.noise(0.025, 3400, 0.3, 2, 'bandpass', 1900),
+  dice: S => {
+    for (let i = 0; i < 6; i++) S.noise(0.03, 1500 + ((i * 577) % 900), 0.26 - i * 0.03, 2.4, 'bandpass', 800, i * 0.055 + (i % 2) * 0.012);
+  },
+  pour: S => {
+    S.noise(0.6, 900, 0.12, 1.2, 'bandpass', 2100);
+    S.tone(300, 620, 0.55, 'sine', 0.03);
+  },
+  cast: S => {
+    S.noise(0.24, 2600, 0.14, 1, 'bandpass', 700);
+    S.noise(0.12, 900, 0.16, 0.8, 'bandpass', 300, 0.42);
+  },
+  bite: S => {
+    S.noise(0.1, 700, 0.3, 0.9, 'bandpass', 260);
+    S.tone(620, 880, 0.09, 'triangle', 0.14, 0.05);
+  },
+  reel: S => {
+    for (let i = 0; i < 5; i++) S.noise(0.018, 3000, 0.16, 3, 'bandpass', 2300, i * 0.04);
+  },
+  cluck: S => [520, 470, 700].forEach((f, i) => S.tone(f, f * 0.8, 0.05, 'square', 0.035, i * 0.09)),
+  meow: S => {
+    S.tone(620, 880, 0.14, 'sawtooth', 0.045);
+    S.tone(880, 520, 0.26, 'sawtooth', 0.045, 0.14);
+  },
+  baa: S => {
+    for (let i = 0; i < 6; i++) S.tone(330 - i * 6, 300 - i * 6, 0.05, 'sawtooth', 0.05, i * 0.055);
+  },
+  cry: S => {
+    S.tone(1250, 1650, 0.12, 'triangle', 0.05);
+    S.tone(1500, 980, 0.24, 'triangle', 0.05, 0.13);
+  },
 };
 /** What a blow sounds like on landing, by what did the hitting. p is pitch. */
 const HITS = {

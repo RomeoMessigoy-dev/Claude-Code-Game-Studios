@@ -15,5 +15,7 @@
   font-family: 'Pixelify Sans';
   font-weight: 400 700;
   font-display: swap;
+  /* its 2 and 5 can hardly be told apart, so figures come from the text face */
+  unicode-range: U+0000-002F, U+003A-FFFF;
   src: url(assets/fonts/pixelify-sans.woff2) format('woff2');
 }

@@ -856,7 +856,7 @@ const VFX = (() => {
       lens(g, x - c * r * 1.8, y - s * r * 1.8, x + c * r * 1.6, y + s * r * 1.6, r * 1.3, '#8a93a8', 1, 0.6);
     },
     crate(g, x, y) {
-      const p = prop('crate|0|0', PROP.crate);
+      const p = THING.crate.art();
       g.drawImage(p.c, x + p.ox, y + p.oy, p.w, p.h);
     },
     page(g, x, y, r, a) {
@@ -1087,16 +1087,19 @@ const VFX = (() => {
     if (tick10 < 0) tick10 = 0;
     const X = R.vx,
       Y = R.vy;
-    propsIn(R.z, X - 30, Y - 10, X + VW + 30, Y + VH + 60, q => {
+    propsIn(R.z, X - 90, Y - 10, X + VW + 90, Y + VH + 190, q => {
       if (q.gone || q.hidden) return;
-      if (q.k === 'fire') {
+      const H_ = THING[q.k];
+      if (H_ && H_.steam && rnd() < 0.34) part(q.x + H_.steam[0] + rnd.r(-2, 2), q.y, H_.steam[1], { k: 2, vz: rnd.r(14, 24), vx: rnd.r(2, 9), c: '#dfe6ea', l: 1.3, s: rnd.r(2, 4) });
+      if (q.k === 'fire' || (H_ && H_.fire)) {
         if (rnd() < 0.8) part(q.x + rnd.r(-4, 4), q.y, 6, { k: 3, vz: rnd.r(30, 60), vx: rnd.r(-6, 6), c: rnd.pick(['#ffb347', '#ff7b2e', '#ffe08a']), l: 0.7, s: 1.5, gl: 1 });
         if (rnd() < 0.25) part(q.x, q.y, 14, { k: 2, vz: 22, vx: 6, c: '#6b6474', l: 1.3, s: 3 });
-      } else if (q.k === 'house') {
-        const d = G.isl[q.isl].dmg || 0;
+      } else if (q.k === 'bld') {
+        const d = G.isl[q.isl] ? G.isl[q.isl].dmg || 0 : 0,
+          s = q.pic;
         if (d > 0.3 && rnd() < d * 0.6)
-          part(q.x + rnd.r(-16, 16), q.y, rnd.r(24, 44), { k: 2, vz: 26, vx: 8, c: rnd.pick(['#6b6474', '#4a4458', d > 0.6 ? '#ff7b2e' : '#8a8494']), l: 1.2, s: rnd.r(3, 6) });
-        else if (d <= 0.3 && ISLES[q.isl].st.chim && rnd() < 0.13) part(q.x + q.w / 2 - 10, q.y, q.sz || 56, { k: 2, vz: 14, vx: 7, c: '#c9c2c8', l: 2, s: 3 });
+          part(q.x + rnd.r(-0.4, 0.4) * q.w * 16, q.y, rnd.r(24, 60), { k: 2, vz: 26, vx: 8, c: rnd.pick(['#6b6474', '#4a4458', d > 0.6 ? '#ff7b2e' : '#8a8494']), l: 1.2, s: rnd.r(3, 6) });
+        else if (d <= 0.3 && s && s.smoke) for (let i = 0; i < s.smoke.length; i += 2) if (rnd() < 0.15) part(q.x + s.smoke[i], q.y, s.smoke[i + 1], { k: 2, vz: rnd.r(11, 17), vx: rnd.r(4, 9), c: rnd() < 0.4 ? '#b4acb8' : '#d2ccd2', l: rnd.r(1.7, 2.6), s: rnd.r(2.4, 3.8) });
       } else if (q.act === 'verse' && !G.verses.includes(q.v) && rnd() < 0.6) part(q.x + rnd.r(-9, 9), q.y, 6, { vz: 26, c: '#7df9e9', l: 1, s: 1, gl: 1 });
     });
     for (const e of R.ents) {
@@ -1120,7 +1123,7 @@ const VFX = (() => {
       R.fx.length < 50 && ring(e.x, e.y, 9, '#d8f6f2', 0.4);
       return;
     }
-    const c = { [T.GND]: '#b9b58a', [T.SAND]: '#efe0b4', [T.PATH]: '#d9c8a4', [T.LAVA]: '#ff8f36', [T.ICE]: '#ffffff' }[t] || '#cfc4b0';
+    const c = { [T.GND]: '#b9b58a', [T.SAND]: '#efe0b4', [T.PATH]: '#d9c8a4', [T.LAVA]: '#ff8f36', [T.ICE]: '#ffffff', [T.FIELD]: '#9a7350' }[t] || '#cfc4b0';
     part(e.x - e.f * 3, e.y, 0.5, { k: 2, vx: -e.f * rnd.r(6, 16), vz: rnd.r(6, 14), c, l: 0.35, s: hard ? 3.4 : 2.2, dr: 3 });
   }
   return { BITS, dot, part, burst, dust, streaks, stepParts, drawParts, disc, decal, drawDecals, add, ring, stepFx, drawFx, star, crescent, lens, bolt, follow, drawTrail, hit, block, parry, drawWarn, drawGlint, drawHaz, ambient, footfall, melee };

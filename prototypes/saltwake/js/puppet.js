@@ -355,6 +355,11 @@ const PUP = (() => {
         an.p[36] = tp[36];
       } else an.p.set(tp);
     } else an.p.set(tp);
+    // something heavy held to the chest: arms round it, leaning away from the weight
+    if (e.carry && !e.pose) {
+      if (!an.car) an.car = pose3(REST, { t: [-9, 0, 0], h: [0, 2], R: [20, -6, 0.62], L: [-20, -6, 0.62] });
+      for (let i = 4; i < 17; i++) an.p[i] = i === 6 ? an.p[i] * 0.4 : an.car[i];
+    }
     // struck, but not stopped: the body still gives
     if (e.jar > 0.02) {
       const k = e.jar;

@@ -4912,7 +4912,7 @@ SETS.name = {
     g.scale(1, 0.72);
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = '700 46px "Pixelify Sans",monospace';
+    g.font = '700 46px "Pixelify Sans","Atkinson Hyperlegible",sans-serif';
     s.word.forEach((c, i) => {
       g.globalAlpha = s.got[i] ? 0.9 : 0.24;
       g.fillStyle = s.got[i] ? '#ffe08a' : '#6d52b8';
@@ -4926,7 +4926,7 @@ SETS.name = {
     // letters and eyes shine through any dark
     g.textAlign = 'center';
     g.textBaseline = 'alphabetic';
-    g.font = '700 20px "Pixelify Sans",monospace';
+    g.font = '700 20px "Pixelify Sans","Atkinson Hyperlegible",sans-serif';
     for (const q of things('letter')) {
       if (q.life < 3 && (q.life * 6) % 2 < 1) continue;
       const x = q.x - X,

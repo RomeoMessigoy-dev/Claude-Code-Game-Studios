@@ -252,10 +252,27 @@ function aiFoe(e, dt) {
   if (!t) {
     e.alert = 0;
     e.next = null;
-    if (dist(e, { x: e.hx, y: e.hy }) > 60) goTo(e, e.hx, e.hy, e.spd * 0.6, dt);
+    const far = dist(e, { x: e.hx, y: e.hy });
+    if (e.rest && far > 5) {
+      // back to where they were sitting; if there is no way round the furniture they step over it
+      e.act = null;
+      e.homeT = (e.homeT || 0) + dt;
+      if (e.homeT < (far < 16 ? 1.5 : 8)) goTo(e, e.hx, e.hy, e.spd * 0.6, dt);
+      else {
+        const a = angTo(e, { x: e.hx, y: e.hy });
+        e.x += (e.mx = Math.cos(a) * e.spd * 0.6) * dt;
+        e.y += (e.my = Math.sin(a) * e.spd * 0.6) * dt;
+      }
+    } else if (e.rest) {
+      e.homeT = 0;
+      e.act = e.rest === 'none' ? null : e.rest;
+      e.f = e.restF;
+    }
+    else if (far > 60) goTo(e, e.hx, e.hy, e.spd * 0.6, dt);
     else idleWander(e, dt);
     return;
   }
+  if (e.rest) e.act = null;
   if (!e.alert) foeAlert(e, t);
   const d = dist(e, t),
     pl = t.kind === 'player';

@@ -181,6 +181,26 @@ const FIG = (() => {
         bar(P(22), P(27, 0.8), 2.1, 0.2, e3, c, id);
         break;
       }
+      case 'rod':
+        cap(P(-4), P(7), 0.62 * s, 0.55 * s, h, id);
+        cap(P(7), P(32, 1.2), 0.42 * s, 0.22 * s, h, id);
+        break;
+      case 'mug':
+        cap(P(-1.4), P(1.8), 1.7 * s, 1.7 * s, ramp(w.c || '#a5764a'), id);
+        ball(P(2.4), 1.45 * s, ramp('#fff6dc'), id);
+        break;
+      case 'tool':
+        cap(P(-2.6), P(7), 0.55 * s, 0.55 * s, h, id);
+        cap(P(7, -2.6), P(7, 2.2), 1.35 * s, 1.35 * s, c, id);
+        break;
+      case 'axe':
+        cap(P(-5), P(11), 0.6 * s, 0.6 * s, h, id);
+        bar(P(9.6, 0.4), P(9.6, 4), 1, 2.6, v3(W[0] * s, W[1] * s, W[2] * s), c, id);
+        break;
+      case 'broom':
+        cap(P(-10), P(10), 0.55 * s, 0.55 * s, h, id);
+        bar(P(9), P(14.5), 1, 2.6, e3, ramp(w.c || '#d9b45a'), id);
+        break;
       case 'sticks':
         cap(P(-2), P(13), 0.6 * s, 0.5 * s, h, id);
         ball(P(14), 1.45 * s, c, id);
@@ -217,7 +237,8 @@ const FIG = (() => {
       const { Fp, Sp } = A,
         U = A.U,
         B = J.N;
-      if (/heavy|spear|staff|hook/.test(w.k)) {
+      if (/tool|mug/.test(w.k)) return;
+      if (/heavy|spear|staff|hook|rod|axe|broom/.test(w.k)) {
         const k = w.k === 'heavy' ? 0.62 : 0.74,
           W = RIG.nrm(v3(A.St[0] * -0.52 + A.Ut[0] * -k, A.St[1] * -0.52 + A.Ut[1] * -k, A.St[2] * -0.52 + A.Ut[2] * -k)),
           r = w.k === 'heavy' ? 6 : 2,
@@ -670,11 +691,11 @@ const FIG = (() => {
       if (q) for (let i = -2; i < 3; i++) put(q[0] + i, q[1] - i * 0.5, M.scar);
       if (q && L.scar === 'cross') for (let i = -2; i < 3; i++) put(q[0] + i * 0.7, q[1] + i, M.scar);
     }
-    if (L.acc === 'eyepatch') {
+    if (hasAcc(L, 'eyepatch')) {
       const q = facePt(0.4, -0.08);
       if (q) for (let j = -2; j < 3; j++) for (let i = -2; i < 2; i++) put(q[0] + i, q[1] + j, INK);
     }
-    if (L.acc === 'spectacles')
+    if (hasAcc(L, 'spectacles'))
       for (const sg of [1, -1]) {
         const q = facePt(0.4 * sg, -0.08);
         if (!q) continue;
@@ -710,6 +731,8 @@ const FIG = (() => {
       gd = M.gold,
       fierce = L.face === 'fierce' || ex === 1,
       sleepy = L.face === 'sleepy',
+      patch = hasAcc(L, 'eyepatch'),
+      specs = hasAcc(L, 'spectacles'),
       shut = ex === 2 || ex === 3 || ex === 4,
       grin = L.face === 'grin' || ex === 4;
     return (f, s, u) => {
@@ -718,11 +741,11 @@ const FIG = (() => {
         a = Math.abs(s),
         x = (a - 0.38) / 0.165,
         y = (u + 0.1) / 0.2;
-      if (L.acc === 'eyepatch' && sg > 0) {
+      if (patch && sg > 0) {
         if (x * x * 0.55 + y * y * 0.5 < 1) return dk;
         if (Math.abs(u - 0.18 - (s - 0.38) * 0.75) < 0.03 || (s < 0.3 && Math.abs(u - 0.12 - (0.3 - s) * 0.55) < 0.03)) return dk;
       }
-      if (L.acc === 'spectacles') {
+      if (specs) {
         const r = Math.hypot(x * 0.78, y * 0.95);
         if (r > 1.12 && r < 1.34) return gd;
         if (a < 0.17 && Math.abs(u + 0.04) < 0.028) return gd;
@@ -860,7 +883,7 @@ const FIG = (() => {
         cap(q, add(v3(q[0], q[1], q[2] - 5 * s), G, 0.55), 0.85 * s, 0.7 * s, M.sash, CLOTH);
         cap(q, add(v3(q[0], q[1], q[2] - 3.6 * s), G, 0.4), 0.7 * s, 0.55 * s, M.sash, CLOTH);
       } else ball(bk, 0.72 * s, M.gold, BODY);
-      if (L.acc === 'bandolier') {
+      if (hasAcc(L, 'bandolier')) {
         const lt = ramp('#5a3b28');
         ell(add(N, Ut, -3.3 * s), Ft, St, Ut, 2.95 * b * s, 4.02 * b * s, 4.6 * s, lt, BODY, (f, q, u) => {
           const k = q * 0.74 - u * 0.66 * (f > 0 ? 1 : -1);
@@ -987,8 +1010,8 @@ const FIG = (() => {
     beastly(L, M);
     if (!L.fur) beard(L, M, o);
     hat(L, M, o);
-    if (L.acc === 'earring') for (const sg of [1, -1]) ball(hp(-0.02, sg * 1.06, -0.44), 0.13 * hr, M.gold, ACC);
-    if (L.acc === 'scarf') {
+    if (hasAcc(L, 'earring')) for (const sg of [1, -1]) ball(hp(-0.02, sg * 1.06, -0.44), 0.13 * hr, M.gold, ACC);
+    if (hasAcc(L, 'scarf')) {
       ell(add(N, Ut, 0.7 * s), Ft, St, Ut, 2.5 * s, 2.7 * s, 1.35 * s, M.acc, ACC);
       const q = pt(N, Ft, -1.8 * s, St, -1.2 * s, Ut, 0.8 * s),
         e = add(v3(q[0], q[1], q[2] - 5.4 * s + Math.hypot(G[0], G[1]) * 0.5), G, 0.95);

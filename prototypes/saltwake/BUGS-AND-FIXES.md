@@ -36,11 +36,11 @@ and drags at iPhone sizes. Nobody has playtested this build and it has not run o
 | G13 | Bosses kept reacting to habits from much earlier fights | Habits were never forgotten | They fade over about 25 seconds | 30 dodges, wait a minute | Fixed |
 | G14 | Enemy dodging and chatter happened more often on faster screens | Chances were rolled per frame | Chances are per second | Code change; same rates by calculation | Fixed, not measured |
 | G15 | Thunder, chat and some decisions ran on while paused | They used real-time timers | They use game time | Full suites pass | Fixed, no separate test |
-| G16 | Some story steps wait on chance events with no hint | No marker exists for them | | | Open |
+| G16 | Some story steps wait on chance events with no hint | No marker exists for them | Every step of every story and job now has a marker on the map, or is a choice made on the spot | Walk through all 67 stories and jobs step by step and look for a step with no marker | Fixed: 0 steps without one |
 | G17 | The ship's cannons gave no sign they were reloading | No feedback on the fire button | The fire button shows the reload, and shot type has its own button | Screenshots | Fixed in Stage 3 |
 | G18 | Every boss thinks the same way | One shared routine picked a random move whenever the timer ran out | Each of the 14 captains and your rival has their own way of moving, strings of blows, answers to what you do, and a trick in the arena you can turn against them | An automatic player fought every one of them 4 to 5 times at two skill levels; each trick was seen in a fight or set off on purpose | Fixed |
-| G19 | Doors do not open; there are no interiors | Never built | | | Open |
-| G20 | Weapons cannot be sold or compared in shops | Shops are plain text lists | | | Open |
+| G19 | Doors do not open; there are no interiors | Never built | Every island has seven or eight rooms you can walk into: tavern, shop, smithy, clinic, tailor, hall, somebody's home and more, with people keeping hours in them | Enter and leave every room on every island at six hours of the day (546 visits), and use everything in them | Fixed |
+| G20 | Weapons cannot be sold or compared in shops | Shops are plain text lists | The shop shows what each weapon changes against the one in your hand, and buys the ones you do not want | Buy, compare and sell in the shop, check coin and bag after each | Fixed |
 | G21 | Guns missed anyone standing right in front of them, for you and for enemies | The shot was born beyond the target | A shot now sweeps the whole path from the shooter's body | Fire at touching distance with both guns | Fixed: no damage before |
 | G22 | Springing back out of a blow never counted as a perfect dodge | Only being hit while rolling was checked | A blow that would have landed an instant ago now counts | 14 enemy types, 6 dodges each | Fixed: 6 of 6 for 12 types. The golem's ground slam and the shark's charge need different timing |
 | G23 | Lunging enemies ended up inside you | Their step was a fixed length | A lunge stops in front of its target | Film of 18 enemy types | Fixed |
@@ -49,6 +49,12 @@ and drags at iPhone sizes. Nobody has playtested this build and it has not run o
 | G26 | A captain could heal back almost to full and drag the fight out | Mrs Quince could mend without limit in her second stage | She mends less each time, four times at most, and never past where that stage began | A fight of 231 seconds ended at 82% of her health before; 50 to 100 seconds now | Fixed |
 | G27 | Captain fights were over before you saw what they could do | Weapon upgrades grew faster than captains' health | Health now grows with level at the same rate, blows are a little lighter, and two hearts drop between stages | Automatic player: 11 to 28 seconds before, mostly 35 to 70 now. A person will take longer | Fixed |
 | G28 | Losing to a captain cut straight to black | No scene for it | The captain turns to you and has something to say first | Tested with Odalys Crake | Fixed |
+| G29 | On every island a path led to an empty spot | The viewpoint was a place on the map with nothing at it | Twelve landmarks, one an island. Each can be seen from far off, does something different once a day, and gives a lasting reward the first time | Walk up to all twelve, use each one, try again the same day | Fixed |
+| G30 | The practice dummy vanished in the middle of practice | It left after 25 seconds whatever you were doing | It stays as long as you keep hitting it and goes back to its post afterwards | Hit it steadily for a minute | Fixed: gone after 25 s before |
+| G31 | Guards could be placed in the sea or inside a building | They stood at fixed distances from the town centre | They take the nearest dry, open ground | Generate 20 worlds and check every post, door, stall and workplace can be reached on foot | Fixed |
+| G32 | Camp enemies stood in a row waiting for you | They had nothing to do until they saw you | They sit by the fire, eat, sharpen things and keep watch, get up when they see you, and go back if you leave | On all 24 camps: look on from outside their sight, walk in, walk away | Fixed: all sit down, all get up, all go back |
+| G33 | Camps and caves killed each other off before you arrived | People and wild animals placed together counted as enemies | Whoever lives in a place is on one side | Leave every camp and cave alone for 15 seconds and look for wounds | Fixed: 18 of 24 camps and 11 of 12 caves before, 0 now |
+| G34 | A blow could knock you out of the door and lose you a tavern fight | Touching the doorway counted as leaving | In a fight only walking at the door for half a second does | Knock the player into the doorway, then walk at it | Fixed |
 
 ## Animation
 
@@ -79,6 +85,8 @@ and drags at iPhone sizes. Nobody has playtested this build and it has not run o
 | U12 | Award banners covered the captain you were fighting | They appeared the moment they were earned | They wait until the fight or scene is over | Earn a title in a boss fight | Fixed |
 | U13 | The dots for a captain's stages did not follow the fight | The bar read a value under the wrong name | Reads the right one | Read off the bar at each stage of a fight | Fixed |
 | U14 | A captain's name card covered what they were saying on phones | Both were pinned to the same corner | Name on the left, words underneath | Checked at three phone sizes | Fixed |
+| U15 | 2 and 5 looked alike in headings and prices | The heading typeface draws them almost the same | Figures come from the text typeface | Compare all ten digits side by side | Fixed, checked by eye |
+| U16 | The controls stayed on screen round a conversation when the phone was sideways | Only the upright layout hid them | They are hidden in both | Talk to someone at 390x844 and 844x390 and look for overlaps | Fixed: none |
 
 ## Performance
 
@@ -98,12 +106,17 @@ and drags at iPhone sizes. Nobody has playtested this build and it has not run o
 | V1 | Pixels shimmer while walking | The picture is scaled by an uneven amount | Every art pixel now covers a whole number of screen pixels | Measured on an iPhone-sized screen | Fixed: 5.52 before, 3 now |
 | V2 | Names print over each other | No check for overlap | Names look for a free spot and the nearest one wins | Six people in one place, before and after | Fixed |
 | V3 | Nights are too dark on a phone | Light level tuned on a monitor | Moonlight is brighter and bluer, and lamps are warmer | Same street at one in the morning, before and after | Improved. Needs a look on a real phone outdoors |
-| V4 | Every town has the same layout | One template | | | Open |
+| V4 | Every town has the same layout | One template | Twelve towns, each laid out by hand with its own houses, streets and centrepiece | Generate 20 worlds and check every town for overlaps and blocked doors | Fixed |
 | V5 | Title text is hard to read over the sun | No backing | | | Open |
 | V6 | "How to fight" read as "How to Aght" | The heading font joins f and i into one shape | Joined letters are off | Screenshot | Fixed |
 | V7 | Striped grass, and a sea pattern that visibly repeated | Small tiles with straight-line noise | New textures from waves, with slow shadows several screens wide over the sea | Screenshots | Fixed |
 | V8 | Damage numbers covered each other and crew hits were as loud as yours | All were drawn at one size in one place | Your numbers push older ones up. Crew damage adds up in one small number | Film with three crewmates | Fixed |
 | V9 | Burn and bleed numbers piled up over the enemy | A new full-size number twice a second | One small running total at the shoulder | Checked on film | Fixed |
+| V10 | Buildings turned see-through with nobody behind them | The check used a box round the building, sky included | It checks the painted pixels | Walk past every side of a gabled house | Fixed |
+| V11 | The coast was a straight cut from grass to deep water in places | Paths and clearings pushed land out past the shallows | The sea always has a shallow edge | Count deep-water tiles touching land in 8 worlds | Fixed: 746 before, 0 now |
+| V12 | Every wood looked the same, with bare ground between the trees | One tree drawing in different colours | Eighteen kinds of tree, with grass, flowers, mushrooms and stones that suit the island | Look at a wood on all twelve islands | Fixed, checked by eye |
+| V13 | A camp was one flame, and a cave was a black hole in a grey ball | Placeholder drawings | Tents, fire, seats, flags and stores; rock mouths that suit the island, and a lit way out | Look at a camp, a cave and a hideout on several islands | Fixed, checked by eye |
+| V14 | The ship you board had a bare deck | Never drawn | Masts with rigging, guns, hatch, wheel, rope and shot | Look at a small and a large ship from end to end | Fixed, checked by eye |
 
 ## Fixed in the first version
 

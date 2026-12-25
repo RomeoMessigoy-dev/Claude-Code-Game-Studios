@@ -28,7 +28,9 @@ const STREAKS = [
 ];
 /** What the prompt for something nearby looks like. */
 const nearIcon = n =>
-  n.e
+  n.q && PLAY.ICON[n.q.act]
+    ? PLAY.ICON[n.q.act]
+    : n.e
     ? n.e.hurtE
       ? 'heart'
       : 'talk'
@@ -114,7 +116,7 @@ Object.assign(UI, {
     show(H.bbr.parentNode, br);
     if (br) {
       setB(H.bbr, p.br / 100);
-      setC(H.bbr.parentNode, 'rdy', p.br >= BREATH[G.breath].cost);
+      setC(H.bbr.parentNode, 'rdy', p.br >= breathCost());
     }
     const hh = hourOf(),
       nt = hh < 6 || hh > 19.5;
@@ -164,8 +166,12 @@ Object.assign(UI, {
       p = R.p;
     let a = '',
       b = '',
+      why = '',
       far = '';
-    if (T_) {
+    if (R.brawl) {
+      a = R.brawl.n;
+      b = R.brawl.rounds.length > 1 ? `Round ${Math.max(1, R.brawl.i + 1)} of ${R.brawl.rounds.length}` : `${R.brawl.left} still standing`;
+    } else if (T_) {
       a = T_.L.t;
       b = `${T_.got} of ${T_.L.n}, ${Math.ceil(T_.t)}s left`;
     } else if (R.raid) {
@@ -178,8 +184,10 @@ Object.assign(UI, {
       const t = R.z === WORLD && questTarget();
       if (t) {
         const d = hypot(t.x - p.x, t.y - p.y),
-          k = Math.round((Math.atan2(t.y - p.y, t.x - p.x) * 180) / Math.PI / 15) * 15;
-        if (d > 60) far = `<i style="transform:rotate(${k}deg)">${icon('charge')}</i><em>${d > 1600 ? (d / 1600).toFixed(1) + ' miles' : Math.round(d / 16) + ' paces'}</em>`;
+          k = Math.round((Math.atan2(t.y - p.y, t.x - p.x) * 180) / Math.PI / 15) * 15,
+          to = t.ship ? ' to your ship' : '';
+        if (d > 60) far = `<i style="transform:rotate(${k}deg)">${icon('charge')}</i><em>${d > 1600 ? (d / 1600).toFixed(1) + ' miles' : Math.round(d / 16) + ' paces'}${to}</em>`;
+        if (t.why && S && !b.includes(t.why)) why = t.why;
       }
     }
     show(e, !!a);
@@ -190,8 +198,8 @@ Object.assign(UI, {
       this.tOpen = R.t + 6;
     }
     setC(e, 'open', this.tHold || (this.tOpen > R.t && !(this.hot > 0)));
-    setC(e, 'must', !!(T_ || R.raid));
-    setH(e, `<b>${icon('quest')}<span>${esc(a)}</span></b><p>${esc(b)}</p>${far ? `<small>${far}</small>` : ''}`);
+    setC(e, 'must', !!(T_ || R.raid || R.brawl));
+    setH(e, `<b>${icon('quest')}<span>${esc(a)}</span></b><p>${esc(b)}</p>${why ? `<p class="why">${esc(why)}</p>` : ''}${far ? `<small>${far}</small>` : ''}`);
   },
   bossBar() {
     const H = this.h,
@@ -277,7 +285,7 @@ Object.assign(UI, {
                 lv >= 3 && ['Y', D.u.nm, 'peal', 1 - (p.ult || 0) / 100, EL[D.el].c],
               ]
             : []
-          ).concat([G.breath && ['H', BREATH[G.breath].n, 'breath', 1 - p.br / BREATH[G.breath].cost, '#c9f3ff']]).filter(Boolean),
+          ).concat([G.breath && ['H', BREATH[G.breath].n, 'breath', 1 - p.br / breathCost(), '#c9f3ff']]).filter(Boolean),
       e = this.h.skills;
     setH(e, kk.map(k => `<div style="--c:${k[4] || 'var(--paper)'}"><kbd>${k[0]}</kbd>${icon(k[2])}<span>${esc(k[1])}</span><u></u></div>`).join(''));
     kk.forEach((k, i) => {
@@ -288,6 +296,9 @@ Object.assign(UI, {
   },
   /** The round chart in the corner. Ground colours are worked out once per place. */
   mini() {
+    const inn = R.z.kind === 'room';
+    if (this.miniOff !== inn) $('radar').hidden = this.miniOff = inn;
+    if (inn) return;
     const c = this.h.mini,
       g = this.mg || (this.mg = c.getContext('2d')),
       z = R.z,
@@ -331,7 +342,7 @@ Object.assign(UI, {
       g.fillRect((M + dx - s / 2) | 0, (M + dy - s / 2) | 0, s, s);
     };
     for (const e of R.ents)
-      if (!e.dead && e !== R.p && !e.hidden)
+      if (!e.dead && e !== R.p && !e.hidden && !e.pet)
         dot(
           e.x,
           e.y,

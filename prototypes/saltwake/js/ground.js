@@ -279,6 +279,58 @@ const GROUND = (() => {
   /** Eight tones around a colour: shadows cool, lights warm. */
   const tones = c => Uint32Array.from([-0.5, -0.36, -0.22, -0.08, 0, 0.1, 0.22, 0.42].map(v => packC(v < 0 ? mixC(c, 0x1c1440, -v) : mixC(c, 0xfff0c8, v))));
   const LAVA = Uint32Array.from([0x3a1a26, 0x4a2028, 0x5a2226, 0x7a2c22, 0xb83a20, 0xe4572e, 0xff8f36, 0xffe08a].map(packC));
+  /* Laid paving. Each pattern takes a point in art pixels and answers with a tone, plus 8 when the second colour is wanted. */
+  const LAID = {
+    check(x, y) {
+      const a = x & 31,
+        b = y & 31,
+        c = ((x >> 5) + (y >> 5)) & 1 ? 8 : 0;
+      if (!a || !b) return 1 + c;
+      if (a === 1 || b === 1) return 5 + c;
+      return (hash2(x >> 1, y >> 1) > 0.94 ? 3 : 4) + c;
+    },
+    slab(x, y) {
+      const row = y >> 5,
+        o = row & 1 ? 24 : 0,
+        a = (x + o) % 48,
+        b = y & 31,
+        q = hash2(((x + o) / 48) | 0, row),
+        c = q > 0.62 ? 8 : 0;
+      if (a < 0 || !a || !b) return 1;
+      if (a === 1 || b === 1) return 6 + c;
+      if (a === 47 || b === 31) return 3 + c;
+      return (hash2(x, y >> 1) > 0.965 ? 3 : q < 0.2 ? 5 : 4) + c;
+    },
+    plate(x, y) {
+      const a = x & 31,
+        b = y & 31,
+        q = hash2(x >> 5, y >> 5);
+      if (!a || !b) return 0;
+      if (a === 1 || b === 1) return 6;
+      if ((a === 5 || a === 27) && (b === 5 || b === 27)) return 7;
+      if ((a === 6 || a === 28 || a === 5 || a === 27) && (b === 6 || b === 28)) return 1;
+      if (q > 0.55 && ((a + b) & 7) < 2 && a > 7 && a < 25 && b > 7 && b < 25) return 5;
+      return q < 0.3 ? 12 : 4;
+    },
+    diamond(x, y) {
+      const u = (x + y) & 31,
+        v = (x - y) & 31,
+        c = (((x + y) >> 5) + ((x - y) >> 5)) & 1 ? 8 : 0;
+      if (u < 1 || v < 1) return 1;
+      if (u === 2 || v === 30) return 6 + c;
+      return (hash2(x >> 1, y >> 1) > 0.93 ? 5 : 4) + c;
+    },
+    ring(x, y) {
+      const row = y >> 4,
+        o = row & 1 ? 12 : 0,
+        a = (x + o) % 24,
+        b = y & 15,
+        q = hash2(((x + o) / 24) | 0, row);
+      if (!a || !b) return 1;
+      if (a === 1 || b === 1) return 6;
+      return q > 0.8 ? 12 : q < 0.25 ? 5 : 4;
+    },
+  };
   function inks(p) {
     if (p.ink) return p.ink;
     const cobble = mixC(p.path, 0xffffff, 0.06);
@@ -297,6 +349,10 @@ const GROUND = (() => {
       ice: tones(0xa8d2e8),
       wall: tones(shade(p.rock, 0.06)),
       dark: tones(shade(p.rock, -0.6)),
+      soil: tones(mixC(p.path, 0x5a3b28, 0.62)),
+      t1: tones(rgb(p.tile ? p.tile[0] : mixC(p.path, 0xffffff, 0.12))),
+      t2: tones(rgb(p.tile ? p.tile[1] : p.path)),
+      lay: LAID[(p.tile && p.tile[2]) || 'slab'],
     });
   }
 
@@ -508,6 +564,7 @@ const GROUND = (() => {
             k = g[s];
             break;
           }
+          case T.BLD:
           case T.PATH:
             k = I.path[TEX.dirt[tx]];
             if (gt[q - W] === T.GND || gt[q - W * 2] === T.GND) k = I.path[2];
@@ -565,6 +622,29 @@ const GROUND = (() => {
           case T.CORAL: {
             const h = dn[q];
             k = h < 12 ? (h === 11 ? I.rock[7] : I.rock[TEX.face[tx] + 1]) : I.rock[Math.max(0, TEX.rock[tx] - 2)];
+            break;
+          }
+          case T.TILE: {
+            const s = I.lay(px, py);
+            k = (s > 7 ? I.t2 : I.t1)[s & 7];
+            // a kerb where the paving stops
+            if (b !== T.TILE && b !== T.STEP && b !== T.BLD) k = I.t1[1];
+            else if (gt[q + W * 2] !== T.TILE && gt[q + W * 2] !== T.STEP && gt[q + W * 2] !== T.BLD) k = I.t1[6];
+            else if (l !== T.TILE || r !== T.TILE) k = I.t1[l === T.BLD || r === T.BLD ? 4 : 2];
+            break;
+          }
+          case T.STEP: {
+            const s = py & 7;
+            k = I.stone[s === 0 ? 7 : s === 1 ? 6 : s < 5 ? 4 : s < 7 ? 2 : 0];
+            if (l !== T.STEP || r !== T.STEP) k = I.stone[1];
+            break;
+          }
+          case T.FIELD: {
+            const s = (py + ((nz(N1, x, y) * 2) | 0)) & 15,
+              h = hash2(px >> 1, py >> 1);
+            k = I.soil[s < 2 ? 1 : s < 4 ? 3 : s < 7 ? 5 : s < 9 ? 6 : s < 12 ? 4 : 2];
+            if (h > 0.93) k = I.soil[h > 0.965 ? 6 : 1];
+            if (gt[q - W * 2] !== T.FIELD) k = I.soil[1];
             break;
           }
           case T.RAIL:
@@ -761,6 +841,7 @@ const GROUND = (() => {
   }
   /** Draw the ground that is in view. New tiles are painted a little at a time, ahead of need. */
   function draw(g, z, x0, y0, w, h) {
+    if (z.kind === 'room') return INDOORS.draw(g, z, x0, y0, w, h);
     const wetZone = z.kind === 'world' || z.kind === 'deck',
       t = R.t,
       rough = wetZone ? seaWx() * R.wxAmt : 0;
@@ -861,18 +942,13 @@ const GROUND = (() => {
   return { draw, drawSea, paint, TEX, tones, inks, tileNoise };
 })();
 
+/** How badly raiders have left a building: 0 whole, 2 a wreck. */
+const dmgOf = p => (G && G.isl[p.isl] ? clamp(Math.ceil((G.isl[p.isl].dmg || 0) * 2.4 - (p.i % 3) * 0.4), 0, 2) : 0);
 /** Sprite for a prop, honouring raid damage on houses. */
 function propSprite(p) {
-  if (p.k === 'house')
-    return houseSprite(ISLES[p.isl].st, p.w, p.seed, G ? clamp(Math.ceil((G.isl[p.isl].dmg || 0) * 2.4 - (p.seed % 3) * 0.4), 0, 2) : 0);
-  if (p.k === 'tree') return prop('t' + p.tt + p.v + '|' + p.c, () => TREE[p.tt](p.v, p.c));
-  if (p.k === 'mast')
-    return prop('mast', () => {
-      P.limb(FX, FY, FX, FY - 92, 8, 5, 0x6b4a33);
-      P.limb(FX - 40, FY - 70, FX + 40, FY - 70, 4, 4, 0x5a3b28);
-      for (let i = 0; i < 16; i++) P.limb(FX - 38, FY - 68 + i, FX + 38, FY - 68 + i, 1, 1, i % 6 ? 0xf0e6cc : 0xd9cba8);
-    });
-  if (p.k === 'dig') return prop('dig', PROP.mound);
-  if (p.k === 'chest' && G && G.done[p.id]) return prop('chestO', PROP.chestO);
-  return prop(p.k + '|' + (p.v || 0) + '|' + (p.c || 0), () => (PROP[p.k] || PROP.rock)(p.v || 0, p.c === undefined ? 0x7d7f8c : rgb(p.c)));
+  if (p.k === 'bld') return TOWNS.paint(p, p.isl, dmgOf(p));
+  if (THING[p.k]) return THING[p.k].art(p);
+  if (TOWNS.MARK[p.k]) return TOWNS.MARK[p.k](p, p.isl, 0);
+  if (p.k === 'tree') return WILD.tree(p);
+  return THING.rock.art(p);
 }

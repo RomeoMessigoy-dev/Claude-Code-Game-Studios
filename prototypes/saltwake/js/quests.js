@@ -662,7 +662,7 @@ function questSpawn(isl) {
     if (S && S.sp && S.sp.isl === isl && !R.ents.some(e => e.tag === S.sp.tag)) {
       const c = WORLD.info[isl].camps[strHash(id) % 2],
         lv = Math.max(ISLES[isl].lvl, G.lvl) + 1,
-        e = spawnFoe(S.sp.type, c.x + 40, c.y + 30, lv, { elite: 1, name: S.sp.name, tag: S.sp.tag });
+        e = lair(spawnFoe(S.sp.type, c.x + 40, c.y + 30, lv, { elite: 1, name: S.sp.name, tag: S.sp.tag }));
       e.hp = e.max *= 1.7;
     }
   }
@@ -672,39 +672,142 @@ function tagKilled(v) {
   quest('tag', { tag: v.tag });
   if (/^cb\./.test(v.tag)) toast('The deep place is quiet now');
 }
-/** Marker for the tracked quest. */
-function questTarget() {
+/** Every island has one place offshore where bubbles rise in a ring. It is always the same one. */
+function diveRing(id) {
+  const I = WORLD.info[id];
+  if (!I.ring) {
+    const s = I.spots.ship,
+      a = Math.atan2(s.y - I.cy, s.x - I.cx),
+      r = RNG(strHash('ring' + id) ^ G.seed),
+      k = r.chance(0.5) ? 1 : -1;
+    I.ring = freeSpot(WORLD, s.x + Math.cos(a + k * 0.7) * 260, s.y + Math.sin(a + k * 0.7) * 260, 'ship', 400);
+    I.ring.isl = id;
+  }
+  return I.ring;
+}
+/** Where you are on the great map, wherever you are. */
+const mapPos = () => (R.z === WORLD ? (R.sail ? G.ship : R.p) : R.back && R.back.x ? R.back : G.ship);
+const known = k => G.isl[k].spot || G.isl[k].seen;
+/** Whose ship does an open quest step need? */
+const wantedShip = () => {
+  for (const id of qActive()) {
+    const S = qDef(id).s[G.quests[id].s];
+    if (S && /^(sink|boarded)$/.test(S.ev)) return (S.m && S.m.fac) || 'pirate';
+  }
+};
+/** The place a step wants, and why: {x, y, isl, sea (needs a ship), why}. Steps that can be done anywhere point to the nearest place. */
+function questPlace(id, Q, S) {
+  const P = mapPos(),
+    info = k => WORLD.info[k],
+    mid = k => ({ x: info(k).cx, y: info(k).cy }),
+    best = (L, at, cost = () => 0) => {
+      let b = null,
+        bd = 1e9;
+      for (const q of L) {
+        const p = at(q),
+          d = p ? hypot(p.x - P.x, p.y - P.y) + cost(q) : 1e9;
+        if (d < bd) {
+          bd = d;
+          b = q;
+        }
+      }
+      return b;
+    },
+    seen = L => L.filter(k => known(k) || !ISLES[k].hidden),
+    ring = () => {
+      const k = best(seen(ISL).filter(q => known(q)), diveRing) || G.home,
+        r = diveRing(k);
+      return { x: r.x, y: r.y, isl: k, sea: 1, why: `The nearest sunken ring is off ${ISLES[k].n}` };
+    },
+    verse = () => {
+      const k = best(
+        seen(ISL).filter(q => info(q).spots.verse && !G.verses.includes(ISL.indexOf(q))),
+        q => info(q).spots.verse,
+      );
+      return k && { x: info(k).spots.verse.x, y: info(k).spots.verse.y, isl: k, why: `There is a humming stone on ${ISLES[k].n}` };
+    },
+    captain = () => {
+      const k = best(
+        seen(ISL).filter(q => ISLES[q].boss && info(q).spots.arena && !(G.boss[ISLES[q].boss] || {}).beat),
+        q => info(q).spots.arena,
+        q => Math.max(0, ISLES[q].lvl - G.lvl - 1) * 900,
+      );
+      return k && { x: info(k).spots.arena.x, y: info(k).spots.arena.y, isl: k, why: `${known(k) ? BOSS[ISLES[k].boss].n : 'Somebody loud'} holds ${ISLES[k].n}, level ${ISLES[k].lvl}` };
+    },
+    camp = k => {
+      const c = info(k).camps && info(k).camps[0];
+      return c && { x: c.x, y: c.y, isl: k, why: `The camps on ${ISLES[k].n} are never short of volunteers` };
+    },
+    here = R.isl && info(R.isl) ? R.isl : best(mainIsl, mid);
+  switch (S.ev) {
+    case 'sail':
+      return { x: G.ship.x, y: G.ship.y, why: 'Your ship is where you left it' };
+    case 'dive':
+      return ring();
+    case 'chest':
+      if (S.m && S.m.id) break;
+      if (R.z.kind === 'reef') return null;
+      return ring();
+    case 'sink':
+    case 'boarded': {
+      const f = S.m && S.m.fac,
+        v = best(G.fleet.filter(q => !q.gone && !q.sinking && (!f || q.fac === f)), q => q);
+      return v && { x: v.x, y: v.y, sea: 1, v, why: `${f ? FAC[f].n : 'A'} ship on the water: the ${v.n}` };
+    }
+    case 'verse':
+      return verse();
+    case 'fog':
+      if (G.flags.fogOpen) break;
+      return G.verses.length < 5 ? verse() || captain() : captain() || verse();
+    case 'recruit': {
+      const e = R.ents.find(q => q.rid && !q.gone);
+      if (e) return { x: e.x, y: e.y, isl: R.isl, why: `${e.n} is looking for a ship` };
+      const c = best(
+        Object.keys(CREW).filter(q => info(CREW[q].isl) && (known(CREW[q].isl) || !ISLES[CREW[q].isl].hidden) && !G.crew.find(w => w.id === q) && !G.done['left.' + q]),
+        q => mid(CREW[q].isl),
+      );
+      if (!c) return null;
+      const p = info(CREW[c].isl).spots.town || mid(CREW[c].isl);
+      return { x: p.x, y: p.y, isl: CREW[c].isl, why: `Someone on ${ISLES[CREW[c].isl].n} is looking for a ship` };
+    }
+    case 'boss': {
+      const w = S.m && S.m.id;
+      if (!w) return captain();
+      const k = ISL.find(q => ISLES[q].boss === w);
+      if (!k || (ISLES[k].hidden && !known(k))) return null;
+      const p = info(k).spots.arena || mid(k);
+      return { x: p.x, y: p.y, isl: k, why: `${BOSS[w].n}, ${ISLES[k].n}` };
+    }
+  }
+  const isl = S.go || (S.m && S.m.isl) || (S.sp && S.sp.isl) || Q.isl;
+  if (isl && info(isl)) {
+    const I = info(isl);
+    let p = I.spots.town || mid(isl);
+    if (S.spot && I.spots[S.spot]) p = I.spots[S.spot];
+    else if (S.sp) p = I.camps[strHash(id) % 2];
+    else if (/^(kill|hit|parry|dodge)$/.test(S.ev)) p = I.camps[0];
+    return { x: p.x, y: p.y, isl, why: ISLES[isl].n };
+  }
+  const T_ = info(here).spots.town;
+  if (S.ev === 'talk') return T_ && { x: T_.x, y: T_.y, isl: here, why: `${ISLES[here].n} is full of people` };
+  if (S.ev === 'trial') return T_ && { x: T_.x + 70, y: T_.y + 44, isl: here, why: `A master teaches on the square of ${ISLES[here].n}, by day` };
+  if (/^(kill|hit|parry|dodge|tag)$/.test(S.ev)) return camp(here) || camp(best(mainIsl, mid));
+  return null;
+}
+/**
+ * Marker for the tracked quest. On foot, a place that needs a ship is marked by your own ship; `far` gives the place itself.
+ */
+function questTarget(far) {
   const id = G.track,
     q = id && G.quests[id];
   if (!q || q.done) return null;
   const Q = qDef(id),
-    S = Q.s[q.s];
+    S = Q && Q.s[q.s];
   if (!S) return null;
-  const isl = S.go || (S.m && S.m.isl) || (S.sp && S.sp.isl) || Q.isl;
-  if (isl && WORLD.info[isl]) {
-    const I = WORLD.info[isl];
-    let p = I.spots.town || I;
-    if (S.spot) p = I.spots[S.spot];
-    else if (S.sp) p = I.camps[strHash(id) % 2];
-    else if (S.ev === 'kill') p = I.camps[0];
-    else if (S.ev === 'boss') p = I.spots.arena;
-    return { x: p.x, y: p.y, isl };
-  }
-  const h = R.isl || G.home,
-    I = WORLD.info[h];
-  if (S.ev === 'sail') return { x: G.ship.x, y: G.ship.y };
-  if (S.ev === 'talk' || S.ev === 'trial') return S.ev === 'talk' ? I.spots.town : { x: I.spots.town.x + 70, y: I.spots.town.y + 44 };
-  if (S.ev === 'verse' && I.spots.verse && !G.verses.includes(ISL.indexOf(h))) return I.spots.verse;
-  if (S.ev === 'boss') {
-    const b = ISLES[h].boss;
-    if (b && !(G.boss[b] || {}).beat) return I.spots.arena;
-  }
-  if (S.ev === 'kill') return I.camps[0];
-  if (S.ev === 'recruit') {
-    const e = R.ents.find(e => e.rid);
-    if (e) return e;
-  }
-  return null;
+  const t = questPlace(id, Q, S);
+  if (!t || far || R.sail || R.z !== WORLD) return t;
+  if (t.sea || (t.isl && R.isl && t.isl !== R.isl)) return { x: G.ship.x, y: G.ship.y, ship: 1, isl: t.isl, why: t.why };
+  return t;
 }
 /** Daily jobs on an island's board, mixed by who runs the place. */
 function boardJobs(isl) {

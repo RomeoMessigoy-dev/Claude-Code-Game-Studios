@@ -102,10 +102,24 @@ Object.assign(UI, {
       D = ISLES[id],
       bo = D.boss && G.boss[D.boss],
       I = WORLD.info[id],
-      ch = I.chests ? I.chests.length : 0;
+      had = k => (G.done[k] ? 1 : 0),
+      box = WORLD.props.filter(p => p.isl === id && p.act === 'chest').map(p => p.id).concat(I.spots.cave ? [id + '.cave', id + '.side'] : []),
+      stone = WORLD.props.find(p => p.isl === id && p.act === 'verse'),
+      land = WILD.LAND[id],
+      seek = !s.seen
+        ? ''
+        : `<ul class="seek">${[
+            box.length && ['bag', `${box.filter(had).length} of ${box.length} chests`, box.every(had)],
+            I.digs.length && ['dig', `${I.digs.filter(d => had(d.id)).length} of ${I.digs.length} buried`, I.digs.every(d => had(d.id))],
+            stone && ['breath', G.verses.includes(stone.v) ? 'Stone read' : 'A stone, unread', G.verses.includes(stone.v)],
+            land && ['eye', had('land.' + id) ? land.n : 'A landmark, unseen', had('land.' + id)],
+          ]
+            .filter(Boolean)
+            .map(([i, t, ok]) => `<li class="${ok ? 'ok' : ''}">${icon(i)}<span>${esc(t)}</span></li>`)
+            .join('')}</ul>`;
     return `<div class="it"><div class="ti"><b>${D.n}</b><span class="tag" style="--c:${D.lvl > G.lvl + 4 ? '#ff9d86' : D.lvl > G.lvl ? '#ffce5a' : '#7fd18b'}">Level ${D.lvl}</span></div><p>${esc(D.cul)}</p><p class="dim"><i class="flag" style="background:${FAC[s.own].c}"></i>Held by ${FAC[s.own].n}, garrison ${Math.round(s.str)}${s.dmg > 0.1 ? `, ${s.dmg > 0.6 ? 'badly' : 'partly'} damaged` : ''}${s.raid ? '. <b class="warn">Under attack</b>' : ''}</p>${
       D.boss ? `<p class="dim">${icon('finish')} ${bo && bo.beat ? `${BOSS[D.boss].n}: ${bo.fate === 'claim' ? 'taken' : 'beaten, at large'}` : s.seen ? `${BOSS[D.boss].n} rules here` : 'Somebody dangerous rules here'}</p>` : ''
-    }${ch ? '' : ''}</div>`;
+    }${seek}</div>`;
   },
   d_map(b) {
     const c = b.querySelector('#map'),
@@ -184,11 +198,12 @@ Object.assign(UI, {
         const S = G.quests[q],
           Q = qDef(q),
           s = Q.s[S.s],
-          on = G.track === q && !S.done;
+          on = G.track === q && !S.done,
+          at = on && s && questTarget(1);
         return `<details class="it ${on ? 'on' : ''}" data-k="q${q}" ${on ? 'open' : ''}><summary><b>${esc(Q.n)}</b><small>${K[Q.k] || ''}${S.done ? '' : `, step ${Math.min(S.s + 1, Q.s.length)} of ${Q.s.length}`}</small></summary><p>${esc(Q.d)}</p>${
           S.done
             ? `<p class="dim">${Q.choice && S.pick !== undefined ? esc(Q.choice.o[S.pick][1]) : 'Done.'}</p>`
-            : `<p class="goal">${icon('quest')}${s ? esc(s.d) + (s.n > 1 ? ` (${S.c}/${s.n})` : '') : 'A decision is waiting for you ashore'}</p><button class="${on ? 'on' : ''}" data-a="track:${q}">${on ? 'Following this' : 'Follow this'}</button>`
+            : `<p class="goal">${icon('quest')}${s ? esc(s.d) + (s.n > 1 ? ` (${S.c}/${s.n})` : '') : 'A decision is waiting for you ashore'}</p>${at && at.why ? `<p class="dim">${esc(at.why)}.</p>` : ''}<button class="${on ? 'on' : ''}" data-a="track:${q}">${on ? 'Following this' : 'Follow this'}</button>`
         }</details>`;
       };
     const a = L.filter(q => !G.quests[q].done).sort((x, y) => (y === G.track) - (x === G.track)),
@@ -291,7 +306,15 @@ Object.assign(UI, {
   },
   p_gear() {
     const o = G.weps.map((w, i) => i).sort((a, b) => (G.eq.includes(b) ? 9 : 0) + WEAPONS[G.weps[b].id].gr - (G.eq.includes(a) ? 9 : 0) - WEAPONS[G.weps[a].id].gr);
-    return `<p class="dim">Carry two and change between them in a fight. Smiths in town improve them.</p><div class="cols">${o
+    // what you have eaten, been given or been struck by, and how much longer it lasts
+    const left = t => `${Math.max(1, Math.ceil(t - G.time))} h`,
+      up = q => q[0].toUpperCase() + q.slice(1),
+      on = [
+        G.meal && G.meal.t > G.time && ['heart', up(G.meal.n), MEAL[G.meal.k][1], left(G.meal.t)],
+        G.boon && G.boon.t > G.time && ['buff', up(BOON[G.boon.k][0]), BOON[G.boon.k][1], left(G.boon.t)],
+        G.flame > G.time && ['sun', 'A lantern flame', 'buried things glow for you', left(G.flame)],
+      ].filter(Boolean);
+    return `${on.length ? `<ul class="fx">${on.map(([i, a, b, c]) => `<li>${icon(i)}<span><b>${esc(a)}</b>${esc(b)}</span><em>${c}</em></li>`).join('')}</ul>` : ''}<p class="dim">Carry two and change between them in a fight. Smiths in town improve them.</p><div class="cols">${o
       .map(i => {
         const e = G.eq.indexOf(i);
         return this.wepCard(
@@ -525,7 +548,7 @@ function drawChart(c, V, sel) {
   const X = x => (x / 16 - V.ox) * f,
     Y = y => (y / 16 - V.oy) * f,
     lab = (s, x, y, col = '#fff', sz = 13) => {
-      g.font = `700 ${sz}px "Pixelify Sans",monospace`;
+      g.font = `700 ${sz}px "Pixelify Sans","Atkinson Hyperlegible",sans-serif`;
       g.textAlign = 'center';
       g.lineWidth = 4;
       g.lineJoin = 'round';
@@ -565,7 +588,53 @@ function drawChart(c, V, sel) {
       g.fillStyle = FAC[v.fac].c;
       g.fillRect(X(v.x) - 3, Y(v.y) - 3, 6, 6);
     }
-  const q = questTarget();
+  // the rings where a dive is worth the breath
+  g.lineWidth = 2;
+  for (const id of ISL)
+    if (known(id)) {
+      const r = diveRing(id);
+      for (const [c, k] of [
+        ['#0d2230', 5.5],
+        ['#d8f6f2', 4.5],
+        ['#d8f6f2', 1.5],
+      ]) {
+        g.strokeStyle = c;
+        g.beginPath();
+        g.ellipse(X(r.x), Y(r.y), k, k * 0.75, 0, 0, TAU);
+        g.stroke();
+      }
+    }
+  // the one thing on each island worth walking to, once you have
+  for (const id in WILD.LAND)
+    if (G.done['land.' + id]) {
+      const s = z.info[id].spots.look,
+        a = X(s.x),
+        b = Y(s.y);
+      for (const [c, k] of [
+        ['#0d2230', 7],
+        ['#ffe9a0', 4.5],
+      ]) {
+        g.fillStyle = c;
+        g.beginPath();
+        g.moveTo(a, b - k);
+        g.lineTo(a + k, b);
+        g.lineTo(a, b + k);
+        g.lineTo(a - k, b);
+        g.fill();
+      }
+      if (V.z > 3) lab(WILD.LAND[id].n, a, b - 11, '#ffe9a0', 12);
+    }
+  if (R.mark && R.mark.x) {
+    const a = X(R.mark.x),
+      b = Y(R.mark.y);
+    g.fillStyle = '#0d2230';
+    g.fillRect(a - 2, b - 21, 4, 22);
+    g.fillRect(a, b - 21, 17, 13);
+    g.fillStyle = '#ff8a5c';
+    g.fillRect(a + 2, b - 19, 13, 9);
+    if (R.mark.n && V.z > 1.6) lab(R.mark.n, a, b + 15, '#ffb08a', 12);
+  }
+  const q = questTarget(1);
   if (q) {
     g.strokeStyle = '#ffe08a';
     g.lineWidth = 3;

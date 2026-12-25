@@ -1,7 +1,7 @@
 /* PROTOTYPE - NOT FOR PRODUCTION
    Saltwake actors: player control, crew, townsfolk, rival. */
 'use strict';
-const curWep = () => WEAPONS[(G.weps[G.eq[G.cur]] || G.weps[0]).id];
+const curWep = () => (R.bare ? WEAPONS.wraps : WEAPONS[(G.weps[G.eq[G.cur]] || G.weps[0]).id]);
 const curWepS = () => G.weps[G.eq[G.cur]] || G.weps[0];
 const attachG = () => {
   Object.defineProperty(G, 'wk', { value: () => (curWep().k === 'staff' ? 'spear' : curWep().k), enumerable: false, configurable: true });
@@ -9,7 +9,7 @@ const attachG = () => {
 const hasRole = r => G.crew.some(c => (CREW[c.id] ? CREW[c.id].role === r && !c.away : c.role === r && !c.away));
 const crewDef = c => CREW[c.id] || c.def;
 const hereIsl = () => R.isl || (R.z && R.z.isle) || null;
-const inTown = () => R.z.kind === 'world' && R.isl && !ISLES[R.isl].small && dist(R.p, WORLD.info[R.isl].spots.town) < 190;
+const inTown = () => R.z.kind === 'room' || (R.z.kind === 'world' && R.isl && !ISLES[R.isl].small && dist(R.p, WORLD.info[R.isl].spots.town) < 190);
 
 /** Recompute the player's numbers from level, gear, mastery, shard and crew. */
 function derive() {
@@ -20,8 +20,13 @@ function derive() {
     sh = G.shard && G.shards[G.shard];
   let hp = TUNE.hp(G.lvl) * (1 + (G.flags.hpUp || 0) * 0.06),
     at = TUNE.atk(G.lvl) * W.dmg * (1 + up * 0.08) * (1 + m * 0.025);
+  if (R.bare) at = TUNE.atk(G.lvl) * (1 + m * 0.025);
   if (hasRole('Cook')) hp *= 1.1;
   if (hasRole('Duellist')) at *= 1.06;
+  if (fed('brinehook')) hp *= 1.1;
+  if (fed('kettledrum')) at *= 1.08;
+  if (boon('hollowpine')) hp *= 1.12;
+  if (boon('kettledrum')) at *= 1.12;
   if (G.shard === 'ursine') hp *= 1.15;
   if (G.shard === 'mirror') hp *= 0.9;
   if (sh && sh.lv >= 10) {
@@ -35,7 +40,7 @@ function derive() {
   p.lvl = G.lvl;
   p.haste0 = W.spd * (W.sp === 'quick' ? 1.05 : 1);
   if (!(p.hasteT > 0)) p.haste = p.haste0;
-  p.crit = 0.06 + m * 0.008;
+  p.crit = 0.06 + m * 0.008 + (fed('vireglass') ? 0.06 : 0);
   p.n = G.name;
   if (!p.form) {
     const w = W.look;
@@ -46,7 +51,7 @@ function derive() {
 }
 function gainBreath(v) {
   const p = R.p;
-  p.br = clamp((p.br || 0) + v * (hasRole('Musician') ? 1.3 : 1) * (G.shard === 'frostwork' && R.wx.k === 'heat' ? 0.7 : 1), 0, TUNE.breathMax);
+  p.br = clamp((p.br || 0) + v * (hasRole('Musician') ? 1.3 : 1) * (fed('lanternfen') ? 1.25 : 1) * (G.shard === 'frostwork' && R.wx.k === 'heat' ? 0.7 : 1), 0, TUNE.breathMax);
 }
 /** Mastery grows from use, never from menus. */
 function useXp(k, v) {
@@ -109,7 +114,7 @@ function awaken() {
   });
 }
 function giveXp(v) {
-  v = Math.round(v * (G.shard === 'inkwell' ? 1.2 : 1));
+  v = Math.round(v * (G.shard === 'inkwell' ? 1.2 : 1) * (fed('hollowpine') ? 1.1 : 1));
   G.xp += v;
   let up = 0;
   while (G.xp >= TUNE.xp(G.lvl) && G.lvl < 50) {
@@ -126,7 +131,9 @@ function giveXp(v) {
     for (const c of G.crew) c.lv = Math.max(c.lv, G.lvl - 3);
   }
 }
-const coinMul = () => (hasRole('Quartermaster') ? 1.2 : 1) * (G.shard === 'magpie' ? 1.25 : 1);
+const coinMul = () => (hasRole('Quartermaster') ? 1.2 : 1) * (G.shard === 'magpie' ? 1.25 : 1) * (fed('orchardback') ? 1.1 : 1) * (boon('tombola') ? 1.2 : 1);
+/** What the breath you have learned takes out of you. */
+const breathCost = () => BREATH[G.breath].cost * (boon('thistledown') ? 0.75 : 1);
 function giveCoin(v) {
   v = Math.round(v * coinMul());
   G.coin += v;
@@ -312,7 +319,7 @@ function playerGround(p, dt, tile, deep, reef) {
     }
     if (often(9, dt)) part(p.x + rnd.r(-6, 6), p.y, 0, { c: '#e4f6f2', vz: 30, l: 0.3 });
   } else if (p.stamT > 0) p.stamT -= dt;
-  else p.stam = Math.min(100, p.stam + TUNE.stamRegen * (p.st === 'guard' ? 0.3 : p.tired ? 0.8 : 1) * dt);
+  else p.stam = Math.min(100, p.stam + TUNE.stamRegen * (p.st === 'guard' ? 0.3 : p.tired ? 0.8 : 1) * (fed('thistledown') ? 1.2 : 1) * (G.flags.blanket ? 1.1 : 1) * dt);
   if (p.tired && p.stam > 30) p.tired = 0;
   if (reef) {
     p.air = (p.air === undefined ? 100 : p.air) - (G.shard === 'undertow' ? 0.75 : 1.5) * dt;
@@ -438,6 +445,7 @@ function updPlayer(p, dt) {
     puff(p.x, p.y, '#fff');
     derive();
   }
+  if (p.act && (mvv.m > 0.2 || p.st !== 'idle')) p.act = null;
   for (const k in p.cd) if (p.cd[k] > 0) p.cd[k] -= dt;
   if (R.comboT > 0 && (R.comboT -= dt) <= 0) R.combo = 0;
   if (R.windT > 0) R.windT -= dt;
@@ -599,6 +607,7 @@ function movePlayer(p, dt, mvv, o) {
       (o.deep ? 0.6 : o.water ? 0.85 : o.tile === T.SHAL && p.z <= 0 ? 0.8 : 1) *
       (p.fx.slow > 0 ? 0.6 : 1) *
       (p.form === 'heron' ? 1.35 : 1) *
+      (fed('tombola') ? 1.07 : 1) *
       (R.set && R.set.slow !== undefined ? R.set.slow : 1) *
       mvv.m
     : 0;
@@ -629,7 +638,7 @@ function castShard(p, m, k, mvv) {
     if (mm.rg && /zone|circle|arc/.test(mm.k)) mm.rg *= 1.25;
   }
   startMove(p, mm, t && dist(p, t) < 200 ? t : null);
-  p.cd[k] = m.cd * (aw ? 0.8 : 1) * (G.shard === 'kiln' && /rain|storm/.test(R.wx.k) ? 1.35 : 1);
+  p.cd[k] = m.cd * (aw ? 0.8 : 1) * (fed('toll') ? 0.9 : 1) * (G.shard === 'kiln' && /rain|storm/.test(R.wx.k) ? 1.35 : 1);
   shardXp(0.8);
   useNote(m.nm, EL[m.el].c);
 }
@@ -667,11 +676,11 @@ function useBreath(p) {
     toast('No breath learned. Masters live in the towns.');
     return;
   }
-  if (p.br < B_.cost) {
+  if (p.br < breathCost()) {
     toast('Not enough breath: parry and dodge to earn it');
     return;
   }
-  p.br -= B_.cost;
+  p.br -= breathCost();
   const adv = (G.mast.breath | 0) >= 5;
   Snd.play('hush');
   useNote(B_.n, '#c9f3ff');
@@ -927,186 +936,22 @@ function recruit(id, def) {
   addNews('recruit', { who: (CREW[id] || def).n });
 }
 
-/* ---------- townsfolk ---------- */
-const JOBS = ['merchant', 'smith', 'fisher', 'porter', 'tailor', 'doctor', 'gossip', 'child', 'elder', 'sailor', 'master'];
-const TRAIT = ['cheery', 'gruff', 'timid', 'nosy', 'proud'];
-/** Deterministic resident i of an island; memory lives in G.npc under the same key. */
-function npcDef(id, i) {
-  const D = ISLES[id],
-    r = RNG(strHash(id + i) ^ 99),
-    k = id + '.' + i,
-    job = JOBS[i],
-    skin = r.pick(['#f0c9a4', '#c98d5e', '#8a5636', '#5a3524', '#e0b088']);
-  return {
-    k,
-    i,
-    isl: id,
-    n: D.names[i % D.names.length] + (i >= D.names.length ? ' ' + r.pick(['Senior', 'the Younger', 'Two']) : ''),
-    job,
-    trait: r.pick(TRAIT),
-    friend: (i + 1 + r.i(0, 3)) % JOBS.length,
-    foe: (i + 5 + r.i(0, 3)) % JOBS.length,
-    look: OF({
-      skin,
-      hair: r.pick(HAIRS),
-      hairC: r.pick(['#1f1a28', '#6b3f2a', '#b5452c', '#e0c070', '#cfd6e0', D.st.roofC]),
-      outfit: r.pick(['shirt', 'vest', 'wrap', 'stripes', 'long coat']),
-      topC: r.pick([D.st.roofC, D.st.wallC, '#6f8f9a', '#a85a4a', '#7a8f5a']),
-      top2: r.pick(['#f3ead6', D.path, '#4a4458']),
-      hat: r.pick(['none', 'none', 'none', 'bandana', 'beanie', 'souwester', 'feather cap']),
-      hatC: r.pick([D.st.roofC, '#5a4a6a', '#c9a24a']),
-      beard: r.chance(0.25) ? r.pick(BEARDS) : 'none',
-      face: r.pick(FACES),
-      skirt: r.chance(0.35),
-      scale: job === 'child' ? 0.74 : 1,
-      headS: job === 'child' ? 1.15 : 1,
-      acc: r.pick(['none', 'none', 'scarf', 'earring', 'spectacles']),
-      accC: D.st.roofC,
-    }),
-  };
+/** People who share a camp or a cave with animals do not fight them: whoever lives there is on one side. */
+const lair = e => {
+  e.team = 'lair';
+  return e;
+};
+/** Give somebody a place to be, and something to do there until they see you. */
+function restAt(e, x, y, act, f) {
+  lair(e);
+  const beast = !e.look,
+    q = solid(R.z, x, y, 'walk') ? e : { x, y };
+  e.x = e.hx = q.x;
+  e.y = e.hy = q.y;
+  e.rest = beast ? 'none' : act;
+  e.restF = f;
+  e.f = f;
 }
-const npcMem = k => G.npc[k] || (G.npc[k] = { met: 0, rel: 0 });
-/** Where a resident should be at a given hour. */
-function npcPlace(d, S, houses, h) {
-  const T_ = S.town,
-    ho = houses[d.i % houses.length],
-    home = ho ? { x: ho.x, y: ho.y + 9 } : T_;
-  if (h < 6 || h >= 22) return d.job === 'sailor' ? { x: S.dock.x - 8, y: S.dock.y, a: 'idle' } : Object.assign({ hide: 1 }, home);
-  const pl = { x: T_.x + Math.cos(d.i * 1.9) * 48, y: T_.y + Math.sin(d.i * 1.9) * 34 + 6, a: 'talk' };
-  if (h >= 17) return pl;
-  if (h < 8) return Object.assign({ a: 'idle' }, home);
-  switch (d.job) {
-    case 'merchant':
-      return { x: S.shop.x, y: S.shop.y + 10, a: 'talk' };
-    case 'smith':
-      return { x: S.smith.x - 14, y: S.smith.y + 4, a: 'work' };
-    case 'fisher':
-    case 'sailor':
-      return { x: S.dock.x + (d.i % 2 ? 10 : -10), y: S.dock.y + (d.job === 'sailor' ? -12 : 10), a: 'idle' };
-    case 'porter':
-      return {
-        x: lerp(T_.x, S.dock.x, (Math.sin(R.t * 0.12 + d.i) + 1) / 2),
-        y: lerp(T_.y, S.dock.y, (Math.sin(R.t * 0.12 + d.i) + 1) / 2),
-        a: 'idle',
-      };
-    case 'child':
-      return { x: T_.x + Math.cos(R.t * 0.3 + d.i) * 70, y: T_.y + Math.sin(R.t * 0.3 + d.i) * 50, a: 'idle' };
-    case 'master':
-      return { x: T_.x + 70, y: T_.y + 44, a: 'guard' };
-    default:
-      return h > 12 && h < 14 ? pl : Object.assign({ a: 'work' }, home);
-  }
-}
-/** Someone who is finished here walks off and is gone. */
-function leaveScene(e) {
-  e.kind = 'npc';
-  e.team = 'neutral';
-  e.job = 'leaving';
-  e.st = 'idle';
-  e.pose = null;
-  e.act = null;
-  e.life = 7;
-}
-function aiNpc(e, dt) {
-  if (e.st === 'down') return;
-  if (e.job === 'leaving') {
-    const a = angTo(R.p, e);
-    walkTo(e, e.x + Math.cos(a) * 60, e.y + Math.sin(a) * 60, 70, dt);
-    return;
-  }
-  if (!e.d) {
-    idleWander(e, dt);
-    return;
-  }
-  const foe = R.ents.find(q => q.kind === 'foe' && !q.peace && !q.dead && dist(q, e) < 120 && q.team !== 'neutral');
-  if (foe && !e.brave) {
-    e.scare = 3;
-    if (often(1.2, dt)) say(e, rnd.pick(['Help!', 'Not again!', 'Run!', 'My roof!']));
-  }
-  if (e.scare > 0) {
-    e.scare -= dt;
-    const a = foe ? angTo(foe, e) : angTo(R.p, e);
-    walkTo(e, e.x + Math.cos(a) * 60, e.y + Math.sin(a) * 60, 92, dt);
-    return;
-  }
-  if (e.talk > R.t) return;
-  const h = G.time % 24,
-    S = WORLD.info[e.isl].spots,
-    w = npcPlace(e.d, S, WORLD.info[e.isl].houses, h),
-    d = hypot(w.x - e.x, w.y - e.y);
-  e.hidden = w.hide && d < 14;
-  e.act = d < 9 ? w.a : null;
-  // close enough counts as there: two people bound for the same spot must not shove each other over it
-  if (d > (e.there ? 22 : 8)) {
-    e.there = false;
-    goTo(e, w.x, w.y, e.d.job === 'child' ? 78 : 46, dt);
-  } else {
-    e.there = true;
-    e.act = w.a;
-    const o = R.ents.find(q => q.kind === 'npc' && q.d && q !== e && !q.hidden && dist(q, e) < 34);
-    if (o) e.f = o.x > e.x ? 1 : -1;
-    if (o && dist(e, R.p) < 190 && often(0.054, dt)) townChat(e, o);
-  }
-  const dp = dist(e, R.p);
-  if (dp < 60 && !e.saw && !e.hidden) {
-    e.saw = 1;
-    greet(e);
-  }
-}
-function townChat(a, b) {
-  const news = heardNews(a.isl)[0],
-    fr = a.d.friend === b.d.i,
-    en = a.d.foe === b.d.i;
-  const l = en
-    ? [
-        ['You still owe me a ladder.', 'It was MY ladder.'],
-        ['Your ' + ISLES[a.isl].food + ' is watery.', 'Your face is watery.'],
-      ]
-    : fr
-      ? [
-          ['Drinks later?', 'Drinks now?'],
-          ['You look tired.', 'You look worse.'],
-        ]
-      : [
-          ['Wind is turning.', 'It does that.'],
-          ['Seen the tide lately?', 'Which one?'],
-        ];
-  const p =
-    news && rnd() < 0.55 ? [`Did you hear? ${news.h}`, rnd.pick(['No!', 'I never trust the Gull.', 'Good.', 'My cousin was THERE.'])] : rnd.pick(l);
-  say(a, p[0], 3);
-  later(2.1, () => {
-    if (R.ents.includes(b)) say(b, p[1], 2.4);
-  });
-}
-/** First glance: recognition depends on bounty, reputation, memory and temperament. */
-function greet(e) {
-  const m = npcMem(e.d.k),
-    b = G.bounty,
-    r = (G.rep.free || 0) + m.rel * 4,
-    T_ = e.d.trait,
-    st = G.isl[e.isl];
-  let s = null;
-  if (st.own === 'player') s = rnd.pick(['Captain!', 'Our captain is back!', 'Under your flag we sleep better.']);
-  else if (r < -25) s = rnd.pick(['Get out of our town.', 'You have done enough here.']);
-  else if (b > 50000 && T_ === 'timid') {
-    s = 'Please do not hurt us...';
-    e.scare = 2.5;
-  } else if (b > 25000)
-    s = {
-      cheery: `It is ${G.name}! From the POSTER!`,
-      gruff: 'Trouble. With legs.',
-      nosy: `${fmt(b)}? Is that what you are worth?`,
-      proud: 'Your likeness flatters you.',
-      timid: 'Eep.',
-    }[T_];
-  else if (m.rel > 4) s = `Good to see you, ${G.name}.`;
-  else if (m.rel < -2) s = 'Oh. You.';
-  else if (b > 1000 && rnd() < 0.6) s = 'Have I seen your face somewhere?';
-  else if (rnd() < 0.3) s = rnd.pick(['Fair tide.', 'Mind the ropes.', 'New here?']);
-  if (s) say(e, s);
-  if (G.title && G.bounty > 5000 && rnd() < 0.2) say(e, `${titleName(G.title)}, they call that one.`);
-}
-
 /** Fill the active island with residents, guards, camps, recruits and its captain. */
 function populate(id) {
   R.isl = id;
@@ -1122,13 +967,15 @@ function populate(id) {
     for (let i = 0; i < JOBS.length; i++) {
       const d = npcDef(id, i),
         w = npcPlace(d, S, I.houses, G.time % 24);
-      R.ents.push(mkEnt({ kind: 'npc', team: 'neutral', d, isl: id, job: d.job, n: d.n, x: w.x, y: w.y, look: d.look, spd: 46 }));
+      R.ents.push(mkEnt({ kind: 'npc', team: 'neutral', d, isl: id, job: d.job, n: d.n, x: w.x, y: w.y, look: d.look, spd: 46, hidden: !!w.hide }));
     }
     G.home = id;
+    spawnCritters(id);
     const gt = { ledger: 'clerk', pirate: 'cutter', free: 'bailiff', choir: 'chorister', player: 'cutter', rival: 'cutter', none: null }[st.own];
     if (gt)
       for (let i = 0; i < 3; i++) {
-        const e = spawnFoe(gt, S.town.x + [-120, 120, 30][i], S.town.y + [50, 50, 96][i], lv + 1);
+        const q = freeSpot(R.z, S.town.x + [-120, 120, 30][i], S.town.y + [50, 50, 96][i], 'dry'),
+          e = spawnFoe(gt, q.x, q.y, lv + 1);
         e.peace = true;
         e.guard = 1;
         e.n = st.own === 'player' ? 'Your lookout' : FAC[st.own].n + ' watch';
@@ -1150,11 +997,22 @@ function populate(id) {
     I.camps.forEach((c, i) => {
       const n = 3 + (lv > 8 ? 1 : 0);
       for (let q = 0; q < n; q++) {
-        const a = (q / n) * TAU,
-          e = spawnFoe(D.foes[(q + i) % D.foes.length], c.x + Math.cos(a) * 44, c.y + Math.sin(a) * 34, lv, { elite: q === 0 && i === 1 });
+        // they are at home: sitting, talking, or keeping half an eye on the road
+        const [x, y, act, f] = WILD.SEATS[q],
+          s = WILD.side(c),
+          e = spawnFoe(D.foes[(q + i) % D.foes.length], c.x + x * s, c.y + y, lv, { elite: q === 0 && i === 1 });
         e.camp = i;
+        restAt(e, c.x + x * s, c.y + y, act, f * s);
       }
     });
+  // somebody minds the cache in the woods for as long as there is something in it
+  if (!D.small && !G.done[id + '.chest'] && S.hide)
+    for (const [x, y, act, f, k] of [[-20, 16, 'look', -1, 1], [18, 26, 'sitdrink', 1, 0]]) {
+      const s = WILD.side(S.hide),
+        e = spawnFoe(D.foes[(k + 1) % D.foes.length], S.hide.x + x * s, S.hide.y + y, lv + k, { elite: k === 1 });
+      e.cache = 1;
+      restAt(e, S.hide.x + x * s, S.hide.y + y, act, f * s);
+    }
   for (const k in CREW)
     if (
       CREW[k].isl === id &&
@@ -1224,9 +1082,20 @@ function depopulate() {
   clearSet();
 }
 
-/** Move the player to another place (cave, reef, deck, or back). */
+/** Move the player to another place (cave, reef, deck, or back) and fill it with whoever lives there. */
 function enterZone(z, x, y) {
+  R.out = null;
+  if (R.brawl) PLAY.settleQuiet();
   depopulate();
+  goZone(z, x, y);
+  if (z.kind === 'world') {
+    const i = z.is[(y >> 4) * z.w + (x >> 4)];
+    if (i) populate(ISL[i - 1]);
+  }
+  if (!R.sail) placeCrew();
+}
+/** The move itself: the new ground, the player on it, and nothing left over from the last place. */
+function goZone(z, x, y) {
   R.z = z;
   R.haz = [];
   R.parts = [];
@@ -1240,15 +1109,11 @@ function enterZone(z, x, y) {
   R.p.y = y;
   R.p.z = 0;
   R.p.vx = R.p.vy = 0;
+  for (const e of R.ents) if (e.peg) e.peg.gone = 0;
   R.ents = R.ents.filter(e => e.kind === 'player');
   if (!R.ents.includes(R.p)) R.ents.push(R.p);
   R.cam.x = x;
   R.cam.y = y;
-  if (z.kind === 'world') {
-    const i = z.is[(y >> 4) * z.w + (x >> 4)];
-    if (i) populate(ISL[i - 1]);
-  }
-  if (!R.sail) placeCrew();
   z.warm = false;
   UI.zone(z);
 }
@@ -1260,8 +1125,8 @@ function enterCave(id) {
   z.rooms.slice(1).forEach((c, i) => {
     const last = i === z.rooms.length - 2;
     if (last && G.done['cb.' + id]) return;
-    for (let q = 0; q < (last ? 2 : 2 + (i % 2)); q++) spawnFoe(rnd.pick(z.foes), c.x + rnd.r(-40, 40), c.y + rnd.r(-30, 30), z.lvl);
-    if (last) spawnFoe(z.foes[0], c.x, c.y, z.lvl + 1, { elite: 1, name: 'Deep ' + FOES[z.foes[0]].n, tag: 'cb.' + id });
+    for (let q = 0; q < (last ? 2 : 2 + (i % 2)); q++) lair(spawnFoe(rnd.pick(z.foes), c.x + rnd.r(-40, 40), c.y + rnd.r(-30, 30), z.lvl));
+    if (last) lair(spawnFoe(z.foes[0], c.x, c.y, z.lvl + 1, { elite: 1, name: 'Deep ' + FOES[z.foes[0]].n, tag: 'cb.' + id }));
   });
   toast('Beneath ' + D.n);
   quest('cave', { isl: id });

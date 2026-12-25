@@ -338,7 +338,7 @@ function nearMiss(e, m, x, y, dir) {
   p.y = gy;
   if (hit) perfect(p);
 }
-const powOf = (e, m) => e.atk * m.d * (e.might || 1);
+const powOf = (e, m) => e.atk * m.d * (e.might || 1) * (e.kind === 'player' && boon('kettledrum') && wxK() === 'storm' ? 1.1 : 1);
 const shot = (e, m, a, o) =>
   R.haz.push(
     Object.assign(
@@ -983,6 +983,7 @@ function strike(a, v, m, sx, sy, isShot) {
   }
   if (pl) {
     d *= [0.6, 1, 1.4][G.opt.diff];
+    if (fed('cinderquay')) d *= 0.92;
     if (G.shard === 'thornwright') {
       addFx(a, 'bleed', 3, v);
       if (m.el === 'kiln') d *= 1.5;
@@ -1239,12 +1240,13 @@ const LOOSE = new Set(['leaping', 'charging', 'dodge', 'knock', 'air', 'dead', '
 function separate(dt) {
   const L = [];
   for (const e of R.ents) if (!e.dead && !e.gone && !e.hidden && e.z < 14 && !LOOSE.has(e.st) && (e.kind !== 'thing' || e.solid)) L.push(e);
-  const mass = e => (e.kind === 'thing' ? 1e6 : e.kind === 'boss' ? 9 : e.pose === 'kneel' || e.job === 'smith' || e.job === 'merchant' ? 6 : e.kind === 'player' ? 3 : bulky(e) ? 2 : 1);
+  const mass = e => (e.kind === 'thing' || e.post ? 1e6 : e.kind === 'boss' ? 9 : e.pose === 'kneel' || e.job === 'smith' || e.job === 'merchant' ? 6 : e.kind === 'player' ? 3 : bulky(e) ? 2 : 1);
   for (let i = 0; i < L.length; i++)
     for (let j = i + 1; j < L.length; j++) {
       const a = L[i],
-        b = L[j],
-        r = (a.rad + b.rad) * (a.kind === 'npc' && b.kind === 'npc' ? 1.25 : 0.95);
+        b = L[j];
+      if (a.post && b.post) continue;
+      const r = (a.rad + b.rad) * (a.kind === 'npc' && b.kind === 'npc' ? 1.25 : 0.95);
       let dx = b.x - a.x,
         dy = (b.y - a.y) * 1.35;
       if (dx > r || dx < -r || dy > r || dy < -r) continue;
@@ -1437,6 +1439,7 @@ function updFighter(e, dt) {
       e.dead = true;
       e.st = 'dead';
       e.gone = true;
+      if (e.peg) e.peg.gone = 0;
       puff(e.x, e.y, '#fff');
     }
   }

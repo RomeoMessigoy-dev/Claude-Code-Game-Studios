@@ -138,7 +138,7 @@ const VIEW = (() => {
   }
   function ambientLight() {
     const kd = R.z.kind;
-    if (R.z.lit) return R.z.lit;
+    if (R.z.lit) return typeof R.z.lit === 'function' ? R.z.lit() : R.z.lit;
     if (kd === 'cave') return [92, 88, 132];
     if (kd === 'reef') return [112, 170, 198];
     let h = hourOf();
@@ -156,9 +156,67 @@ const VIEW = (() => {
     if (R.still > 0) c = [c[0] * 0.76, c[1] * 0.88, c[2] * 1.05];
     return c;
   }
+  /** Every lit pane of a building as one picture, to lay over its windows after dark. */
+  function panesOf(s) {
+    if (s.lit !== undefined) return s.lit;
+    if (!s.panes || !s.panes.length) return (s.lit = null);
+    const c = mkCanvas(s.c.width, s.c.height),
+      g = c.getContext('2d'),
+      P_ = s.panes;
+    g.setTransform(2, 0, 0, 2, -s.ox * 2, -s.oy * 2);
+    for (let i = 0; i < P_.length; i += 4) {
+      const [x, y, w, h] = [P_[i], P_[i + 1], P_[i + 2], P_[i + 3]];
+      g.fillStyle = '#ffb648';
+      g.fillRect(x, y, w, h);
+      g.fillStyle = '#ffd98a';
+      g.fillRect(x, y + h * 0.3, w, h * 0.7);
+      g.fillStyle = '#fff3c0';
+      g.fillRect(x + 0.5, y + h * 0.55, Math.max(0.5, w - 1), h * 0.3);
+    }
+    // the window bars stay dark
+    g.globalCompositeOperation = 'destination-in';
+    g.drawImage(s.c, s.ox, s.oy, s.w, s.h);
+    return (s.lit = c);
+  }
+  /** The light a building throws after dark: its windows, what falls on the street below them, and its lamps. One picture, made once. */
+  function glowOf(s) {
+    if (s.glow !== undefined) return s.glow;
+    const P_ = s.panes || [],
+      M_ = s.lamps || [];
+    if (!P_.length && !M_.length) return (s.glow = null);
+    const pad = 46,
+      w = Math.ceil(s.w + pad * 2),
+      h = Math.ceil(s.h + pad * 2),
+      c = mkCanvas(w, h),
+      g = c.getContext('2d');
+    g.translate(pad - s.ox, pad - s.oy);
+    g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < P_.length; i += 4) {
+      const x = P_[i] + P_[i + 2] / 2,
+        y = P_[i + 1] + P_[i + 3] / 2,
+        low = P_[i + 1] > -46;
+      g.fillStyle = 'rgba(255,214,150,.75)';
+      g.fillRect(P_[i], P_[i + 1], P_[i + 2], P_[i + 3]);
+      g.globalAlpha = 0.34;
+      g.drawImage(warmSpr, x - 22, y - 18, 44, 40);
+      if (low) {
+        g.globalAlpha = 0.3;
+        g.drawImage(warmSpr, x - 26, -12, 52, 40);
+      }
+      g.globalAlpha = 1;
+    }
+    for (let i = 0; i < M_.length; i += 2) {
+      g.globalAlpha = 0.85;
+      g.drawImage(warmSpr, M_[i] - 34, -M_[i + 1] - 30, 68, 64);
+      g.globalAlpha = 1;
+    }
+    return (s.glow = { c, ox: s.ox - pad, oy: s.oy - pad, w, h });
+  }
+  let night = 0; // how dark it is, 0..1; read by the things that light themselves
   function drawLight(g, X, Y, L, n) {
     const c = ambientLight(),
       dark = 1 - (c[0] + c[1] + c[2]) / 765;
+    night = dark;
     if (dark < 0.02) return;
     const w = li.width,
       h = li.height,
@@ -178,9 +236,16 @@ const VIEW = (() => {
       for (let i = 0; i < n; i++) {
         const o = L[i];
         if (o.k === 'q') {
-          const q = o.o;
-          if (q.light) lt(q.x, q.y - 18, q.light * (1 + Math.sin(R.t * 9 + q.x) * 0.03), 1);
-          if (q.k === 'house' && !(G.isl[q.isl].dmg > 0.6)) lt(q.x, q.y - 8, 52, 0.8);
+          const q = o.o,
+            s = q.pic;
+          if (q.light) lt(q.x, q.y - (q.lz || 18), q.light * (1 + Math.sin(R.t * 9 + q.x) * 0.03), 1);
+          if (s && (s.panes || s.lamps) && !(q.k === 'bld' && q.picS > 1)) {
+            const w_ = glowOf(s);
+            if (w_) {
+              lx.globalAlpha = clamp(dark * 1.7, 0, 1);
+              lx.drawImage(w_.c, (q.x + w_.ox - X) * fx, (q.y + w_.oy - Y) * fy, w_.w * fx, w_.h * fy);
+            }
+          }
           if (q.tt === 'crystal' || q.tt === 'shroom') lt(q.x, q.y - 16, 40, 0.5, lightSpr);
         } else if (o.k === 'e') {
           const e = o.o;
@@ -253,6 +318,21 @@ const VIEW = (() => {
     g.globalAlpha = 1;
   }
   let flick = 0;
+  let loadPic = null;
+  function drawLoad(g, x, y) {
+    if (!loadPic) {
+      loadPic = mkCanvas(26, 22);
+      const q = loadPic.getContext('2d');
+      q.translate(13, 21);
+      THING._.crate(q, 0, 0, 20, 17);
+    }
+    g.drawImage(loadPic, Math.round((x - 6.5) * 2) / 2, Math.round((y - 9) * 2) / 2, 13, 11);
+  }
+  const beastOpt = e => {
+    const o = e.bo || (e.bo = {});
+    o.sc = e.big || 1;
+    return o;
+  };
   function drawEnt(g, e, X, Y, now) {
     if (e.hidden || e.gone) return;
     if (e.kind === 'thing') {
@@ -267,7 +347,7 @@ const VIEW = (() => {
     let x = e.x - X;
     if (x < -90 || y < -40 || x > VW + 90 || y > VH + 130) return;
     const fl = e.flash > 0 ? 1 : e.st === 'stagger' && ((now * 9) | 0) % 2 ? 0xffe08a : e.fx.chill > 0 && e.kind !== 'player' ? 0x9fd8f0 : 0,
-      s = e.cre ? BEAST.sprite(e, e.cre, fl, { sc: e.big || 1 }) : PUP.sprite(e, fl);
+      s = e.cre ? BEAST.sprite(e, e.cre, fl, beastOpt(e)) : PUP.sprite(e, fl);
     if (e.jolt > 0) x += (flick ? 1 : -1) * (R.stop > 0 ? 1.5 : 0.5);
     else if (e.hld && e.chg > 0.4) x += (flick ? 0.5 : -0.5) * (e.chg > 0.9 ? 1 : 0.5); // straining to hold it back
     if (!e.cre) {
@@ -289,7 +369,14 @@ const VIEW = (() => {
       g.beginPath();
       g.ellipse(x, y, r, r * 0.36, 0, 0, TAU);
       g.stroke();
-    } else PUP.put(g, s, x, y);
+    } else {
+      // a crate in the arms is behind them when they walk away from us, and in front when they come
+      const th = e.carry && e.an ? e.an.th : 0,
+        away = e.carry && Math.sin(th) < -0.3;
+      if (away) drawLoad(g, x + Math.cos(th) * 7, y - 13);
+      PUP.put(g, s, x, y);
+      if (e.carry && !away) drawLoad(g, x + Math.cos(th) * 7, y - 10 + Math.sin(th) * 2);
+    }
     g.globalAlpha = 1;
     if (!e.cre) VFX.drawTrail(g, e, X, Y, 1, now);
     if (e.kind === 'foe' && !e.dead && e.max < 1e5 && (e.hp < e.max || e.alert)) {
@@ -418,10 +505,16 @@ const VIEW = (() => {
 
   /* ---------- weather ---------- */
   function drawWeather(g, X, Y, dt) {
-    const w = R.z.kind === 'world' || R.wxForce ? wxK() : 'clear',
+    const inn = R.z.kind === 'room',
+      w = R.z.kind === 'world' || inn || R.wxForce ? wxK() : 'clear',
       on = w !== 'clear' && w !== 'wind',
       wrap = (v, n) => ((v % n) + n) % n;
     R.wxAmt = lerp(R.wxAmt, on ? 1 : 0, dt * 0.8);
+    if (inn) {
+      // under a roof it is only something you hear, and see at the window
+      if (w === 'storm' && often(0.05, dt)) later(0.5, () => Snd.play('thunder'));
+      return;
+    }
     const a = R.wxAmt,
       many = (G.opt.fx ? 1 : 0.4) * clamp((VW * VH) / 90000, 0.7, 1.8);
     if (w === 'wind' || w === 'storm') {
@@ -513,31 +606,65 @@ const VIEW = (() => {
     q.o = o;
     q.i = i;
   };
-  const seesHidden = (q, p, r) => hasRole('Lookout') && dist(q, p) < r;
+  const seesHidden = (q, p, r) => (hasRole('Lookout') && dist(q, p) < r) || (G.flame > G.time && dist(q, p) < 320);
   /** The picture of a prop, remembered on the prop until something about it changes. */
   function propPic(q) {
-    const st = q.k === 'house' ? clamp(Math.ceil((G.isl[q.isl].dmg || 0) * 2.4 - (q.seed % 3) * 0.4), 0, 2) : q.k === 'chest' ? (G.done[q.id] ? 1 : 0) : 0;
+    const st = q.k === 'bld' ? dmgOf(q) : q.k === 'chest' ? (G.done[q.id] ? 1 : 0) : q.open ? 1 : 0;
     if (!q.pic || q.picS !== st) {
       q.pic = propSprite(q);
       q.picS = st;
     }
     return q.pic;
   }
+  /** Is there anything painted at this point of a sprite (world units from its foot)? Read once, at a quarter of the size. */
+  function covers(s, x, y) {
+    const i = Math.floor((x - s.ox) / 4),
+      j = Math.floor((y - s.oy) / 4),
+      w = Math.ceil(s.w / 4),
+      h = Math.ceil(s.h / 4);
+    if (i < 0 || j < 0 || i >= w || j >= h) return false;
+    if (!s.mask) {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const g = c.getContext('2d', { willReadFrequently: true });
+      g.drawImage(s.c, 0, 0, w, h);
+      const d = g.getImageData(0, 0, w, h).data;
+      s.mask = new Uint8Array(w * h);
+      for (let k = 0; k < s.mask.length; k++) s.mask[k] = d[k * 4 + 3] > 120 ? 1 : 0;
+    }
+    return s.mask[j * w + i] === 1;
+  }
   function drawProp(g, q, X, Y, p, dt) {
     const s = propPic(q),
+      H_ = THING[q.k] || NONE,
+      bob = H_.bob ? Math.round(Math.sin(R.t * 1.5 + q.x * 0.21 + q.y * 0.13) * H_.bob * 2) / 2 : 0,
       x = Math.round((q.x - X) * 2) / 2,
-      y = Math.round((q.y - Y) * 2) / 2,
-      hide = (q.k === 'house' || q.k === 'tree') && !R.sail && p.y < q.y && p.y > q.y - s.h && Math.abs(p.x - q.x) < s.w / 2;
-    if (q.k !== 'dig') {
+      y = Math.round((q.y - Y) * 2) / 2 + bob,
+      tall = q.k === 'bld' || q.k === 'tree' || (s.h > 52 && !H_.noShade && q.k !== 'flagpole' && q.k !== 'lamp2'),
+      hide = tall && !R.sail && p.y < q.y && (covers(s, p.x - q.x, p.y - q.y - 10) || covers(s, p.x - q.x, p.y - q.y - 24));
+    if (q.k === 'bld') {
+      // the sun stands over the left shoulder, so a house shades the ground to its right
+      const w = (q.w * 16 - 6) / 2;
+      g.fillStyle = 'rgba(16,12,34,.3)';
+      g.beginPath();
+      g.moveTo(x - w + 2, y - 2);
+      g.lineTo(x - w + 5, y + 3);
+      g.lineTo(x + w + 11, y + 3);
+      g.lineTo(x + w + 11, y - 34);
+      g.lineTo(x + w, y - 46);
+      g.lineTo(x + w - 4, y - 2);
+      g.fill();
+    } else if (q.k !== 'dig' && !q.flat && !H_.noShade && !H_.bob) {
       g.fillStyle = 'rgba(16,12,34,.28)';
       g.beginPath();
-      g.ellipse(x + 2, y, q.hw || (q.r || 6) * 1.5, q.hw ? 6 : 4, 0, 0, TAU);
+      g.ellipse(x + 2, y, q.hw || (q.r || 6) * 1.5, q.hw ? 6 : Math.max(4, (q.r || 0) * 0.5), 0, 0, TAU);
       g.fill();
     }
     // fade what the captain walks behind
-    q.see = lerp(q.see === undefined ? 1 : q.see, hide ? 0.45 : 1, Math.min(1, dt * 9));
+    q.see = lerp(q.see === undefined ? 1 : q.see, hide ? 0.4 : 1, Math.min(1, dt * 9));
     if (q.see < 0.98) g.globalAlpha = q.see;
-    if (q.k === 'tree' && q.tt !== 'crystal' && q.tt !== 'coral') {
+    if (q.k === 'tree' && !WILD.STIFF[q.tt]) {
       const hard = wxK() === 'storm' || wxK() === 'wind',
         w = Math.sin(R.t * (hard ? 4 : 1.4) + q.x * 0.03) * (hard ? 0.07 : 0.02);
       g.save();
@@ -545,9 +672,31 @@ const VIEW = (() => {
       g.transform(1, 0, w, 1, 0, 0);
       g.drawImage(s.c, s.ox, s.oy, s.w, s.h);
       g.restore();
+    } else if (H_.sway && !q.still) {
+      // stalks lean with the wind, and away from anybody pushing through them
+      const dx = q.x - p.x,
+        near = Math.abs(dx) < 13 && Math.abs(q.y - p.y) < 10 && !R.sail ? (1 - Math.abs(dx) / 13) * 0.3 * (dx < 0 ? -1 : 1) : 0;
+      q.lean = lerp(q.lean || 0, near, Math.min(1, dt * 7));
+      const w = Math.sin(R.t * (wxK() === 'storm' || wxK() === 'wind' ? 4.4 : 1.7) + q.x * 0.05 + q.y * 0.02) * 0.05 - q.lean;
+      g.save();
+      g.translate(x, y);
+      g.transform(1, 0, w, 1, 0, 0);
+      g.drawImage(s.c, s.ox, s.oy, s.w, s.h);
+      g.restore();
     } else g.drawImage(s.c, x + s.ox, y + s.oy, s.w, s.h);
+    if (night > 0.24 && s.panes && !(q.k === 'bld' && q.picS > 1)) {
+      const c = panesOf(s);
+      if (c) {
+        g.globalAlpha = clamp((night - 0.24) * 4, 0, 1) * q.see;
+        g.drawImage(c, x + s.ox, y + s.oy, s.w, s.h);
+      }
+      g.globalAlpha = q.see < 0.98 ? q.see : 1;
+    }
+    const top = H_.over || s.over;
+    if (top) top(g, x, y, R.t, q);
     g.globalAlpha = 1;
   }
+  const NONE = {};
   /** Water over the ground, `u` 0..1 deep. */
   function drawFlood(g, X, Y, u, murk = 0.5) {
     if (u <= 0.01) return;
@@ -598,7 +747,7 @@ const VIEW = (() => {
       g.globalAlpha = 1;
     } else if (s.k === 'derelict') drawShip(g, { cls: 'brig', hullC: '#3a3444', sailC: '#6b6474', flagS: 1, flagC: '#1b1330' }, 0.8, x, y, { dmg: 2, full: 1 });
     else {
-      const q = s.k === 'castaway' ? prop('crate|0|0', PROP.crate) : prop('barrel|0|0', PROP.barrel);
+      const q = s.k === 'castaway' ? THING.crate.art() : THING.barrel.art();
       g.drawImage(q.c, x + q.ox, y + q.oy, q.w, q.h);
       if (s.k === 'castaway') {
         if (R.t - waver.t > 0.06 || R.t < waver.t) {
@@ -715,6 +864,14 @@ const VIEW = (() => {
       const m = z.pad === undefined ? 0 : z.pad;
       R.cam.x = VW > z.w * 16 + m * 2 ? z.w * 8 : clamp(R.cam.x, VW / 2 - m, z.w * 16 - VW / 2 + m);
       R.cam.y = VH > z.h * 16 + m * 2 ? z.h * 8 : clamp(R.cam.y, VH / 2 - m, z.h * 16 - VH / 2 + m);
+      // a room hangs a little above the middle of an upright phone, clear of the thumbs
+      if (z.kind === 'room' && tall && VH > z.h * 16) R.cam.y = z.h * 8 + (VH - z.h * 16) * 0.16;
+    }
+    if (R.tipsy > 0) {
+      R.tipsy -= dt;
+      const q = Math.min(1, R.tipsy / 5);
+      R.cam.x += Math.sin(clockT * 1.1) * 0.5 * q;
+      R.cam.y += Math.sin(clockT * 0.8 + 1) * 0.35 * q;
     }
     R.shake = Math.max(0, R.shake - dt * (12 + R.shake * 6));
     const f = Math.exp(-15 * dt);
@@ -767,11 +924,18 @@ const VIEW = (() => {
     VFX.drawWarn(g, X, Y);
     // everything standing, back to front
     n = 0;
-    propsIn(z, X - 60, Y - 10, X + VW + 60, Y + VH + 90, q => {
-      if (q.gone || (q.hidden && !seesHidden(q, p, 170)) || (q.act === 'dig' && G.done[q.id])) return;
-      put(q.y, 'q', q);
+    propsIn(z, X - 150, Y - 14, X + VW + 120, Y + VH + 190, q => {
+      if (q.k === 'door' || q.gone || (q.hidden && !seesHidden(q, p, 170)) || (q.act === 'dig' && G.done[q.id])) return;
+      if (q.k === 'string') {
+        if (q.x + q.len < X || q.x > X + VW || q.y - q.up > Y + VH + 20) return;
+      } else {
+        const s = propPic(q),
+          e = q.see === undefined || q.see > 0.99 ? 8 : 60;
+        if (q.x + s.ox > X + VW + e || q.x + s.ox + s.w < X - e || q.y + s.oy > Y + VH + e || q.y + s.oy + s.h < Y - e) return;
+      }
+      put(q.flat ? q.y - 1e6 : q.up1 ? q.y + 1e5 : q.y, 'q', q);
     });
-    if (ashore) for (const e of R.ents) put(e.y + (e.dead ? -6 : 0), 'e', e);
+    if (ashore) for (const e of R.ents) if (!e.hidden) put(e.y + (e.dead ? -6 : 0), 'e', e);
     if (z === WORLD) {
       put(G.ship.y, 'me', G.ship);
       for (const v of G.fleet) if (!v.gone && Math.abs(v.x - R.cam.x) < VW && Math.abs(v.y - R.cam.y) < VH) put(v.y, 'v', v);
@@ -870,12 +1034,12 @@ const VIEW = (() => {
     const d = ov.width / innerWidth,
       m = z * d,
       st = Math.max(3, z * 0.24) * d;
-    ox.font = `700 ${m}px ${f},monospace`;
+    ox.font = `700 ${m}px ${f},"Atkinson Hyperlegible",sans-serif`;
     const w = Math.ceil(ox.measureText(s).width + st * 2 + 2),
       h = Math.ceil(m * 1.25 + st * 2);
     q = mkCanvas(w, h);
     const g = q.getContext('2d');
-    g.font = `700 ${m}px ${f},monospace`;
+    g.font = `700 ${m}px ${f},"Atkinson Hyperlegible",sans-serif`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.lineJoin = 'round';
@@ -1004,7 +1168,7 @@ const VIEW = (() => {
         if (e.hidden || e.dead || e.gone || e.kind === 'player') continue;
         const D = dist(e, R.p);
         e.lab = D;
-        if ((e.kind === 'npc' && D < 62) || (e.elite && e.kind === 'foe' && D < 190)) near.push(e);
+        if ((e.kind === 'npc' && D < 62 && !e.pet) || (e.elite && e.kind === 'foe' && D < 190)) near.push(e);
         if (e.kind === 'npc' && D < 260 && (e.rid || (e.d && e.d.job === 'elder' && QUESTS['i_' + e.isl] && !G.quests['i_' + e.isl])))
           show(txt('!', 24, '#ffe08a'), sx(e.x), sy(e.y - (D < 62 ? 52 : 42) * ((e.look && e.look.scale) || 1) + Math.sin(R.t * 4) * 2));
       }

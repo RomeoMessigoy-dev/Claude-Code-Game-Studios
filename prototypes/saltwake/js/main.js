@@ -23,59 +23,71 @@ function nearList() {
       }
     return [];
   }
-  let b = null,
-    bd = 34;
+  // the nearest person and the nearest thing are both offered, closest first
+  let who = null,
+    wd = 34,
+    q0 = null,
+    qd = 25;
   for (const e of R.ents)
-    if (e.kind === 'npc' && !e.hidden && !e.dead && !(e.scare > 0)) {
+    if (e.kind === 'npc' && !e.hidden && !e.dead && !e.gone && !e.leaving && !(e.scare > 0) && !(e.petT > R.t)) {
       const d = dist(e, p);
-      if (d < bd) {
-        bd = d;
-        b = { e, label: e.hurtE ? 'Help' : `Talk to ${e.n}` };
+      if (d < wd) {
+        wd = d;
+        who = e;
       }
     }
-  propsIn(R.z, p.x - 36, p.y - 36, p.x + 36, p.y + 40, q => {
-    if (
-      !q.act ||
-      q.gone ||
-      (q.hidden && !(hasRole('Lookout') && dist(q, p) < 34)) ||
-      (q.act === 'chest' && G.done[q.id]) ||
-      (q.act === 'dig' && G.done[q.id])
-    )
-      return;
-    const d = hypot(q.x - p.x, q.y - p.y) - (q.r > 10 ? 10 : 0) - 3;
-    if (d < bd) {
-      bd = d;
-      b = {
-        q,
-        label:
-          {
-            chest: 'Open',
-            cave: 'Enter the cave',
-            exit: R.z.kind === 'reef' ? 'Climb the rope' : 'Leave',
-            verse: 'Read the stone',
-            board: 'Read the board',
-            shop: 'Browse the stall',
-            smith: 'Use the forge',
-            dig: 'Dig',
-            dummy: 'Practise combos',
-            hum: 'Touch the stone',
-            wreck: 'Listen',
-          }[q.act] || 'Look',
-      };
+  propsIn(R.z, p.x - 64, p.y - 40, p.x + 64, p.y + 64, q => {
+    if (!q.act || q.gone || (q.hidden && !(hasRole('Lookout') || G.flame > G.time)) || ((q.act === 'chest' || q.act === 'dig') && G.done[q.id])) return;
+    const d = reachTo(q, p);
+    if (d < qd) {
+      qd = d;
+      q0 = q;
     }
   });
-  const L = [];
+  const L = [],
+    A = who && { e: who, label: who.pet ? `Say hello to the ${who.n}` : who.hurtE ? 'Help' : `Talk to ${who.n}` },
+    B = q0 && { q: q0, label: nearLabel(q0) };
+  if (R.brawl) return L;
   if (R.star && dist(R.star, p) < 30) L.push({ star: 1, label: 'Touch the fallen light' });
-  if (b) L.push(b);
+  if (A && B) L.push(...(wd < qd + 6 ? [A, B] : [B, A]));
+  else if (A || B) L.push(A || B);
   if (R.z === WORLD) {
     const D = R.isl && WORLD.info[R.isl].spots.dock,
       ds = hypot(G.ship.x - p.x, G.ship.y - p.y);
     if (ds < 135) L.push({ ship: 1, label: `Board the ${G.ship.name}` });
     else if (D && dist(p, D) < 60) L.push({ call: 1, label: 'Whistle for your ship' });
+    const W = R.isl && WORLD.info[R.isl].spots.work && WORLD.info[R.isl].spots.work.fisher;
+    if (W && !R.raid && dist(p, W) < 42) L.push({ fish: 1, label: 'Cast a line' });
     if (R.isl === 'wreckchoir' && !G.done.lullaby && dist(p, WORLD.info.wreckchoir.spots.arena) < 60) L.push({ choir: 1, label: 'Hum the hour' });
   }
   return L;
 }
+/** How far away a thing is, measured to its edge, so a long table is as easy to use as a small box. */
+const reachTo = (q, p) =>
+  q.hw ? hypot(Math.max(0, Math.abs(q.x - p.x) - q.hw), Math.max(0, p.y - q.y - 2, q.y - (q.dep || 15) - p.y)) : hypot(q.x - p.x, q.y - p.y) - (q.r > 10 ? 10 : 0) - 3;
+/** What the button says for a thing in the world. */
+const nearLabel = q =>
+  q.act === 'land'
+    ? WILD.LAND[q.isl].go
+    : q.act === 'door' || q.act === 'yard'
+    ? ROOMS.doorLabel(q)
+    : {
+        chest: 'Open',
+        cave: 'Enter the cave',
+        exit: R.z.kind === 'reef' ? 'Climb the rope' : 'Leave',
+        verse: 'Read the stone',
+        board: 'Read the board',
+        shop: 'Browse the stall',
+        smith: 'Use the forge',
+        dig: 'Dig',
+        dummy: 'Practise combos',
+        hum: 'Touch the stone',
+        wreck: 'Listen',
+      }[q.act] ||
+      PLAY.LABEL[q.act] ||
+      'Look';
+/** Somebody of a trade who is close enough to be asked. */
+const nearJob = j => R.ents.find(e => e.kind === 'npc' && e.job === j && !e.hidden && dist(e, R.p) < 110);
 /** Use the nearest thing, or the `i`th when the player picked the other prompt. */
 function interact(i = 0) {
   if (R.boss && R.boss.st === 'broken') return finishBoss(R.boss);
@@ -98,6 +110,7 @@ function interact(i = 0) {
     return;
   }
   if (n.choir) return wreckChoir();
+  if (n.fish) return PLAY.fish();
   const q = n.q,
     id = R.isl;
   if (!q) return;
@@ -122,7 +135,7 @@ function interact(i = 0) {
       giveCoin(50 + ISLES[id].lvl * 16);
       giveXp(40 + G.lvl * 8);
       if (rnd() < 0.35) lootWeapon(Math.max(G.lvl, ISLES[id].lvl));
-      if (R.mark) R.mark = null;
+      if (R.mark && dist(R.mark, q) < 40) R.mark = null;
       crewReact('secret', 3);
       quest('dig');
       break;
@@ -167,34 +180,44 @@ function interact(i = 0) {
       break;
     }
     case 'shop':
-      shop(false);
+      stall(nearJob('merchant'));
       break;
     case 'smith':
-      forge();
+      TRADE.forge(nearJob('smith'));
       break;
     case 'dummy':
-      R.dummy = { x: q.x, y: q.y };
-      {
-        const old = R.ents.find(e => e.straw && !e.gone);
-        if (old) {
-          old.life = 25;
-          toast('The straw aunt straightens up. 25 more seconds.');
-          break;
-        }
-        const e = spawnFoe('cutter', q.x - 24, q.y + 14, 1, { name: 'Straw Aunt' });
+      if (!q.gone) {
+        // she steps off her post to be hit, and goes back to it when nobody has hit her for a while
+        const e = spawnFoe('cutter', q.x, q.y + 5, 1, { name: 'Straw Aunt' });
+        e.x = q.x;
+        e.y = q.y + 5;
         e.straw = 1;
-        e.look = OF({ skin: '#d6b373', hat: 'none', hair: 'bald', topC: '#d6b373', pants: '#d6b373', boots: '#7c5a3c' });
+        e.peg = q;
+        q.gone = 1;
+        e.look = OF({ skin: '#e0c68e', hat: 'wide', hatC: '#d6b05a', hair: 'braids', hairC: '#e0bd62', outfit: 'wrap', topC: '#4a7694', top2: '#e9dfc6', skirt: 1, pants: '#4a7694', boots: '#7c5a3c', face: 'grin', sash: '#8a6a3c' });
         e.team = e.fac = 'spar';
         e.sparring = 1;
         e.hp = e.max = 1e6;
         e.poMax = 1e6;
         e.spd = 0;
         e.think = 1e9;
-        e.life = 25;
+        e.life = 20;
         e.n = 'Straw Aunt';
-        toast('The straw aunt stands ready for 25 seconds');
+        e.step = () => {
+          if (e.hp < e.max) {
+            e.hp = e.max;
+            e.life = Math.max(e.life, 9);
+          }
+          if (Math.abs(e.x - q.x) + Math.abs(e.y - q.y - 5) > 2 && e.st !== 'knock' && e.st !== 'fall') {
+            e.x += (q.x - e.x) * 0.06;
+            e.y += (q.y + 5 - e.y) * 0.06;
+          }
+        };
+        toast('The straw aunt is ready. She goes back to her post when you stop.');
       }
       break;
+    default:
+      PLAY.use(q);
   }
 }
 /** The Wreck Choir's secret: only someone who has read enough verses knows the hour. */
@@ -232,110 +255,19 @@ function wreckChoir() {
   });
 }
 const price = v =>
-  Math.round(v * (G.shard === 'ursine' ? 1.1 : 1) * (R.isl && G.isl[R.isl].own === 'player' ? 0.8 : 1) * (1 - clamp(G.rep.free || 0, 0, 60) / 300));
-function shop(wander, seed) {
-  const id = R.isl || G.home,
-    r = RNG(strHash(id + dayOf()) ^ G.seed ^ (seed || 0)),
-    lv = Math.max(G.lvl, ISLES[id].lvl),
-    g = lv > 20 ? 4 : lv > 9 ? 3 : 2,
-    W = r
-      .shuffle(
-        Object.keys(WEAPONS).filter(
-          w =>
-            WEAPONS[w].gr >= 1 &&
-            WEAPONS[w].gr <= (wander ? g + 1 : g) &&
-            WEAPONS[w].gr < 5 &&
-            !Object.values(BOSS).some(b => b.drop && b.drop.w === w) &&
-            !G.weps.find(q => q.id === w),
-        ),
-      )
-      .slice(0, 3),
-    c = w => price([0, 60, 220, 900, 3200, 9e3][WEAPONS[w].gr]),
-    eat = price(12 + G.lvl * 3),
-    pay = (n, f) => () => {
-      if (G.coin < n) {
-        toast('Not enough coin');
-        return;
-      }
-      G.coin -= n;
-      Snd.play('coin');
-      f();
-    };
-  UI.talk({
-    n: wander ? 'Tobble the Peddler' : `${ISLES[id].n} market`,
-    t: `You have ${fmt(G.coin)} coin`,
-    s: wander ? 'Nothing stolen! Nothing RECENTLY stolen.' : `Fresh ${ISLES[id].food || 'fish'}, and sharper things.`,
-    o: [
-      {
-        t: `A plate of ${ISLES[id].food || 'fish'}: full health (${eat})`,
-        f: pay(eat, () => {
-          heal(R.p, R.p.max);
-        }),
-      },
-      ...W.map(w => ({
-        t: `${WEAPONS[w].n}, ${GRADE[WEAPONS[w].gr].toLowerCase()} ${STYLE[WEAPONS[w].k].n.toLowerCase()} (${fmt(c(w))})`,
-        f: pay(c(w), () => giveWeapon(w)),
-      })),
-      wander && {
-        t: `A sealed box, no questions (${fmt(price(200 + lv * 40))})`,
-        f: pay(price(200 + lv * 40), () => {
-          const o = Object.keys(SHARDS).filter(s => !G.shards[s]);
-          if (rnd() < 0.3 && o.length) giveShard(rnd.pick(o));
-          else if (rnd() < 0.5) lootWeapon(lv + 4);
-          else UI.talk({ n: 'The box', s: 'It contains a smaller box. The smaller box contains a note: "Sorry."', o: [{ t: 'Hm' }] });
-        }),
-      },
-      { t: `Rumour (${price(20)})`, f: pay(price(20), () => UI.talk({ n: 'Leaning in', s: rumour(), o: [{ t: 'Good to know' }] })) },
-      { t: 'Just looking' },
-    ].filter(Boolean),
-  });
-}
-function forge() {
-  const w = curWepS(),
-    W = WEAPONS[w.id],
-    c = price(60 * W.gr * (w.up + 1) * (1 + w.up * 0.4));
-  UI.talk({
-    n: 'The forge',
-    t: `${W.n}${w.up ? ' +' + w.up : ''}. You have ${fmt(G.coin)} coin.`,
-    s:
-      w.up >= 10
-        ? 'There is nothing left to improve. The smith just wants to hold it for a minute.'
-        : 'The smith turns it over twice, sighs, and names a price.',
-    o: [
-      w.up < 10 && {
-        t: `Improve to +${w.up + 1} (${fmt(c)} coin)`,
-        no: G.coin < c,
-        f: () => {
-          G.coin -= c;
-          w.up++;
-          derive();
-          Snd.play('metal');
-          burst(R.p.x, R.p.y - 4, 14, ['#ffd98a', '#ff8a3c'], 22, 130);
-          toast(`${W.n} +${w.up}`);
-        },
-      },
-      { t: 'Not today' },
-    ].filter(Boolean),
-  });
-}
+  Math.round(v * (G.shard === 'ursine' ? 1.1 : 1) * (fed('paperwick') ? 0.86 : 1) * (R.isl && G.isl[R.isl].own === 'player' ? 0.8 : 1) * (1 - clamp(G.rep.free || 0, 0, 60) / 300));
+/** The market stall, or the pack of a peddler met on the road. */
+const stall = (e, line) =>
+  TRADE.store({ n: e ? `${e.n}, ${ISLES[TRADE.isl()].n} market` : undefined, look: e && e.look, line, chat: e && (() => talkTo(e, 1)) });
+const peddler = e => TRADE.store({ n: 'Tobble the Peddler', look: e.look, wander: 1, seed: e.stock, line: 'Nothing stolen! Nothing RECENTLY stolen.' });
 
-const JOBL = {
-  fisher: ['The fish are deeper this year. Smarter, too.', 'I caught a boot. The boot was occupied.'],
-  porter: ['Mind your back! Mind MY back!', 'If it is heavy it is for the captain. If it is light it is for show.'],
-  tailor: ['That coat has been in a fight and lost.', 'I could take that in. Or out. Or away.'],
-  doctor: ['Rest, fluids, and stop being stabbed.', 'You have the pulse of a church bell. I mean that literally.'],
-  gossip: ['I never repeat gossip, so listen carefully.', 'You did not hear this from me.'],
-  child: ['Are you a REAL pirate?', 'I am going to be a captain. Or a crab.', 'My sword is a stick but it is a GOOD stick.'],
-  elder: ['Everything here has already happened once.', 'The tide used to come when it was called.'],
-  sailor: ['Fire sideways. Guns do not point forward, whatever the songs say.', 'Chain shot for sails, grape for crews, round for spite.'],
-  merchant: ['Everything has a price. That one has two.'],
-  smith: ['A blade is a promise with an edge.'],
-};
-/** Conversation built from job, temper, memory, news, reputation and quests. */
-function talkTo(e) {
+/** Conversation built from job, temper, memory, news, reputation and quests. `chat` skips the counter and just talks. */
+function talkTo(e, chat) {
+  if (e.pet) return PLAY.pet(e);
+  if (e.on && !chat) return e.on(e);
   if (e.rid) return recruitTalk(e);
   if (e.rival) return rivalTalk(e);
-  if (e.wander) return shop(true, e.stock);
+  if (e.wander) return peddler(e);
   if (e.hurtE) return hurtTalk(e);
   if (e.lostK)
     return UI.talk({
@@ -370,36 +302,40 @@ function talkTo(e) {
     own = G.isl[isl].own,
     Q = QUESTS['i_' + isl],
     qs = G.quests['i_' + isl],
-    news = heardNews(isl)[0];
+    news = heardNews(isl)[0],
+    inn = R.z.kind === 'room';
   e.talk = R.t + 6;
   e.f = R.p.x > e.x ? 1 : -1;
   const day = dayOf(),
     firstT = !m.met,
     again = m.day === day;
-  m.met++;
-  m.day = day;
-  quest('talk', { job: d.job, isl });
+  if (!chat) {
+    m.met++;
+    m.day = day;
+    quest('talk', { job: d.job, isl, k: d.k });
+  }
   const mood = (G.rep.free || 0) + m.rel * 5;
   let s;
   if (mood < -30) s = rnd.pick(['We have nothing for you here.', 'I know what you did. We all do.']);
-  else if (own === 'player' && !again)
-    s = `Under ${FAC.free.n === 'x' ? '' : 'your'} flag it is ${G.isl[isl].dmg > 0.4 ? 'hard, but it is ours' : 'quiet. Good quiet'}.`;
-  else if (firstT)
-    s = {
-      cheery: `Welcome to ${D.n}! ${D.cul}`,
-      gruff: `${D.n}. ${D.cul} That is the tour.`,
-      timid: `Oh! Hello. This is ${D.n}. ${D.cul}`,
-      nosy: `New face! ${D.cul} Now, who are YOU?`,
-      proud: `You stand in ${D.n}. ${D.cul}`,
-    }[d.trait];
-  else if (G.bounty > 25000 && d.trait === 'nosy') s = `${fmt(G.bounty)}! Did it hurt when they drew your nose like that?`;
-  else s = rnd.pick(JOBL[d.job] || ['Fair tide.']);
+  else if (own === 'player' && !again) s = `Under your flag it is ${G.isl[isl].dmg > 0.4 ? 'hard, but it is ours' : 'quiet. Good quiet'}.`;
+  else if (firstT) s = TALK.first(d);
+  else if (G.bounty > 25000 && d.trait === 'nosy' && rnd() < 0.5) s = `${fmt(G.bounty)}! Did it hurt when they drew your nose like that?`;
+  else s = TALK.small(d);
   if (m.saved) s = 'You came back. I still have the bandage.';
+  // people behind a counter get to the point
+  if (!chat) {
+    if (d.job === 'barkeep') return TRADE.inn(e, s);
+    if (d.job === 'merchant') return stall(e, s);
+    if (d.job === 'keeper') return TRADE.store({ n: `${e.n}, ${ROOMS.nameOf(isl, 'shop')}`, look: e.look, line: s, seed: 5, chat: () => talkTo(e, 1) });
+    if (d.job === 'smith' && !firstT) return TRADE.forge(e);
+    if (d.job === 'doctor') return TRADE.clinic(e, s);
+  }
   const o = [],
     fr = npcDef(isl, d.friend).n,
     fo = npcDef(isl, d.foe).n;
   if (d.job === 'elder' && Q && !qs)
     o.push({
+      ic: 'quest',
       t: 'What troubles this island?',
       f: () =>
         UI.talk({
@@ -419,25 +355,18 @@ function talkTo(e) {
           ],
         }),
     });
-  if (d.job === 'master') o.push({ t: 'Teach me', f: () => masterTalk(e) });
-  if (d.job === 'merchant') o.push({ t: 'Show me your stall', f: () => shop(false) });
-  if (d.job === 'smith') o.push({ t: 'Look at my weapon', f: forge });
-  if (d.job === 'doctor')
-    o.push({
-      t: `Patch me up (${price(8 + G.lvl * 2)} coin)`,
-      f: () => {
-        const c = price(8 + G.lvl * 2);
-        if (G.coin >= c) {
-          G.coin -= c;
-          heal(R.p, R.p.max);
-          m.rel++;
-        } else toast('Not enough coin');
-      },
-    });
-  if (d.job === 'sailor' && G.home)
-    o.push({ t: 'Any land that is not on the chart?', f: () => UI.talk({ n: d.n, look: d.look, s: rumour(), o: [{ t: 'Thanks' }] }) });
+  if (d.job === 'master') o.push(inn ? { ic: 'blade', t: 'Teach me', no: true } : { ic: 'blade', t: 'Teach me', f: () => masterTalk(e) });
+  if (d.job === 'master' && inn) o[o.length - 1].t = 'Teach me (not in here: find them on the square by day)';
+  if (d.job === 'smith' && !chat) o.push({ ic: 'heavy', t: 'Look at my weapon', f: () => TRADE.forge(e) });
+  if (d.job === 'tailor') o.push({ ic: 'opt', t: 'Make me look like somebody else', f: () => LOOKS.tailor(e) });
+  if (d.job === 'fisher' && !inn) o.push({ ic: 'use', t: 'Lend me a rod', f: () => PLAY.fish() });
+  if (d.job === 'shipwright') o.push({ ic: 'ship', t: 'Can you look at my ship?', f: () => TRADE.yard() });
+  if (d.job === 'sailor') o.push({ ic: 'map', t: 'Any land that is not on the chart?', f: () => UI.talk({ n: d.n, look: d.look, s: rumour(), o: [{ t: 'Thanks' }] }) });
+  const fav = PLAY.favour(d);
+  if (fav) o.push(fav);
   if (news)
     o.push({
+      ic: 'news',
       t: 'What have you heard?',
       f: () =>
         UI.talk({
@@ -448,6 +377,7 @@ function talkTo(e) {
         }),
     });
   o.push({
+    ic: 'talk',
     t: `Ask about ${fr}`,
     f: () =>
       UI.talk({
@@ -462,6 +392,7 @@ function talkTo(e) {
           {
             t: 'And you trust them',
             f: () => {
+              if (again) return;
               m.rel++;
               npcMem(isl + '.' + d.friend).rel++;
             },
@@ -469,18 +400,18 @@ function talkTo(e) {
         ],
       }),
   });
-  o.push({
-    t: again ? 'Goodbye' : 'Give them a coin for luck (5)',
-    f: () => {
-      if (!again && G.coin >= 5) {
+  if (!again && G.coin >= 5)
+    o.push({
+      ic: 'coin',
+      t: 'Give them a coin for luck (5)',
+      f: () => {
         G.coin -= 5;
         m.rel++;
         say(e, rnd.pick(['Luck to you too.', 'I will spend it badly.']));
-      }
-    },
-  });
-  if (!again) o.push({ t: 'Goodbye' });
-  UI.talk({ n: d.n, t: `${d.trait[0].toUpperCase() + d.trait.slice(1)} ${d.job === 'master' ? 'master-at-arms' : d.job}`, look: d.look, s, o });
+      },
+    });
+  o.push({ t: 'Goodbye' });
+  UI.talk({ n: d.n, t: `${d.trait[0].toUpperCase() + d.trait.slice(1)} ${jobName(d.job, isl)}`, look: d.look, s, o });
 }
 function masterTalk(e) {
   const need = [
@@ -542,7 +473,7 @@ function hermitTalk(e) {
             ],
           }),
       },
-      { t: 'Drink the tea and go' },
+      { ic: 'heart', t: 'Drink the tea and go', f: PLAY.tea },
     ].filter(Boolean),
   });
 }
@@ -639,7 +570,8 @@ function moodNow() {
   R.heat = lerp(R.heat || 0, fight ? 0.6 : 0, 0.05);
   const n = nearestIsl(R.p.x, R.p.y),
     id = R.z.isle || (n.d < WORLD.info[n.id].r + 260 ? n.id : null),
-    S = id && ISLES[id] ? ISLES[id].mus : { id: 'sea', root: 98, scale: SC.dor, bpm: 88, prog: [0, 3, 6, 4], lead: 'triangle', dens: 0.38 };
+    inn = R.z.room === 'tavern' && id && ISLES[id].mus,
+    S = inn ? Object.assign({}, inn, { id: 'inn' + id, bpm: Math.min(140, inn.bpm * 1.3), dens: Math.min(0.9, inn.dens * 1.35) }) : id && ISLES[id] ? ISLES[id].mus : { id: 'sea', root: 98, scale: SC.dor, bpm: 88, prog: [0, 3, 6, 4], lead: 'triangle', dens: 0.38 };
   Snd.music(R.z.kind === 'reef' ? { id: 'reef', root: 82, scale: SC.lyd, bpm: 60, prog: [0, 1, 4, 1], lead: 'sine', dens: 0.4 } : S, R.heat);
 }
 /** One simulation step; the test harness calls this directly. */
@@ -748,6 +680,9 @@ function step(dt) {
   if (!cine) {
     tickSim(sd);
     deckCheck();
+    ROOMS.tick(sd);
+    if (R.mark && R.z === WORLD && !R.sail && dist(R.mark, R.p) < 26) R.mark = null;
+    if (R.z === WORLD && WILD.LAND[R.isl] && !G.done['land.' + R.isl] && !R.boss && dist(WORLD.info[R.isl].spots.look, R.p) < 105) PLAY.found({ isl: R.isl });
     if (R.z === WORLD && !R.sail) {
       const i = islAt(WORLD, R.p.x, R.p.y),
         id = i ? ISL[i - 1] : null;
@@ -755,6 +690,7 @@ function step(dt) {
         depopulate();
         populate(id);
         toast(ISLES[id].n, 'big');
+        quest('ashore', { isl: id });
       }
     }
     R.near = R.boss && !R.boss.dead && !R.boss.peace ? null : findNear();
@@ -775,7 +711,9 @@ function frame(t) {
   try {
     if ((!UI.blocking() && !UI.editing) || (R.cine && !UI.talking)) step(dt);
     PAD.frame();
-    VIEW.render(dt);
+    // nothing to draw behind a page that covers the whole screen
+    if (!UI.covered()) VIEW.render(dt);
+    if (UI.talking && UI.talking.tick) UI.talking.tick($('talk'), dt);
     UI.hud();
     if ((moodT -= dt) < 0) {
       moodT = 0.4;
@@ -883,7 +821,7 @@ function newG(o) {
   const W = { blade: 'cutlass', heavy: 'oar', spear: 'boathook', fists: 'wraps', gun: 'flintlock' }[o.sty];
   const led = o.origin === 'ledger';
   return {
-    v: 1,
+    v: 2,
     seed,
     name: o.name,
     crewName: o.crewName,
@@ -965,6 +903,8 @@ function newG(o) {
       stars: 0,
       helped: 0,
       play: 0,
+      fish: 0,
+      big: 0,
     },
     opt: { diff: 1, snd: 0.6, mus: 0.5, shake: 1, flash: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 1, fx: 1 },
   };
@@ -1000,6 +940,15 @@ function begin(g, fresh) {
     intro();
   } else {
     const q = G.pos || {};
+    if ((G.v | 0) < 2) {
+      // the towns were rebuilt after this voyage was saved: go ashore at home, not inside somebody's wall
+      G.v = 2;
+      if (!q.sail || typeAt(WORLD, G.ship.x, G.ship.y) !== T.DEEP) {
+        q.x = undefined;
+        q.sail = false;
+        placeShipAt(G.home);
+      }
+    }
     if (q.x === undefined) {
       const S = WORLD.info[G.home].spots;
       q.x = S.town.x;

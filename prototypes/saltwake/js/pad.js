@@ -207,7 +207,7 @@ const PAD = {
       set('s3', p.cd.s3 || 0, D.m[2].cd);
       set('ult', 100 - (p.ult || 0), 100, p.ult >= 100);
     }
-    if (G.breath) set('breath', Math.max(0, BREATH[G.breath].cost - p.br), BREATH[G.breath].cost, p.br >= BREATH[G.breath].cost);
+    if (G.breath) set('breath', Math.max(0, breathCost() - p.br), breathCost(), p.br >= breathCost());
   },
   /** Once a frame: holding attack turns into a heavy, and holding breath changes which one is ready. */
   frame() {

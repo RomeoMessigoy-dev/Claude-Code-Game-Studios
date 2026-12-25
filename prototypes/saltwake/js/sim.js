@@ -69,12 +69,14 @@ function nearestIsl(x, y) {
   return { id: b, d: bd };
 }
 function setWeather() {
-  if (R.z.kind !== 'world') {
+  const inn = R.z.kind === 'room';
+  if (R.z.kind !== 'world' && !inn) {
     R.wx = { k: 'clear' };
     return;
   }
-  const n = nearestIsl(R.p.x, R.p.y);
+  const n = inn ? nearestIsl(R.back.x, R.back.y) : nearestIsl(R.p.x, R.p.y);
   R.wx = { k: pickWx(n.d < WORLD.info[n.id].r + 200 ? n.id : null) };
+  if (R.sail && R.wx.k === 'storm' && boon('orchardback')) R.wx.k = 'wind';
   if (R.sail && R.wx.k === 'storm') toast('Storm rolling in. Brace on the big ones.');
 }
 
@@ -90,6 +92,11 @@ function hourly(h) {
     if (s.raid && s.raid.until < G.time && !(R.raid && R.raid.id === id)) endRaid(id, s.str > s.raid.pow);
   }
   if (hr === 6) {
+    // what could be done once a day is forgotten when the day is
+    for (const k in G.done) {
+      const i = k.lastIndexOf('@');
+      if (i > 0 && +k.slice(i + 1) < dayOf()) delete G.done[k];
+    }
     let inc = 0;
     for (const id of ISL) if (G.isl[id].own === 'player') inc += 40 + ISLES[id].lvl * 14;
     if (inc) {
@@ -107,7 +114,7 @@ function hourly(h) {
   G.heat = Math.max(0, G.heat - (hasRole('Spy') ? 3 : 1.6));
   if (h % 12 === 0) for (const b of ['marrow', 'dice', 'holt']) if (!bossRec(b).beat || bossRec(b).back < day) G.legend[b] = rnd.pick(mainIsl);
   for (const c of G.crew) if (c.away && c.away.t <= G.time) crewBack(c);
-  if (!R.boss && !R.p.dead && R.z.kind === 'world' && !(R.sail && G.fleet.some(v => v.combat))) save();
+  if (!R.boss && !R.p.dead && (R.z.kind === 'world' || R.z.kind === 'room') && !(R.sail && G.fleet.some(v => v.combat))) save();
 }
 /** Factions raid each other's islands. The player's too. */
 function factionMove() {
@@ -262,7 +269,15 @@ const mkSky = () => ({ team: 'sky', kind: 'sky', x: 0, y: 0, z: 0, atk: 10 + G.l
 
 /* ---------- fleet ---------- */
 function keepFleet() {
-  const want = 18;
+  const want = 18,
+    f = wantedShip();
+  // a story that needs a ship of some flag can always find one within a few minutes' sail
+  if (f && !G.fleet.some(v => v.fac === f && !v.gone && !v.sinking && dist(v, G.ship) < 2600)) {
+    const L = mainIsl.slice().sort((a, b) => dist(WORLD.info[a].spots.ship, G.ship) - dist(WORLD.info[b].spots.ship, G.ship)),
+      from = L[1],
+      lv = ISLES[from].lvl;
+    G.fleet.push(mkVessel(f, f === 'ledger' ? (lv > 11 ? 'warship' : 'cutter') : f === 'free' ? 'sloop' : lv > 11 ? 'brig' : 'sloop', from, L[0]));
+  }
   let n = 0;
   while (G.fleet.length < want && n++ < 6) {
     const fac = rnd.pick(['ledger', 'ledger', 'pirate', 'pirate', 'pirate', 'free', 'free', 'free', 'choir']),
@@ -458,12 +473,23 @@ function encounters(dt) {
   }
   if (R.z.kind !== 'world') return;
   const calm = R.sail ? !G.fleet.some(v => v.combat && dist(v, G.ship) < 400) && !R.eel : !inTown() && !nearestFoe(R.p, 200);
-  if (R.sight && (R.sight.t += dt) > 80) R.sight = null;
+  if (R.sight && !R.sight.fixed && (R.sight.t += dt) > 80) R.sight = null;
+  if (R.sail) ringWatch();
   if (!calm) return;
   R.enc -= dt;
   if (R.enc > 0) return;
   R.enc = rnd.r(34, 70);
   R.sail ? seaEvent() : landEvent();
+}
+/** The bubbling ring off each island: there whenever you sail near enough to see it. */
+function ringWatch() {
+  if (R.sight) {
+    if (R.sight.fixed && dist(R.sight, G.ship) > 560) R.sight = null;
+    return;
+  }
+  const n = nearestIsl(G.ship.x, G.ship.y).id,
+    q = diveRing(n);
+  if (dist(q, G.ship) < 480) R.sight = { k: 'reef', x: q.x, y: q.y, t: 0, lv: Math.max(2, ISLES[n].lvl), fixed: n };
 }
 const aheadSpot = d => {
   const a = R.p.aim + rnd.r(-0.8, 0.8);
@@ -573,7 +599,6 @@ function landEvent(force) {
       spawnFoe(rnd.pick(['cutter', 'bruiser']), s.x - 34 + rnd.r(-10, 10), s.y + i * 22 - 20, lv).alert = 1;
       spawnFoe(rnd.pick(['clerk', 'bailiff']), s.x + 34 + rnd.r(-10, 10), s.y + i * 22 - 20, lv).alert = 1;
     }
-    R.brawl = { t: 0 };
   } else if (k === 'legend') {
     legendArrive(leg || rnd.pick(['marrow', 'dice', 'holt']));
   } else if (k === 'rival') rivalMeet();
@@ -812,7 +837,7 @@ function sightUse(o) {
       n: 'Something sunken',
       s: 'Down there: masts, a glint, long shapes moving. You could hold your breath.',
       o: [
-        { t: 'Dive', f: () => enterReef('d' + Math.round(o.x / 90) + '_' + Math.round(o.y / 90), Math.max(2, lv)) },
+        { t: 'Dive', f: () => enterReef(o.fixed ? 'i_' + o.fixed : 'd' + Math.round(o.x / 90) + '_' + Math.round(o.y / 90), Math.max(2, lv)) },
         { t: 'Leave it', f: () => crewReact('flee', 2) },
       ],
     });
@@ -929,7 +954,7 @@ function openChest(p) {
   if (p.deep) {
     G.st.deep++;
   }
-  if (p.tier === 3 || rnd() < 0.22 * p.tier) lootWeapon(lv);
+  if (p.tier === 3 || rnd() < 0.22 * p.tier * (boon('tombola') ? 1.6 : 1)) lootWeapon(lv);
   if (p.tier === 3 && !G.done['hp' + p.id]) {
     G.flags.hpUp = (G.flags.hpUp || 0) + 1;
     derive();
