@@ -74,6 +74,11 @@ function setWeather() {
     R.wx = { k: 'clear' };
     return;
   }
+  // the morning after the storm that put you here
+  if (newcomer() && G.time < 15) {
+    R.wx = { k: 'clear' };
+    return;
+  }
   const n = inn ? nearestIsl(R.back.x, R.back.y) : nearestIsl(R.p.x, R.p.y);
   R.wx = { k: pickWx(n.d < WORLD.info[n.id].r + 200 ? n.id : null) };
   if (R.sail && R.wx.k === 'storm' && boon('orchardback')) R.wx.k = 'wind';
@@ -116,6 +121,8 @@ function hourly(h) {
   for (const c of G.crew) if (c.away && c.away.t <= G.time) crewBack(c);
   if (!R.boss && !R.p.dead && (R.z.kind === 'world' || R.z.kind === 'room') && !(R.sail && G.fleet.some(v => v.combat))) save();
 }
+/** Still finding their feet: until the first chapter is done the sea picks on somebody else. */
+const newcomer = () => G.lvl < 3 && !(G.quests.m1 && G.quests.m1.done);
 /** Factions raid each other's islands. The player's too. */
 function factionMove() {
   const owners = {};
@@ -126,7 +133,7 @@ function factionMove() {
   const src = owners[att] ? rnd.pick(owners[att]) : 'gloamharbour';
   if (!src) return;
   const T_ = mainIsl
-    .filter(i => G.isl[i].own !== att && i !== 'toll' && !G.isl[i].raid)
+    .filter(i => G.isl[i].own !== att && i !== 'toll' && !G.isl[i].raid && !(i === G.home && newcomer()))
     .sort((a, b) => dist2(src, a) - dist2(src, b))
     .slice(0, 3);
   if (!T_.length) return;
@@ -510,17 +517,18 @@ function landEvent(force) {
   if (!id || (ISLES[id].small && !force)) return;
   const lv = Math.max(ISLES[id].lvl, G.lvl - 1),
     leg = Object.keys(G.legend).find(b => G.legend[b] === id && !bossRec(b).beat);
+  const rough = newcomer() ? 0 : 1; // what comes looking for a fight
   const k =
     force ||
     weighted({
-      ambush: HUNT() ? 1.2 + G.heat / 25 : 0,
+      ambush: HUNT() ? (1.2 + G.heat / 25) * rough : 0,
       merchant: 1.1,
       injured: 1.2,
-      brawl: 1.4,
+      brawl: 1.4 * rough,
       legend: leg && G.lvl > 6 ? 0.55 : 0,
-      rival: G.rival.isl === id && G.time > (G.rival.cool || 0) ? 1.6 : 0,
+      rival: G.rival.isl === id && G.time > (G.rival.cool || 0) ? 1.6 * rough : 0,
       star: Object.keys(G.shards).length < 5 ? 0.3 : 0.12,
-      pack: 1,
+      pack: rough,
       map: 0.7,
       lost: 0.7,
       stone: 0.4,

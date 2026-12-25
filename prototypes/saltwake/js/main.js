@@ -709,7 +709,8 @@ function frame(t) {
   }
   fpsA = lerp(fpsA, 1 / Math.max(dt, 0.001), 0.04);
   try {
-    if ((!UI.blocking() && !UI.editing) || (R.cine && !UI.talking)) step(dt);
+    // behind the wave the game waits for you
+    if (((!UI.blocking() && !UI.editing) || (R.cine && !UI.talking)) && !WASH.full) step(dt);
     PAD.frame();
     // nothing to draw behind a page that covers the whole screen
     if (!UI.covered()) VIEW.render(dt);
@@ -818,8 +819,7 @@ function newG(o) {
   const seed = o.seed || (Date.now() ^ (Math.random() * 1e9)) >>> 0,
     isl = {};
   for (const i of ISL) isl[i] = { own: ISLES[i].own, str: 50 + ISLES[i].lvl, dmg: 0, seen: 0, spot: 0 };
-  const W = { blade: 'cutlass', heavy: 'oar', spear: 'boathook', fists: 'wraps', gun: 'flintlock' }[o.sty];
-  const led = o.origin === 'ledger';
+  const was = ORIGIN[o.origin] || ORIGIN.pirate;
   return {
     v: 2,
     seed,
@@ -831,15 +831,15 @@ function newG(o) {
     lvl: 1,
     xp: 0,
     hp: 0,
-    coin: 40,
-    bounty: 0,
+    coin: 40 + was.coin,
+    bounty: was.bounty,
     heat: 0,
-    rep: { free: 0, ledger: led ? 15 : 0, pirate: led ? -5 : 5, choir: 0 },
+    rep: { free: 0, ledger: was.rep.ledger, pirate: was.rep.pirate, choir: 0 },
     time: 8.2,
     wind: RNG(seed)() * TAU,
     mast: {},
     mx: {},
-    weps: [{ id: W, up: 0 }],
+    weps: [{ id: FIRST_WEP[o.sty], up: 0 }],
     eq: [0, null],
     cur: 0,
     shards: {},
@@ -850,7 +850,7 @@ function newG(o) {
     bonds: {},
     ship: {
       cls: 'skiff',
-      hullC: '#7a4a30',
+      hullC: o.hull || '#7a4a30',
       sailC: o.sail || '#f3ead6',
       name: o.ship || 'Second Try',
       up: {},
@@ -906,19 +906,20 @@ function newG(o) {
       fish: 0,
       big: 0,
     },
-    opt: { diff: 1, snd: 0.6, mus: 0.5, shake: 1, flash: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 1, fx: 1 },
+    opt: Object.assign({ snd: 0.6, mus: 0.5, shake: 1, flash: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 1, fx: 1 }, Store.get('opt'), { diff: o.diff === undefined ? 1 : o.diff }),
   };
 }
 function begin(g, fresh) {
   G = g;
   attachG();
   UI.fade(1);
-  $('title').classList.add('hid');
+  Title.shut();
   R.sail = false;
   R.z = genWorld(G.seed);
   mkPlayer(0, 0);
   R.ents = [R.p];
   R.timers = [];
+  R.enc = 40;
   UI.applyOpt();
   keepFleet();
   keepFleet();
@@ -927,18 +928,24 @@ function begin(g, fresh) {
   if (fresh) {
     shelveSave();
     G.rival.isl = null;
-    const S = WORLD.info[G.home].spots;
+    G.wash = G.home;
+    const S = WORLD.info[G.home].spots,
+      w = layWreck(WORLD, G.wash) || { x: lerp(S.town.x, S.dock.x, 0.55), y: lerp(S.town.y, S.dock.y, 0.55), sx: 0, sy: 1 };
     placeShipAt(G.home);
     for (const b of ['marrow', 'dice', 'holt']) G.legend[b] = rnd.pick(mainIsl);
-    enterZone(WORLD, lerp(S.town.x, S.dock.x, 0.55), lerp(S.town.y, S.dock.y, 0.55));
+    // being washed up somewhere is not the same as discovering it
+    G.isl[G.home].seen = 1;
+    G.st.isles = 1;
+    enterZone(WORLD, w.x, w.y);
     startQuest('m1');
     addNews('story', {
       isl: G.home,
       h: `Stranger washes ashore at ${ISLES[G.home].n}`,
       b: 'No papers, no boat to speak of, and, says the doctor, no heartbeat. "Something in there is keeping time, though," she added.',
     });
-    intro();
+    intro(w);
   } else {
+    if (G.wash) layWreck(WORLD, G.wash);
     const q = G.pos || {};
     if ((G.v | 0) < 2) {
       // the towns were rebuilt after this voyage was saved: go ashore at home, not inside somebody's wall
@@ -968,356 +975,148 @@ function begin(g, fresh) {
   UI.mode();
   VIEW.fit();
 }
-function intro() {
+/** A sheet of water that runs up the sand and slides back. w is where from; `u` 0 (out at sea) to 1 (all the way up). */
+function surf(w) {
+  const W = 260,
+    H = 190,
+    c = mkCanvas(W, H),
+    k = c.getContext('2d'),
+    im = k.createImageData(W, H),
+    D = new Uint32Array(im.data.buffer),
+    B = VISTA.BAYER,
+    far = new Float32Array(W * H),
+    side = new Float32Array(W * H);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const a = (x - W / 2) / 2,
+        b = ((y - H / 2) / 2) * 1.25;
+      far[y * W + x] = a * w.sx + b * w.sy;
+      side[y * W + x] = a * w.sy - b * w.sx;
+    }
+  const q = mkThing({
+    what: 'surf',
+    x: w.x,
+    y: w.y - 40,
+    rad: 0,
+    ours: false,
+    hp: 1e9,
+    noShade: 1,
+    u: 0,
+    draw(g, X, Y, e, now) {
+      if (e.u <= 0.01) return;
+      const edge = lerp(46, -30, e.u),
+        back = e.dn ? 0.5 : 1; // going out it is thinner, and leaves lace behind
+      e.odd = !e.odd; // every other frame is enough for water
+      for (let i = 0; i < D.length && e.odd; i++) {
+        const s = side[i],
+          f = far[i] + Math.sin(s * 0.11 + now * 1.3) * 3.4 + Math.sin(s * 0.27 - now * 2.1) * 1.4 - edge,
+          b = B[(((i / W) | 0) & 3) * 4 + (i & 3)],
+          fade = 1.25 - Math.abs(s) / 52 - Math.max(0, far[i] - 20) / 26;
+        let v = 0;
+        if (f > 0 && fade > b) {
+          if (f < 2.2) v = 0xffffffff;
+          else if (f < 5 && b < 0.5) v = 0xe6fbf6e4;
+          else if (Math.sin(s * 0.5 + Math.sin(f * 0.4) * 2) * Math.sin(f * 0.55 + s * 0.12) > 0.72) v = 0xb0ffffff;
+          else if (back === 1 || b < 0.62) v = 0x7ccfc07a;
+        }
+        D[i] = v;
+      }
+      k.putImageData(im, 0, 0);
+      g.drawImage(c, X - W / 4, Y + 40 - H / 4, W / 2, H / 2);
+    },
+  });
+  return q;
+}
+/** How a voyage begins: on your back at the edge of the sea, with a gull making plans for you. */
+function intro(w) {
   const p = R.p;
+  const wet = surf(w),
+    gull = (x, y, f) => {
+      const e = mkEnt({ kind: 'npc', team: 'neutral', pet: 'gull', n: 'gull', cre: 'gull', isl: G.home, x, y, hx: x + 90, hy: y - 50, home: 60, spd: 20, rad: 4, shade: 5, f, C: CRITTER.gull, bo: { c: 0, rest: 1 }, wt: 99, wx: null });
+      R.ents.push(e);
+      return e;
+    },
+    side = w.sx > 0.25 ? 1 : -1, // towards the water
+    G1 = gull(p.x - side * 27, p.y + 9, side),
+    G2 = gull(p.x + side * 40, p.y + 24, -side);
+  /** One wave: up in the first part, a breath, and out again. */
+  const wave = function* (s) {
+    Snd.play('water', 0.5);
+    wet.dn = 0;
+    yield* during(s * 0.36, u => (wet.u = smooth(u)));
+    wet.dn = 1;
+    yield* during(s * 0.64, u => (wet.u = 1 - smooth(u)));
+    wet.u = 0;
+  };
   runCine(
     function* () {
       UI.bars(true);
       R.focus = p;
       R.zoom = 2;
-      R.zoomT = 1.7;
+      R.zoomT = 1.75;
       p.pose = 'dead';
       p.at = 9;
-      yield 0.3;
+      p.th = side > 0 ? 2.6 : 0.5;
+      // the wave that covered the screen is the one that brought you
+      wet.u = 1;
+      wet.dn = 1;
       UI.fade(0);
-      Snd.play('water');
-      yield 1;
+      yield 0.5;
+      yield* during(1.3, u => (wet.u = 1 - smooth(u)));
       UI.sub('', 'A hundred years ago a bell fell into the sea, and the tide forgot what time it was.');
-      yield 4;
+      yield* wave(3.6);
+      yield 0.2;
       UI.sub('', 'Last night the sea gave something back.');
-      yield 3;
-      p.pose = 'kneel';
-      Snd.play('bell');
-      ringFx(p.x, p.y, 60, '#7df9e9');
-      shake(3);
-      yield 1.3;
-      UI.sub(G.name, 'Ow.');
-      yield 1.4;
-      p.pose = null;
+      G1.f = -G1.f;
+      yield* wave(3);
       UI.sub();
+      yield 0.25;
+      Snd.play('bell');
+      ringFx(p.x, p.y, 70, '#7df9e9');
+      ringFx(p.x, p.y, 34, '#eafffb');
+      burst(p.x, p.y - 4, 16, ['#7df9e9', '#eafffb'], 20, 90, { g: -30 });
+      flash(0.18, '#7df9e9');
+      shake(3);
+      R.zoomT = 1.6;
+      for (const [e, a] of [[G1, -1], [G2, 1]]) {
+        e.fly = 5;
+        e.wx = e.x + a * side * 120;
+        e.wy = e.y - 110;
+      }
+      Snd.play('cry', 0.6);
+      const off = () => {
+        aiPet(G1, FR);
+        aiPet(G2, FR);
+      };
+      yield* during(0.7, off);
+      p.pose = 'getup';
+      yield* during(0.75, u => {
+        p.at = u * 0.18;
+        off();
+      });
+      p.pose = 'kneel';
+      p.at = 0;
+      UI.sub(G.name, 'Ow.');
+      yield* during(1.5, u => {
+        p.at = u * 1.5;
+        off();
+      });
+      p.pose = null;
+      p.th = undefined;
+      UI.sub();
+      wet.gone = true;
+      R.zoomT = 1.25;
       UI.card({ a: ISLES[G.home].n, b: ISLES[G.home].cul });
-      yield 3.2;
+      yield 3;
       UI.card(null);
       toast(In.touch ? 'Slide your left thumb to move. Hold attack for a heavy blow.' : 'WASD moves. J hits, L dodges, I blocks, E talks.');
     },
-    { can: 1 },
+    {
+      can: 1,
+    },
   );
 }
 
-/* ---------- title and character creator ---------- */
-const Title = {
-  o: null,
-  art: null,
-  show(ask) {
-    const T_ = $('title'),
-      s = mendSave(Store.get('save')),
-      b = mendSave(Store.get('bak'));
-    T_.classList.remove('hid');
-    const btn = ask
-      ? `<p><b>Start again?</b> ${esc(s.name)}, level ${s.lvl}, will be set aside. You can take that voyage back from this screen until you start another.</p><button class="go" data-a="home:1">Keep sailing as ${esc(s.name)}</button><button data-a="new:2">Start a new voyage</button>`
-      : `<p>The bell that kept the tide is at the bottom of the sea. A piece of it is in your chest.</p>${s ? `<button class="go" data-a="cont:1">Continue as ${esc(s.name)}, level ${s.lvl}</button>` : ''}<button class="${s ? '' : 'go'}" data-a="new:1">New voyage</button>${b ? `<button data-a="unshelve:1">Take back ${esc(b.name)}, level ${b.lvl}</button>` : ''}`;
-    T_.innerHTML = `<canvas id="tart" width="480" height="270"></canvas><div class="tl"><h1>Saltwake</h1>${btn}</div>`;
-  },
-  /** Painted sunset scene for the title, drawn with the game's own art. */
-  draw(t) {
-    const c = $('tart');
-    if (!c || document.hidden) {
-      this.prev(t);
-      return;
-    }
-    const ar = innerWidth / innerHeight,
-      W = ar < 1 ? 220 : 480,
-      H = Math.round(W / ar);
-    if (c.width !== W || c.height !== H) {
-      c.width = W;
-      c.height = H;
-    }
-    const g = c.getContext('2d'),
-      hz = Math.round(H * 0.56),
-      sun = W * 0.68;
-    ['#1c3a5e', '#3b4a7a', '#7a4f86', '#c25f78', '#ee7a5a', '#f7a95e', '#fbd07a'].forEach((q, i, a) => {
-      g.fillStyle = q;
-      const y0 = Math.pow(i / a.length, 0.85) * hz;
-      g.fillRect(0, y0 | 0, W, hz);
-      for (let x = 0; x < W; x += 4) if (i) g.fillRect(x + (i % 2) * 2, (y0 | 0) - 2, 2, 2);
-    });
-    g.fillStyle = '#fff0b8';
-    g.beginPath();
-    g.arc(sun, hz - 12, W * 0.075, 0, TAU);
-    g.fill();
-    g.fillStyle = '#f9c07c';
-    for (let i = 0; i < 9; i++) {
-      const x = ((hash2(i, 1) * (W + 160) + t * (2 + (i % 3))) % (W + 160)) - 80,
-        y = hz * (0.2 + hash2(i, 2) * 0.5),
-        w = 30 + hash2(i, 3) * 60;
-      g.globalAlpha = 0.55;
-      g.fillRect(x | 0, y | 0, w, 3);
-      g.fillRect((x + 8) | 0, (y - 3) | 0, w * 0.6, 3);
-      g.fillRect((x + 12) | 0, (y + 3) | 0, w * 0.7, 2);
-    }
-    g.globalAlpha = 1;
-    const isl = (x, w, h, c2) => {
-      g.fillStyle = c2;
-      for (let i = 0; i < w; i++) {
-        const q = Math.sin((i / w) * Math.PI) * h * (0.75 + nz(N1, i * 3, w) * 0.5);
-        g.fillRect((x + i) | 0, (hz - q) | 0, 1, q + 1);
-      }
-    };
-    isl(W * 0.06, W * 0.3, H * 0.1, '#7a4f78');
-    isl(W * 0.84, W * 0.24, H * 0.13, '#6b4570');
-    g.fillStyle = '#1f4f74';
-    g.fillRect(0, hz, W, H - hz);
-    for (let y = hz; y < H; y++) {
-      const u = (y - hz) / (H - hz);
-      for (let i = 0; i < 7; i++) {
-        const q = hash2(y, i),
-          x = (q * W * 2 + Math.sin(t * 0.8 + y * 0.5 + i) * (4 + u * 16) + t * 5 * u) % W,
-          near = Math.abs(x - sun) < W * (0.05 + u * 0.13);
-        g.fillStyle = near ? '#ffd98a' : q > 0.5 ? '#2f6f93' : '#173f61';
-        g.globalAlpha = near ? 0.85 : 0.6;
-        g.fillRect(x | 0, y, (4 + u * 22 * q) | 0, 1);
-      }
-    }
-    g.globalAlpha = 1; // the drowned bell, half risen
-    const bx = W * 0.36,
-      by = hz + H * 0.015,
-      bw = W * 0.055;
-    g.fillStyle = '#4a3a5a';
-    for (let i = 0; i < 34; i++) {
-      const u = i / 34,
-        w = bw * (0.45 + Math.pow(u, 2.4) * 0.75) * (i < 5 ? i / 5 + 0.2 : 1);
-      g.fillStyle = i % 9 === 7 ? '#8a6a5a' : '#5a4560';
-      g.fillRect((bx - w) | 0, (by - 34 + i) | 0, w * 2, 1);
-      g.fillStyle = '#c98a6a';
-      g.fillRect((bx + w * 0.6) | 0, (by - 34 + i) | 0, w * 0.35, 1);
-    }
-    g.fillStyle = '#f7c98a';
-    g.fillRect((bx - bw * 1.5) | 0, by | 0, bw * 3, 1);
-    const sx = W * (ar < 1 ? 0.62 : 0.83),
-      sy = H * (ar < 1 ? 0.64 : 0.86) + Math.sin(t * 1.2) * 2;
-    if (!this.sh) this.sh = { cls: 'brig', hullC: '#6b3a30', sailC: '#f3dfc0', flagS: 4, flagC: '#8a2f3a' };
-    const s = shipSprite(this.sh, -0.25, true, 0);
-    g.imageSmoothingEnabled = false;
-    g.save();
-    g.translate(sx, sy);
-    g.rotate(Math.sin(t * 0.9) * 0.025);
-    g.scale(1.25, 1.25);
-    g.globalAlpha = 0.3;
-    g.fillStyle = '#0d2230';
-    g.beginPath();
-    g.ellipse(0, 7, 48, 9, 0, 0, TAU);
-    g.fill();
-    g.globalAlpha = 1;
-    g.drawImage(s.c, s.ox | 0, s.oy | 0);
-    g.restore();
-    this.gulls = this.gulls || [0, 1, 2, 3].map(() => PUP.mkSlot());
-    this.gulls.forEach((q, i) => {
-      const x = ((t * (9 + i * 3) + i * 140) % (W + 60)) - 30;
-      BEAST.still(q, 'gull', { t: t + i * 0.37, m: 1, ph: t * 1.6 + i, glide: i % 2, th: 0.2, k: 1 });
-      g.drawImage(q.c, 0, 0, q.w, q.h, (x - q.ox) | 0, (hz * (0.3 + i * 0.12) + Math.sin(t + i) * 5 - q.oy) | 0, q.w, q.h);
-    });
-  },
-  creator() {
-    if (!this.o) {
-      const r = rnd;
-      this.o = {
-        name: '',
-        crewName: '',
-        sty: 'blade',
-        start: 'brinehook',
-        origin: 'pirate',
-        flag: 0,
-        flagC: '#1b1330',
-        sail: '#f3ead6',
-        stance: 0,
-        look: OF({
-          skin: r.pick(['#f0c9a4', '#c98d5e', '#8a5636']),
-          hair: r.pick(['swept', 'tail', 'curls', 'spikes']),
-          hairC: r.pick(['#3a2418', '#c0304a', '#2f7f80']),
-          eye: '#2a1c30',
-          face: 'calm',
-          hat: 'none',
-          hatC: '#7a2e3a',
-          outfit: 'long coat',
-          topC: '#2f7f80',
-          top2: '#f0e2c0',
-          pants: '#3b4262',
-          boots: '#4a3226',
-          acc: 'none',
-          accC: '#e9b44a',
-          scar: 'none',
-          beard: 'none',
-          tattoo: 'none',
-          build: 1,
-          stance: 0,
-        }),
-      };
-    }
-    this.form();
-  },
-  form(keep) {
-    const o = this.o,
-      L = o.look,
-      T_ = $('title'),
-      y = T_.scrollTop,
-      W = { blade: 'cutlass', heavy: 'oar', spear: 'boathook', fists: 'wraps', gun: 'flintlock' }[o.sty];
-    L.wpn = WEAPONS[W].look;
-    const sec = (n, h) => `<div class="lb2">${n}</div><div class="sw">${h}</div>`,
-      SK = ['#fbe3cf', '#f0c9a4', '#e0b088', '#c98d5e', '#a5684a', '#8a5636', '#5a3524', '#3f2418'],
-      HC = ['#17121f', '#3a2418', '#6b3f2a', '#b5452c', '#e0c070', '#f3f0ff', '#c0304a', '#2f7f80', '#7a5fa0', '#e98bb0'],
-      CC = ['#2f7f80', '#c0563f', '#e9a13a', '#7a2236', '#26315a', '#3f5f45', '#f3ead6', '#2a2438', '#7a5fa0', '#e98bb0'];
-    T_.innerHTML = `<div class="cr"><div class="v"><canvas id="pv" width="96" height="96"></canvas></div><div class="fm"><h2>Who washed ashore?</h2><label for="cnm">Name</label><input id="cnm" maxlength="18" value="${esc(o.name)}" placeholder="Rowan Tide" autocomplete="off"><label for="ccn">Crew name</label><input id="ccn" maxlength="24" value="${esc(o.crewName)}" placeholder="The Late Arrivals" autocomplete="off">
-      ${sec('You were', `<button class="${o.origin === 'pirate' ? 'on' : ''}" data-a="corigin:pirate">A pirate</button><button class="${o.origin === 'ledger' ? 'on' : ''}" data-a="corigin:ledger">A Ledger officer</button>`)}${sec('You came ashore at', ['brinehook', 'thistledown', 'tombola'].map(i => `<button class="${o.start === i ? 'on' : ''}" data-a="cstart:${i}">${ISLES[i].n}</button>`).join(''))}<p class="dim">${ISLES[o.start].cul}</p>${sec(
-        'You fight with',
-        Object.keys(STYLE)
-          .map(k => `<button class="${o.sty === k ? 'on' : ''}" data-a="csty:${k}">${STYLE[k].n}</button>`)
-          .join(''),
-      )}<p class="dim">${STYLE[o.sty].blurb}</p>${sec('Stance', ['Easy', 'Low', 'Proud'].map((n, i) => `<button class="${L.stance === i ? 'on' : ''}" data-a="cstance:${i}">${n}</button>`).join(''))}
-      ${sec('Skin', swatch(SK, L.skin, 'cl:skin'))}${sec(
-        'Build',
-        [
-          [0.88, 'Slight'],
-          [1, 'Even'],
-          [1.22, 'Broad'],
-        ]
-          .map(b => `<button class="${L.build === b[0] ? 'on' : ''}" data-a="cbuild:${b[0]}">${b[1]}</button>`)
-          .join(''),
-      )}${sec('Hair', opts(HAIRS, L.hair, 'cl:hair'))}<br><div class="sw">${swatch(HC, L.hairC, 'cl:hairC')}</div>${sec('Face', opts(FACES, L.face, 'cl:face'))}${sec('Beard', opts(BEARDS, L.beard, 'cl:beard'))}${sec('Eyes', swatch(['#2a1c30', '#2f6f93', '#3f7f4a', '#8a5a2a', '#a02c3c', '#7a5fa0'], L.eye, 'cl:eye'))}${sec('Scar', opts(SCARS, L.scar, 'cl:scar'))}${sec('Outfit', opts(OUTFITS, L.outfit, 'cl:outfit'))}<br><div class="sw">${swatch(CC, L.topC, 'cl:topC')}</div>${sec('Trim', swatch(CC, L.top2, 'cl:top2'))}${sec('Trousers', swatch(['#3b4262', '#5b4a3a', '#2a2438', '#7a2e3a', '#e0d3b8'], L.pants, 'cl:pants'))}${sec('Hat', opts(HATS, L.hat, 'cl:hat'))}<br><div class="sw">${swatch(CC, L.hatC, 'cl:hatC')}</div>${sec('Extra', opts(ACCS, L.acc, 'cl:acc'))}${sec('Tattoo (shows with vest or wrap)', opts(TATTOOS, L.tattoo, 'cl:tattoo'))}${sec('Flag', FLAG_NAMES.map((n, i) => `<button class="${o.flag === i ? 'on' : ''}" data-a="cflag:${i}">${n}</button>`).join(''))}<br><div class="sw">${swatch(['#1b1330', '#c0304a', '#2fc2b2', '#e9b44a', '#7a5fa0'], o.flagC, 'cflagc')}</div><br><br><div class="row"><button class="go" data-a="start:1">Wake up</button><button data-a="crand:1">Surprise me</button><button data-a="back:1">Back</button></div></div></div>`;
-    if (keep) T_.scrollTop = y;
-    $('cnm').oninput = e => {
-      o.name = e.target.value;
-    };
-    $('ccn').oninput = e => {
-      o.crewName = e.target.value;
-    };
-    this.pvA = ['idle', 'walk', { blade: 'bl3', heavy: 'slam', spear: 'sp1', fists: 'fi3', gun: 'gun' }[o.sty], 'win'];
-  },
-  prev(t) {
-    const c = $('pv');
-    if (!c) return;
-    const g = c.getContext('2d'),
-      o = this.o;
-    g.clearRect(0, 0, 96, 96);
-    const i = Math.floor(t / 1.8) % 4,
-      a = i === 0 ? STANCES[o.look.stance] : this.pvA[i],
-      sh = shipSprite({ cls: 'skiff', hullC: '#7a4a30', sailC: o.sail, flagS: o.flag, flagC: o.flagC }, 1.2, true, 0);
-    g.drawImage(sh.c, (74 + sh.ox * 0.6) | 0, (40 + sh.oy * 0.6) | 0, sh.c.width * 0.6, sh.c.height * 0.6);
-    g.fillStyle = 'rgba(16,12,34,.4)';
-    g.beginPath();
-    g.ellipse(38, 84, 17, 5, 0, 0, TAU);
-    g.fill();
-    const key = JSON.stringify(o.look);
-    if (this.bigK !== key) {
-      this.bigK = key;
-      this.big = Object.assign({}, o.look);
-    }
-    this.pvS = PUP.still(this.pvS, this.big, a, { k: 2, t: (t % 1.8) + 0.2, th: 0.7, armed: i > 1 });
-    const q = this.pvS;
-    g.drawImage(q.c, 0, 0, q.w, q.h, (38 - q.ox) | 0, (84 - q.oy) | 0, q.w, q.h);
-  },
-  act(a, v, el) {
-    const o = this.o,
-      L = o && o.look;
-    switch (a) {
-      case 'new':
-        if (v === '1' && Store.get('save')) this.show(true);
-        else this.creator();
-        break;
-      case 'home':
-        this.show();
-        break;
-      case 'unshelve': {
-        const s = Store.get('save'),
-          b = mendSave(Store.get('bak'));
-        if (!b) break;
-        if (s) Store.set('bak', s);
-        else Store.del('bak');
-        begin(b, false);
-        break;
-      }
-      case 'cont': {
-        const s = mendSave(Store.get('save'));
-        if (s) begin(s, false);
-        break;
-      }
-      case 'back':
-        this.show();
-        break;
-      case 'cl': {
-        const i = v.indexOf(':');
-        L[v.slice(0, i)] = v.slice(i + 1);
-        this.form(1);
-        break;
-      }
-      case 'cbuild':
-        L.build = +v;
-        this.form(1);
-        break;
-      case 'cstance':
-        L.stance = +v;
-        this.form(1);
-        break;
-      case 'csty':
-        o.sty = v;
-        this.form(1);
-        break;
-      case 'cstart':
-        o.start = v;
-        this.form(1);
-        break;
-      case 'corigin':
-        o.origin = v;
-        this.form(1);
-        break;
-      case 'cflag':
-        o.flag = +v;
-        this.form(1);
-        break;
-      case 'cflagc':
-        o.flagC = v;
-        this.form(1);
-        break;
-      case 'crand': {
-        const r = rnd;
-        Object.assign(L, {
-          skin: r.pick(['#fbe3cf', '#f0c9a4', '#c98d5e', '#8a5636', '#5a3524']),
-          hair: r.pick(HAIRS),
-          hairC: r.pick(['#17121f', '#6b3f2a', '#b5452c', '#e0c070', '#c0304a', '#7a5fa0']),
-          outfit: r.pick(OUTFITS),
-          topC: r.pick(['#2f7f80', '#c0563f', '#e9a13a', '#7a2236', '#26315a', '#7a5fa0']),
-          hat: r.pick(HATS),
-          hatC: r.pick(['#7a2236', '#26315a', '#e9a13a']),
-          acc: r.pick(ACCS),
-          scar: r.pick(SCARS),
-          face: r.pick(FACES),
-          beard: r.pick(BEARDS),
-          tattoo: r.pick(TATTOOS),
-          build: r.pick([0.88, 1, 1.22]),
-        });
-        o.sty = r.pick(Object.keys(STYLE));
-        o.start = r.pick(['brinehook', 'thistledown', 'tombola']);
-        this.form(1);
-        break;
-      }
-      case 'start':
-        begin(
-          newG({
-            name: o.name.trim() || 'Rowan Tide',
-            crewName: o.crewName.trim() || 'Late Arrivals',
-            look: Object.assign({}, L),
-            sty: o.sty,
-            start: o.start,
-            origin: o.origin,
-            flag: o.flag,
-            flagC: o.flagC,
-            sail: o.sail,
-          }),
-          true,
-        );
-        break;
-    }
-  },
-};
 if (matchMedia('(pointer:coarse)').matches) In.touch = true;
 PAD.build();
 UI.hudInit();

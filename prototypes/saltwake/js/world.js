@@ -657,6 +657,95 @@ function genWorld(seed) {
   return z;
 }
 
+/**
+ * Where the sea puts somebody down: open sand at the water's edge, as near the dock as there is room, with a way into town.
+ * Worked out from the map alone, so a voyage finds the same place every time it is loaded.
+ */
+function washSpot(z, id) {
+  const S = z.info[id].spots,
+    // people who would not be pleased to see you
+    rough = [...z.info[id].camps, S.arena, S.cave, S.hide].filter(Boolean),
+    num = ISL.indexOf(id) + 1,
+    cx = S.dock.x >> 4,
+    cy = S.dock.y >> 4,
+    good = [];
+  for (let y = Math.max(5, cy - 46); y <= Math.min(z.h - 6, cy + 46); y++)
+    for (let x = Math.max(5, cx - 46); x <= Math.min(z.w - 6, cx + 46); x++) {
+      const k = y * z.w + x;
+      if (z.is[k] !== num || z.t[k] !== T.SAND) continue;
+      let wet = 9,
+        sand = 0;
+      for (let j = -4; j <= 4; j++)
+        for (let i = -4; i <= 4; i++) {
+          const t = z.t[k + j * z.w + i];
+          if (t === T.SHAL || t === T.DEEP) wet = Math.min(wet, hypot(i, j));
+          else if (t === T.SAND) sand++;
+        }
+      if (wet > 2.9 || wet < 1.4) continue;
+      // a real beach, with an island behind it, and not a sandbar
+      let land = 0;
+      for (let j = -9; j <= 9; j += 3) for (let i = -9; i <= 9; i += 3) land += z.t[k + clamp(y + j, 0, z.h - 1) * z.w - y * z.w + i] === T.GND ? 1 : 0;
+      if (land < 9) continue;
+      const X = x * TS + 8,
+        Y = y * TS + 8;
+      let crowd = 0;
+      for (const q of rough) crowd += Math.max(0, 420 - hypot(q.x - X, q.y - Y)) * 0.6;
+      // nothing underfoot, and nothing tall between them and whoever is looking
+      propsIn(z, X - 230, Y - 75, X + 230, Y + 230, p => {
+        const w = p.hw ? p.hw * 1.4 : p.r ? 26 : 8,
+          up = p.hw ? p.hw * 2.7 : p.r ? 74 : 8;
+        if (Math.abs(p.x - X) < w + 74 && p.y - up < Y + 26 && p.y > Y - 96) crowd += p.hw ? 40 : p.id ? 26 : p.r ? 5 : 0.2;
+      });
+      // somebody's yard is no place for a wreck
+      for (let j = -7; j <= 2; j++)
+        for (let i = -6; i <= 6; i += 2) {
+          const t = z.t[k + j * z.w + i];
+          if (t !== T.SAND && t !== T.GND && t !== T.SHAL && t !== T.DEEP) crowd += 5;
+        }
+      good.push([hypot(x - cx, y - cy) + crowd - sand * 0.6, X, Y]);
+    }
+  good.sort((a, b) => a[0] - b[0]);
+  for (const g of good.slice(0, 10))
+    if (findPath(z, g[1], g[2], S.town.x, S.town.y, 'walk', 9000)) {
+      // which way the sea is from there
+      let sx = 0,
+        sy = 0;
+      for (let j = -5; j <= 5; j++)
+        for (let i = -5; i <= 5; i++) {
+          const t = z.t[((g[2] >> 4) + j) * z.w + (g[1] >> 4) + i];
+          if (t === T.SHAL || t === T.DEEP) {
+            sx += i;
+            sy += j;
+          }
+        }
+      const d = hypot(sx, sy) || 1;
+      return { x: g[1], y: g[2], sx: sx / d, sy: sy / d };
+    }
+  return null;
+}
+/** What is left of the ship you came on. It stays on that beach for the whole voyage. */
+function layWreck(z, id) {
+  const w = washSpot(z, id);
+  if (!w) return null;
+  // the same storm took whatever was growing there
+  const gone = [];
+  propsIn(z, w.x - 90, w.y - 60, w.x + 90, w.y + 86, p => {
+    if (!p.id && !p.act && !p.hw && (p.y < w.y + 14 ? Math.abs(p.x - w.x) < 84 : Math.abs(p.x - w.x) < 52)) gone.push(p);
+  });
+  for (const p of gone) {
+    z.props.splice(z.props.indexOf(p), 1);
+    const c = z.grid.get((p.x >> 7) + (p.y >> 7) * 1000);
+    c.splice(c.indexOf(p), 1);
+  }
+  // on the landward side of them, and behind, where it hides nobody
+  const side = w.sx > 0.25 ? -1 : 1;
+  addProp(z, { k: 'wreck', x: w.x + side * 36, y: w.y - 34, r: 13, isl: id, id: id + '.home', i: 'home' });
+  addProp(z, { k: 'barrel', x: w.x + side * 58, y: w.y - 10, r: 5, isl: id, id: id + '.homeb' });
+  z.sol.clear();
+  z.nav = null;
+  return w;
+}
+
 /* ---------- instanced places ---------- */
 /** Carve a cave: rooms joined by tunnels, guard camp at the end. */
 function genCave(id, seed, D, deep) {

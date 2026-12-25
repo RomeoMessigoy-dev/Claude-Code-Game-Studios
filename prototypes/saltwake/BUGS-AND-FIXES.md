@@ -55,6 +55,9 @@ and drags at iPhone sizes. Nobody has playtested this build and it has not run o
 | G32 | Camp enemies stood in a row waiting for you | They had nothing to do until they saw you | They sit by the fire, eat, sharpen things and keep watch, get up when they see you, and go back if you leave | On all 24 camps: look on from outside their sight, walk in, walk away | Fixed: all sit down, all get up, all go back |
 | G33 | Camps and caves killed each other off before you arrived | People and wild animals placed together counted as enemies | Whoever lives in a place is on one side | Leave every camp and cave alone for 15 seconds and look for wounds | Fixed: 18 of 24 camps and 11 of 12 caves before, 0 now |
 | G34 | A blow could knock you out of the door and lose you a tavern fight | Touching the doorway counted as leaving | In a fight only walking at the door for half a second does | Knock the player into the doorway, then walk at it | Fixed |
+| G35 | A new captain was level 2 before doing anything | Waking up at home counted as discovering an island | The home island no longer counts | New game, read the level | Fixed |
+| G36 | New captains could be ambushed, raided or struck by lightning within seconds of waking up | Random events ignored how new you were | Until your first story is done or you reach level 3 there are no ambushes, no raids at home, and no storm in the first hours | 72 new captains left standing for 25 seconds | Fixed: 4 of 48 hurt before, none of 72 now |
+| G37 | Choosing pirate or Ledger changed almost nothing | The answer was only stored | It sets your price, coin and who trusts you, and the page says so | Start both ways and compare | Fixed |
 
 ## Animation
 
@@ -79,7 +82,7 @@ and drags at iPhone sizes. Nobody has playtested this build and it has not run o
 | U6 | The action prompt cannot be tapped | It is only a label | Prompts are buttons. If two things are near, both can be tapped | Real tap on "Talk to" | Fixed |
 | U7 | Menu tabs run off the side of the screen | Nine tabs in one row | Seven places in a bar along the bottom, with pages inside them | Real taps through all seven | Fixed |
 | U8 | Swimming and guard stamina are nearly invisible | They borrow another bar | Stamina has its own bar | Screenshots | Fixed |
-| U9 | Character creator is one long form that rebuilds on every tap and starts with no confirmation | Never designed for phones | | | Open |
+| U9 | Character creator is one long form that rebuilds on every tap and starts with no confirmation | Never designed for phones | Six short pages with a preview you can turn: who you are, looks, weapon, ship, home island, and a last page that sums it up, lets you change any answer and asks before you set sail | 47 real taps from the title through all six pages to the beach, at three screen sizes | Fixed |
 | U10 | A quick tap on Block did nothing | It only worked while held | A tap raises your guard long enough to parry | Tap block just before a blow | Fixed: failed before |
 | U11 | "Next step" messages covered the screen and repeated the story line | Shown in both places | The story line opens itself for a few seconds instead | Screenshots | Fixed |
 | U12 | Award banners covered the captain you were fighting | They appeared the moment they were earned | They wait until the fight or scene is over | Earn a title in a boss fight | Fixed |
@@ -87,6 +90,9 @@ and drags at iPhone sizes. Nobody has playtested this build and it has not run o
 | U14 | A captain's name card covered what they were saying on phones | Both were pinned to the same corner | Name on the left, words underneath | Checked at three phone sizes | Fixed |
 | U15 | 2 and 5 looked alike in headings and prices | The heading typeface draws them almost the same | Figures come from the text typeface | Compare all ten digits side by side | Fixed, checked by eye |
 | U16 | The controls stayed on screen round a conversation when the phone was sideways | Only the upright layout hid them | They are hidden in both | Talk to someone at 390x844 and 844x390 and look for overlaps | Fixed: none |
+| U17 | Captions and island names could not be read over sand | Plain text straight on the picture | They sit on a dark band at the bottom of the screen | Screenshots of the opening on all three starting islands, both ways up | Fixed |
+| U18 | Settings in a conversation did not show which choice was on | A general button style overrode the mark | The chosen one is marked | Screenshot | Fixed |
+| U19 | The ship page showed a toy boat on flat blue | It reused the small map picture | Your own ship under sail with your crew aboard, at the real time of day; ships for sale are shown in your colours; more colours and pictures of the flags | Four ships, both ways up | Fixed |
 
 ## Performance
 
@@ -107,7 +113,7 @@ and drags at iPhone sizes. Nobody has playtested this build and it has not run o
 | V2 | Names print over each other | No check for overlap | Names look for a free spot and the nearest one wins | Six people in one place, before and after | Fixed |
 | V3 | Nights are too dark on a phone | Light level tuned on a monitor | Moonlight is brighter and bluer, and lamps are warmer | Same street at one in the morning, before and after | Improved. Needs a look on a real phone outdoors |
 | V4 | Every town has the same layout | One template | Twelve towns, each laid out by hand with its own houses, streets and centrepiece | Generate 20 worlds and check every town for overlaps and blocked doors | Fixed |
-| V5 | Title text is hard to read over the sun | No backing | | | Open |
+| V5 | Title text is hard to read over the sun | No backing | New title: a drawn sea with a ship, islands, clouds and gulls at the real hour, and lettering with its own outline | Looked at by day, dusk, night and dawn at four sizes | Fixed |
 | V6 | "How to fight" read as "How to Aght" | The heading font joins f and i into one shape | Joined letters are off | Screenshot | Fixed |
 | V7 | Striped grass, and a sea pattern that visibly repeated | Small tiles with straight-line noise | New textures from waves, with slow shadows several screens wide over the sea | Screenshots | Fixed |
 | V8 | Damage numbers covered each other and crew hits were as loud as yours | All were drawn at one size in one place | Your numbers push older ones up. Crew damage adds up in one small number | Film with three crewmates | Fixed |

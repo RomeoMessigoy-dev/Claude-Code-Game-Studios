@@ -465,6 +465,11 @@ const OF = o =>
     o,
   );
 const LEDGER = { outfit: 'long coat', topC: '#e8e4da', top2: '#26315a', pants: '#26315a', boots: '#1c1a28', hatC: '#26315a', emblem: '#e4572e' };
+/** What you were before the sea had you: real differences, used by newG and described in the captain maker. */
+const ORIGIN = {
+  pirate: { bounty: 150, coin: 0, rep: { pirate: 40, ledger: -10 } },
+  ledger: { bounty: 0, coin: 90, rep: { pirate: -20, ledger: 40 } },
+};
 const FOES = {
   bruiser: {
     n: 'Wharf Bruiser',
@@ -1757,8 +1762,9 @@ const UPG = {
   rudder: { n: 'Rudder', d: '+10% turning', c: 160 },
 };
 const LIVERY = {
-  hull: ['#7a4a30', '#4a3226', '#2f4f6b', '#6b2f3a', '#3f5f45', '#e0d3b8', '#2a2438'],
-  sail: ['#f3ead6', '#c0563f', '#2f7f80', '#2a2438', '#e9b44a', '#7a5fa0', '#9fc6d8'],
+  hull: ['#7a4a30', '#4a3226', '#7a2e3a', '#2f4f6b', '#26315a', '#3f5f45', '#b5803a', '#e0d3b8', '#2a2438'],
+  sail: ['#f3ead6', '#e0c89a', '#c0304a', '#c0563f', '#e9a13a', '#2f7f80', '#4a6fa5', '#9fc6d8', '#7a5fa0', '#2a2438'],
+  flag: ['#1b1330', '#c0304a', '#e4572e', '#e9b44a', '#2f7f80', '#26315a', '#3f5f45', '#7a5fa0', '#f3ead6'],
 };
 
 /* ---------- crew: original companions, each with a voice, a want and a line they will not cross ---------- */

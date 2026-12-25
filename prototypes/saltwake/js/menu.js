@@ -371,8 +371,9 @@ Object.assign(UI, {
       S = SHIPS[s.cls],
       T_ = myShipStat(),
       port = !R.sail && R.isl && !ISLES[R.isl].small,
+      own = (L, c) => (L.includes(c) ? L : [...L, c]), // a colour from an older voyage stays on the list
       row = (n, v, t, l) => `<span>${n}</span>${meter((v / t) * 100)}<em>${l}</em>`;
-    return `<div class="cols"><div class="it"><canvas id="shp"></canvas><b>${S.n}</b><p>${S.d}</p><div class="stats">${row('Hull', s.hp, T_.hp, `${Math.round(s.hp)}/${Math.round(T_.hp)}`)}${row('Speed', T_.spd, 1.7, T_.spd.toFixed(2))}${row('Turning', T_.turn, 3, T_.turn.toFixed(2))}${row('Guns', T_.guns, 12, T_.guns + ' a side')}</div></div><details class="it" data-k="paint"><summary><b>Name and paint</b></summary><label>Ship's name<input id="shn" maxlength="22" value="${esc(s.name)}"></label><p>Hull</p><div class="sw">${swatch(LIVERY.hull, s.hullC, 'lhull')}</div><p>Sails</p><div class="sw">${swatch(LIVERY.sail, s.sailC, 'lsail')}</div><p>Emblem</p><div class="sw">${FLAG_NAMES.map((n, i) => `<button class="${G.flag.s === i ? 'on' : ''}" data-a="flag:${i}">${n}</button>`).join('')}</div><p>Emblem colour</p><div class="sw">${swatch(['#1b1330', '#f3ead6', '#e4572e', '#e9b44a', '#2fc2b2', '#d95fd0'], G.flag.c, 'flagc')}</div></details></div><h3>Shipyard</h3>${
+    return `<div class="cols"><div class="it"><canvas id="shp"></canvas><b>${S.n}</b><p>${S.d}</p><div class="stats">${row('Hull', s.hp, T_.hp, `${Math.round(s.hp)}/${Math.round(T_.hp)}`)}${row('Speed', T_.spd, 1.7, T_.spd.toFixed(2))}${row('Turning', T_.turn, 3, T_.turn.toFixed(2))}${row('Guns', T_.guns, 12, T_.guns + ' a side')}</div></div><details class="it" data-k="paint"><summary><b>Name and paint</b></summary><label>Ship's name<input id="shn" maxlength="22" value="${esc(s.name)}"></label><p>Hull</p><div class="sw">${swatch(own(LIVERY.hull, s.hullC), s.hullC, 'lhull')}</div><p>Sails</p><div class="sw">${swatch(own(LIVERY.sail, s.sailC), s.sailC, 'lsail')}</div><p>Flag</p><div class="fl">${FLAG_NAMES.map((n, i) => `<button class="${G.flag.s === i ? 'on' : ''}" data-a="flag:${i}" aria-label="${esc(n)}" aria-pressed="${G.flag.s === i}"><canvas width="46" height="36"></canvas></button>`).join('')}</div><div class="sw">${swatch(own(LIVERY.flag, G.flag.c), G.flag.c, 'flagc')}</div></details></div><h3>Shipyard</h3>${
       port
         ? `<div class="row"><button data-a="rep:1" ${s.hp >= T_.hp - 1 ? 'disabled' : ''}>Repair (${this.repCost()} coin)</button></div><br><div class="cols">${Object.keys(UPG)
             .map(k => {
@@ -384,7 +385,7 @@ Object.assign(UI, {
             .filter(k => k !== s.cls && !S.legend)
             .map(
               k =>
-                `<div class="it"><b>${SHIPS[k].n}</b><p>${SHIPS[k].d} ${SHIPS[k].guns} guns a side, ${6 + SHIPS[k].hold} berths.</p><button data-a="buy:${k}" ${G.coin < SHIPS[k].cost ? 'disabled' : ''}>Buy (${fmt(SHIPS[k].cost)} coin)</button></div>`,
+                `<div class="it"><canvas class="shb" data-k="${k}"></canvas><b>${SHIPS[k].n}</b><p>${SHIPS[k].d} ${SHIPS[k].guns} guns a side, ${6 + SHIPS[k].hold} berths.</p><button data-a="buy:${k}" ${G.coin < SHIPS[k].cost ? 'disabled' : ''}>Buy (${fmt(SHIPS[k].cost)} coin)</button></div>`,
             )
             .join('')}</div>`
         : '<p>Stand on an island with a harbour to repair, improve or buy.</p>'
@@ -395,10 +396,40 @@ Object.assign(UI, {
   },
   d_ship(b) {
     const c = b.querySelector('#shp'),
-      s = shipSprite(myLook(), 0.35, true, 0);
-    c.width = s.c.width;
-    c.height = s.c.height;
-    c.getContext('2d').drawImage(s.c, 0, 0);
+      S = VISTA.RIGS[G.ship.cls] || VISTA.RIGS.brig,
+      H = Math.round(Math.max(...S.m.map(m => m[1])) + S.h + 60),
+      W = Math.round(H * 1.62),
+      g = c.getContext('2d'),
+      who = (L, act, th) => ({ look: Object.assign({}, L, { wpn: null }), act, th }),
+      crew = [who(G.look, 'idle_proud', 0.35)];
+    c.width = W;
+    c.height = H;
+    G.crew.filter(q => !q.away).slice(0, 4).forEach((q, i) => crew.push(who(crewDef(q).look, ['arms', 'look', 'idle', 'idle'][i], [0.7, 0.5, 0.9, 0.3][i])));
+    this.berth = this.berth || VISTA.scene();
+    // she sails for as long as the page is open
+    let last = -99;
+    const sail = now => {
+      if (!c.isConnected) return;
+      if (now - last > 32) {
+        last = now;
+        this.berth.draw(g, W, H, now / 1000, { hour: hourOf(), hz: Math.round(H * 0.62), wl: H - 22, ship: { o: myLook(), x: Math.round(W * 0.47), crew }, isles: [['harbour', W * 0.6], ['arch', -40]], gulls: 2 });
+      }
+      requestAnimationFrame(sail);
+    };
+    sail(performance.now());
+    b.querySelectorAll('.fl canvas').forEach((q, i) => q.getContext('2d').drawImage(Title.flag(i, G.flag.c, 42, 28, 0.6), 2, -2));
+    // the ones for sale, in your colours, all to the same measure
+    b.querySelectorAll('.shb').forEach(q => {
+      const L = VISTA.light(10),
+        k = q.getContext('2d'),
+        im = VISTA.ship(Object.assign(myLook(), { cls: q.dataset.k }), 0);
+      q.width = 290;
+      q.height = 226;
+      for (let y = 0; y < 210; y += 4) ARCH.F(k, mixC(L.sky[2], L.sky[6], y / 210), 0, y, 290, 4);
+      k.drawImage(im.c, Math.round(145 + im.ox * 2), Math.round(210 + im.oy * 2));
+      ARCH.F(k, L.sea[1], 0, 210, 290, 16);
+      for (let i = 0; i < 26; i++) ARCH.F(k, i % 3 ? L.sea[0] : L.crest, hash2(i, 4) * 290, i < 9 ? 210 : 212 + hash2(i, 9) * 13, 8 + hash2(i, 2) * 16, 1);
+    });
     b.querySelector('#shn').oninput = e => {
       G.ship.name = e.target.value || 'Unnamed';
       $('mh').textContent = G.ship.name;

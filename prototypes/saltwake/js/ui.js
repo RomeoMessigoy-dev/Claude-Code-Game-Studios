@@ -118,7 +118,7 @@ const UI = {
   },
   sub(n, s) {
     $('sub').hidden = !s;
-    if (s) $('sub').innerHTML = `<b>${esc(n)}</b><br>${esc(s)}`;
+    if (s) $('sub').innerHTML = `${n ? `<b>${esc(n)}</b><br>` : ''}${esc(s)}`;
   },
   /** Darken the screen (1) or let it back in (0), with a line of story in the dark if there is one. */
   fade(v, s) {
@@ -478,10 +478,12 @@ const UI = {
               this.talk({ n: 'That code does not work', s: 'It may have been cut short. Copy the whole thing and try again.', o: [{ t: 'Back' }] });
               return;
             }
-            shelveSave();
-            Store.set('save', s);
-            begin(s, false);
-            toast(`Welcome back, ${s.name}`, 'big');
+            WASH.over(() => {
+              shelveSave();
+              Store.set('save', s);
+              begin(s, false);
+              toast(`Welcome back, ${s.name}`, 'big');
+            }, 1);
           },
         },
         { t: 'Never mind' },
