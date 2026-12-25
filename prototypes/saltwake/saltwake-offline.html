@@ -50314,6 +50314,12 @@ UI.hudInit();
 VIEW.fit();
 Title.show();
 addEventListener('pagehide', () => save());
+// where the page is hosted, a new version reloads it: the voyage is saved first
+try {
+  window.claude.hot.snapshot(() => (save(), {}));
+} catch (_) {
+  /* opened as a plain file */
+}
 document.addEventListener('visibilitychange', () => {
   Snd.rest(document.hidden);
   if (document.hidden) {
