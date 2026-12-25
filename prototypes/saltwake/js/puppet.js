@@ -444,6 +444,7 @@ const PUP = (() => {
     an.o.empty = WET.has(name) || !!(e.art && e.art.bare === 1);
     if (e.art && e.art.bare === 2) an.o.stow = true; // both hands are needed for something else
     an.o.lone = !!e.plate && R.haz.includes(e.plate); // the shield has been thrown and is not back yet
+    an.o.cast = !!e.cast && R.haz.includes(e.cast); // the chain has run out into the world: it is drawn out there
     return an;
   }
   /** Whatever the arms are doing, the feet still walk. `sp` is how far the body is turned on its own axis. */
@@ -494,13 +495,20 @@ const PUP = (() => {
       let ph;
       if (how === 'atk') {
         const t = e.fired ? Math.max(e.t, e.wd) : Math.min(e.t, e.wd - 0.001);
-        // a charged blow trembles at the top of the swing
-        if (e.chg > 0 && !e.fired) ph = 1 + Math.sin(now * 46) * 0.02 * Math.min(1, e.chg * 2);
+        // a charged blow trembles at the top of the swing for as long as it is held back, and then comes down like any other
+        if (e.chg > 0 && !e.fired && (e.hld || a.held)) ph = a.held ? 1 : 1 + Math.sin(now * 46) * 0.02 * Math.min(1, e.chg * 2);
         else ph = strikePhase(t, e.wd, Math.max(0.1, e.rc), e.hold || 0, a.cyc && e.mv.mt ? (e.mv.mt[1] * a.cyc) / (e.hs || 1) : 0);
       } else if (how === 'art') ph = strikePhase(e.art.at, e.art.pw || 0.1, Math.max(0.1, e.art.pr), e.art.ph, e.art.pl);
       else if (how === 'plunge') ph = 1 + (e.plg === 2 ? Math.min(0.96, 0.3 + (since - 0.08) * 9) : Math.min(0.55, since * 3)); // through somebody, or saved for the ground
       else ph = strikePhase(since, 0.2, 0.42);
       readAnim(tp, nm, sty, base, ph);
+      if (a.held && how === 'atk' && e.chg > 0 && !e.fired) {
+        // what the arms do while a heavy blow is held back, and from there to where it lands (the last number: 0 to 1)
+        if (!an.hw) an.sw = Math.max(an.sw, 0.14);
+        an.hw = 1;
+        a.held(tp, now, e.chg, clamp((e.t / e.wd - 0.62) / 0.38, 0, 1));
+      } else an.hw = 0;
+      if (a.live) a.live(tp, e, an); // the parts of it that depend on what is going on
       if (a.gait) treading(e, an, (tp[31] * Math.PI) / 180);
       an.phase = ph;
       an.nm = nm;
@@ -520,6 +528,7 @@ const PUP = (() => {
       u = a.loop ? (t / a.d) % 1 : Math.min(1, t / (e.kind === 'player' && (e.st === 'dodge' || e.st === 'tumble') ? e.dgT || a.d : name === 'roll' ? e.dgT || a.d : name === 'slide' ? MOVE.slideT : a.d));
     }
     readAnim(tp, nm, (how === 'cine' || how === 'act' ? 'r' + (e.idle || e.look.stance || '') : '') + sty, how === 'cine' || how === 'act' ? rel : base, u);
+    if (a.live) a.live(tp, e, an);
     if (a.stow && u > a.stow) an.o.stow = true; // put away in the course of it
     if (a.gait) treading(e, an, (tp[31] * Math.PI) / 180);
   }

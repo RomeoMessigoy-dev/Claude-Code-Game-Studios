@@ -337,6 +337,7 @@ function inShape(e, m, x, y, dir, fn) {
       ok = u > -8 && u < m.rg + v.rad && w < (m.wd || 14) / 2 + v.rad;
     } else if (m.k === 'arc') ok = d < m.rg && (Math.abs(angDiff(dir, Math.atan2(dy, dx))) < rad2(m.a) / 2 || d < 5);
     else ok = d < (m.rad || m.rg);
+    if (ok && m.rim > 1 && hypot(dx, dy) < m.rg * 0.45) ok = false; // inside the chain
     if (ok) fn(v);
   }
 }
@@ -458,7 +459,7 @@ function fireMove(e, m) {
       const c = reachOf(e, m);
       if (m.mt) e.hits = new Set();
       if (m.k === 'line') {
-        if (!e.look || /^sp|bld/.test(m.an) || m.el !== 'fist')
+        if (!m.plain && (!e.look || /^sp|bld/.test(m.an) || m.el !== 'fist'))
           R.haz.push({ k: 'thrust', e, x: e.x, y: e.y, z: e.z, dir: e.aim, rg: m.rg, wd: m.wd * (m.mt ? 0.6 : 1), t: 0, dur: m.mt ? 0.1 : 0.18, el: E });
       } else if (!m.plain && (!e.look || (m.k === 'circle' && m.rg > 62))) slash(e, m, e.aim);
       if (m.quake) quake(c.x, c.y, m.rg, E.c, e.kind === 'foe' ? 3 : 6);
@@ -1025,6 +1026,13 @@ function strike(a, v, m, sx, sy, isShot) {
     if (W.sp === 'giant' && (v.kind === 'boss' || v.cre)) d *= 1.3;
     if (W.sp === 'hollow') d *= 1 + (1 - a.hp / a.max) * 0.6;
   }
+  let tip = 0;
+  if (m.rim) {
+    // a weight on a long line: whoever stands near the hand hardly feels it, and the far end takes the roof off
+    const q = clamp((hypot(v.x - a.x, (v.y - a.y) * 1.25) - v.rad - m.rg * 0.42) / (m.rg * 0.34), 0, 1);
+    d *= 0.62 + 0.83 * q;
+    tip = q >= 1 && mine;
+  }
   if (pl) {
     d *= [0.6, 1, 1.4][G.opt.diff];
     if (fed('cinderquay')) d *= 0.92;
@@ -1061,13 +1069,17 @@ function strike(a, v, m, sx, sy, isShot) {
   }
   const top = v.z + 30 * (v.look ? v.look.scale || 1 : 1);
   if (mine && !m.big && (m.ns || m.mt)) total(v, top, d, crit);
-  else if (pl || mine) num(v.x, v.y, top, Math.round(d), pl ? '#ff9d9d' : crit ? '#ffe08a' : '#fff', crit || m.big);
+  else if (pl || mine) num(v.x, v.y, top, Math.round(d), pl ? '#ff9d9d' : crit ? '#ffe08a' : tip ? '#ffc25a' : '#fff', crit || m.big);
   else tally(v, top, d);
   if (mine || pl) {
     if (!m.ns) hitstop(m.big ? 0.1 : small ? 0.022 : 0.045); // ns: too many too quickly to stop for each
     shake(m.big ? 5 : small ? 0.8 : 1.6);
     kick(dir, m.big ? 7 : small ? 1.2 : 2.6);
     if (m.big) punch(mine ? 0.05 : 0.035);
+    if (tip) {
+      Snd.play('ting');
+      VFX.add({ k: 'star', x: v.x, y: v.y, z: v.z + 13, a: dir, r: 15, n: 4, dur: 0.16, c: '#ffe9c0', c2: '#e9a13a' });
+    }
     if (mine && (m.huge || m.chd > 1)) {
       // the kind of blow people tell others about
       R.impact = Math.max(R.impact, 0.07);
@@ -1449,8 +1461,8 @@ function updSwing(e, dt) {
       let v = m.st || 0;
       if (pl && t && m.mg) {
         // step exactly as far as the target is, and never through them
-        const gap = dist(e, t) - (m.rg * 0.62 + (m.off || 0) * 0.7) - t.rad * 0.4;
-        v = gap > 0 ? Math.min(gap, m.mg) * (e.z > 0 ? 2.8 : 8.8) + 26 : Math.max(-60, gap * 5); // too close: half a step back to arm's length
+        const gap = dist(e, t) - (m.rg * (m.dst || 0.62) + (m.off || 0) * 0.7) - t.rad * 0.4;
+        v = gap > 0 ? Math.min(gap, m.mg) * (e.z > 0 ? 2.8 : 8.8) + 26 : Math.max(m.rim ? -150 : -60, gap * 5); // too close: half a step back to arm's length
       } else if (!pl && t && e.z <= 0 && v > 0 && m.k !== 'through') {
         // foes step up to their target, not into it
         v = Math.min(v, Math.max(0, dist(e, t) - e.rad - t.rad - 3) * 8.5 + 20);
@@ -1471,7 +1483,7 @@ function updSwing(e, dt) {
       if (m.el !== 'shot' && e.mtN % 2) Snd.swing((e.look && e.look.wpn && e.look.wpn.k) || 'fists', 0, pl);
       fireMove(e, m.end && e.mtN === m.mt[0] ? Object.assign({}, m, m.end) : m); // `end`: what is different about the last one
       if (pl && t && m.mg) {
-        const gap = dist(e, t) - m.rg * 0.6;
+        const gap = dist(e, t) - m.rg * (m.dst || 0.6);
         if (gap > 0) {
           e.vx += Math.cos(e.aim) * Math.min(gap, 20) * 8;
           e.vy += Math.sin(e.aim) * Math.min(gap, 20) * 7;
@@ -1484,7 +1496,7 @@ function updSwing(e, dt) {
     e.t = 0;
     e.hold = 0;
     if (e.kind === 'boss') bossNext(e, t || nearestFoe(e, 460));
-    else if (m.then && (pl || ((m.maybe === undefined || rnd() < m.maybe) && t && dist(e, t) < 84))) startMove(e, pl ? elWep(MV[m.then]) : foeMv(e, m.then), t);
+    else if (m.then && (!m.when || m.when(e)) && (pl || ((m.maybe === undefined || rnd() < m.maybe) && t && dist(e, t) < 84))) startMove(e, pl ? elWep(MV[m.then]) : foeMv(e, m.then), t);
   }
 }
 function updFighter(e, dt) {

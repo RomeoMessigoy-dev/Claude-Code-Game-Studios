@@ -6,7 +6,7 @@
 const MOTION = (() => {
   const DEG = Math.PI / 180,
     DIRS = [9, 13, 17, 20], // hands and weapons: directions, three numbers each
-    PLAIN = [0, 1, 2, 3, 4, 5, 6, 7, 8, 12, 16, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 37, 38];
+    PLAIN = [0, 1, 2, 3, 4, 5, 6, 7, 8, 12, 16, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 37, 38, 39];
   // how much speed a part may keep when it is already where it should be: enough to follow through, never to flail
   const LOOSE = new Float32Array(PL).fill(26);
   for (const i of [3, 4, 5, 6, 7, 8, 26, 30, 31, 32, 33, 38]) LOOSE[i] = 150;

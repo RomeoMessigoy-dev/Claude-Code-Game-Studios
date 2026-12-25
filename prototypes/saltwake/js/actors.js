@@ -266,7 +266,7 @@ function mkPlayer(x, y) {
  * to the last one so a combo does not wander off. Turns the player and returns the target.
  */
 function aimAssist(p, mvv, far) {
-  const r = far || (/gun|spear/.test(G.wk()) ? 200 : 122),
+  const r = far || (/gun|spear/.test(G.wk()) ? 200 : G.wk() === 'anchor' ? 156 : 122),
     sa = mvv.m > 0.3 ? Math.atan2(mvv.y, mvv.x) : null;
   let b = null,
     bs = 1e9;
@@ -539,7 +539,8 @@ function updPlayer(p, dt) {
       p.t = 0;
     }
   }
-  const act = free || chain || guard || roll || slide;
+  // a guard just raised stays up for a moment, whatever is pressed after it: the parry comes first, the attack waits its turn
+  const act = free || chain || (guard && p.t > TUNE.guardMin) || roll || slide;
   if (In.peek('light', B) && act && !deep) {
     In.eat('light');
     return lightAttack(p, S, mvv, dash, run);
@@ -550,7 +551,8 @@ function updPlayer(p, dt) {
   }
   if (p.wv && p.fired) {
     p.wv = 0;
-    fireMove(p, { k: 'wave', el: curWep().sp === 'tide' ? 'tide' : elWep(MV[S.l[0]]).el, sp: 260, rad: 14, rg: 130, d: 0.8, kb: 60 });
+    if (S.beyond) S.beyond(p);
+    else fireMove(p, { k: 'wave', el: curWep().sp === 'tide' ? 'tide' : elWep(MV[S.l[0]]).el, sp: 260, rad: 14, rg: 130, d: 0.8, kb: 60 });
   }
   if (In.peek('jump', B)) {
     if (soft && p.z <= 0 && p.mv && p.mv.d) {

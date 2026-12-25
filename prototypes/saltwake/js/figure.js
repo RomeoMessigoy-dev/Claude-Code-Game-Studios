@@ -286,6 +286,183 @@ const FIG = (() => {
       for (let i = 0; i < 3; i++) cap(pt(an, f, -1.5 * z, u, (0.9 + i * 0.5) * z, u, 0), pt(an, f, (-3.7 - i * 0.7) * z, u, (1.2 + i * (1 + fl * 0.9)) * z, u, 0), 0.62 * z, 0.3 * z, r, id);
     }
   }
+  /* ---------- chain and anchor ---------- */
+  const PITCH = 2.15; // from one link to the next
+  const side = (T, k) => {
+    // two directions across a line: k 0 the level one, 1 the other
+    const f = Math.abs(T[2]) > 0.94,
+      l = f ? Math.hypot(T[0], T[2]) || 1 : Math.hypot(T[0], T[1]) || 1,
+      X = f ? v3(T[2] / l, 0, -T[0] / l) : v3(-T[1] / l, T[0] / l, 0);
+    return k ? v3(T[1] * X[2] - T[2] * X[1], T[2] * X[0] - T[0] * X[2], T[0] * X[1] - T[1] * X[0]) : X;
+  };
+  /** Links along `f(t)`, `len` long. They are counted from the far end, so that they come out of the hand one after the other. */
+  function links(f, len, s, m, id) {
+    const st = (PITCH * s) / Math.max(0.1, len),
+      gap = (x, y) => (x * x * 1.5 + y * y < 0.3 ? null : m);
+    let b = f(1);
+    for (let i = 0, t = 1; t > 0.02 && i < 64; i++) {
+      t = Math.max(0, t - st);
+      const a = f(t),
+        T = v3(b[0] - a[0], b[1] - a[1], b[2] - a[2]),
+        l = Math.hypot(T[0], T[1], T[2]) || 0.01;
+      T[0] /= l;
+      T[1] /= l;
+      T[2] /= l;
+      ell(mix3(a, b, 0.5), T, side(T, i & 1), side(T, 1 - (i & 1)), l * 0.5 + 0.6 * s, 0.98 * s, 0.4 * s, m, id, gap);
+      b = a;
+    }
+  }
+  /** The anchor: its ring at P, pointing along W, arms spread toward E. Look: v killick (a stone in a wooden fork), claw (four hooks), or an anchor as everybody draws it. */
+  function anchor(w, P, W, E, s, id) {
+    const z = (w.z || 1) * s,
+      S = v3(W[1] * E[2] - W[2] * E[1], W[2] * E[0] - W[0] * E[2], W[0] * E[1] - W[1] * E[0]),
+      at = (t, e, q = 0) => pt(P, W, t * z, E, e * z, S, q * z),
+      c = ramp(w.c || '#8b95a6', 'metal'),
+      g = ramp(w.g || '#b9bfca', 'metal'),
+      h = ramp(w.h || '#6b4a30');
+    ell(at(0.5, 0), W, E, S, 1.7 * z, 1.6 * z, 0.5 * z, g, id, (x, y) => (x * x + y * y < 0.34 ? null : g));
+    if (w.v === 'killick') {
+      const r = ramp(w.c || '#8f929c');
+      for (const q of [-1, 1]) {
+        cap(at(1.6, 0.4 * q), at(5.4, 2.7 * q), 0.72 * z, 0.72 * z, h, id);
+        cap(at(5.4, 2.7 * q), at(10, 2 * q), 0.72 * z, 0.62 * z, h, id);
+      }
+      ell(at(6, 0), W, E, S, 3.7 * z, 2.5 * z, 2.3 * z, r, id, (x, y, u) => (Math.abs(x - 0.26) < 0.1 || Math.abs(x + 0.4) < 0.1 ? g : r));
+      cap(at(9.5, -5.2), at(9.5, 5.2), 0.8 * z, 0.8 * z, h, id);
+      for (const q of [-1, 1]) cap(at(9.5, 5.2 * q), at(8.2, 6.6 * q), 0.76 * z, 0.3 * z, h, id);
+      cap(at(9.5, 0, -3.6), at(9.5, 0, 3.6), 0.7 * z, 0.7 * z, h, id);
+      return;
+    }
+    const claw = w.v === 'claw',
+      R = claw ? 3.9 : 5.3, // the arms are part of a circle, and this is how large it is
+      top = 10 - R,
+      p = (a, q, u) => at(top + R * Math.cos(a), claw && u ? 0 : R * Math.sin(a) * q, claw && u ? R * Math.sin(a) * q : 0);
+    cap(at(1.4, 0), at(9.8, 0), 0.82 * z, 1.1 * z, c, id);
+    if (!claw) {
+      cap(at(2.9, 0, -4.4), at(2.9, 0, 4.4), 0.82 * z, 0.82 * z, h, id);
+      for (const q of [-1, 1]) ball(at(2.9, 0, 4.6 * q), 1.05 * z, g, id);
+    } else cap(at(3, 0), at(4, 0), 1.3 * z, 1.3 * z, g, id);
+    for (let u = 0; u <= (claw ? 1 : 0); u++)
+      for (const q of [-1, 1]) {
+        const n = 4,
+          far = claw ? 1.95 : 1.28;
+        for (let i = 0; i < n; i++) cap(p((i / n) * far, q, u), p(((i + 1) / n) * far, q, u), lerp(claw ? 0.92 : 1.2, claw ? 0.5 : 0.8, i / n) * z, lerp(claw ? 0.92 : 1.2, claw ? 0.32 : 0.8, (i + 1) / n) * z, c, id);
+        if (claw) continue;
+        // the palm of it, and the bill beyond
+        const a = 1.12,
+          C = p(a, q),
+          T = v3(W[0] * -Math.sin(a) + E[0] * Math.cos(a) * q, W[1] * -Math.sin(a) + E[1] * Math.cos(a) * q, W[2] * -Math.sin(a) + E[2] * Math.cos(a) * q),
+          N = v3(W[0] * Math.cos(a) + E[0] * Math.sin(a) * q, W[1] * Math.cos(a) + E[1] * Math.sin(a) * q, W[2] * Math.cos(a) + E[2] * Math.sin(a) * q);
+        ell(add(C, N, -0.5 * z), T, S, N, 2.5 * z, 2 * z, 0.75 * z, c, id);
+        cap(p(1.28, q), p(1.72, q), 0.95 * z, 0.16 * z, w.tip ? ramp(w.tip, 'glow') : c, id);
+      }
+    if (w.co) {
+      // what has grown on it down there
+      const r = [ramp(w.co), ramp(shade(w.co, 0.28)), ramp('#f1ead6')];
+      for (const [t, e, q, k] of [[4.6, 0.8, 0.5, 0], [5.6, -0.9, 0.4, 1], [7.4, 0.9, 0.7, 2], [8.9, 1.8, 0.9, 0], [9.2, -2.4, 0.8, 1], [3.1, 0.3, 3, 0], [3.2, 0.5, -2.6, 2], [8.4, -0.4, 1.2, 0]]) ball(at(t, e, q), (0.85 - k * 0.12) * z, r[k], id);
+      for (const q of [-1, 1]) cap(at(8.8, 2.6 * q, 0.6), at(7, 3.6 * q, 1.4), 0.5 * z, 0.3 * z, r[0], id);
+    }
+    if (w.bd) for (const t of [4.8, 6.4, 8]) ell(at(t, 0), W, E, S, 0.55 * z, 1.5 * z, 1.5 * z, ramp(w.bd, 'metal'), id);
+  }
+  const YON = [0, 0, 0, 1];
+  /** The end of a long chain has to be where the game says it is, and the game measures the ground in its own way: which way it is drawn, and (the fourth number) how much longer. */
+  function yonder(W) {
+    const h = Math.hypot(W[0], W[1]),
+      y = W[1] * 1.48,
+      q = h < 0.01 ? 1 : h / Math.hypot(W[0], y);
+    YON[0] = W[0] * q;
+    YON[1] = y * q;
+    YON[2] = W[2];
+    YON[3] = 1 / Math.sqrt(1 - 0.61 * YON[1] * YON[1]);
+    return YON;
+  }
+  /** What the hands have hold of: so much chain, with the weight of the thing at the end of it. `o.lone` the anchor is somewhere else, `o.cast` so is most of the chain. */
+  function tackle(w, s, o) {
+    const m = ramp(w.cc || '#9aa3b2', 'metal'),
+      H = J.haR,
+      Y = yonder(A.W),
+      W = v3(Y[0], Y[1], Y[2]),
+      len = Math.max(0.4, o.ch || 0) * s * Y[3],
+      dt = o.tm - (o.ct || 0);
+    // how fast it goes round, and how fast it is being pulled in
+    if (!o.cw) (o.cw = [W[0], W[1], W[2]]), (o.cv = [0, 0, 0]), (o.cr = 0), (o.cl = len);
+    if (dt > 0.0005 && dt < 0.12) {
+      const k = Math.min(1, dt * 34);
+      for (let i = 0; i < 3; i++) o.cv[i] += ((W[i] - o.cw[i]) / dt - o.cv[i]) * k;
+      o.cr += (clamp((o.cl - len) / dt / 260, 0, 1) - o.cr) * Math.min(1, dt * 16);
+    } else if (Math.abs(dt) > 0.0005) (o.cv[0] = o.cv[1] = o.cv[2] = 0), (o.cr = 0);
+    for (let i = 0; i < 3; i++) o.cw[i] = W[i];
+    o.cl = len;
+    o.ct = o.tm;
+    const v = Math.hypot(o.cv[0], o.cv[1], o.cv[2]) || 0.001,
+      bow = (clamp(v * 0.012, 0, 0.2) * len) / v,
+      hang = 1 - W[2] * W[2],
+      sag = Math.min(9 * s, len * 0.13) * (1 - Math.min(1, v / 5)) * hang,
+      low = 0.95 * s,
+      f = t => {
+        const k = 4 * t * (1 - t),
+          r = Math.sin(t * 13 - o.tm * 31) * 2.4 * o.cr * k * s;
+        return v3(
+          H[0] + W[0] * len * t + o.cv[0] * bow * k + A.E[0] * r + o.g[0] * k * 0.16,
+          H[1] + W[1] * len * t + o.cv[1] * bow * k + A.E[1] * r + o.g[1] * k * 0.16,
+          Math.max(o.flying ? -99 : low, H[2] + W[2] * len * t + o.cv[2] * bow * k - sag * k + A.E[2] * r),
+        );
+      };
+    if (o.cast) return cuffs(s, o, m, H, low);
+    links(f, len, s, m, WPN);
+    const P = f(1),
+      Q = f(0.8),
+      D = RIG.nrm(v3(W[0] * 0.4 * len + (P[0] - Q[0]) * 3, W[1] * 0.4 * len + (P[1] - Q[1]) * 3, W[2] * 0.4 * len + (P[2] - Q[2]) * 3));
+    if (W[2] < -0.5) {
+      // nobody is swinging it: whatever way the chain comes, the anchor hangs straight down
+      const k = (1 - Math.min(1, v / 5)) * Math.min(1, (-0.5 - W[2]) * 6);
+      D[0] *= 1 - k;
+      D[1] *= 1 - k;
+      D[2] -= k;
+      RIG.nrm(D);
+    }
+    if (o.lone) ball(add(P, D, 0.8 * s), 1.7 * s, ramp(w.g || '#b9bfca', 'metal'), WPN);
+    else {
+      // flat on the ground it lies on one of its arms; in the air they stand upright
+      const e = D[2],
+        E = Math.abs(e) > 0.97 ? side(D, 0) : RIG.nrm(v3(-D[0] * e, -D[1] * e, 1 - e * e));
+      if (!w.lay && Math.abs(e) > 0.9) anchor(w, P, D, RIG.nrm(add(side(D, 0), A.S, 0.2)), s, WPN);
+      else anchor(w, P, D, E, s, WPN);
+    }
+    cuffs(s, o, m, H, low);
+  }
+  /** The rest of the chain: over to the other hand, and round that arm. */
+  function cuffs(s, o, m, H, low) {
+    const L = J.haL,
+      gap = Math.hypot(H[0] - L[0], H[1] - L[1], H[2] - L[2]);
+    if ((o.gr || 0) < 0.5) {
+      const all = 15 * s,
+        drop = Math.sqrt(Math.max(0, all * all - gap * gap)) * 0.5;
+      links(t => {
+        const k = 4 * t * (1 - t);
+        return v3(lerp(H[0], L[0], t) + o.g[0] * k * 0.5, lerp(H[1], L[1], t) + o.g[1] * k * 0.5, Math.max(low, lerp(H[2], L[2], t) - drop * k + o.g[2] * k * 0.4));
+      }, Math.max(gap, all * 0.92), s * 0.86, m, OFF);
+    } else {
+      const tail = 8 * s;
+      links(t => v3(H[0] + o.g[0] * t * 0.9 - A.F[0] * 2 * s * t, H[1] + o.g[1] * t * 0.9 - A.F[1] * 2 * s * t, Math.max(low, H[2] - tail * t + Math.hypot(o.g[0], o.g[1]) * t * 0.4)), tail, s * 0.86, m, OFF);
+    }
+    const X = RIG.nrm(v3(L[0] - J.elL[0], L[1] - J.elL[1], L[2] - J.elL[2]));
+    for (const q of [0.28, 0.52, 0.76]) ell(mix3(J.elL, L, q), side(X, 0), side(X, 1), X, 1.72 * s, 1.72 * s, 0.5 * s, m, OFF);
+  }
+  /** Put away: the anchor across the back, its chain over one shoulder and under the other arm. */
+  function slung(w, s, b) {
+    const m = ramp(w.cc || '#9aa3b2', 'metal'),
+      C = pt(J.N, A.Ut, -3.6 * s, A.Ft, 0, A.St, 0);
+    links(t => {
+      const a = t * TAU,
+        x = Math.sin(a),
+        y = Math.cos(a);
+      return pt(C, A.Ft, y * 3.5 * b * s, A.St, x * 4.1 * b * s, A.Ut, (x * 4 + 0.5) * s);
+    }, 29 * s, s * 0.9, m, OFF);
+    const W = RIG.nrm(v3(A.St[0] * -0.5 - A.Ut[0] * 0.8, A.St[1] * -0.5 - A.Ut[1] * 0.8, A.St[2] * -0.5 - A.Ut[2] * 0.8)),
+      E = v3(A.Ft[1] * W[2] - A.Ft[2] * W[1], A.Ft[2] * W[0] - A.Ft[0] * W[2], A.Ft[0] * W[1] - A.Ft[1] * W[0]);
+    anchor(w, pt(C, A.Ft, (-4.6 * b - 0.4) * s, A.St, 3 * s, A.Ut, 5 * s), W, RIG.nrm(E), s * 0.94, WPN);
+  }
   /** A whip has no fixed shape: it trails behind the hand that swings it. */
   function whip(w, H, W, E, s, o, id) {
     const c = ramp(w.c || '#6f9a45'),
@@ -317,6 +494,7 @@ const FIG = (() => {
         U = A.U,
         B = J.N;
       if (/tool|mug/.test(w.k)) return;
+      if (w.k === 'anchor') return o.lone ? undefined : slung(w, s, L.build || 1);
       if (w.k === 'twin') {
         // one over each shoulder, crossed
         for (const sd of [1, -1])
@@ -343,6 +521,7 @@ const FIG = (() => {
     }
     if (o.empty) return;
     if (!o.flying) RIG.ground(1);
+    if (w.k === 'anchor') return tackle(w, s, o), void RIG.ground(0);
     if (w.k === 'whip') whip(w, J.haR, A.W, A.E, s, o, WPN);
     else weapon(w, J.haR, A.W, A.E, s, WPN);
     if (w.book) {
@@ -939,6 +1118,8 @@ const FIG = (() => {
       b = L.build || 1,
       G = o.g,
       big = RIG.K >= 3.6;
+    o.gr = p[35];
+    o.ch = p[39];
     solve(L, p, th, mir);
     hr = HR * (L.headS || 1) * s;
     const { H, N, C } = J,
@@ -1159,6 +1340,18 @@ const FIG = (() => {
       plate(w, v3(1.6, 3, -1.8), RIG.nrm(v3(0.2, 0.94, 0.3)), v3(0.16, 0, 1), 1.12, OFF);
       return PUP.bake(slot);
     }
+    if (w.k === 'anchor') {
+      // hung up by its chain, with the rest of it in a heap behind
+      RIG.begin(3.9, 176, 176);
+      const m = ramp(w.cc || '#9aa3b2', 'metal'),
+        D = RIG.nrm(v3(0.62, 0.1, -0.78)),
+        E = RIG.nrm(v3(0.78, 0.2, 0.62)),
+        P = v3(-3.2, 0, 4.4);
+      links(t => v3(-2.6 + Math.cos(t * 13 + 2.2) * (5.6 - t * 1.8), -4 + t * 3, -3 + Math.sin(t * 13 + 2.2) * (5 - t * 1.8) + t * 2), 62, 1.02, m, OFF);
+      links(t => v3(P[0] - 1.4 * t * t, P[1], P[2] + 5.4 * t), 5.6, 1.02, m, OFF);
+      anchor(w, P, D, E, 1, WPN);
+      return PUP.bake(slot);
+    }
     const l = w.k === 'spear' || w.k === 'staff' ? 34 : (w.l || 17) + 6,
       K = Math.min(4.2, 62 / (l * 0.74));
     RIG.begin(K, 176, 176);
@@ -1177,5 +1370,23 @@ const FIG = (() => {
     plate(w, v3(ca * r * q, sa * r * q, r * c + 3 * q), v3(ca * c, sa * c, -q), v3(ca * q, sa * q, c), s, OFF);
     return PUP.bake(slot);
   }
-  return { draw, dress, weapon, alone, giant, HAIRLINE };
+  /** `n` links of chain running along W, `sc` times as thick as a hand could hold; the middle of the picture is the middle of it. */
+  function chain(slot, c, W, n = 2, sc = 1) {
+    const l = n * PITCH * sc;
+    RIG.begin(2, 176, 176);
+    links(t => v3(W[0] * l * (t - 0.5), W[1] * l * (t - 0.5), W[2] * l * (t - 0.5)), l, sc, ramp(c, 'metal'), WPN);
+    return PUP.bake(slot);
+  }
+  /** Only the anchor, `sc` times as large as somebody could lift, pointing along W; the middle of the picture is its crown, `dip` units under the ground. */
+  function hook(slot, w, W, sc = 1, dip = 0) {
+    const e = W[2],
+      E = Math.abs(e) > 0.9 ? RIG.nrm(v3(1, 0.24, 0)) : RIG.nrm(v3(-W[0] * e, -W[1] * e, 1 - e * e)),
+      l = 10.4 * (w.z || 1) * sc;
+    RIG.begin(2, 176, sc > 3 ? 316 : 176);
+    if (dip) RIG.ground(1);
+    anchor(w, v3(-W[0] * l, -W[1] * l, -W[2] * l - dip), W, E, sc, WPN);
+    RIG.ground(0);
+    return PUP.bake(slot);
+  }
+  return { draw, dress, weapon, alone, giant, hook, chain, yonder, HAIRLINE };
 })();

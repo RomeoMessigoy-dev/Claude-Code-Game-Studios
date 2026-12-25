@@ -308,7 +308,13 @@ const VFX = (() => {
       sp = w && SPAN[w.k];
     readAnim(tmp, an.nm, sty, STANCE[sty], ph);
     solve(L, tmp, an.th, an.mir);
-    if (sp && !(an.nm[0] === 'f')) {
+    if (w && w.k === 'anchor' && an.nm[0] !== 'f') {
+      // the way the anchor goes, not the chain
+      const Y = FIG.yonder(A.W),
+        c = tmp[39] * Y[3];
+      if (!an.o || !(an.o.lone || an.o.cast)) edge(e, e.tr.s, J.haR, Y, (c + 1.5) * s, (c + 10.5 * (w.z || 1)) * s, s, at, reach, 1.18);
+      else if (an.o.lone) edge(e, e.tr.s, J.haR, Y, (c - 1) * s, (c + 3) * s, s, at, reach, 1.18);
+    } else if (sp && !(an.nm[0] === 'f')) {
       const l = (/^(blade|twin|buckler)$/.test(w.k) ? w.l || sp[1] : sp[1]) * s;
       const ed = (sp[2] && ANIM[an.nm] && ANIM[an.nm].ed) || 3; // ed: 1 the right hand cuts, 2 the left, both unless it says so
       if (ed & 1) edge(e, e.tr.s, J.haR, A.W, sp[0] * s, l, s, at, reach, 2.3);
@@ -334,7 +340,7 @@ const VFX = (() => {
       ty = H[1] + W[1] * l,
       tz = H[2] + W[2] * l,
       f = clamp(reach / (Math.hypot(tx, ty, tz - cz) || 1), 1, mx);
-    S.push([e.x + H[0] + W[0] * a, e.y - e.z - H[2] - W[2] * a + by * 0.5, e.x + tx * f, e.y - e.z - Math.max(0.5, cz + (tz - cz) * f) + ty * 0.5 * (1 + (f - 1) * 1.3), at, by + ty > 0 ? 1 : 0]);
+    S.push([e.x + H[0] + W[0] * a, e.y - e.z - H[2] - W[2] * a + by * 0.5, e.x + tx * f, e.y - e.z - Math.max(0.5 - e.z, cz + (tz - cz) * f) + ty * 0.5 * (1 + (f - 1) * 1.3), at, by + ty > 0 ? 1 : 0]);
     if (S.length > 46) S.shift();
   }
   /** Follow the weapon. Call after the body was posed for this frame. */
@@ -358,7 +364,7 @@ const VFX = (() => {
         q.s.length = q.o.length = 0;
       }
       const to = Math.min(an.phase, 2.8),
-        r = /circle/.test(m.k) && m.off ? 0 : Math.min(m.k === 'through' ? 40 : 70, m.rg || 0); // (running somebody through: the reach is the run, not the edge)
+        r = /circle/.test(m.k) && m.off ? 0 : Math.min(m.k === 'through' ? 40 : an.sty === 'anchor' ? 92 : 70, m.rg || 0); // (running somebody through: the reach is the run, not the edge)
       if (to > q.ph) {
         const n = Math.min(16, Math.ceil((to - q.ph) / 0.06)),
           p0 = q.ph,
@@ -584,8 +590,10 @@ const VFX = (() => {
           g.beginPath();
           if (m.k === 'arc' || m.k === 'pull') {
             const w = m.k === 'pull' ? 1 : rad2(m.a);
-            g.moveTo(0, 0);
-            g.arc(0, 0, m.rg * f, a - w / 2, a + w / 2);
+            // the end of a chain hurts, and right next to its owner there is nothing to be afraid of
+            if (m.rim > 1) g.arc(0, 0, m.rg * 0.45, a + w / 2, a - w / 2, true);
+            else g.moveTo(0, 0);
+            g.arc(0, 0, m.rg * (m.rim > 1 ? 0.45 + 0.55 * f : f), a - w / 2, a + w / 2);
             g.closePath();
           } else if (m.k === 'line' || m.k === 'beam' || m.k === 'charge' || m.k === 'through' || (m.k === 'proj' && (m.n || 1) < 4) || m.k === 'wave') {
             const L = m.k === 'charge' ? m.sp * m.dur : m.rg || 120,
@@ -598,7 +606,11 @@ const VFX = (() => {
             g.lineTo(s * w, -c * w);
             g.closePath();
           } else if (m.k === 'leap') g.arc((e.mTgt ? e.mTgt.x : e.tx) - e.x, ((e.mTgt ? e.mTgt.y : e.ty) - e.y) / 0.82, (m.rad || 50) * f, 0, TAU);
-          else if (m.k === 'circle' || m.k === 'ring') g.arc(m.off ? Math.cos(a) * m.off : 0, m.off ? Math.sin(a) * m.off : 0, (m.k === 'ring' ? 22 : m.rg) * f, 0, TAU);
+          else if (m.rim > 1) {
+            g.arc(0, 0, m.rg * (0.45 + 0.55 * f), 0, TAU);
+            g.moveTo(m.rg * 0.45, 0);
+            g.arc(0, 0, m.rg * 0.45, 0, TAU, true);
+          } else if (m.k === 'circle' || m.k === 'ring') g.arc(m.off ? Math.cos(a) * m.off : 0, m.off ? Math.sin(a) * m.off : 0, (m.k === 'ring' ? 22 : m.rg) * f, 0, TAU);
         },
         melee(m) ? AMBER : RED,
         u,
@@ -613,7 +625,8 @@ const VFX = (() => {
         y = h.y - Y,
         fr = h.own && h.own.team === 'player',
         col = fr ? OURS : RED;
-      if (h.k === 'blast' && h.t < h.delay && !h.quiet)
+      if (h.under) h.under(g, x, y, h); // whatever of it lies on the ground, under everybody's feet
+      else if (h.k === 'blast' && h.t < h.delay && !h.quiet)
         fillShape(
           g,
           f => {

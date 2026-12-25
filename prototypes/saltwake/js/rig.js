@@ -187,7 +187,7 @@ const RIG = (() => {
         if (disc < 0) continue;
         const t = (Math.sqrt(disc) - ab) / bb,
           d = cd + t * K;
-        if (d <= dep[q]) continue;
+        if (d <= dep[q] || (clip && CA * d < CB * (j + 0.5 - oy))) continue;
         const qf = af + t * f_,
           qs = as + t * s_,
           qu = au + t * u_;
@@ -393,7 +393,7 @@ const RIG = (() => {
       bend(sh, t2, ARU, ARF, t3, el, ha);
     };
     arm(J.shR, 9, p[12], 1, J.elR, J.haR, 0);
-    const wl = L.wpn && WLEN[L.wpn.k];
+    const wl = L.wpn && (L.wpn.k === 'anchor' ? p[39] + 10.6 * (L.wpn.z || 1) : WLEN[L.wpn.k]);
     if (wl && !p[32]) clear(W, J.haR[2] + p[34], L.wpn.l || wl);
     arm(J.shL, 13, p[16], -1, J.elL, J.haL, p[35]);
     if (wl && !p[32] && L.wpn.k === 'twin') clear(O, J.haL[2] + p[34], L.wpn.l || wl);

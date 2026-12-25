@@ -177,7 +177,7 @@ function startRaid(id) {
   if (!s.raid || R.raid) return;
   const f = s.raid.fac,
     lv = Math.max(ISLES[id].lvl, G.lvl - 1),
-    T_ = f === 'ledger' ? ['clerk', 'bailiff', 'assessor', 'warden'] : f === 'choir' ? ['chorister', 'tidesinger'] : ['cutter', 'bruiser', 'gunner', 'cutpurse'];
+    T_ = f === 'ledger' ? ['clerk', 'bailiff', 'assessor', 'warden'] : f === 'choir' ? ['chorister', 'tidesinger'] : ['cutter', 'bruiser', 'gunner', 'cutpurse', 'chainhand'];
   R.raid = { id, wave: 1, max: 3, fac: f, T_, lv };
   s.dmg = Math.min(1, (s.dmg || 0) + 0.35);
   toast(`${ISLES[id].n} is under attack!`, 'big');

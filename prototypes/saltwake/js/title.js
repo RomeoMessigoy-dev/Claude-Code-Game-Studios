@@ -874,7 +874,8 @@ const Title = (() => {
     const shown = i => (MV[i].show ? Object.assign({}, MV[i], MV[i].show) : MV[i]),
       list = () => o.list || PLAYED[o.sty] || STYLE[o.sty].l,
       kind = m => m.hk || HIT_KIND[o.sty] || (o.sty === 'heavy' || o.sty === 'fists' ? 'blunt' : o.sty === 'blade' ? 'cut' : 'pierce'),
-      gap = m => (/proj|do/.test(m.k) ? 54 : clamp((m.rg || 40) * 0.86, 25, 46)),
+      long = () => o.sty === 'anchor', // needs a good deal more room than anybody else
+      gap = m => (/proj|do/.test(m.k) ? 54 : clamp(m.off > 30 ? m.off : (m.rg || 40) * (m.dst || 0.86), 25, long() ? 62 : 46)),
       more = m => (m.mt ? (m.mt[0] - 1) * m.mt[1] : 0);
     const reset = say => {
       i = t = struck = 0;
@@ -931,7 +932,7 @@ const Title = (() => {
           h = cv.parentNode.clientHeight;
         if (!w || !h) return;
         // the same size as in the game: two pixels to a unit, with nothing but whole pixels
-        const u = Math.max(1, Math.min(w / 176, h / 122)),
+        const u = Math.max(1, Math.min(w / (long() ? 236 : 176), h / 122)),
           Wn = Math.ceil(w / u),
           Hn = Math.ceil(h / u);
         if (W !== Wn || H !== Hn) {
@@ -941,7 +942,7 @@ const Title = (() => {
         g.imageSmoothingEnabled = false;
         g.setTransform(1, 0, 0, 1, 0, 0);
         const gy = Math.round(H * 0.82),
-          ox = Math.round(W / 2 - 100);
+          ox = Math.round(W / 2 - (long() ? 20 + aunt : 100));
         beach(g, W, H, clock, gy, true);
         const blot = (x, q = 1) => {
           g.fillStyle = 'rgba(16,12,34,.3)';

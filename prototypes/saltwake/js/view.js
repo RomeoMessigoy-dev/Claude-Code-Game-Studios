@@ -1121,6 +1121,13 @@ const VIEW = (() => {
     }
     g.fill();
     for (const e of who) {
+      const now = e.clock !== undefined ? e.clock : R.t;
+      if (e.an.t !== now && !e.cre) {
+        // as they are at this very instant, not as the last picture had them
+        PUP.pose(e, now);
+        VFX.follow(e, now);
+        e.an.fl = -1; // and the next picture is drawn anew
+      }
       const s = PUP.ghost(e, ink);
       PUP.put(g, s, e.x - X, e.y - Y - e.z);
       PUP.drop(s);

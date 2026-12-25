@@ -874,7 +874,7 @@ function boardVessel(v) {
     enterZone(z, z.spawn.x, z.spawn.y);
     UI.mode();
     const F =
-        v.fac === 'ledger' ? ['clerk', 'bailiff', 'assessor', 'warden'] : v.fac === 'choir' ? ['chorister', 'tidesinger'] : ['cutter', 'gunner', 'reaver', 'hornpiper'],
+        v.fac === 'ledger' ? ['clerk', 'bailiff', 'assessor', 'warden'] : v.fac === 'choir' ? ['chorister', 'tidesinger'] : ['cutter', 'gunner', 'reaver', 'hornpiper', 'chainhand'],
       n = Math.round((big ? 7 : 4) * (0.5 + v.crew / 200));
     for (let i = 0; i < n; i++) {
       const e = spawnFoe(F[i % F.length], z.end.x - 60 - rnd() * 130, z.end.y + rnd.r(-50, 50), v.lvl);

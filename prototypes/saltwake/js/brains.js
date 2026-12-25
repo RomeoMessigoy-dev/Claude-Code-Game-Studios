@@ -59,6 +59,15 @@ const FM = {
   axe: { an: 'fkh', k: 'circle', w: 0.78, r: 0.62, d: 1.7, rg: 27, off: 27, st: 170, kb: 170, big: 1, crack: 27 },
   hornpipe: { an: 'fke', k: 'circle', w: 0.6, r: 0.66, d: 0.42, rg: 40, kb: 40, mt: [5, 0.14], run: 96, rc: 70, plain: 1, end: { d: 1, kb: 200, big: 1 }, on: e => (Snd.play('whirl'), VFX.dust(e.x, e.y, 2, 70)) },
   flyer: { an: 'fkr', rn: 'flyer', k: 'charge', w: 0.56, r: 0.56, dur: 0.34, sp: 330, d: 1.3, kb: 230, big: 1, rc: 118 },
+  /* forty feet of chain. The trouble is all at the far end of it: rim 2 means that inside there is none */
+  fling: { an: 'an1', k: 'arc', w: 0.6, r: 0.28, d: 0.75, rg: 62, a: 180, st: 40, kb: 70, rim: 2, rc: 60, then: 'fling2', maybe: 0.65 },
+  fling2: { an: 'an2', k: 'arc', w: 0.42, r: 0.62, d: 0.8, rg: 66, a: 190, st: 50, kb: 110, rim: 2 },
+  ankles: { an: 'an3', k: 'circle', w: 0.74, r: 0.7, d: 0.9, rg: 70, st: 30, kb: 120, rim: 2, big: 1, rc: 66 },
+  letgo: { an: 'an4', k: 'line', w: 0.86, r: 0.85, d: 1.6, rg: 84, wd: 24, st: 40, kb: 190, big: 1, plain: 1, crack: 66, rc: 82, on: () => Snd.play('iron') },
+  /* thrown out straight; whoever is on the end of it when it comes back gets the rest of him as well */
+  reel: { an: 'anh', k: 'line', w: 0.8, r: 0.26, d: 0.6, rg: 94, wd: 20, st: 20, kb: -310, rc: 94, on: () => Snd.play('links'), got: e => (e.reelT = R.t), then: 'gutter', when: e => R.t - e.reelT < 1 },
+  gutter: { an: 'anj', k: 'arc', w: 0.46, r: 0.75, d: 1.2, rg: 36, a: 160, st: 60, kb: 170, big: 1 },
+  clear: { an: 'anc', k: 'circle', w: 0.66, r: 0.62, d: 0.95, rg: 42, kb: 220, big: 1 },
   /* powder */
   shoot: { an: 'gu1', k: 'proj', w: 0.78, r: 0.4, d: 1, n: 1, sp: 285, rad: 5, rg: 200, wd: 5, kb: 70, el: 'shot', shp: 'ball', life: 1.1, rc: 178 },
   scatter: { an: 'guh', k: 'proj', w: 0.62, r: 0.6, d: 0.6, n: 5, spread: 50, sp: 250, rad: 4, rg: 60, kb: 120, el: 'shot', shp: 'ball', life: 0.34, recoil: 150, rc: 66 },
@@ -112,6 +121,7 @@ const BRAIN = {
   gunner: { gap: 122, rest: [1.3, 2.2], mv: [['shoot', 5, 60, 230], ['scatter', 5, 0, 62]], shy: 64, load: 1 },
   cutpurse: { gap: 76, rest: [0.5, 1.1], mv: [['nick', 5], ['slipby', 4, 44, 140]], hop: 0.42, away: 0.85, prowl: 1 },
   hornpiper: { gap: 72, rest: [0.6, 1.3], mv: [['swat', 5], ['flyer', 4, 66, 170], ['axe', 2, 24, 80], ['hornpipe', 2, 0, 80]], hop: 0.36, away: 0.3, wake: 'hornpipe' },
+  chainhand: { gap: 62, rest: [0.8, 1.6], mv: [['fling', 5, 26, 400], ['ankles', 2.5, 30, 90], ['letgo', 3, 44, 110], ['reel', 3, 60, 140], ['clear', 5, 0, 32]], shy: 28, away: 0.4 },
   reaver: { gap: 62, rest: [0.8, 1.7], mv: [['sweep', 4], ['pound', 2], ['mill', 2]] },
   clerk: { gap: 78, rest: [0.6, 1.4], mv: [['poke', 5], ['skewer', 2, 60, 120], ['reap', 3, 0, 36]], shy: 40, away: 0.7 },
   bailiff: { gap: 52, rest: [0.5, 1.2], mv: [['cut', 4], ['over', 2]], guard: 0.7, wall: 1 },

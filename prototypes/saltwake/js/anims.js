@@ -3,10 +3,11 @@
    A pose is written as: r [forward,right,up] hips, y hip turn, t [lean,tilt,twist] chest, h [turn,nod] head,
    R / L [round,up,reach] hands measured from the chest, W / O [round,up] weapon and off-hand weapon,
    a / b [forward,right,up,heel] right and left foot, sp spin, fl somersault, ro roll, al lift,
-   g two-handed grip 0..1, go where the left hand holds, ex face (1 shout, 2 hurt, 3 blink, 4 happy).
+   g two-handed grip 0..1, go where the left hand holds, ex face (1 shout, 2 hurt, 3 blink, 4 happy),
+   cs corkscrew, ch how much chain is let out.
    Angles are degrees; "round" 0 is straight ahead, positive to the figure's right. */
 'use strict';
-const PL = 39; // numbers in a pose
+const PL = 40; // numbers in a pose
 const POSE = (() => {
   const D = Math.PI / 180,
     dir = (p, i, az, el) => {
@@ -78,6 +79,9 @@ const POSE = (() => {
           break;
         case 'cs':
           p[38] = v;
+          break;
+        case 'ch':
+          p[39] = v;
           break;
       }
     }

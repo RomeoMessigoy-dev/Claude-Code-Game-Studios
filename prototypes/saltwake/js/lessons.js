@@ -49,7 +49,7 @@ const LESSON = (() => {
     spar: { t: 'Beat the master', n: 1, ev: 'beat', open: 'No lesson today. Just the two of us and the bruises.' },
   };
   /** What a master of each weapon swings at a pupil: one plain blow that can be seen coming. */
-  const BLOW = { blade: 'cut', heavy: 'sweep', spear: 'poke', fists: 'jab', twin: 'nick', buckler: 'clout', kicks: 'swat' };
+  const BLOW = { blade: 'cut', heavy: 'sweep', spear: 'poke', fists: 'jab', twin: 'nick', buckler: 'clout', kicks: 'swat', anchor: 'fling' };
   const PACE = [1.05, 0.9, 0.72];
 
   /** Take a lesson from the person you are talking to. */
@@ -127,11 +127,16 @@ const LESSON = (() => {
       e.aim = angTo(e, p);
       e.f = Math.cos(e.aim) >= 0 ? 1 : -1;
       e.gd = 1000;
-      if ((T_.push = (T_.push || 0) + dt) > 0.75 && d < 44) {
-        // hammering at the teacher ends in being put firmly back where you were
+      if ((T_.push = (T_.push || 0) + dt) > 0.75) {
+        // hammering at the teacher ends in being put firmly back where you were, or, from further off than an arm is long, in a teacher who walks through it
         T_.push = 0;
-        T_.bash = 1;
-        startMove(e, foeMv(e, 'bash'), p);
+        if (d < 44) {
+          T_.bash = 1;
+          startMove(e, foeMv(e, 'bash'), p);
+        } else {
+          e.st = 'idle';
+          T_.firm = 1;
+        }
       } else if (p.st !== 'atk' && p.st !== 'art' && e.t > 0.35) e.st = 'idle';
       return;
     }
@@ -162,7 +167,7 @@ const LESSON = (() => {
     T_.idle = T_.firm = 0;
     T_.n0 = G.st[L.ev];
     T_.hang = T_.held = T_.was = 0;
-    startMove(e, Object.assign({}, m, { w: PACE[Math.min(2, T_.got)], r: 0.55, then: null, d: 0.8, kb: 70 }), p);
+    startMove(e, Object.assign({}, m, { w: PACE[Math.min(2, T_.got)], r: 0.55, then: null, d: 0.8, kb: 70, rim: 0 }), p);
   }
 
   /** The first two, and any that keep going wrong, come with help: the ring, the lit button, and a teacher who meets you halfway. */
