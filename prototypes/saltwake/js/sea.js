@@ -874,7 +874,7 @@ function boardVessel(v) {
     enterZone(z, z.spawn.x, z.spawn.y);
     UI.mode();
     const F =
-        v.fac === 'ledger' ? ['clerk', 'bailiff', 'assessor'] : v.fac === 'choir' ? ['chorister', 'tidesinger'] : ['cutter', 'gunner', 'reaver'],
+        v.fac === 'ledger' ? ['clerk', 'bailiff', 'assessor', 'warden'] : v.fac === 'choir' ? ['chorister', 'tidesinger'] : ['cutter', 'gunner', 'reaver', 'hornpiper'],
       n = Math.round((big ? 7 : 4) * (0.5 + v.crew / 200));
     for (let i = 0; i < n; i++) {
       const e = spawnFoe(F[i % F.length], z.end.x - 60 - rnd() * 130, z.end.y + rnd.r(-50, 50), v.lvl);
@@ -965,7 +965,7 @@ function deckCheck() {
 function genDeckhand(v) {
   const r = RNG((Date.now() ^ strHash(v.id)) >>> 0),
     id = 'gen' + r.i(1e4, 9e4),
-    sty = r.pick(['blade', 'spear', 'fists', 'heavy', 'gun']);
+    sty = r.pick(Object.keys(STYLE));
   return {
     id,
     def: {
@@ -975,7 +975,7 @@ function genDeckhand(v) {
         r.pick(['Harrow', 'Odd', 'Finch', 'Tarn', 'Moll', 'Ash', 'Grieve']),
       role: r.pick(['Deckhand', 'Gunner', 'Helm', 'Shipwright', 'Cook', 'Lookout']),
       sty,
-      wpn: { blade: 'cutlass', spear: 'boathook', fists: 'wraps', heavy: 'oar', gun: 'flintlock' }[sty],
+      wpn: wepOf(sty, 1),
       trait: r.pick(Object.keys(TRAITS)),
       likes: r.pick(['fight', 'mercy', 'chaos', 'greed', 'secret']),
       hates: r.pick(['cruel', 'flee', 'boring', 'loyal']),

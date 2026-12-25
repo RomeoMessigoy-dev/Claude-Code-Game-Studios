@@ -156,6 +156,12 @@ function onKill(v, m) {
   if (v.sparring) return;
   giveXp(9 + v.lvl * 7 * (v.elite ? 2.5 : 1));
   dropLoot(v.x, v.y, v.lvl, v.elite ? 5 : rnd.i(1, 2));
+  if (v.purse) {
+    const n = Math.round(v.purse * 1.5);
+    giveCoin(n / coinMul());
+    toast(`Your coin, and some of theirs: ${n}`);
+    v.purse = 0;
+  }
   G.st.kills++;
   useXp(G.wk(), 2);
   if (m && SHARDS[G.shard] && m.el === SHARDS[G.shard].el) shardXp(2);
@@ -178,6 +184,11 @@ function onPlayerHit(m, n) {
   R.comboT = TUNE.comboDrop;
   // some weapons like being in the middle of things: every blow makes the next one quicker, until somebody interrupts
   p.tempo = STYLE[artKey(p)].tempo ? Math.min(12, (p.tempo || 0) + n) : 0;
+  // and some find something to stand on up there: one jump back, once, until the ground
+  if (p.z > 6 && !p.hopB && STYLE[artKey(p)].hop) {
+    p.hopB = 1;
+    p.jumps = Math.max(1, (p.jumps | 0) - 1);
+  }
   if (R.combo > G.st.combo) G.st.combo = R.combo;
   // one blow of a flurry is worth less than a whole swing
   const w = n * clamp(m.d || 1, 0.3, 1);
@@ -1143,7 +1154,7 @@ function leaveZone() {
 /** A different rival every seed: name, style, shard and temper all rolled. */
 function genRival(seed) {
   const r = RNG(seed ^ 777),
-    sty = r.pick(['blade', 'heavy', 'spear', 'fists', 'gun']),
+    sty = r.pick(Object.keys(STYLE)),
     sh = r.pick(Object.keys(SHARDS));
   return {
     n:
@@ -1161,7 +1172,7 @@ function genRival(seed) {
     met: 0,
     isl: null,
     next: 30,
-    wpn: { blade: 'widow', heavy: 'tarbreaker', spear: 'eelspine', fists: 'brasscoats', gun: 'twinwicks' }[sty],
+    wpn: wepOf(sty, 2),
     look: OF({
       skin: r.pick(['#f0c9a4', '#c98d5e', '#8a5636', '#5a3524']),
       hair: r.pick(['swept', 'spikes', 'tail', 'long', 'curls']),

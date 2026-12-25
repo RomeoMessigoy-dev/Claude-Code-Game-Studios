@@ -263,7 +263,7 @@ const MOTION = (() => {
     gait(gb, an.ph, v, an.way, 0, G);
     const c = Math.cos(an.ph * Math.PI * 2);
     POSE(gb, RUN_UP[sty]);
-    if (sty !== 'fists') {
+    if (sty !== 'fists' && sty !== 'kicks') {
       gb[11] += c * 0.12;
       gb[19] += c * 0.07;
     }

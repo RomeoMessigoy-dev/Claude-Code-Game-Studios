@@ -177,7 +177,7 @@ function startRaid(id) {
   if (!s.raid || R.raid) return;
   const f = s.raid.fac,
     lv = Math.max(ISLES[id].lvl, G.lvl - 1),
-    T_ = f === 'ledger' ? ['clerk', 'bailiff', 'assessor'] : f === 'choir' ? ['chorister', 'tidesinger'] : ['cutter', 'bruiser', 'gunner'];
+    T_ = f === 'ledger' ? ['clerk', 'bailiff', 'assessor', 'warden'] : f === 'choir' ? ['chorister', 'tidesinger'] : ['cutter', 'bruiser', 'gunner', 'cutpurse'];
   R.raid = { id, wave: 1, max: 3, fac: f, T_, lv };
   s.dmg = Math.min(1, (s.dmg || 0) + 0.35);
   toast(`${ISLES[id].n} is under attack!`, 'big');
@@ -470,14 +470,7 @@ function rivalTick(h) {
       G.isl[V.isl].own = 'rival';
       addNews('rivaltake', { isl: V.isl });
     }
-    if (V.lvl > 7)
-      V.wpn = {
-        blade: V.lvl > 16 ? 'glazier' : 'ferryman',
-        heavy: V.lvl > 16 ? 'oldpromise' : 'slagheart',
-        spear: V.lvl > 16 ? 'longnight' : 'whaletooth',
-        fists: V.lvl > 16 ? 'undertaker' : 'hushgloves',
-        gun: V.lvl > 16 ? 'corvane' : 'notary',
-      }[V.sty];
+    if (V.lvl > 7) V.wpn = wepOf(V.sty, V.lvl > 16 ? 4 : 3);
   }
 }
 

@@ -15,7 +15,8 @@
   font-family: 'Pixelify Sans';
   font-weight: 400 700;
   font-display: swap;
-  /* its 2 and 5 can hardly be told apart, so figures come from the text face */
+  /* its 2 and 5 can hardly be told apart, so figures come from the text face. B, C, c, G, H and Z are redrawn: a "Cutlass"
+     used to read "Outlass" on a phone. */
   unicode-range: U+0000-002F, U+003A-FFFF;
-  src: url(assets/fonts/pixelify-sans.woff2) format('woff2');
+  src: url(assets/fonts/pixelify-sans-saltwake.woff2) format('woff2');
 }

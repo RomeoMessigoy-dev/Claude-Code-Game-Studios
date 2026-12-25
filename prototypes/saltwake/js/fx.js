@@ -320,7 +320,9 @@ const VFX = (() => {
       LD[0] = p[0] / n;
       LD[1] = p[1] / n;
       LD[2] = (p[2] - cz) / n;
-      edge(e, e.tr.s, p, LD, 0, 3 * s, s, at, reach, 1.12);
+      // a leg is a good deal more to swing than a fist
+      if (sty === 'kicks') edge(e, e.tr.s, p, LD, -4 * s, 4 * s, s, at, reach, 1.45);
+      else edge(e, e.tr.s, p, LD, 0, 3 * s, s, at, reach, 1.12);
     }
   }
   const LD = [0, 0, 0];
@@ -356,7 +358,7 @@ const VFX = (() => {
         q.s.length = q.o.length = 0;
       }
       const to = Math.min(an.phase, 2.8),
-        r = /circle/.test(m.k) && m.off ? 0 : Math.min(70, m.rg || 0);
+        r = /circle/.test(m.k) && m.off ? 0 : Math.min(m.k === 'through' ? 40 : 70, m.rg || 0); // (running somebody through: the reach is the run, not the edge)
       if (to > q.ph) {
         const n = Math.min(16, Math.ceil((to - q.ph) / 0.06)),
           p0 = q.ph,
@@ -585,7 +587,7 @@ const VFX = (() => {
             g.moveTo(0, 0);
             g.arc(0, 0, m.rg * f, a - w / 2, a + w / 2);
             g.closePath();
-          } else if (m.k === 'line' || m.k === 'beam' || m.k === 'charge' || (m.k === 'proj' && (m.n || 1) < 4) || m.k === 'wave') {
+          } else if (m.k === 'line' || m.k === 'beam' || m.k === 'charge' || m.k === 'through' || (m.k === 'proj' && (m.n || 1) < 4) || m.k === 'wave') {
             const L = m.k === 'charge' ? m.sp * m.dur : m.rg || 120,
               w = (m.wd || (m.rad || 8) * 2) / 2,
               c = Math.cos(a),
@@ -1252,7 +1254,10 @@ const VFX = (() => {
   }
   function footfall(e, hard) {
     const u = under(e.x, e.y);
-    if (e.kind === 'player') Snd.foot(u, hard ? 1.25 : 0.85);
+    if (e.kind === 'player') {
+      Snd.foot(u, hard ? 1.25 : 0.85);
+      if (e.look && e.look.wpn && e.look.wpn.k === 'kicks' && u !== 'water') Snd.play('heel', (hard ? 0.5 : 0.3) * (u === 'wood' || u === 'stone' ? 1 : 0.35));
+    }
     if (u === 'water') {
       for (let i = 0; i < 3; i++) part(e.x + rnd.r(-3, 3), e.y, 1, { vx: rnd.r(-20, 20), vz: rnd.r(20, 55), g: 200, c: '#e4f6f2', l: 0.3, s: 1.5 });
       R.fx.length < 50 && ring(e.x, e.y, 9, '#d8f6f2', 0.4);

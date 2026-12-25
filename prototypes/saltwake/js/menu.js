@@ -304,7 +304,7 @@ Object.assign(UI, {
         const d = st[k] - me[k];
         return i === G.eq[G.cur] || Math.abs(d) < 0.01 ? '' : d > 0 ? '<u class="up">+' + d.toFixed(2) + '</u>' : '<u class="dn">' + d.toFixed(2) + '</u>';
       };
-    return `<div class="it wp ${i === G.eq[G.cur] ? 'on' : ''}" style="--c:${RARE[W.gr]}"><canvas class="f" data-w="${w.id}"></canvas><div><b>${esc(W.n)}${w.up ? ' +' + w.up : ''}</b><small>${GRADE[W.gr]} ${STYLE[W.k].n.toLowerCase()}${e >= 0 ? `, ${e === G.cur ? 'in hand' : 'at your side'}` : ''}</small>${W.sp ? `<small class="sp">${SPECIAL[W.sp]}</small>` : ''}</div><div class="stats">${['Power', 'Speed', 'Reach'].map((n, k) => `<span>${n}</span>${meter((st[k] / top[k]) * 100, 'var(--c)', `${n} ${st[k].toFixed(2)}`)}<em>${st[k].toFixed(2)}${cmp(k)}</em>`).join('')}</div>${foot}</div>`;
+    return `<div class="it wp ${i === G.eq[G.cur] ? 'on' : ''}" style="--c:${RARE[W.gr]}"><canvas class="f" data-w="${w.id}"></canvas><div><b>${esc(W.n)}${w.up ? ' +' + w.up : ''}</b><small>${GRADE[W.gr]} ${STYLE[W.k].n.toLowerCase()}${e >= 0 ? `, ${(STYLE[W.k].worn || ['in hand', 'at your side'])[e === G.cur ? 0 : 1]}` : ''}</small>${W.sp ? `<small class="sp">${SPECIAL[W.sp]}</small>` : ''}</div><div class="stats">${['Power', 'Speed', 'Reach'].map((n, k) => `<span>${n}</span>${meter((st[k] / top[k]) * 100, 'var(--c)', `${n} ${st[k].toFixed(2)}`)}<em>${st[k].toFixed(2)}${cmp(k)}</em>`).join('')}</div>${foot}</div>`;
   },
   p_gear() {
     const o = G.weps.map((w, i) => i).sort((a, b) => (G.eq.includes(b) ? 9 : 0) + WEAPONS[G.weps[b].id].gr - (G.eq.includes(a) ? 9 : 0) - WEAPONS[G.weps[a].id].gr);

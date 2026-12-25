@@ -236,6 +236,56 @@ const FIG = (() => {
     });
     ball(add(C, N, 1.15 * s), (p === 'lamp' ? 2 : 1.4) * s, p === 'lamp' ? ramp(w.s2, 'glow') : rim, id);
   }
+  /** A boot to fight in, on the leg between the knee and the ankle. Look: c the boot, g trim, so sole, wr cloth round the calf, bs how big,
+   *  rb ribbons at the knee, wg little wings at the ankle, hl a heel, wd it is made of wood, gl it shines. `off`: nobody is standing in it. */
+  function ironBoot(w, kn, an, he, to, s, id, pull, tm, off) {
+    const f = RIG.nrm(v3(to[0] - he[0], to[1] - he[1], to[2] - he[2])),
+      l = v3(kn[0] - an[0], kn[1] - an[1], kn[2] - an[2]),
+      k = l[0] * f[0] + l[1] * f[1] + l[2] * f[2],
+      u = RIG.nrm(v3(l[0] - f[0] * k, l[1] - f[1] * k, l[2] - f[2] * k)),
+      z = (w.bs || 1) * s,
+      m = ramp(w.c, w.wd ? undefined : w.gl ? 'glow' : 'metal'),
+      g = ramp(w.g, 'metal'),
+      sole = ramp(w.so || css(shade(w.c, -0.42)), 'metal'),
+      a = pt(he, f, -0.35 * z, u, 0.1 * z, u, 0),
+      b = pt(to, f, 0.75 * z, u, 0.12 * z, u, 0);
+    if (w.wr && off) cap(an, pt(an, u, 1.1 * z, f, -0.2 * z, u, 0), 1.7 * z, 1.75 * z, m, id);
+    else if (w.wr) {
+      // strips of cloth, and the leg of whoever could not afford the rest of the boot
+      const c = ramp(w.wr),
+        d = ramp(css(shade(w.wr, -0.2)));
+      for (let i = 0; i < 4; i++) cap(mix3(kn, an, 0.36 + i * 0.16), mix3(kn, an, 0.48 + i * 0.16), (1.86 - i * 0.07) * s, (1.8 - i * 0.07) * s, i & 1 ? d : c, id);
+    } else {
+      const q = mix3(kn, an, off ? 0.42 : 0.2);
+      cap(q, an, 1.98 * z, 1.7 * z, m, id);
+      if (!off) cap(q, mix3(kn, an, 0.24), 2.22 * z, 2.18 * z, g, id);
+      if (w.st) cap(mix3(kn, an, 0.72), mix3(kn, an, 0.76), 1.94 * z, 1.94 * z, ramp(w.st), id);
+    }
+    cap(a, b, 1.6 * z, 1.52 * z, m, id);
+    cap(pt(a, f, -0.1 * z, u, -0.95 * z, u, 0), pt(b, f, 0.15 * z, u, -0.95 * z, u, 0), 1.02 * z, 0.98 * z, sole, id);
+    ball(pt(b, f, 0.72 * z, u, 0.02 * z, u, 0), 1.16 * z, g, id);
+    if (off) {
+      // the way in
+      const S = v3(f[1] * u[2] - f[2] * u[1], f[2] * u[0] - f[0] * u[2], f[0] * u[1] - f[1] * u[0]),
+        dark = ramp('#0a0610', 'glow');
+      ell(w.wr ? pt(an, u, 2.3 * z, f, -0.2 * z, u, 0) : pt(kn, u, -0.7 * z, u, 0, u, 0), f, S, u, 2.4 * z, 2.2 * z, 0.9 * z, w.wr ? m : g, id, (x, y) => (x * x + y * y < 0.62 ? dark : w.wr ? m : g));
+    }
+    if (w.hl) cap(pt(a, f, -0.3 * z, u, -0.8 * z, u, 0), pt(a, f, -0.3 * z, u, -2 * z, u, 0), 0.85 * z, 0.62 * z, g, id);
+    if (w.rb) {
+      const r = ramp(w.rb),
+        q = pt(mix3(kn, an, 0.3), f, -1.8 * z, u, 0, u, 0),
+        wv = Math.sin((tm || 0) * 6 + id);
+      for (const [n, sd] of [[4.6, 1], [3.6, -1]]) {
+        const e = v3(q[0] - f[0] * 1.2 * s + pull[0] * 0.9, q[1] - f[1] * 1.2 * s + pull[1] * 0.9 + sd * 0.7 * s, q[2] + (pull[2] || 0) * 0.6 - n * s + (Math.abs(pull[0]) + Math.abs(pull[1])) * 0.5 + wv * 0.4 * sd * s);
+        cap(q, e, 0.72 * s, 0.42 * s, r, id);
+      }
+    }
+    if (w.wg) {
+      const r = ramp(w.wg, 'glow'),
+        fl = 0.5 + 0.5 * Math.sin((tm || 0) * 9 + id);
+      for (let i = 0; i < 3; i++) cap(pt(an, f, -1.5 * z, u, (0.9 + i * 0.5) * z, u, 0), pt(an, f, (-3.7 - i * 0.7) * z, u, (1.2 + i * (1 + fl * 0.9)) * z, u, 0), 0.62 * z, 0.3 * z, r, id);
+    }
+  }
   /** A whip has no fixed shape: it trails behind the hand that swings it. */
   function whip(w, H, W, E, s, o, id) {
     const c = ramp(w.c || '#6f9a45'),
@@ -261,7 +311,7 @@ const FIG = (() => {
   /** Two gauntlets; anything else is drawn in the hand. */
   function arms(L, M, s, o, w) {
     if (!w || w.k === 'none') return;
-    if (w.k === 'fists') return;
+    if (w.k === 'fists' || w.k === 'kicks') return;
     if (o.stow) {
       const { Fp, Sp } = A,
         U = A.U,
@@ -895,10 +945,12 @@ const FIG = (() => {
       { Ut, Ft, St, Fp, Sp, Fh, Sh, Uh } = A,
       U = A.U;
     // legs and boots
+    const shod = L.wpn && L.wpn.k === 'kicks' ? L.wpn : null;
     const leg = (hpt, kn, an, to, he, id) => {
       const c = L.fur ? M.sk : M.pants;
       cap(hpt, kn, 2.0 * b * s, 1.62 * s, c, id);
       cap(kn, an, 1.62 * s, 1.3 * s, c, id);
+      if (shod) return ironBoot(shod, kn, an, he, to, s, id, G, o.tm);
       const q = mix3(kn, an, 0.36);
       if (L.fur) {
         cap(he, to, 1.5 * s, 1.5 * s, M.sk, id);
@@ -1082,6 +1134,17 @@ const FIG = (() => {
         ball(v3(x + 0.6, 0, z + 0.8), 2.2, g, i);
         for (let q = -1; q <= 1; q++) ball(v3(x + 1.5 - q * 1.1, -1.4, z + 1.6 + q * 1.1), 0.75, t, i);
       }
+      return PUP.bake(slot);
+    }
+    if (w.k === 'kicks') {
+      // the pair of them, standing by the door
+      RIG.begin(5, 176, 176);
+      const none = v3(0, 0, 0);
+      for (const [x, y, z, id] of [
+        [-1.9, 1.4, -4.2, LEG_L],
+        [1.5, -0.4, -3.2, LEG_R],
+      ])
+        ironBoot(w, v3(x - 1, y, z + 8), v3(x - 0.6, y, z + 1.4), v3(x - 1.4, y, z + 0.9), v3(x + 1.7, y, z + 0.8), 1, id, none, 0, 1);
       return PUP.bake(slot);
     }
     if (w.k === 'twin') {

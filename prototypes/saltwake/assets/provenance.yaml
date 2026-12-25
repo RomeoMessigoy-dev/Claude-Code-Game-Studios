@@ -7,7 +7,8 @@
   source: https://fonts.google.com/specimen/Atkinson+Hyperlegible (latin subset)
   author: Braille Institute
   license: SIL Open Font License 1.1
-- file: fonts/pixelify-sans.woff2
-  source: https://fonts.google.com/specimen/Pixelify+Sans (latin subset)
+- file: fonts/pixelify-sans-saltwake.woff2
+  source: https://fonts.google.com/specimen/Pixelify+Sans (latin subset, weight 700)
   author: Stefie Justprince
   license: SIL Open Font License 1.1
+  changes: B, C, c, G, H and Z redrawn to be read at small sizes, the ff, fi and fl ligatures taken out, digits not used

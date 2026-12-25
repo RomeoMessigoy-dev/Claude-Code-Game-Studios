@@ -959,7 +959,8 @@ function guarded(a, v, m, dir, isShot) {
   let broke;
   if (pl) {
     spend(v, m.d * TUNE.stamBlock * (1 - wall));
-    broke = v.stam <= 0;
+    broke = v.stam <= 0 || !!m.gb;
+    if (m.gb) toast('A broken shield over their head: no guard will hold that one. Dodge it, or guard at the very last moment.', '', 'gbreak');
     kick(dir, m.big ? 4 : 2);
   } else {
     v.gd = (v.gd === undefined ? 100 : v.gd) - (m.d * (m.big ? 46 : 14)) / (v.kind === 'boss' ? 1.5 : 1);
@@ -1440,7 +1441,8 @@ function updSwing(e, dt) {
     }
     if (!e.swung && e.t > e.wd - 0.1) {
       e.swung = 1;
-      if (m.el !== 'shot') Snd.swing(/^f/.test(m.an) ? 'fists' : e.look ? (e.look.wpn || {}).k || 'fists' : 'heavy', m.big, pl || (R.p && dist(e, R.p) < 220));
+      const hw = e.look ? (e.look.wpn || {}).k || 'fists' : 'heavy';
+      if (m.el !== 'shot') Snd.swing(/^f/.test(m.an) && hw !== 'kicks' ? 'fists' : hw, m.big, pl || (R.p && dist(e, R.p) < 220));
     }
     if (!e.lunged && e.t > e.wd - (m.le ? m.le / e.hs : Math.max(0.05, Math.min(0.09, e.wd * 0.5))) && (m.st || m.mg)) {
       e.lunged = 1;
@@ -1691,7 +1693,7 @@ function updFighter(e, dt) {
         if (e.kind === 'player') {
           e.inv = 0.4;
           e.blinkT = R.t + 0.4;
-        }
+        } else if (e.kind === 'foe' && e.tgt && !e.tgt.dead && !R.hush && (BRAIN[e.type] || {}).wake && rnd() < 0.6 && dist(e, e.tgt) < 90) startMove(e, foeMv(e, BRAIN[e.type].wake), e.tgt); // up, and at it again
       }
       break;
     case 'air':
@@ -1719,7 +1721,8 @@ function updFighter(e, dt) {
 }
 /** The heavy blow from the air: a breath at the top, then down. Anybody else up there goes first, and faster. */
 function updPlunge(e) {
-  if (e.plg || e.t < 0.08) return;
+  if (e.plg) return stomp(e);
+  if (e.t < 0.08) return;
   e.plg = 1;
   e.vz = -470;
   const v = e.mTgt;
@@ -1736,7 +1739,45 @@ function updPlunge(e) {
   v.vz = -520;
   v.spk = 1;
 }
+/** Iron heels coming down on a head: that is something to jump off. Three times, and then it has to be the ground. */
+function stomp(e) {
+  if (e.kind !== 'player' || !STYLE[artKey(e)].hop || (e.pogo | 0) > 2) return;
+  for (const v of R.ents) {
+    if (v.kind === 'thing' || v.dead || v.gone || v.st === 'held' || !hostile(e, v)) continue;
+    const s = v.look ? v.look.scale || 1 : 1,
+      top = v.z + (v.cre ? 16 : 28) * s;
+    if (e.z > top + 5 || e.z < v.z + 5 || dist(e, v) > v.rad + 13) continue;
+    const m = elWep(MV.stomp);
+    if (!strike(e, v, m)) continue;
+    onPlayerHit(m, 1);
+    e.pogo = (e.pogo | 0) + 1;
+    e.z = Math.max(e.z, top - 2);
+    e.vz = 232;
+    e.st = 'idle';
+    e.t = e.plg = 0;
+    e.jumps = 1;
+    e.air2 = 0;
+    e.mv = null;
+    e.flip = ['flip', 'flipb', 'twirl'][e.pogo - 1];
+    e.flipT = R.t;
+    e.inv = Math.max(e.inv, 0.12);
+    if (!v.dead && !bulky(v)) {
+      // folded up where they stood
+      v.st = 'knock';
+      v.t = v.vx = v.vy = v.vz = 0;
+    }
+    v.jar = 1.6;
+    VFX.add({ k: 'ring', x: v.x, y: v.y, z: top, r: 30, dur: 0.26, c: '#fff' });
+    VFX.add({ k: 'ring', x: v.x, y: v.y, z: 1, r: 26, dur: 0.24, c: elOf(m).c });
+    VFX.dust(v.x, v.y, 5, 60);
+    kick(Math.PI / 2, 4);
+    Snd.play('thunk');
+    Snd.play('jump2');
+    return;
+  }
+}
 function landed(e, v) {
+  e.pogo = e.hopB = 0;
   if (e.spk) {
     // driven into the ground
     e.spk = 0;

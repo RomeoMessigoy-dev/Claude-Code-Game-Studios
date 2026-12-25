@@ -1432,6 +1432,29 @@ const VIEW = (() => {
     numC.set(key, q);
     return q;
   }
+  /** One of the drawn signs of the menus as a small picture with a dark edge. */
+  function sign(name, size, c) {
+    const d = ov.width / innerWidth,
+      key = '#' + name + size + c + d;
+    let q = txtC.get(key);
+    if (q) return q;
+    const w = Math.ceil((size + 6) * d);
+    q = mkCanvas(w, w);
+    const g = q.getContext('2d'),
+      k = (size * d) / 24;
+    g.setTransform(k, 0, 0, k, 3 * d, 3 * d);
+    g.lineJoin = 'round';
+    for (const pass of [1, 0])
+      for (const s of ICONS[name]) {
+        const p = new Path2D(s.replace('#', ''));
+        g.strokeStyle = g.fillStyle = pass ? '#0d1420' : c;
+        g.lineWidth = pass ? 5 : 1.8;
+        if (pass || s[0] !== '#') g.stroke(p);
+        if (s[0] === '#') g.fill(p);
+      }
+    txtC.set(key, q);
+    return q;
+  }
   /** A speech bubble, drawn once and kept for as long as it is on screen. */
   function bubble(s) {
     const d = ov.width / innerWidth,
@@ -1507,6 +1530,13 @@ const VIEW = (() => {
     };
     boxes.length = 0;
     const talk = !R.cine && !R.sail;
+    if (!R.cine)
+      for (const e of R.ents) {
+        // a blow that no guard will hold is announced over their head
+        if (e.st !== 'atk' || e.fired || !e.mv || !e.mv.gb || !e.mv.tele || e.dead || e.team === 'player') continue;
+        const u = clamp(e.t / 0.16, 0, 1);
+        show(sign('break', 22, '#ffb13b'), sx(e.x), sy(e.y - e.z - 47 * ((e.look && e.look.scale) || 1)), 1.7 - 0.7 * u, u);
+      }
     if (talk) {
       const near = [],
         W = questWho();

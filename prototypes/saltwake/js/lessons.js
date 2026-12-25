@@ -49,7 +49,7 @@ const LESSON = (() => {
     spar: { t: 'Beat the master', n: 1, ev: 'beat', open: 'No lesson today. Just the two of us and the bruises.' },
   };
   /** What a master of each weapon swings at a pupil: one plain blow that can be seen coming. */
-  const BLOW = { blade: 'cut', heavy: 'sweep', spear: 'poke', fists: 'jab' };
+  const BLOW = { blade: 'cut', heavy: 'sweep', spear: 'poke', fists: 'jab', twin: 'nick', buckler: 'clout', kicks: 'swat' };
   const PACE = [1.05, 0.9, 0.72];
 
   /** Take a lesson from the person you are talking to. */
@@ -57,7 +57,7 @@ const LESSON = (() => {
     const L = TEACH[k],
       sty = G.wk() === 'gun' ? 'blade' : G.wk(),
       q = spawnFoe('cutter', e.x, e.y, G.lvl + (k === 'spar' ? 1 : 0), { elite: 1, name: e.n });
-    q.look = Object.assign({}, e.look, { wpn: WEAPONS[{ blade: 'widow', heavy: 'oar', spear: 'boathook', fists: 'wraps', gun: 'cutlass' }[G.wk()]].look });
+    q.look = Object.assign({}, e.look, { wpn: WEAPONS[wepOf(sty, sty === 'blade' && G.wk() !== 'gun' ? 2 : 1)].look });
     q.sty = sty;
     q.sparring = 1;
     q.alert = 1;

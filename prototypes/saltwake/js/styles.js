@@ -9,6 +9,7 @@
  *   l h e g d r a x               strikes: the string, heavy, the two endings, out of a dodge, out of a run, in the air, out of a guard
  *   c                             its own answer after a parry, if it has one
  *   wall                          the share of a blocked blow that a shield keeps off (it also makes parrying easier)
+ *   hop fleet worn                at home in the air: one more jump and a way of standing on heads; how much faster on foot; the words for a weapon that is worn
  *   mv anim                       those strikes, and every movement the style has
  *   stance ready guard light      how it stands, keeps moving, covers up; light ones spring backward
  *   pace carry                    how it walks with the weapon out, and where the weapon goes at a run
@@ -22,7 +23,7 @@
 function addStyle(k, s) {
   Object.assign(ANIM, s.anim);
   Object.assign(MV, s.mv);
-  STYLE[k] = Object.assign({}, STYLE[k], pickOf(s, 'n blurb play good bad late first l h e g d r a x c wall el tempo'));
+  STYLE[k] = Object.assign({}, STYLE[k], pickOf(s, 'n blurb play good bad late first l h e g d r a x c wall hop fleet worn el tempo'));
   STYLE_VERB[k] = s.verb;
   STANCE[k] = pose3(REST, s.stance);
   if (s.ready) READY[k] = s.ready;
@@ -58,6 +59,8 @@ function addStyle(k, s) {
   ])
     for (const i of L) if (an(i)) ECHO[an(i)] = to;
 }
+/** The weapon somebody of a given rank carries: every style has one of each grade, 1 to 5. */
+const wepOf = (k, gr) => Object.keys(WEAPONS).find(w => WEAPONS[w].k === k && WEAPONS[w].gr === gr);
 /** Some of the fields of an object, by name. */
 function pickOf(o, names) {
   const r = {};

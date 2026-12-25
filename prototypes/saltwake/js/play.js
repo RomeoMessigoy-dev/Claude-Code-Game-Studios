@@ -1083,7 +1083,7 @@ const PLAY = (() => {
             bout({
               n: `${G.name}, a moment ago`,
               dmg: 0.75,
-              rounds: [[{ n: G.name.split(' ').reverse().join(' '), type: { blade: 'cutter', heavy: 'reaver', spear: 'clerk', fists: 'bruiser', gun: 'gunner' }[k], sty: k, k: 6.4, gone: 1, at: { x: R.p.x, y: R.p.y - 40 }, look: Object.assign({}, G.look), say: 'I was here first.' }]],
+              rounds: [[{ n: G.name.split(' ').reverse().join(' '), type: Object.keys(FOES).find(f => FOES[f].sty === k) || 'cutter', sty: k, k: 6.4, gone: 1, at: { x: R.p.x, y: R.p.y - 40 }, look: Object.assign({}, G.look), say: 'I was here first.' }]],
               win: () => {
                 useXp(k, 30);
                 shardXp(8);

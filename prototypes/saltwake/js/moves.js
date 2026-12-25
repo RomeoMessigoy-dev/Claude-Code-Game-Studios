@@ -150,7 +150,7 @@ function updSlide(p, dt, mvv) {
 }
 
 /* ---------- jumping and landing ---------- */
-const jumpsOf = () => 2 + (G.shard === 'heron' ? 1 : 0);
+const jumpsOf = () => 2 + (G.shard === 'heron' ? 1 : 0) + (STYLE[artKey(R.p)].hop ? 1 : 0);
 /** Off the ground, or a second time off nothing at all. */
 function leap(p, mvv, roll, slide) {
   const air = p.z > 0,
@@ -261,8 +261,10 @@ function movePlayer(p, dt, mvv, o) {
     face = p.square && p.st !== 'guard',
     q = face && go ? Math.cos(angDiff(angTo(p, p.lock), a)) : 1,
     v0 = hypot(p.mx, p.my),
-    slow = o.foe && !(p.run > 0.45) && !(p.lock && !p.square); // turn your back on them and you may run
-  p.run = go && !slow && p.st !== 'guard' ? (p.run || 0) + dt : 0;
+    slow = o.foe && !(p.run > 0.45) && !(p.lock && !p.square), // turn your back on them and you may run
+    // and so you may straight at them, with the stick all the way over; round them it stays footwork
+    at = slow && go && mvv.m > 0.8 && (!p.lock || (Math.abs(angDiff(angTo(p, p.lock), a)) < 0.62 && dist(p, p.lock) > 46));
+  p.run = go && (!slow || at) && p.st !== 'guard' ? (p.run || 0) + dt : 0;
   const top = p.run > 0.45,
     sp = go
       ? (slow ? TUNE.engaged * (q < 0 ? lerp(MOVE.side, MOVE.back, -q) : lerp(MOVE.side, 1, q)) : top ? TUNE.sprint : TUNE.walk) *
@@ -270,6 +272,7 @@ function movePlayer(p, dt, mvv, o) {
         (o.deep ? (p.under ? 0.6 * MOVE.diveK : 0.6) : o.water ? 0.85 : o.tile === T.SHAL && p.z <= 0 ? 0.8 : 1) *
         (p.fx.slow > 0 ? 0.6 : 1) *
         (p.form === 'heron' ? 1.35 : 1) *
+        (STYLE[artKey(p)].fleet || 1) *
         (fed('tombola') ? 1.07 : 1) *
         (R.set && R.set.slow !== undefined ? R.set.slow : 1) *
         mvv.m

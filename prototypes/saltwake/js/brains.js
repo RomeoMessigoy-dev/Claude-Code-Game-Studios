@@ -18,6 +18,17 @@ const nearestFoe = (e, r) => {
   return b;
 };
 
+/** A light hand among the knives: a few coins change owner. Whoever floors the thief before they are away gets them back, and more. */
+function pickpocket(e, v) {
+  if (v.kind !== 'player' || e.team === 'player' || e.sparring || !G.coin) return;
+  const n = Math.min(G.coin, Math.max(1, Math.round(2 + e.lvl * 0.7)));
+  G.coin -= n;
+  e.purse = (e.purse || 0) + n;
+  num(v.x, v.y, 52, `-${n} coin`, '#f2c14e', 1);
+  Snd.play('coin');
+  toast(`${e.n} has your coin. Catch them.`, '', 'purse');
+}
+
 /* ---------- what foes can do ----------
    Timed to be read and answered: a wind-up with a glint, then the blow. `then` is the next blow of a string,
    `maybe` how often it follows. rc is how close they come before trying it. */
@@ -32,6 +43,22 @@ const FM = {
   back: { an: 'bl2', k: 'arc', w: 0.25, r: 0.42, d: 0.9, rg: 36, a: 140, st: 110, kb: 60, then: 'over', maybe: 0.5 },
   over: { an: 'bl3', k: 'arc', w: 0.42, r: 0.55, d: 1.5, rg: 40, a: 100, st: 190, kb: 180, big: 1 },
   dart: { an: 'bld', k: 'line', w: 0.54, r: 0.5, d: 1.25, rg: 46, wd: 18, st: 400, kb: 130, rc: 104 },
+  /* a knife in either hand: nothing much on its own, and it does not come on its own */
+  nick: { an: 'tw1', k: 'arc', w: 0.44, r: 0.13, d: 0.55, rg: 31, a: 140, st: 130, kb: 30, then: 'nick2', got: pickpocket },
+  nick2: { an: 'tw2', k: 'arc', w: 0.2, r: 0.16, d: 0.55, rg: 31, a: 140, st: 140, kb: 36, then: 'nick3', maybe: 0.75, got: pickpocket },
+  nick3: { an: 'twh', k: 'arc', w: 0.36, r: 0.62, d: 1.2, rg: 35, a: 130, st: 220, kb: 130, big: 1 },
+  slipby: { an: 'twq', k: 'through', w: 0.56, r: 0.5, d: 0.95, rg: 96, wd: 20, kb: 40, rc: 92, got: pickpocket },
+  /* sword and shield */
+  clout: { an: 'bk1', k: 'arc', w: 0.48, r: 0.22, d: 0.85, rg: 35, a: 130, st: 120, kb: 60, then: 'clout2', maybe: 0.7 },
+  clout2: { an: 'bk2', k: 'arc', w: 0.26, r: 0.3, d: 0.85, rg: 35, a: 140, st: 120, kb: 60, then: 'prod', maybe: 0.5 },
+  prod: { an: 'bk4', k: 'line', w: 0.5, r: 0.6, d: 1.4, rg: 54, wd: 16, st: 240, kb: 160, big: 1, hk: 'pierce' },
+  shove: { an: 'fbkh', k: 'arc', w: 0.66, r: 0.72, d: 0.95, rg: 34, a: 130, st: 420, le: 0.14, kb: 290, big: 1, gb: 1, cov: 1, hk: 'blunt', rc: 78 },
+  /* boots */
+  swat: { an: 'fk1', k: 'arc', w: 0.46, r: 0.2, d: 0.8, rg: 38, a: 150, st: 120, kb: 60, then: 'swat2', maybe: 0.7 },
+  swat2: { an: 'fk3', k: 'arc', w: 0.36, r: 0.52, d: 1.15, rg: 42, a: 220, st: 160, kb: 170, big: 1 },
+  axe: { an: 'fkh', k: 'circle', w: 0.78, r: 0.62, d: 1.7, rg: 27, off: 27, st: 170, kb: 170, big: 1, crack: 27 },
+  hornpipe: { an: 'fke', k: 'circle', w: 0.6, r: 0.66, d: 0.42, rg: 40, kb: 40, mt: [5, 0.14], run: 96, rc: 70, plain: 1, end: { d: 1, kb: 200, big: 1 }, on: e => (Snd.play('whirl'), VFX.dust(e.x, e.y, 2, 70)) },
+  flyer: { an: 'fkr', rn: 'flyer', k: 'charge', w: 0.56, r: 0.56, dur: 0.34, sp: 330, d: 1.3, kb: 230, big: 1, rc: 118 },
   /* powder */
   shoot: { an: 'gu1', k: 'proj', w: 0.78, r: 0.4, d: 1, n: 1, sp: 285, rad: 5, rg: 200, wd: 5, kb: 70, el: 'shot', shp: 'ball', life: 1.1, rc: 178 },
   scatter: { an: 'guh', k: 'proj', w: 0.62, r: 0.6, d: 0.6, n: 5, spread: 50, sp: 250, rad: 4, rg: 60, kb: 120, el: 'shot', shp: 'ball', life: 0.34, recoil: 150, rc: 66 },
@@ -83,9 +110,12 @@ const BRAIN = {
   bruiser: { gap: 50, rest: [0.6, 1.3], mv: [['jab', 5], ['hook', 2], ['barrel', 4, 70, 160]], guard: 0.18 },
   cutter: { gap: 60, rest: [0.6, 1.3], mv: [['cut', 5], ['dart', 3, 62, 130]], hop: 0.2, away: 0.45 },
   gunner: { gap: 122, rest: [1.3, 2.2], mv: [['shoot', 5, 60, 230], ['scatter', 5, 0, 62]], shy: 64, load: 1 },
+  cutpurse: { gap: 76, rest: [0.5, 1.1], mv: [['nick', 5], ['slipby', 4, 44, 140]], hop: 0.42, away: 0.85, prowl: 1 },
+  hornpiper: { gap: 72, rest: [0.6, 1.3], mv: [['swat', 5], ['flyer', 4, 66, 170], ['axe', 2, 24, 80], ['hornpipe', 2, 0, 80]], hop: 0.36, away: 0.3, wake: 'hornpipe' },
   reaver: { gap: 62, rest: [0.8, 1.7], mv: [['sweep', 4], ['pound', 2], ['mill', 2]] },
   clerk: { gap: 78, rest: [0.6, 1.4], mv: [['poke', 5], ['skewer', 2, 60, 120], ['reap', 3, 0, 36]], shy: 40, away: 0.7 },
   bailiff: { gap: 52, rest: [0.5, 1.2], mv: [['cut', 4], ['over', 2]], guard: 0.7, wall: 1 },
+  warden: { gap: 48, rest: [0.6, 1.3], mv: [['clout', 5], ['shove', 4, 0, 90], ['prod', 2, 40, 90]], guard: 0.92, wall: 1, turn: 1.7, bash: 'shove' },
   assessor: { gap: 140, rest: [1.2, 2.1], mv: [['volley', 5, 50, 240], ['seal', 2, 90, 240]], shy: 74, hop: 0.35, load: 1 },
   hound: { gap: 70, rest: [0.8, 1.6], mv: [['rush', 4, 74, 220], ['turn', 3], ['pound', 3]] },
   chorister: { gap: 60, rest: [0.5, 1.3], mv: [['step1', 5], ['dart', 3, 60, 130]], hop: 0.32 },
@@ -107,7 +137,8 @@ function foeMv(e, k) {
     key = k + el + (pal ? '+' : '');
   let m = foeMvC.get(key);
   if (m) return m;
-  const b = FM[k] || MV[k];
+  const q = FM[k] || MV[k],
+    b = q.show ? Object.assign({ an: q.an }, q.show) : q; // a scripted blow is the captain's alone: everybody else does it plainly
   m = Object.assign({}, b, { el: b.el || el, chg: 0, tele: pal ? 0 : 1 });
   if (pal && MV[k]) m.r += 0.08;
   else if (!FM[k]) Object.assign(m, { w: b.w * 1.7 + 0.24, r: b.r + 0.3, d: Math.min(b.d, 1.9), kb: Math.min(b.kb, 180), sp: b.sp ? b.sp * 0.6 : undefined });
@@ -369,7 +400,9 @@ function foeGuard(e, dt) {
     e.st = 'idle';
     return;
   }
-  e.aim += clamp(angDiff(e.aim, angTo(e, t)), -3 * dt, 3 * dt);
+  const B = BRAIN[e.type] || {},
+    q = B.turn || 3; // how quickly the shield comes round after somebody who will not stand in front of it
+  e.aim += clamp(angDiff(e.aim, angTo(e, t)), -q * dt, q * dt);
   e.f = Math.cos(e.aim) >= 0 ? 1 : -1;
   const d = dist(e, t);
   e.lockF = 1;
@@ -378,7 +411,7 @@ function foeGuard(e, dt) {
   if (d < 42 && e.t > 0.45 && e.look && (t.kind !== 'player' || tokens < maxTokens())) {
     if (t.kind === 'player') tokens++;
     e.guardFor = 0;
-    startMove(e, foeMv(e, 'bash'), t);
+    startMove(e, foeMv(e, B.bash || 'bash'), t);
     e.think = rnd.r(0.3, 0.9);
   }
 }

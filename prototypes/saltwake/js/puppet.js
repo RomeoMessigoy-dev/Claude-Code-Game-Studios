@@ -473,7 +473,7 @@ const PUP = (() => {
     if (name === 'charge') {
       gait(tp, ((now * 3.4) / an.G.len + an.sway) % 1, 170, 0, 1, an.G);
       tp[4] += 14;
-      POSE(tp, (e.D && e.D.runp) || (sty === 'fists' || sty === 'none' ? { R: [20, -30, 0.5], L: [-20, -20, 0.4], ex: 1 } : { W: [0, 0], R: [40, -20, 0.8], ex: 1 }));
+      POSE(tp, (e.D && e.D.runp) || (sty === 'fists' || sty === 'kicks' || sty === 'none' ? { R: [20, -30, 0.5], L: [-20, -20, 0.4], ex: 1 } : { W: [0, 0], R: [40, -20, 0.8], ex: 1 }));
       return;
     }
     if (/^idle/.test(name)) {
