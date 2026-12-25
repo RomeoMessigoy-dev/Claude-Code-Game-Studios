@@ -404,7 +404,7 @@ const SHARDS = {
     n: 'Heron Shard',
     el: 'wind',
     d: 'Hollow bones and very good balance.',
-    pass: 'Jump twice and fall slowly.',
+    pass: 'Jump a third time, and fall slowly.',
     toll: 'Light: you are knocked back further.',
     beast: 1,
     m: [

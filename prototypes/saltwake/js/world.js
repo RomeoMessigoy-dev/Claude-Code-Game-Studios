@@ -665,6 +665,7 @@ function* raising(seed) {
     raise(ISL[i], i);
     yield;
   }
+  ALOFT.sow(z, seed);
   WORLD = z;
   return z;
 }

@@ -859,17 +859,19 @@ const V3 = (p, i, x, y, z) => {
 };
 /** Length of ground covered by one full stride (two steps) at speed v. */
 const strideLen = v => 12 + 0.28 * Math.min(v, 190);
+/** The same for a step in any direction: sideways and backward steps are shorter and quicker. */
+const strideWay = (v, way) => strideLen(v) * (1 - 0.36 * Math.abs(Math.sin(way)) - 0.2 * Math.max(0, -Math.cos(way)));
 /** Walking and running over any stance. ph 0..1 is how far through the stride; the planted foot always moves exactly with the ground. */
 function gait(p, ph, v, way, ready, G = {}) {
   if (G.fn && v > 34) return G.fn(p, ph, v, way, ready, G);
   const u = clamp((v - 26) / 80, 0, 1),
     fast = clamp((v - 96) / 40, 0, 1),
-    C = strideLen(v),
+    C = strideWay(v, way),
     Dt = lerp(0.62, 0.36, Math.min(1, u * 1.15)),
     S = C * Dt,
     ca = Math.cos(way),
     sa = Math.sin(way),
-    H = lerp(1.4, 5.4, u) * (G.lift || 1),
+    H = (lerp(1.4, 5.2, u) + fast * 1.7) * (G.lift || 1),
     T2 = Math.PI * 2;
   const foot = (i0, q, side) => {
     q -= Math.floor(q);
@@ -882,12 +884,12 @@ function gait(p, ph, v, way, ready, G = {}) {
     } else {
       const k = (q - Dt) / (1 - Dt),
         e = k * k * (3 - 2 * k);
-      x = S * (-0.5 + e) + Math.sin(k * Math.PI) * u * 1.6;
+      x = S * (-0.5 + e) + Math.sin(k * Math.PI) * (u * 1.6 + fast * 1.2);
       z = Math.sin(Math.PI * Math.pow(k, 0.82)) * H;
-      a = lerp(lerp(46, 58, u), -16, Math.min(1, k * 1.05)) + Math.sin(k * Math.PI) * 26 * u;
+      a = lerp(lerp(46, 58, u), -16, Math.min(1, k * 1.05)) + Math.sin(k * Math.PI) * (26 * u + 14 * fast);
     }
     x -= u * 1.1;
-    const w = lerp(1.9, 1.5, u) * side * (G.wide || 1);
+    const w = (lerp(1.9, 1.5, u) + Math.abs(sa) * 1.7) * side * (G.wide || 1);
     p[i0] = x * ca;
     p[i0 + 1] = w + x * sa;
     p[i0 + 2] = z;
@@ -901,15 +903,15 @@ function gait(p, ph, v, way, ready, G = {}) {
   p[1] += Math.sin(ph * T2) * -0.35 * (1 - u) * (G.sway || 1);
   const A = lerp(7, 13, u) * ca;
   p[3] = p[3] * ready * 0.6 - c1 * A;
-  p[4] = lerp(p[4], lerp(3, 19, u) + fast * 11, 1 - ready * 0.45) * (ca > -0.2 ? 1 : 0.3) + (G.lean || 0);
+  p[4] = lerp(p[4], lerp(3, 17, u) + fast * 17, 1 - ready * 0.45) * (ca > -0.2 ? 1 : 0.3) + (G.lean || 0);
   p[5] = Math.sin(ph * T2) * 2 * (G.sway || 1) + sa * u * 9;
   p[6] = p[6] * ready + c1 * A * 1.9 * (1 - ready * 0.6);
-  p[8] += (G.nod || 0) - u * 3;
+  p[8] += (G.nod || 0) - u * 3 - fast * 9;
   // free arms swing against the legs; busy ones only ride along
   const k = 1 - ready;
   if (k > 0.01) {
-    const s = c1 * (G.arms || 1),
-      r = lerp(0.95, 0.6, u);
+    const s = c1 * (G.arms || 1) * (1 + fast * 0.22),
+      r = lerp(0.95, 0.6, u) - fast * 0.05;
     const arm = (i, q, sd) => {
       const f = q > 0 ? lerp(0.5, 0.95, u) * q : lerp(0.42, 0.86, u) * q,
         z = q > 0 ? -lerp(0.9, 0.42, u) : -lerp(0.9, 0.62, u);

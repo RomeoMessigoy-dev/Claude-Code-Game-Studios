@@ -518,9 +518,9 @@ UI.howTo = function () {
     L = [
       [G && G.wk ? G.wk() : 'blade', `${k('Tap attack', 'J')} for a string of blows. ${t ? 'Hold it' : '<kbd>K</kbd>'} for a heavy: it breaks guards, and hits harder the longer you gather it.`],
       ['combo', `End a string with a heavy after two, three or four blows. Each gives a different last strike.`],
-      ['guard', `${k('Hold block', 'I')} to soak a blow. Raise it just before the blow lands to parry, then attack at once to counter.`],
-      ['dodge', `${k('Dodge', 'L')} with a direction to roll, without one to spring back. At the last instant the world slows for everyone but you. Attack out of it for a dash strike.`],
-      ['jump', `${k('Jump', 'Space')} in the middle of a string to launch them, and carry on in the air. A heavy up there plunges.`],
+      ['guard', `${k('Hold block', 'I')} to soak a blow. Raise it just before the blow lands to parry, then attack at once to counter. At a sprint it is a slide, under shots and through ankles.`],
+      ['dodge', `${k('Dodge', 'L')} goes where you push: in under their guard, round them, or back. At the last instant the world slows for everyone but you. Attack out of it for a dash strike. In deep water it dives.`],
+      ['jump', `${k('Jump', 'Space')}, and jump again in the air. In the middle of a string it launches them, and you carry on up there. A heavy from the air plunges.`],
       ['finish', `A foe with a mark overhead is ready to be finished. Stand close and press ${t ? 'attack' : '<kbd>K</kbd>'}.`],
       ['breath', `The green bar is your wind. Dodges, heavies and blocked blows spend it. Run dry and you are slow until it returns.`],
     ];

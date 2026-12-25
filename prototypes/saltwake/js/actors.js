@@ -338,40 +338,6 @@ const winded = p => {
   R.windT = 0.5;
   Snd.play('tired');
 };
-function startDodge(p, mvv) {
-  const st = mvv.m > 0.2,
-    b = st ? null : nearestFoe(p, 150),
-    a = st ? Math.atan2(mvv.y, mvv.x) : b ? angTo(b, p) : p.aim + Math.PI;
-  p.st = 'dodge';
-  p.t = 0;
-  p.mv = null;
-  p.pd = 0;
-  p.dgX = p.x;
-  p.dgY = p.y;
-  p.hold = 0;
-  p.hld = 0;
-  p.slip = st ? 0 : 1; // no direction held: spring back, still facing the danger
-  p.dgT = st ? TUNE.dodgeT : 0.3;
-  if (!p.slip) {
-    p.aim = a;
-    p.f = Math.cos(a) >= -0.01 ? 1 : -1;
-  } else if (b) {
-    p.aim = angTo(p, b);
-    p.f = b.x > p.x ? 1 : -1;
-  }
-  const v = TUNE.dodgeV * (p.z > 0 ? 1.15 : 1) * (p.form === 'heron' ? 1.2 : 1);
-  p.vx = Math.cos(a) * v;
-  p.vy = Math.sin(a) * v * 0.85;
-  p.mx = p.my = 0;
-  p.dashT = R.t + p.dgT + 0.14;
-  p.hotT = R.t;
-  spend(p, TUNE.stamDodge);
-  R.habit.dodge++;
-  Snd.play('dodge');
-  VFX.dust(p.x, p.y, 5, 46);
-  if (G.shard === 'mirror')
-    R.haz.push({ k: 'blast', own: p, m: { k: 'rain', d: 0.8, kb: 80, el: 'glass' }, x: p.x, y: p.y, t: 0, dur: 0.9, delay: 0.6, rad: 30, el: EL.glass });
-}
 /** The next light blow: a counter, a dash attack, an air strike or the next one of the string. */
 function lightAttack(p, S, mvv, dash) {
   const t = aimAssist(p, mvv);
@@ -456,7 +422,15 @@ function updPlayer(p, dt) {
   if (p.hp < p.max * 0.3 && !R.boss && inTown()) p.hp += p.max * 0.01 * dt;
   if (R.foeC && (R.foeC.dead || R.foeC.gone || !R.foeC.alert || dist(R.foeC, p) > 210)) R.foeC = near && near.kind === 'foe' && near.alert && nd < 170 ? near : null;
   if (playerGround(p, dt, tile, deep, water)) return;
+  if (p.cl && ALOFT.tick(p, dt, mvv)) {
+    if (In.hit('use')) interact();
+    return;
+  }
+  squareUp(p, dt, mvv, near, nd);
+  updDive(p, dt, deep);
+  ALOFT.grope(p);
   if (p.fx.stun > 0 || p.dead) return;
+  if (p.st === 'slide') updSlide(p, dt, mvv);
 
   /* What can happen right now. A press waits a moment in the buffer (In.peek), so nothing pressed mid-swing is lost;
      a finished blow gives way first to guards, jumps and powers, then to the next blow, and last to walking off. */
@@ -466,15 +440,28 @@ function updPlayer(p, dt) {
     soft = since >= 0.03,
     chain = since >= p.rc * TUNE.chain,
     guard = p.st === 'guard',
-    roll = p.st === 'dodge' && p.t > 0.13,
-    dash = p.z <= 0 && R.t < (p.dashT || 0) && (roll || free),
+    slide = p.st === 'slide' && p.t > 0.08,
+    roll = (p.st === 'dodge' && p.t > (p.slip === 2 ? 0.1 : 0.13)) || p.st === 'tumble',
+    dash = p.z <= 0 && ((R.t < (p.dashT || 0) && (roll || free)) || slide || p.st === 'tumble' || (free && p.run > 0.45 && hypot(p.mx, p.my) > 100)),
     S = STYLE[p.form === 'bear' ? 'fists' : G.wk()],
     B = TUNE.buffer;
 
-  if (In.peek('dodge', B) && !deep && (free || atk || guard || (p.st === 'hurt' && p.t > 0.1) || (p.st === 'knock' && p.z <= 0 && p.t > 0.34) || p.st === 'getup')) {
+  if (deep && !water && In.peek('dodge', B) && free) {
+    In.eat('dodge');
+    if (p.under) dive(p, 0);
+    else if (p.stam < 24) winded(p);
+    else dive(p, 1);
+  }
+  if (In.peek('dodge', B) && !deep && (free || atk || guard || slide || p.st === 'tumble' || (p.st === 'hurt' && p.t > 0.1) || (p.st === 'knock' && p.z <= 0 && p.t > 0.34) || p.st === 'getup')) {
     In.eat('dodge');
     if (p.tired) winded(p);
     else return startDodge(p, mvv);
+  }
+  // at a sprint the guard button drops you into a slide
+  if (In.peek('guard', 220) && free && p.run > 0.5 && p.z <= 0 && !deep && !water && !(p.slCd > R.t) && hypot(p.mx, p.my) > 100) {
+    In.eat('guard');
+    if (p.tired) winded(p);
+    else return startSlide(p, mvv);
   }
   // a quick tap raises the guard for as long as a parry takes; holding keeps it up
   if ((In.down('guard') || In.peek('guard', 220)) && !guard && (free || soft || (atk && !p.fired && p.t < p.wd * 0.5)) && p.z <= 0 && !deep) {
@@ -505,7 +492,7 @@ function updPlayer(p, dt) {
       p.t = 0;
     }
   }
-  const act = free || chain || guard || roll;
+  const act = free || chain || guard || roll || slide;
   if (In.peek('light', B) && act && !deep) {
     In.eat('light');
     return lightAttack(p, S, mvv, dash);
@@ -526,20 +513,12 @@ function updPlayer(p, dt) {
       p.air2 = 0;
       return;
     }
-    if ((free || guard || roll) && (p.z <= 0 || (G.shard === 'heron' && (p.jumps | 0) < 2)) && !deep) {
+    if (deep && p.under) {
       In.eat('jump');
-      p.vz = TUNE.jumpV;
-      p.z = Math.max(p.z, 0.1);
-      p.jumps = (p.jumps | 0) + 1;
-      p.air2 = 0;
-      p.st = 'idle';
-      if (roll) {
-        // out of a roll the jump keeps its speed
-        p.vx *= 0.55;
-        p.vy *= 0.55;
-      }
-      VFX.dust(p.x, p.y, 4, 36);
-      Snd.play('jump');
+      dive(p, 0);
+    } else if ((free || guard || roll || slide) && (p.z <= 0 || (p.jumps | 0) < jumpsOf()) && !deep) {
+      In.eat('jump');
+      leap(p, mvv, roll, slide);
     }
   }
   if (G.shard && (free || soft || guard)) {
@@ -583,50 +562,6 @@ function updPlayer(p, dt) {
   }
   if (In.hit('use')) interact();
   movePlayer(p, dt, mvv, { tile, deep, water, foe: nd < 170 && near.alert, since });
-}
-/** Travel. Speed builds and fades instead of switching, a little on sand and stone, a lot on ice and under water. */
-function movePlayer(p, dt, mvv, o) {
-  if (p.st === 'atk' && mvv.m > 0.3 && o.since > p.rc * 0.66) {
-    p.st = 'idle';
-    p.t = 0;
-    p.hold = 0;
-  }
-  const can = p.st === 'idle' || p.st === 'land' || p.st === 'plunge' || p.st === 'guard' || p.st === 'parry',
-    go = can && mvv.m > 0.12 && !(p.fx.root > 0);
-  p.mx = p.mx || 0;
-  p.my = p.my || 0;
-  if (!can) {
-    p.mx = p.my = 0;
-    p.run = 0;
-    return;
-  }
-  p.run = go && !o.foe && p.st !== 'guard' ? (p.run || 0) + dt : 0;
-  const sp = go
-    ? (o.foe ? TUNE.engaged : p.run > 0.45 ? TUNE.sprint : TUNE.walk) *
-      (p.st === 'guard' ? 0.45 : 1) *
-      (o.deep ? 0.6 : o.water ? 0.85 : o.tile === T.SHAL && p.z <= 0 ? 0.8 : 1) *
-      (p.fx.slow > 0 ? 0.6 : 1) *
-      (p.form === 'heron' ? 1.35 : 1) *
-      (fed('tombola') ? 1.07 : 1) *
-      (R.set && R.set.slow !== undefined ? R.set.slow : 1) *
-      mvv.m
-    : 0;
-  const slick = (o.tile === T.ICE || (R.set && R.set.ice > 0 && hypot(p.x - R.set.x, (p.y - R.set.y) * 1.2) < R.set.ice)) && p.z <= 0 && !(R.set && R.set.dry && R.set.dry(p)),
-    k = slick ? (go ? 2.6 : 1.1) : o.water || o.deep ? (go ? 5 : 3) : p.z > 0 ? 6 : go ? 17 : 22,
-    u = 1 - Math.exp(-k * dt);
-  p.mx += (mvv.x / (mvv.m || 1) * sp - p.mx) * u;
-  p.my += (mvv.y / (mvv.m || 1) * sp - p.my) * u;
-  const v = hypot(p.mx, p.my);
-  if (v > 2) moveIn(R.z, p, p.mx * dt, p.my * 0.85 * dt, 'swim');
-  else p.mx = p.my = 0;
-  if (go) {
-    if (p.st !== 'guard') {
-      p.aim = Math.atan2(mvv.y, mvv.x);
-      if (Math.abs(mvv.x) > 0.15) p.f = mvv.x > 0 ? 1 : -1;
-    }
-    p.mvA = R.t;
-    p.mvS = sp;
-  } else if (v > 14 && !slick) p.mvA = R.t; // the last step still gets walked
 }
 function castShard(p, m, k, mvv) {
   const t = aimAssist(p, mvv),
@@ -1106,6 +1041,9 @@ function goZone(z, x, y) {
   R.foeC = R.tgt = R.vic = null;
   endExec();
   R.p.mx = R.p.my = 0;
+  if (R.p.cl) ALOFT.drop(R.p);
+  if (R.p.st === 'climb' || R.p.st === 'perch') R.p.st = 'idle';
+  R.p.under = 0;
   R.p.x = x;
   R.p.y = y;
   R.p.z = 0;

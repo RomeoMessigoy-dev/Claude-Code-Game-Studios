@@ -1115,16 +1115,47 @@ const VFX = (() => {
     if (R.sight && R.sight.k === 'reef' && rnd() < 0.8) part(R.sight.x + rnd.r(-14, 14), R.sight.y + rnd.r(-9, 9), 0, { vz: 20, c: '#e4f6f2', l: 0.5 });
   }
   /** Dust from feet that have just been put down. */
+  const GRIT = { sand: '#efe0b4', grass: '#b9b58a', dirt: '#d9c8a4', ash: '#8a8088', snow: '#ffffff', ice: '#ffffff', stone: '#cfc4b0', wood: '#d8c4a0', glass: '#f0dcc0', hot: '#ff8f36' };
+  /** What the ground is made of here, for the ear and for the dust. */
+  function under(x, y) {
+    const z = R.z,
+      t = typeAt(z, x, y);
+    if (t <= T.SHAL && z.kind === 'world') return 'water';
+    if (t === T.DOCK) return 'wood';
+    if (t === T.SAND) return 'sand';
+    if (t === T.ICE) return 'ice';
+    if (t === T.LAVA) return 'hot';
+    if (t === T.FIELD || t === T.PATH) return 'dirt';
+    if (t === T.GND) return { hollowpine: 'snow', cinderquay: 'ash', vireglass: 'glass', kettledrum: 'dirt' }[ISL[(z.is && z.is[(y >> 4) * z.w + (x >> 4)]) - 1]] || 'grass';
+    return z.kind === 'room' || z.kind === 'deck' ? 'wood' : 'stone';
+  }
+  /** Heels or a hip dragging along the ground. */
+  function slip(e, v) {
+    const a = Math.atan2(e.vy || e.my || 0, e.vx || e.mx || 0),
+      c = GRIT[under(e.x, e.y)] || GRIT.stone;
+    part(e.x + Math.cos(a) * 6 + rnd.r(-2, 2), e.y + Math.sin(a) * 5, 0.6, { k: 2, vx: Math.cos(a) * v * 0.3 + rnd.r(-14, 14), vy: Math.sin(a) * v * 0.2 + rnd.r(-8, 8), vz: rnd.r(10, 34), c, l: 0.4, s: 3, dr: 3.4 });
+  }
+  /** Water thrown up: n 1 for a step in, 3 for a fall. */
+  function splash(x, y, n = 1) {
+    for (let i = 0; i < 6 + n * 5; i++) part(x + rnd.r(-5, 5), y + rnd.r(-2, 2), 1, { vx: rnd.r(-34, 34) * (0.6 + n * 0.3), vy: rnd.r(-14, 14), vz: rnd.r(50, 90) * (0.6 + n * 0.26), g: 260, c: i % 3 ? '#e4f6f2' : '#9fd8e6', l: 0.6, s: 1.8 });
+    for (let i = 0; i < n; i++) add({ k: 'ring', x, y, r: 14 + i * 9, dur: 0.4 + i * 0.12, c: '#d8f6f2' });
+  }
   function footfall(e, hard) {
-    const t = typeAt(R.z, e.x, e.y);
-    if (e.kind === 'player') Snd.play(t <= 1 ? 'wade' : 'step');
-    if (t <= 1) {
+    const u = under(e.x, e.y);
+    if (e.kind === 'player') Snd.foot(u, hard ? 1.25 : 0.85);
+    if (u === 'water') {
       for (let i = 0; i < 3; i++) part(e.x + rnd.r(-3, 3), e.y, 1, { vx: rnd.r(-20, 20), vz: rnd.r(20, 55), g: 200, c: '#e4f6f2', l: 0.3, s: 1.5 });
       R.fx.length < 50 && ring(e.x, e.y, 9, '#d8f6f2', 0.4);
       return;
     }
-    const c = { [T.GND]: '#b9b58a', [T.SAND]: '#efe0b4', [T.PATH]: '#d9c8a4', [T.LAVA]: '#ff8f36', [T.ICE]: '#ffffff', [T.FIELD]: '#9a7350' }[t] || '#cfc4b0';
-    part(e.x - e.f * 3, e.y, 0.5, { k: 2, vx: -e.f * rnd.r(6, 16), vz: rnd.r(6, 14), c, l: 0.35, s: hard ? 3.4 : 2.2, dr: 3 });
+    const c = GRIT[u] || GRIT.stone,
+      a = e.an ? e.an.th : e.f > 0 ? 0 : Math.PI,
+      bx = -Math.cos(a),
+      by = -Math.sin(a) * 0.6;
+    // boards and flagstones give up very little dust, loose ground a good deal
+    if ((u === 'wood' || u === 'stone' || u === 'ice') && !hard) return;
+    part(e.x + bx * 3, e.y + by * 2, 0.5, { k: 2, vx: bx * rnd.r(6, 16), vy: by * rnd.r(6, 16), vz: rnd.r(6, 14), c, l: 0.35, s: hard ? 3.4 : 2.2, dr: 3 });
+    if (hard && (u === 'sand' || u === 'snow' || u === 'grass' || u === 'ash')) for (let i = 0; i < 2; i++) part(e.x + bx * 2, e.y, 1, { vx: bx * rnd.r(16, 46) + rnd.r(-8, 8), vy: by * rnd.r(10, 30), vz: rnd.r(26, 58), g: 240, c: u === 'grass' ? '#7f9a56' : c, l: 0.36, s: 1.2 });
   }
-  return { BITS, dot, part, burst, dust, streaks, stepParts, drawParts, disc, decal, drawDecals, add, ring, stepFx, drawFx, star, crescent, lens, bolt, follow, drawTrail, hit, block, parry, drawWarn, drawGlint, drawHaz, ambient, footfall, melee };
+  return { BITS, dot, part, burst, dust, streaks, stepParts, drawParts, disc, decal, drawDecals, add, ring, stepFx, drawFx, star, crescent, lens, bolt, follow, drawTrail, hit, block, parry, drawWarn, drawGlint, drawHaz, ambient, footfall, melee, slip, splash, under };
 })();

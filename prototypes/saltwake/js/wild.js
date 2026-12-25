@@ -598,6 +598,118 @@ const WILD = (() => {
   };
   const FACC = { ledger: 0x33427a, pirate: 0x8a2f3a, choir: 0x3f8f88, free: 0x2f7f80, beast: 0x7a6a50 };
 
+  /* ---------- lookouts ---------- */
+  /** What each island makes its lookout of: timber, floor, roof (kind and colour), flag, and one thing nobody else has up there. */
+  const WATCH = {
+    brinehook: { c: 0x7a5436, d: 0x9a7448, roof: 'sail', rc: 0x2f7f80, f: ['#c8452f', '#f0e6d0'] },
+    thistledown: { c: 0x8a6a44, d: 0xa8845a, roof: 'thatch', rc: 0xc9974a, f: ['#b5803a', '#e8c878'] },
+    tombola: { c: 0xb8453a, d: 0xe0c090, roof: 'stripe', rc: 0xc0304a, f: ['#2f7f80', '#f2c14e'],
+      x(g) {
+        for (let i = 0; i < 8; i++) oval(g, [0xf2c14e, 0x3f9a96, 0xe06a8a][i % 3], -30 + i * 8.6, -112 + Math.sin((i / 7) * Math.PI) * 6, 3, 3.4);
+      } },
+    lanternfen: { c: 0x5a4a3a, d: 0x7a6448, roof: 'cap', rc: 0xa0463c, f: ['#4f7050', '#8ab85a'],
+      over(g, x, y, now) {
+        lamp(g, x - 14, y - 92 + Math.sin(now * 1.3), 2.4, '#c9ffb0', 0.6 + 0.2 * Math.sin(now * 2.1));
+        lamp(g, x + 12, y - 94 + Math.sin(now * 1.1 + 2), 1.8, '#ffe08a', 0.55 + 0.2 * Math.sin(now * 1.7));
+      } },
+    cinderquay: { c: 0x4a4656, d: 0x5f5a68, m: 'metal', roof: 'metal', rc: 0x6b5f63, f: ['#8a3a22', '#e4572e'],
+      x(g) {
+        for (const x of [-32, 29]) for (let y = -110; y < -10; y += 25) F(g, 0x9a93a4, x, y, 3, 3);
+      } },
+    orchardback: { c: 0x7d5a3a, d: 0xa8845a, roof: 'leaf', rc: 0x6f9a4a, f: ['#c0304a', '#f0e6cc'],
+      x(g, r) {
+        for (const x of [-24, 18]) (F(g, 0x5a3b28, x, -138, 12, 8), oval(g, 0xc8452f, x + 3, -140, 3, 3), oval(g, 0xe06a4a, x + 8, -140, 3, 3));
+      } },
+    vireglass: { c: 0x9a7a5a, d: 0xc8a880, roof: 'glass', rc: 0x7fc8c0, f: ['#d890a8', '#f6d0dc'] },
+    hollowpine: { c: 0x6a4a34, d: 0x8a6a4a, roof: 'shingle', rc: 0x5a6a7a, snow: 1, f: ['#33547a', '#9fc8e0'],
+      over(g, x, y, now) {
+        lamp(g, x - 11, y - 93, 2.2, '#ffc46a', 0.62 + 0.08 * Math.sin(now * 7));
+        flutter(g, x + 16.5, y - 118, 15, 9, ['#33547a', '#9fc8e0'], now, 2, x);
+      } },
+    paperwick: { c: 0xd8cfb8, d: 0xb8ac90, roof: 'slate', rc: 0x4a5f8a, f: ['#1f2a4f', '#33427a'],
+      x(g) {
+        F(g, 0x26315a, -10, -112, 20, 14);
+        F(g, 0xf6f0dc, -8, -110, 16, 10);
+        for (let i = 0; i < 3; i++) F(g, 0x4a4a5a, -6, -108 + i * 3, 12, 1);
+      } },
+    kettledrum: { c: 0x8a6a44, d: 0xa8845a, roof: 'drum', rc: 0xd8b98a, f: ['#c98a2c', '#f2c14e'],
+      over(g, x, y, now) {
+        F(g, 0xc87a3c, x - 0.75, y - 126, 1.5, 12);
+        F(g, 0xf0a868, x - 0.75, y - 126, 0.5, 12);
+        if (hash2(Math.floor(now * 3), 7) > 0.86) VFX.star(g, x, y - 126, 6, 5, now * 9, 0.2, '#dff6ff');
+      } },
+    gloamharbour: { c: 0x3a3448, d: 0x4f4a5e, roof: 'torn', rc: 0x6a2f52, f: ['#1f1a28', '#4a3f6a'],
+      over(g, x, y, now) {
+        lamp(g, x + 12, y - 92 + Math.sin(now * 1.6) * 0.6, 2.2, '#c890ff', 0.55 + 0.15 * Math.sin(now * 3));
+        flutter(g, x + 16.5, y - 118, 15, 9, ['#1f1a28', '#4a3f6a'], now, 2, x);
+      } },
+    toll: { c: 0x2f6a68, d: 0x4f8f8a, roof: 'slate', rc: 0x3f9a90, f: ['#b08a2c', '#e0bc50'],
+      x(g) {
+        F(g, 0x2a2034, -1, -204, 2, 10);
+        shape(g, 0x9a7428, [-9, -178, -6, -194, 6, -194, 9, -178]);
+        F(g, 0xf2c14e, -6, -193, 3, 14);
+      } },
+  };
+  /** The roof over a lookout: eaves 101 units up, where a tall captain clears them. */
+  function top(g, K, r) {
+    const c = K.rc,
+      L = -204,
+      cut = (pts, f) => {
+        g.save();
+        g.beginPath();
+        pts.forEach((v, i) => i % 2 || g[i ? 'lineTo' : 'moveTo'](v, pts[i + 1]));
+        g.clip();
+        f();
+        g.restore();
+      };
+    if (K.roof === 'sail' || K.roof === 'torn') {
+      const P = [-46, L + 2, 0, L - 30, 46, L + 2, 36, L + 6, 21, L + 2, 6, L + 7, -8, L + 2, -22, L + 7, -35, L + 2];
+      shape(g, shade(c, -0.42), P.map((v, i) => (i % 2 ? v + 3 : v * 1.02)));
+      cut(P, () => {
+        F(g, c, -48, L - 32, 96, 42);
+        glow(g, 0.16, -48, L - 32, 44, 42);
+        dim(g, 0.2, 14, L - 32, 40, 42);
+        for (const x of [-30, -14, 14, 30]) wire(g, shade(c, -0.24), 1.6, 0, L - 30, x * 1.5, L + 8);
+        if (K.roof === 'torn') for (const [x, y] of [[-20, -8], [16, -4], [26, 2]]) oval(g, shade(c, -0.6), x, L + y, 5, 3);
+      });
+    } else if (K.roof === 'cap') {
+      oval(g, shade(c, -0.5), 0, L - 4, 46, 20);
+      cut([-60, L - 40, 60, L - 40, 60, L + 3, -60, L + 3], () => {
+        oval(g, c, 0, L, 45, 27);
+        oval(g, shade(c, 0.2), -12, L - 10, 24, 11);
+        for (const [x, y, q] of [[-28, -6, 5], [-8, -18, 4], [14, -9, 6], [31, -3, 4], [-15, -4, 3]]) oval(g, 0xf0e0c0, x, L + y, q, q * 0.66);
+      });
+      F(g, 0xe0c8a0, -40, L + 1, 80, 4);
+      for (let x = -38; x < 40; x += 5) F(g, 0xb89a74, x, L + 1, 1.4, 4);
+    } else if (K.roof === 'drum') {
+      F(g, 0x5a3f24, -40, L - 12, 80, 18);
+      F(g, 0x8a6238, -40, L - 12, 60, 18);
+      F(g, 0xb58a50, -38, L - 12, 14, 18);
+      for (let i = 0; i < 8; i++) wire(g, 0xf0e0c0, 1.6, -38 + i * 10, L - 11, -33 + i * 10, L + 5, -28 + i * 10, L - 11);
+      oval(g, 0x8a6238, 0, L - 13, 41, 10);
+      oval(g, c, 0, L - 14, 39, 8.6);
+      oval(g, shade(c, 0.16), -6, L - 16, 24, 4.6);
+    } else {
+      // a hipped roof in whatever they roof things with
+      const P = [-46, L + 3, -26, L - 27, 26, L - 27, 46, L + 3],
+        mat = { leaf: 'thatch' }[K.roof] || K.roof;
+      shape(g, shade(c, -0.55), P.map((v, i) => (i % 2 ? v + (v > L ? 3 : -2) : v * 1.03)));
+      cut(P, () => {
+        clad(g, mat, c, -50, L - 30, 100, 36);
+        glow(g, 0.12, -50, L - 30, 40, 36);
+        dim(g, 0.24, 18, L - 30, 34, 36);
+      });
+      if (K.roof === 'leaf') for (let i = 0; i < 26; i++) oval(g, shade(c, r.pick([-0.2, 0, 0.16, 0.26])), r.r(-42, 42), L + r.r(-24, 4), r.r(3, 7), r.r(2, 4));
+      F(g, shade(c, 0.26), -26, L - 28, 52, 2.4);
+      F(g, shade(K.c, -0.3), -45, L + 3, 90, 3);
+      if (K.snow) {
+        shape(g, 0xf4f9ff, [-40, L - 6, -27, L - 30, 27, L - 30, 40, L - 6, 30, L - 10, 20, L - 5, 8, L - 11, -6, L - 6, -18, L - 11, -30, L - 5]);
+        shape(g, 0xcfdfee, [8, L - 11, 20, L - 5, 30, L - 10, 40, L - 6, 27, L - 30, 14, L - 30]);
+        for (let i = 0; i < 9; i++) F(g, 0xdff0ff, -42 + i * 10, L + 5, 1.6, 4 + ((i * 7) % 5));
+      }
+    }
+  }
+
   const T_ = {
     rock: {
       r: 9,
@@ -773,34 +885,54 @@ const WILD = (() => {
       },
     },
     /** Somebody up a ladder with a spyglass, most of the time. */
+    /** A tower with a ladder that can be climbed. Every island builds its own. */
     lookout: {
       hw: 17,
       dep: 12,
-      art: () =>
-        th('lookout', 50, 104, 4, g => {
-          const c = 0x7a5436;
-          for (const [a, b] of [[-26, -20], [26, 20]]) limb(g, shade(c, -0.24), a * 0.8, -12, b * 0.8, -116, 6, 5);
-          for (const [a, b] of [[-32, -24], [32, 24]]) limb(g, c, a, 0, b, -112, 7, 6);
-          for (const p of [[-30, -18, 27, -60], [30, -18, -27, -60], [-28, -62, 25, -106], [28, -62, -25, -106]]) (wire(g, 0x3a2418, 5, ...p), wire(g, 0x8a6240, 2.6, ...p));
-          // a floor, a rail, a roof made out of somebody's sail
-          clad(g, 'plank', 0x8a6240, -36, -120, 72, 11);
-          F(g, 0xb58a5a, -36, -120, 72, 2);
-          for (const x of [-34, -12, 10, 31]) F(g, 0x5a3b28, x, -142, 4, 23);
-          F(g, 0x7a5436, -36, -144, 72, 4);
-          F(g, 0x7a5436, -36, -132, 72, 2);
-          for (const x of [-33, 30]) F(g, 0x5a3b28, x, -182, 4, 40);
-          shape(g, 0x8a4438, [-44, -174, 0, -202, 44, -174, 34, -170, 20, -174, 6, -169, -8, -174, -22, -169, -34, -174]);
-          shape(g, 0xb5604a, [-44, -174, 0, -202, 8, -174, -8, -175, -22, -170, -34, -175]);
+      act: 'climb',
+      h: 64, // how high the floor is, in world units
+      art: q =>
+        th('lookout|' + (WATCH[q.isl] ? q.isl : ''), 56, 126, 4, g => {
+          const K = WATCH[q.isl] || WATCH.brinehook,
+            c = K.c,
+            r = R_('watch' + q.isl),
+            far = shade(c, -0.3);
+          for (const [a, b] of [[-26, -20], [26, 20]]) limb(g, far, a * 0.8, -12, b * 0.8, -126, 6, 5);
+          for (const w of [[-22, -20, 19, -66], [22, -20, -19, -66]]) wire(g, shade(c, -0.44), 3, ...w);
+          for (const [a, b] of [[-32, -25], [32, 25]]) limb(g, c, a, 0, b, -122, 7, 6);
+          for (const w of [[-30, -18, 27, -64], [30, -18, -27, -64], [-28, -66, 25, -112], [28, -66, -25, -112]]) (wire(g, shade(c, -0.5), 5, ...w), wire(g, shade(c, 0.12), 2.6, ...w));
+          // the floor, seen a little from above, and the rail at the back of it
+          for (const x of [-34, -18, -2, 14, 31]) F(g, shade(c, -0.36), x, -156, 4, 26);
+          F(g, shade(c, -0.2), -36, -158, 72, 4);
+          F(g, shade(c, -0.3), -36, -145, 72, 2);
+          clad(g, K.m || 'plank', K.d, -36, -134, 72, 17);
+          dim(g, 0.2, -36, -134, 72, 3);
+          F(g, shade(K.d, 0.24), -36, -128, 72, 1.6);
+          F(g, shade(K.d, -0.5), -36, -118, 72, 2);
+          for (const x of [-33, 30]) (F(g, far, x, -206, 4, 76), F(g, shade(c, 0.1), x, -206, 1.4, 76));
+          if (K.x) K.x(g, r, c);
+          top(g, K, r);
           // the ladder
-          for (const x of [-8, 6]) (F(g, 0x5a3b28, x, -118, 3, 119), F(g, 0xa87848, x, -118, 1, 119));
-          for (let y = -112; y < 0; y += 11) F(g, 0xa87848, -8, y, 16, 3);
-          // a bell for when it matters
-          F(g, 0x3a2418, 22, -172, 2, 6);
-          shape(g, 0xb98a3c, [18, -158, 20, -166, 26, -166, 28, -158]);
-          F(g, 0xf2c14e, 20, -165, 2, 6);
+          for (const x of [-9, 6]) (F(g, shade(c, -0.44), x, -128, 3.4, 129), F(g, shade(c, 0.26), x, -128, 1.2, 129));
+          for (let y = -122; y < 0; y += 11) (F(g, shade(c, 0.26), -8, y, 16, 2), F(g, shade(c, -0.4), -8, y + 2, 16, 1.4));
         }),
-      over(g, x, y, now) {
-        flutter(g, x + 16.5, y - 95, 15, 9, ['#1f1a28', '#3a3448'], now, 2, x);
+      /** The near rail: whoever is up there stands behind it. */
+      front(g, x, y, q) {
+        const s = th('lookrail|' + (WATCH[q.isl] ? q.isl : ''), 40, 82, -56, h => {
+          const c = (WATCH[q.isl] || WATCH.brinehook).c;
+          for (const w of [[-36, -10], [10, 36]]) {
+            F(h, shade(c, -0.2), w[0], -147, w[1] - w[0], 4);
+            F(h, shade(c, 0.24), w[0], -147, w[1] - w[0], 1.4);
+            F(h, shade(c, -0.3), w[0], -135, w[1] - w[0], 2);
+          }
+          for (const a of [-36, -12, 9, 32]) (F(h, shade(c, -0.36), a, -146, 4, 26), F(h, shade(c, 0.14), a, -146, 1.4, 26));
+        });
+        g.drawImage(s.c, x + s.ox, y + s.oy, s.w, s.h);
+      },
+      over(g, x, y, now, q) {
+        const K = WATCH[q.isl] || WATCH.brinehook;
+        if (K.over) K.over(g, x, y, now, q);
+        else flutter(g, x + (K.fx || 16.5), y - (K.fy || 118), 15, 9, K.f || ['#1f1a28', '#3a3448'], now, 2, x);
       },
     },
     lamp: {

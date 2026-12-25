@@ -20,7 +20,7 @@ function tickSim(dt) {
   const h1 = Math.floor(G.time);
   if (h1 !== h0) hourly(h1);
   updFleet(dt);
-  if (R.trial) updTrial(dt);
+  if (R.trial) LESSON.tick(dt);
   if (!R.cine && !UI.blocking()) encounters(dt);
   if (R.z.kind === 'world' && !R.sail) landWatch(dt);
   offerChoice(dt);
@@ -1242,81 +1242,8 @@ function endingChoice() {
 }
 
 /* ---------- training ---------- */
-/** A master's lesson: real fighting against a partner with a goal to hit. */
-function startTrial(k, e) {
-  const L = {
-    iron: { t: 'Parry three blows', n: 3, ev: 'parry' },
-    still: { t: 'Slip five blows at the last instant', n: 3, ev: 'perfect' },
-    loud: { t: 'Build an 18-hit combo', n: 18, ev: 'hit' },
-    spar: { t: 'Beat the master', n: 1, ev: 'beat' },
-  }[k];
-  if (k === 'still') L.t = 'Slip three blows at the last instant';
-  const s = freeSpot(R.z, R.p.x + 50, R.p.y),
-    q = spawnFoe('cutter', s.x, s.y, G.lvl + (k === 'spar' ? 1 : 0), { elite: 1, name: e.n });
-  q.look = Object.assign({}, e.look, {
-    scale: 1.15,
-    wpn: WEAPONS[{ blade: 'widow', heavy: 'oar', spear: 'boathook', fists: 'wraps', gun: 'cutlass' }[G.wk()]].look,
-  });
-  q.sty = G.wk() === 'gun' ? 'blade' : G.wk();
-  q.sparring = 1;
-  q.alert = 1;
-  q.team = 'spar';
-  q.fac = 'spar';
-  q.atk *= 0.55;
-  if (k === 'loud') {
-    q.hp = q.max = 1e6;
-    q.poMax = 1e5;
-  }
-  R.ents = R.ents.filter(c => c.kind !== 'crew');
-  R.trial = { k, L, got: 0, q, t: 75, p0: G.st.perfect, p1: G.st.parry, e };
-  q.onDown = () => {
-    if (R.trial) {
-      R.trial.got = k === 'spar' ? 1 : R.trial.got;
-      if (k === 'spar') endTrial(true);
-      else {
-        q.hp = q.max;
-        q.onDown = R.trial.od;
-      }
-    }
-    q.gone = k === 'spar';
-    if (k === 'spar') q.dead = true;
-  };
-  R.trial.od = q.onDown;
-  e.hidden = true;
-  toast(L.t);
-  UI.hud(1);
-}
-function updTrial(dt) {
-  const T_ = R.trial;
-  T_.t -= dt;
-  if (T_.L.ev === 'perfect') T_.got = G.st.perfect - T_.p0;
-  if (T_.L.ev === 'parry') T_.got = G.st.parry - T_.p1;
-  if (T_.L.ev === 'hit') T_.got = Math.max(T_.got, R.combo);
-  if (T_.got >= T_.L.n) endTrial(true);
-  else if (T_.t <= 0 || R.p.dead) endTrial(false);
-}
-function endTrial(ok) {
-  const T_ = R.trial;
-  if (!T_) return;
-  R.trial = null;
-  T_.q.gone = T_.q.dead = true;
-  if (T_.e) T_.e.hidden = false;
-  if (!R.p.dead) placeCrew();
-  if (ok) {
-    Snd.play('level');
-    giveXp(60 + G.lvl * 20);
-    useXp(G.wk(), 26);
-    shardXp(10);
-    G.st.trials++;
-    if (BREATH[T_.k] && !G.breaths[T_.k]) {
-      G.breaths[T_.k] = { lv: 1 };
-      G.breath = T_.k;
-      toast(`Learned ${BREATH[T_.k].n}`, 'big');
-    } else toast('Lesson learned');
-    quest('trial', { k: T_.k });
-  } else toast('Not yet. Come back and try again.');
-  UI.hud(1);
-}
+/** A master's lesson, or a bout with one. See js/lessons.js. */
+const startTrial = (k, e) => LESSON.begin(k, e);
 
 /* ---------- crew errands ---------- */
 const ERRANDS = {

@@ -2917,6 +2917,14 @@ canvas.f {
 .tb.dim {
   opacity: calc(var(--po) * 0.45);
 }
+/* the button a teacher is asking for */
+.tb.cue {
+  opacity: 1;
+  background: var(--brass) !important;
+  color: #2a1a06;
+  box-shadow: 0 0 0 4px #fff3cf, 0 0 22px 8px #ffd97acc;
+  animation: beat 0.3s infinite alternate;
+}
 .tb.fin {
   background: var(--coral) !important;
   color: #2a0f0a;
@@ -3252,6 +3260,7 @@ canvas.f {
   #toasts div,
   .bar i,
   .act.fin,
+  .tb.cue,
   .tb.fin {
     animation: none !important;
   }

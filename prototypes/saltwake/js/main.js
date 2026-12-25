@@ -35,6 +35,7 @@ function nearList() {
     }
     return L.slice(0, 2);
   }
+  if (p.cl) return p.st === 'perch' ? [{ down: 1, label: 'Climb down' }] : [];
   // the nearest person and the nearest thing are both offered, closest first
   const W = questWho();
   let who = null,
@@ -110,6 +111,7 @@ function interact(i = 0) {
   if (!n || (R.boss && !R.boss.peace)) return;
   if (n.e) return talkTo(n.e);
   if (n.ship) return boardShip();
+  if (n.down) return ALOFT.descend(R.p);
   if (n.call) {
     placeShipAt(R.isl);
     Snd.play('wind');
@@ -133,6 +135,9 @@ function interact(i = 0) {
     case 'chest':
       R.p.pose = null;
       openChest(q);
+      break;
+    case 'climb':
+      ALOFT.use(q);
       break;
     case 'cave':
       enterCave(id);

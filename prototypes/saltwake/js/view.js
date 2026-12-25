@@ -366,7 +366,11 @@ const VIEW = (() => {
       wet = R.z.kind === 'world' && t <= 1;
     if (e.dead) g.globalAlpha = clamp((2.4 - e.t) * 1.6, 0, 1);
     else if (e.blinkT > now && e.st !== 'exec' && ((now * 16) | 0) % 2) g.globalAlpha = 0.45;
-    if (wet) {
+    if (e.under) {
+      // below the surface: a blur with the light playing over it
+      g.globalAlpha = 0.34 + Math.sin(now * 5) * 0.05;
+      PUP.put(g, s, x + Math.sin(now * 7) * 0.6, y + 7);
+    } else if (wet) {
       const dn = t === 0 ? 0 : 4;
       PUP.put(g, s, x, y + dn, 1, dn - 0.5);
       g.globalAlpha = 0.75;
@@ -385,6 +389,11 @@ const VIEW = (() => {
       if (e.carry && !away) drawLoad(g, x + Math.cos(th) * 7, y - 10 + Math.sin(th) * 2);
     }
     g.globalAlpha = 1;
+    if (e.cl && e.cl.q && e.z > e.cl.h - 2) {
+      const q = e.cl.q,
+        H = THING[q.k];
+      if (H.front) H.front(g, Math.round((q.x - X) * 2) / 2, Math.round((q.y - Y) * 2) / 2, q);
+    }
     if (!e.cre) VFX.drawTrail(g, e, X, Y, 1, now);
     if (e.kind === 'foe' && !e.dead && e.max < 1e5 && (e.hp < e.max || e.alert)) {
       const seen = now - (e.lastHit || -99) < 5 || e.elite;
@@ -848,7 +857,7 @@ const VIEW = (() => {
       const mx = R.vx + VW / 2,
         my = R.vy + VH / 2;
       propsIn(z, R.vx - 360, R.vy - 240, R.vx + VW + 360, R.vy + VH + 420, q => {
-        if (q.k === 'door' || q.k === 'string' || q.gone || q.hidden || (q.act === 'dig' && G.done[q.id])) return;
+        if (q.k === 'door' || q.k === 'string' || q.gone || q.hidden || (q.act === 'dig' && G.done[q.id]) || ALOFT.gone(q)) return;
         if (!q.pic || q.pic.old || (dusk && q.k === 'bld' && q.pic.glow === undefined)) todo.push([Math.max(Math.abs(q.x - mx) - VW / 2, Math.abs(q.y - my) - VH / 2), q]);
       });
       todo.sort((a, b) => b[0] - a[0]);
@@ -1129,7 +1138,7 @@ const VIEW = (() => {
       const s = G.ship;
       R.wide = s.v > (R.wide ? 20 : 46) || !!R.eel || G.fleet.some(v => v.combat && !v.sinking && dist(v, s) < 420);
     }
-    zoomTo(R.sail ? (R.wide ? 286 : 222) : z.kind === 'reef' ? 215 : R.boss && !R.boss.dead && !R.boss.peace ? 228 : z.view || 190, dt);
+    zoomTo(R.sail ? (R.wide ? 286 : 222) : z.kind === 'reef' ? 215 : R.boss && !R.boss.dead && !R.boss.peace ? 228 : p.st === 'perch' ? 290 : z.view || 190, dt);
     R.zoom = lerp(R.zoom, R.zoomT, 1 - Math.exp(-7 * dt));
     let lx0 = 0,
       ly0 = 0;
@@ -1147,6 +1156,11 @@ const VIEW = (() => {
       // the taller somebody is, the higher the picture is hung
       ty = foc ? foc.y - (foc.look ? 12 + 9 * (foc.look.scale || 1) * clamp(R.zoomT, 0.6, 1.6) - 9 : 15) : p.y + lead.y - 12;
     if (!foc && !R.sail) {
+      // up a ladder the view goes up too, and at the top it goes where you look
+      if (p.cl) {
+        tx += R.look.x;
+        ty += R.look.y - p.z;
+      } else if (p.z > 44) ty -= (p.z - 44) * 0.8;
       // keep the fight in frame
       const b = R.boss && !R.boss.dead && !R.boss.gone && dist(R.boss, p) < 260 ? R.boss : R.foeC && dist(R.foeC, p) < 150 ? R.foeC : null;
       if (b) {
@@ -1231,7 +1245,7 @@ const VIEW = (() => {
     // everything standing, back to front
     n = 0;
     propsIn(z, X - 150, Y - 14, X + VW + 120, Y + VH + 190, q => {
-      if (q.k === 'door' || q.gone || (q.hidden && !seesHidden(q, p, 170)) || (q.act === 'dig' && G.done[q.id])) return;
+      if (q.k === 'door' || q.gone || (q.hidden && !seesHidden(q, p, 170)) || (q.act === 'dig' && G.done[q.id]) || ALOFT.gone(q)) return;
       if (q.k === 'string') {
         if (q.x + q.len < X || q.x > X + VW || q.y - q.up > Y + VH + 20) return;
       } else {
@@ -1515,6 +1529,7 @@ const VIEW = (() => {
       show(c, sx(q.x + q.dx * (1 - Math.pow(1 - Math.min(1, t * 1.5), 2))), sy(q.y - q.z - q.uq - 22 * (1 - Math.pow(1 - Math.min(1, t * 1.7), 3))), k, clamp(3.4 - t * 4.2, 0, 1));
     }
     g.imageSmoothingEnabled = true;
+    if (R.trial && talk) LESSON.draw(show, sx, sy, txt, d);
     if (R.moveNote && R.moveNote.t > 0 && !R.cine) show(txt(R.moveNote.s, 18, R.moveNote.c), sx(R.p.x), sy(R.p.y - R.p.z - 47), 1, clamp(R.moveNote.t * 4, 0, 1));
     // who is about to strike from outside the picture
     if (talk) {

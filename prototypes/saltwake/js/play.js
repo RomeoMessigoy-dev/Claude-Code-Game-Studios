@@ -1473,9 +1473,8 @@ const PLAY = (() => {
   }
   /** Tombola's great wheel: from the top you can see what the ground was hiding. */
   /** Things on this island that nobody has found yet, best first: [prop, what it looks like from high up]. */
-  function unseen() {
-    const id = isl(),
-      I = WORLD.info[id],
+  function unseen(id = isl()) {
+    const I = WORLD.info[id],
       seen = I.digs.filter(d => !G.done[d.id]).map(d => [d, 'Somebody has been digging there, and has put it back carefully']),
       ch = WORLD.props.filter(p => p.isl === id && p.act === 'chest' && !G.done[p.id]).map(p => [p, 'A chest, and nobody near it']),
       cv = WORLD.props.filter(p => p.isl === id && p.act === 'cave').map(p => [p, 'A hole in the hill, breathing']),
@@ -2439,6 +2438,7 @@ const PLAY = (() => {
   }
   /** What the button says for each of them. */
   const LABEL = {
+    climb: 'Climb up',
     stairs: 'Go up to bed',
     bed: 'Lie down',
     tea: 'Pour some tea',
@@ -2470,5 +2470,5 @@ const PLAY = (() => {
     bells: 'Ring the hour',
   };
   const ICON = { land: 'eye', stairs: 'moon', bed: 'moon', tea: 'heart', dice: 'dice', drawer: 'eye', stash: 'dig', strong: 'lock', cell: 'lock', war: 'map', mirror: 'opt', cask: 'heart', ring: 'fists', temper: 'heavy', reflect: 'eye', file: 'log', beat: 'heavy', drum: 'heavy', vigil: 'breath', sign: 'map', well: 'coin', wheel: 'circle', shy: 'circle', lamps: 'sun', flame: 'sun', plaque: 'eye', bells: 'peal', yard: 'ship', door: 'door' };
-  return { stage, gauge, lock, hammer, dice, bout, brawl, flee, fish, pet, favour, free, clerk, tea, use, found, land, HOST, LABEL, ICON, FISH, PAYS, beaten, settleQuiet, drums };
+  return { unseen, stage, gauge, lock, hammer, dice, bout, brawl, flee, fish, pet, favour, free, clerk, tea, use, found, land, HOST, LABEL, ICON, FISH, PAYS, beaten, settleQuiet, drums };
 })();

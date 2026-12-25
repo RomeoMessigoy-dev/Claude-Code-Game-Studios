@@ -137,19 +137,18 @@ const PUP = (() => {
   const tp = new Float32Array(PL),
     ga = new Float32Array(PL),
     ra = new Float32Array(PL);
-  const wrap = a => a - 360 * Math.round(a / 360);
   /** Things on the ground plane are seen from above: a step down the screen covers more ground than it looks. */
   const ground = (x, y) => Math.atan2(y * 1.35, x);
   function state(e) {
     return (
       e.an ||
       (e.an = {
-        p: new Float32Array(PL),
-        from: new Float32Array(PL),
+        p: new Float32Array(PL), // the pose being shown
+        q: new Float32Array(PL), // and the one before it: together they say how fast every part moves
+        qd: 0.016,
         key: '',
         t0: 0,
-        bl: 0,
-        bd: 1,
+        sw: 0, // seconds to ease into a pose that has just begun
         ph: rnd() * 1,
         th: e.f < 0 ? Math.PI : 0,
         mir: e.f < 0 ? -1 : 1,
@@ -172,7 +171,7 @@ const PUP = (() => {
   /** Is this fighter on guard, or at ease with the weapon put away? */
   function onGuard(e) {
     if (e.kind === 'npc' || e.peace) return false;
-    if (e.st !== 'idle' && e.st !== 'land' && e.st !== 'dodge') return true;
+    if (e.st !== 'idle' && e.st !== 'land' && e.st !== 'dodge' && e.st !== 'tumble' && e.st !== 'slide') return true;
     if (e.kind === 'boss') return true;
     if (e.kind === 'foe') return !!e.alert;
     return R.t - (e.hotT || -99) < 3.5;
@@ -194,7 +193,16 @@ const PUP = (() => {
       case 'plunge':
         return ['plunge', 'plunge'];
       case 'dodge':
-        return [e.slip ? (D && D.hop) || 'slip' : 'roll', 'st'];
+        if (e.slip === 2) return [Math.sin(ground(e.vx, e.vy) - an.th) * an.mir > 0 ? 'stepR' : 'stepL', 'st'];
+        return [e.slip ? (D && D.hop) || (e.kind === 'player' && LIGHT.has(sty) ? 'bflip' : 'slip') : 'roll', 'st'];
+      case 'tumble':
+        return ['roll', 'st'];
+      case 'climb':
+        return ['climb', 'climb'];
+      case 'perch':
+        return e.act && ANIM[e.act] ? [e.act, 'act'] : ['', ''];
+      case 'slide':
+        return ['slide', 'st'];
       case 'guard':
         return [e.blk > 0 ? 'block' : 'guard', 'st'];
       case 'parry':
@@ -213,14 +221,30 @@ const PUP = (() => {
       case 'getup':
         return ['getup', 'st'];
       case 'land':
-        return ['land', 'st'];
+        return [e.lnd > 1 ? 'landh' : e.lnd ? 'landm' : 'land', 'st'];
     }
-    if ((zk === 'reef' && e.look) || (e.kind === 'player' && e.z <= 0 && zk && typeAt(R.z, e.x, e.y) === T.DEEP)) return ['swim', 'mv'];
+    if (e.kind === 'player') {
+      const go = R.t - (e.mvA || -9) < 0.12;
+      if (zk === 'reef') return go ? ['frog', 'mv'] : ['hang', 'act'];
+      if (e.z <= 0 && zk && typeAt(R.z, e.x, e.y) === T.DEEP) return e.under ? ['frog', 'mv'] : go ? ['swim', 'mv'] : ['float', 'float'];
+      if (e.z > 1) {
+        if (e.flip && R.t - e.flipT < ANIM[e.flip].d) return [e.flip, 'flip'];
+        if (e.leg && !e.flip) return e.vz > -20 ? ['jump' + e.leg, 'rise'] : ['fall' + e.leg, 'over'];
+      }
+      if (e.skT > R.t) return ['skid', 'over'];
+      if (e.pvT > R.t) return ['pivot', 'over'];
+    } else if (zk === 'reef' && e.look) return ['swim', 'mv'];
     if (e.z > 1) return e.vz > 0 ? ['jump', 'rise'] : ['fall', 'st'];
     if (e.act && ANIM[e.act]) return [e.act, 'act'];
     return ['', ''];
   }
-  const BLEND = { atk: 0.05, st: 0.06, cine: 0.12, plunge: 0.05, rise: 0.03, act: 0.22, mv: 0.16, '': 0.13 };
+  /** Styles quick enough to spring backward over their own hands. */
+  /** Poses that need both hands, or have no use for a weapon. */
+  const WET = new Set(['swim', 'float', 'frog', 'hang', 'climb']);
+  const LIGHT = new Set(['blade', 'fists', 'gun', 'none']);
+  /** Seconds to come to rest in a new pose. Blows, hurts and falls come fast; everything else takes its time. */
+  const EASE = { atk: 0.14, st: 0.15, cine: 0.3, plunge: 0.1, rise: 0.09, act: 0.42, mv: 0.3, '': 0.26 },
+    EASE_OF = { hurt: 0.07, hurt2: 0.07, hurt3: 0.07, knock: 0.08, juggle: 0.12, block: 0.07, parry: 0.08, roll: 0.09, guard: 0.13, land: 0.1, stagger: 0.24, getup: 0.12, fall: 0.2, slide: 0.12, landm: 0.08, landh: 0.07, stepR: 0.1, stepL: 0.1, bflip: 0.1, slip: 0.1, skid: 0.14, pivot: 0.12, flip: 0.09, flipb: 0.09, twirl: 0.1, fallR: 0.18, fallL: 0.18, jumpR: 0.1, jumpL: 0.1 };
   /** Work out the pose for this moment. `now` is game time. */
   function pose(e, now) {
     const an = state(e),
@@ -252,12 +276,20 @@ const PUP = (() => {
     let want = an.th,
       rate = 12;
     if (e.th !== undefined) want = e.th;
+    else if (e.st === 'climb') {
+      want = -Math.PI / 2;
+      rate = 16;
+    } else if (e.st === 'perch') {
+      want = ground(Math.cos(e.aim), Math.sin(e.aim));
+      rate = 7;
+    }
     else if (how === 'atk' || e.st === 'charging' || e.st === 'leaping' || e.st === 'guard' || e.st === 'parry' || e.st === 'plunge') {
       want = ground(Math.cos(e.aim), Math.sin(e.aim));
       rate = 34;
-    } else if (e.st === 'dodge') {
-      if (d > 0.4) want = ground(dx, dy) + (e.slip ? Math.PI : 0);
-      rate = 60;
+    } else if (e.st === 'dodge' || e.st === 'tumble' || e.st === 'slide') {
+      if (e.st === 'dodge' && e.slip === 2 && e.lock) want = ground(e.lock.x - e.x, e.lock.y - e.y);
+      else if (d > 0.4) want = ground(dx, dy) + (e.st === 'dodge' && e.slip ? Math.PI : 0);
+      rate = e.slip === 2 ? 16 : 60;
     } else if (e.st === 'knock' || e.st === 'air') {
       if (Math.abs(e.vx) > 12) want = e.vx > 0 ? Math.PI : 0;
       rate = 30;
@@ -265,7 +297,10 @@ const PUP = (() => {
     else {
       const foe = e.kind !== 'player' && (e.alert || e.kind === 'boss') && !e.peace && (e.tgt || (e.kind === 'boss' ? R.p : null));
       if (foe && !foe.dead && !e.pose) want = R.t - (e.glide || -9) < 0.1 && v > 50 ? ground(dx, dy) : ground(foe.x - e.x, foe.y - e.y);
-      else if (walking && v > 8) {
+      else if (e.square && e.lock && !e.pose) {
+        want = ground(e.lock.x - e.x, e.lock.y - e.y);
+        rate = 15;
+      } else if (walking && v > 8) {
         want = ground(dx, dy);
         rate = e.kind === 'player' ? 16 : 9;
       } else if (e.kind === 'npc' || e.pose || e.kind === 'boss') want = e.f < 0 ? Math.PI - 0.72 : 0.72;
@@ -278,12 +313,21 @@ const PUP = (() => {
     }
     let q = want - an.th;
     q -= Math.PI * 2 * Math.round(q / (Math.PI * 2));
-    an.th += clamp(q, -rate * dt, rate * dt);
+    // turning right round goes past the viewer, so there is a face to see on the way
+    if (Math.abs(q) > 2.7) q = Math.abs(q) * (Math.cos(an.th) >= 0 ? 1 : -1);
+    const turn = clamp(q, -rate * dt, rate * dt);
+    an.th += turn;
+    q -= turn;
     const cs = Math.cos(an.th);
     if (cs * an.mir < -0.12) {
+      // the other hand holds the weapon now: the same body, described from the other side
       an.mir = -an.mir;
-      // the other hand holds the weapon now, so mirror what we are blending from
-      an.g[0] *= 1;
+      MOTION.mirror(an.p);
+      MOTION.mirror(an.q);
+      an.ph += 0.5;
+      an.way = -an.way;
+      an.hd = -(an.hd || 0);
+      an.sw = Math.max(an.sw, 0.2);
     }
     // on guard or at ease
     const hot = onGuard(e);
@@ -295,13 +339,9 @@ const PUP = (() => {
     // what the body is doing
     const key = name + how + (how === 'atk' || how === 'cine' ? e.mvN || 0 : '');
     if (key !== an.key) {
-      an.from.set(an.p);
-      an.from[31] = wrap(an.from[31]);
-      an.from[32] = wrap(an.from[32]);
-      an.from[33] = wrap(an.from[33]);
-      an.bd = an.key === '' && name === '' ? 0.001 : (BLEND[how] || 0.1) * (e.kind === 'player' ? 0.85 : 1);
-      if (name === 'hurt' || name === 'hurt2' || name === 'hurt3' || name === 'roll' || name === 'knock') an.bd = 0.035;
-      an.bl = an.t0 === 0 && an.key === '' ? 0 : an.bd;
+      let T = EASE_OF[name] || EASE[how] || 0.15;
+      if (how === 'atk') T = clamp(e.wd * 0.85, 0.07, 0.24);
+      an.sw = an.t0 === 0 && an.key === '' ? 0 : T;
       an.key = key;
       an.t0 = now - (e.skip || 0); // skip: begin a scripted pose part of the way in
       e.skip = 0;
@@ -314,15 +354,15 @@ const PUP = (() => {
       const m = walking && v > 6 ? 1 : 0;
       an.mv = clamp(an.mv + (m ? 9 : -7) * dt, 0, 1);
       if (d > 0.01) {
-        let w = ground(dx, dy) - an.th;
+        let w = (ground(dx, dy) - an.th) * an.mir;
         w -= Math.PI * 2 * Math.round(w / (Math.PI * 2));
-        let k = (w - an.way) * 1;
+        let k = w - an.way;
         k -= Math.PI * 2 * Math.round(k / (Math.PI * 2));
         an.way += k * Math.min(1, dt * 14);
       }
       const vv = Math.max(24, an.v / (L.scale || 1)),
         f0 = Math.floor(an.ph * 2);
-      an.ph += d / (L.scale || 1) / strideLen(vv) / an.G.len;
+      an.ph += d / (L.scale || 1) / strideWay(vv, an.way) / an.G.len;
       if (m && Math.floor(an.ph * 2) !== f0 && e.z <= 0) {
         if (vv > 84 || e.kind === 'player') VFX.footfall(e, vv > 130);
         if (e.D && e.D.foot && !R.cine) e.D.foot(e);
@@ -337,55 +377,68 @@ const PUP = (() => {
         breathe(tp, now, 0.5, an.sway);
       }
       if (an.mv > 0) {
+        const G = e.D ? an.G : MOTION.paced(an, sty);
         lerpP(ga, rel, base, an.rdy);
-        gait(ga, an.ph, vv, an.way, an.rdy, an.G);
+        gait(ga, an.ph, vv, an.way, an.rdy, G);
+        if (!e.D) MOTION.runArms(an, ga, rel, sty, vv, (e.square && e.lock) || (e.kind !== 'player' && e.alert && e.tgt) ? 0 : 1, dt, G);
         const k = an.mv * an.mv * (3 - 2 * an.mv);
         lerpP(tp, tp, ga, k);
+      }
+      // turning on the spot takes little steps
+      an.tn = (an.tn || 0) + ((an.mv < 0.2 && Math.abs(turn) > rate * dt * 0.5 && Math.abs(q) > 0.25 ? 1 : 0) - (an.tn || 0)) * Math.min(1, dt * 14);
+      if (an.tn > 0.05) {
+        const s = Math.sin(now * 21) * an.tn;
+        tp[25] += Math.max(0, s) * 2.1;
+        tp[26] += Math.max(0, s) * 26;
+        tp[29] += Math.max(0, -s) * 2.1;
+        tp[30] += Math.max(0, -s) * 26;
+        tp[2] -= 0.5 * an.tn;
       }
     } else {
       an.mv = Math.max(0, an.mv - dt * 8);
       pick(e, an, name, how, sty, base, rel, now, since);
     }
-    // ease out of whatever came before
-    if (an.bl > 0) {
-      an.bl -= dt;
-      if (an.bl > 0) {
-        const u = 1 - an.bl / an.bd;
-        lerpP(an.p, an.from, tp, u * (2 - u));
-        an.p[36] = tp[36];
-      } else an.p.set(tp);
-    } else an.p.set(tp);
     // something heavy held to the chest: arms round it, leaning away from the weight
     if (e.carry && !e.pose) {
       if (!an.car) an.car = pose3(REST, { t: [-9, 0, 0], h: [0, 2], R: [20, -6, 0.62], L: [-20, -6, 0.62] });
-      for (let i = 4; i < 17; i++) an.p[i] = i === 6 ? an.p[i] * 0.4 : an.car[i];
+      for (let i = 4; i < 17; i++) tp[i] = i === 6 ? tp[i] * 0.4 : an.car[i];
     }
+    if (!!e.carry !== !!an.cw) {
+      an.cw = !!e.carry;
+      an.sw = Math.max(an.sw, 0.3);
+    }
+    const loose = !name || how === 'act';
+    MOTION.lean(an, tp, dt, loose ? 1 : name === 'guard' ? 0.7 : how === 'mv' ? 0.4 : 0, (e.kind === 'player' ? 1 : 0.8) / (L.scale || 1));
+    MOTION.gaze(an, e, tp, dt, q, loose || name === 'guard' ? 1 : 0);
     // struck, but not stopped: the body still gives
     if (e.jar > 0.02) {
       const k = e.jar;
-      an.p[4] -= 15 * k;
-      an.p[6] += 22 * k * (e.jarS || 1);
-      an.p[7] += 26 * k * (e.jarS || 1);
-      an.p[8] -= 12 * k;
-      an.p[0] -= 1.6 * k;
+      tp[4] -= 15 * k;
+      tp[6] += 22 * k * (e.jarS || 1);
+      tp[7] += 26 * k * (e.jarS || 1);
+      tp[8] -= 12 * k;
+      tp[0] -= 1.6 * k;
     }
+    // ease out of whatever came before, at the speed it was going
+    if (an.sw > 0) {
+      MOTION.carry(an, tp, an.sw);
+      an.sw = 0;
+    }
+    MOTION.settle(an, tp, dt);
     // cloth and hair lag behind the body
     const lag = 0.052,
       sp = Math.hypot(an.v),
       wv = Math.sin(now * (6 + sp * 0.05) + an.sway) * (0.35 + sp * 0.008),
       ix = dt > 0.001 ? clamp((-dx / dt) * lag, -8, 8) : 0,
       iy = dt > 0.001 ? clamp((-dy / dt) * lag * 1.4, -8, 8) : 0,
-      iz = dt > 0.001 ? clamp((-dz / dt) * 0.022, -3, 6) : 0,
-      s_ = Math.min(1, dt * 13);
-    an.g[0] += (ix + wv * (Math.abs(cs) > 0.5 ? 1 : 0.4) + (R.wind || 0) - an.g[0]) * s_;
-    an.g[1] += (iy + wv * 0.4 - an.g[1]) * s_;
-    an.g[2] += (iz - an.g[2]) * s_;
+      iz = dt > 0.001 ? clamp((-dz / dt) * 0.022, -3, 6) : 0;
+    MOTION.swing(an, ix + wv * (Math.abs(cs) > 0.5 ? 1 : 0.4) + (R.wind || 0), iy + wv * 0.4, iz, dt);
     an.o.g = an.g;
     an.o.tm = now;
     an.o.ex = an.p[36] || (e.ex | 0);
     an.o.flap = e.z > 1 || e.st === 'charging' ? 16 : 0;
     an.o.flying = e.z > 1;
-    an.o.empty = name === 'swim';
+    an.o.empty = WET.has(name);
     return an;
   }
   /** Poses for everything that is not walking about. */
@@ -398,10 +451,10 @@ const PUP = (() => {
       const m = an.v > 5 && R.t - (e.mvA || -9) < 0.09 ? 1 : 0;
       an.gw = clamp((an.gw || 0) + (m ? 9 : -9) * (an.dt || 0.016), 0, 1);
       if (an.gw > 0) {
-        let w = ground(an.dx, an.dy) - an.th;
+        let w = (ground(an.dx, an.dy) - an.th) * an.mir;
         w -= Math.PI * 2 * Math.round(w / (Math.PI * 2));
         if (m) an.way = w;
-        an.ph += Math.hypot(an.dx, an.dy * 1.3) / (e.look.scale || 1) / strideLen(Math.max(24, an.v));
+        an.ph += Math.hypot(an.dx, an.dy * 1.3) / (e.look.scale || 1) / strideWay(Math.max(24, an.v), an.way);
         an.ph -= Math.floor(an.ph);
         ga.set(tp);
         gait(ga, an.ph, Math.max(24, an.v), an.way, 1, an.G);
@@ -446,13 +499,15 @@ const PUP = (() => {
       return;
     }
     let u;
-    if (how === 'rise') u = clamp(1 - e.vz / 205, 0, 1);
+    if (how === 'rise') u = clamp((205 - e.vz) / (e.leg ? 225 : 205), 0, 1);
+    else if (how === 'flip') u = Math.min(1, (now - e.flipT) / a.d);
+    else if (how === 'climb') u = (((e.z / 15) % 1) + 1) % 1;
     else if (how === 'mv') u = ((an.ph += Math.max(0.006, an.v * 0.00026)) % 1 + 1) % 1;
     else if (name === 'leap' && e.lp) u = clamp(e.t / e.lp.d, 0, 1);
     else if (name === 'knock') u = Math.min(1, e.t / 0.4);
     else {
       const t = how === 'st' ? e.t : since;
-      u = a.loop ? (t / a.d) % 1 : Math.min(1, t / (name === 'roll' ? e.dgT || a.d : a.d));
+      u = a.loop ? (t / a.d) % 1 : Math.min(1, t / (e.kind === 'player' && (e.st === 'dodge' || e.st === 'tumble') ? e.dgT || a.d : name === 'roll' ? e.dgT || a.d : name === 'slide' ? MOVE.slideT : a.d));
     }
     readAnim(tp, nm, (how === 'cine' || how === 'act' ? 'r' + (e.idle || e.look.stance || '') : '') + sty, how === 'cine' || how === 'act' ? rel : base, u);
   }
@@ -545,7 +600,7 @@ const PUP = (() => {
     st.g[1] = Math.sin(t * 1.7) * 0.2;
     st.tm = t;
     st.stow = !o.armed && !(a && a.hit);
-    st.empty = nm === 'swim';
+    st.empty = WET.has(nm);
     st.ex = o.ex !== undefined ? o.ex : sp_[36];
     begin(o.k || 2, o.ox || 176, o.oy || 236);
     const th = o.th === undefined ? 0.5 : o.th;

@@ -178,8 +178,9 @@ const PAD = {
     set('heavy', sail || this.L.heavy, sail ? G.ship.ammo || 'round' : fin ? 'finish' : 'heavy', '', sail ? 'Change shot' : fin ? 'Finish them' : 'Heavy attack');
     this.el.heavy.e.classList.toggle('fin', !!fin);
     if (!this.L.heavy) this.el.light.e.classList.toggle('fin', !!(broke || fin));
-    set('dodge', 1, sail ? 'wheel' : 'dodge', '', sail ? 'Hard over' : 'Dodge');
-    set('guard', 1, 'guard', '', sail ? 'Brace' : 'Block');
+    const w = !ed && this.wet;
+    set('dodge', 1, sail ? 'wheel' : w ? (w > 1 ? 'rise' : 'dive') : 'dodge', '', sail ? 'Hard over' : w ? (w > 1 ? 'Come up' : 'Dive') : 'Dodge');
+    set('guard', 1, this.sl && !ed && !sail ? 'slide' : 'guard', '', sail ? 'Brace' : this.sl && !ed ? 'Slide' : 'Block');
     set('jump', !sail, 'jump', '');
     ['s1', 's2', 's3'].forEach((b, i) => {
       const m = D && D.m[i];
@@ -201,7 +202,7 @@ const PAD = {
   /** Everything the pictures on the buttons depend on. When it changes, wherever that happened, they are drawn again. */
   sig() {
     const w = i => (G.weps[G.eq[i]] || 0).id;
-    return `${R.sail}|${G.ship.ammo}|${G.cur}|${w(0)}|${w(1)}|${G.shard}|${G.shard && G.shards[G.shard] ? G.shards[G.shard].lv : 0}|${G.breath}|${!!(R.boss && R.boss.st === 'broken')}|${this.fin}`;
+    return `${R.sail}|${G.ship.ammo}|${G.cur}|${w(0)}|${w(1)}|${G.shard}|${G.shard && G.shards[G.shard] ? G.shards[G.shard].lv : 0}|${G.breath}|${!!(R.boss && R.boss.st === 'broken')}|${this.fin}|${this.wet}|${this.sl}`;
   },
   /** Cooldowns and readiness, called with the HUD. */
   tick() {
@@ -221,6 +222,14 @@ const PAD = {
       };
     // a staggered foe in reach turns the heavy button into a finisher
     this.fin = !R.sail && p.z <= 0 && !!finTarget(p);
+    // deep water turns dodge into a dive, and a sprint turns block into a slide
+    this.wet = !R.sail && R.z === WORLD && p.z <= 0 && typeAt(R.z, p.x, p.y) === T.DEEP ? (p.under ? 2 : 1) : 0;
+    this.sl = !R.sail && !this.wet && R.z.kind !== 'reef' && p.run > 0.5;
+    const cue = LESSON.cue();
+    if (this.cq !== cue) {
+      this.cq = cue;
+      for (const b in this.el) this.el[b].e.classList.toggle('cue', b === cue);
+    }
     const k = this.sig();
     if (this.k0 !== k) {
       this.k0 = k;

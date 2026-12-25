@@ -235,6 +235,7 @@ function foeAlert(e, t) {
   for (const q of R.ents) if (q.kind === 'foe' && q.team === e.team && !q.alert && dist(q, e) < 110) (q.alert = 1), (q.think = rnd.r(0.4, 1.2));
 }
 function aiFoe(e, dt) {
+  if (e.teach) return; // js/lessons.js has them
   if (e.fx.stun > 0 || (R.hush > 0 && e.team !== 'player')) return;
   // a whirl or a flurry chases its target
   if (e.st === 'atk' && e.fired && e.mv && e.mv.run && e.mtN < e.mv.mt[0] && e.mTgt) {

@@ -33,6 +33,7 @@ const R = {
   comboT: 0,
   set: null,
   habit: { dodge: 0, guard: 0 },
+  look: { x: 0, y: 0 }, // where the eyes go from the top of something
   wxAmt: 0,
 };
 /** Do something after `s` seconds of play. Unlike setTimeout it waits while the game is paused. */
@@ -965,6 +966,7 @@ function strike(a, v, m, sx, sy, isShot) {
     if (pl) perfect(v);
     return false;
   }
+  if (v.st === 'slide' && isShot) return false; // it went over your head
   if (v.buff && v.buff.iron && isShot) return 'reflect';
   if (v.st === 'guard' && Math.abs(angDiff(v.aim, dir + Math.PI)) < (pl ? 1.9 : 1.25)) return guarded(a, v, m, dir, isShot);
   let d = powOf(a, m) * rnd.r(0.93, 1.07);
@@ -1236,7 +1238,7 @@ function die(v, a, m, dir) {
   if (a.team === 'player' && !v.noxp) onKill(v, m);
 }
 /** Bodies ease apart so nobody stands inside anybody. Heavier ones give less ground. */
-const LOOSE = new Set(['leaping', 'charging', 'dodge', 'knock', 'air', 'dead', 'plunge', 'exec', 'held']);
+const LOOSE = new Set(['leaping', 'charging', 'dodge', 'slide', 'tumble', 'climb', 'perch', 'knock', 'air', 'dead', 'plunge', 'exec', 'held']);
 function separate(dt) {
   const L = [];
   for (const e of R.ents) if (!e.dead && !e.gone && !e.hidden && e.z < 14 && !LOOSE.has(e.st) && (e.kind !== 'thing' || e.solid)) L.push(e);
@@ -1470,7 +1472,7 @@ function updFighter(e, dt) {
   if (e.st === 'held' || e.st === 'exec') return;
   // gravity
   const fl = e.kind === 'player' && G.shard === 'heron' && e.vz < 0 ? 0.45 : 1;
-  if (e.z > 0 || e.vz > 0) {
+  if (!e.cl && (e.z > 0 || e.vz > 0)) {
     e.vz -= TUNE.gravity * fl * dt;
     e.z += e.vz * dt;
     if (e.z <= 0) {
@@ -1481,7 +1483,7 @@ function updFighter(e, dt) {
     }
   }
   // momentum
-  const f = Math.exp(-(e.z > 0 ? 2.4 : e.st === 'dodge' ? 2 : e.st === 'knock' || e.dead ? 5 : 8.5) * dt);
+  const f = Math.exp(-(e.z > 0 ? 2.4 : e.st === 'dodge' ? 2 : e.st === 'slide' ? 1.7 : e.st === 'tumble' ? 1.2 : e.st === 'knock' || e.dead ? 5 : 8.5) * dt);
   if (Math.abs(e.vx) + Math.abs(e.vy) > 2) {
     const T_ = e.st === 'atk' && e.z <= 0 && e.mv && e.mv.k !== 'through' ? e.mTgt : null;
     if (T_ && !T_.dead && T_.z < 14) {
@@ -1591,7 +1593,17 @@ function updFighter(e, dt) {
       if (e.t > 0.26) e.st = 'idle';
       break;
     case 'land':
-      if (e.t > 0.12) e.st = 'idle';
+      if (e.t > (e.lnd ? LAND_T[e.lnd] : 0.12)) e.st = 'idle';
+      break;
+    case 'tumble':
+      if (e.t > e.dgT) {
+        e.st = 'idle';
+        e.t = 0;
+        // out of the roll at a run
+        e.mx = e.vx;
+        e.my = e.vy / 0.85;
+        e.vx = e.vy = 0;
+      }
       break;
     case 'knock':
       if (e.z <= 0 && e.t > 0.5) {
@@ -1667,17 +1679,7 @@ function landed(e, v) {
     if (e.kind === 'player') shake(2);
     return;
   }
-  if (e.kind === 'player') {
-    if (v < -150) {
-      Snd.play('land');
-      VFX.dust(e.x, e.y, 5, 44);
-    }
-    if (e.st === 'idle') {
-      e.st = 'land';
-      e.t = 0;
-    }
-    e.jumps = 0;
-  }
+  if (e.kind === 'player') touchDown(e, v);
 }
 
 /* ---------- projectiles, blasts, rings and lingering ground ---------- */

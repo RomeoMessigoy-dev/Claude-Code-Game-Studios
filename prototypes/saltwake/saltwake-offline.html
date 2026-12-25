@@ -2957,6 +2957,14 @@ canvas.f {
 .tb.dim {
   opacity: calc(var(--po) * 0.45);
 }
+/* the button a teacher is asking for */
+.tb.cue {
+  opacity: 1;
+  background: var(--brass) !important;
+  color: #2a1a06;
+  box-shadow: 0 0 0 4px #fff3cf, 0 0 22px 8px #ffd97acc;
+  animation: beat 0.3s infinite alternate;
+}
 .tb.fin {
   background: var(--coral) !important;
   color: #2a0f0a;
@@ -3292,6 +3300,7 @@ canvas.f {
   #toasts div,
   .bar i,
   .act.fin,
+  .tb.cue,
   .tb.fin {
     animation: none !important;
   }
@@ -3667,6 +3676,28 @@ const SFX = {
     S.noise(0.08, 1200, 0.1);
   },
   land: S => S.noise(0.08, 260, 0.26),
+  landh: S => {
+    S.noise(0.2, 420, 0.5, 0.7, 'lowpass', 90);
+    S.tone(96, 34, 0.24, 'sine', 0.42);
+    S.noise(0.05, 1700, 0.14, 0.8);
+  },
+  jump2: S => {
+    S.noise(0.2, 700, 0.2, 0.9, 'bandpass', 2900);
+    S.tone(330, 720, 0.13, 'triangle', 0.09);
+  },
+  slide: S => {
+    S.noise(0.46, 1500, 0.2, 0.7, 'bandpass', 420);
+    S.noise(0.08, 300, 0.24, 0.8, 'lowpass', 120);
+  },
+  skid: S => S.noise(0.2, 1300, 0.13, 0.8, 'bandpass', 520),
+  rung: S => {
+    S.noise(0.04, 620, 0.12, 1.4, 'bandpass', 300);
+    S.tone(190, 130, 0.05, 'triangle', 0.07);
+  },
+  dive: S => {
+    S.noise(0.4, 1000, 0.26, 0.5, 'bandpass', 220);
+    [300, 380, 330].forEach((f, i) => S.tone(f, f * 1.6, 0.07, 'sine', 0.08, 0.14 + i * 0.07));
+  },
   step: S => S.noise(0.035, rnd.r(380, 560), 0.05, 0.9, 'lowpass', 160),
   wade: S => S.noise(0.12, 1200, 0.07, 0.6, 'bandpass', 420),
   ui: S => S.tone(660, 880, 0.05, 'triangle', 0.08),
@@ -3822,6 +3853,38 @@ const HITS = {
     S.tone(320 * p, 80, 0.08, 'square', 0.14);
   },
 };
+/** Footsteps, by the ground. p is pitch. */
+const STEPS = {
+  dirt: (S, p) => S.noise(0.04, 470 * p, 0.06, 0.9, 'lowpass', 160),
+  grass: (S, p) => {
+    S.noise(0.05, 2500 * p, 0.03, 0.8, 'bandpass', 1300);
+    S.noise(0.04, 300 * p, 0.05, 0.8, 'lowpass', 130);
+  },
+  sand: (S, p) => S.noise(0.085, 1000 * p, 0.05, 0.7, 'bandpass', 460),
+  ash: (S, p) => S.noise(0.07, 700 * p, 0.05, 0.7, 'lowpass', 240),
+  snow: (S, p) => {
+    S.noise(0.035, 2900 * p, 0.05, 1.6, 'bandpass', 1900);
+    S.noise(0.06, 1500 * p, 0.05, 1.2, 'bandpass', 700, 0.03);
+  },
+  stone: (S, p) => {
+    S.noise(0.02, 2100 * p, 0.06, 1.6, 'bandpass', 1500);
+    S.noise(0.035, 340 * p, 0.05, 0.9, 'lowpass', 150);
+  },
+  wood: (S, p) => {
+    S.tone(172 * p, 92, 0.055, 'triangle', 0.09);
+    S.noise(0.025, 820 * p, 0.05, 1.2, 'bandpass', 420);
+  },
+  ice: (S, p) => {
+    S.noise(0.022, 4200 * p, 0.05, 1.8, 'bandpass', 3000);
+    S.tone(980 * p, 760, 0.03, 'sine', 0.025);
+  },
+  glass: (S, p) => {
+    S.noise(0.07, 1200 * p, 0.04, 0.8, 'bandpass', 600);
+    S.tone(2500 * p, 2300, 0.03, 'sine', 0.014);
+  },
+  hot: (S, p) => S.noise(0.09, 1700 * p, 0.07, 0.7, 'bandpass', 500),
+  water: (S, p) => S.noise(0.12, 1200 * p, 0.07, 0.6, 'bandpass', 420),
+};
 const Snd = {
   ac: null,
   vol: 0.6,
@@ -3952,6 +4015,16 @@ const Snd = {
       this.noise(0.26, 420, 0.42, 0.5, 'lowpass', 80);
     } else this.tone(150 * p, 58, 0.09, 'sine', 0.3);
   },
+  /** A foot coming down, by what it comes down on. */
+  foot(on, v = 1) {
+    if (!this.ac || this.vol <= 0) return;
+    const now = this.ac.currentTime;
+    if (now - (this.at.foot || -1) < 0.05) return;
+    this.at.foot = now;
+    this.amp = v * rnd.r(0.8, 1.1);
+    (STEPS[on] || STEPS.dirt)(this, rnd.r(0.88, 1.14));
+    this.amp = 1;
+  },
   /** Air moving round a weapon: light blades hiss, great ones groan. */
   swing(w, big, near = true) {
     if (!this.ac || this.vol <= 0 || !near) return;
@@ -4049,6 +4122,9 @@ const ICONS = {
   gun: ['#M2.5 6.5h17l2 2v2.5h-9.3l-1.4 2.4H8.2L6.6 19H2.8L4.6 11H2.5z', 'M20 4.5l1.5-2M22 7h1.5'],
   staff: ['M6 21 15 9', '#M17.5 2.2a4.3 4.3 0 1 1 0 8.6 4.3 4.3 0 0 1 0-8.6z', 'M13 3l-1.5-1.5M22 11l1.5 1.5M12 8l-2 .5'],
   dodge: ['#M13.5 4.5 21.5 12l-8 7.5V15H9.8l2.4-3-2.4-3h3.7z', 'M2 8h5M3.5 12H8M2 16h5'],
+  slide: ['#M3 15h9.4l-2.6-3.2h4.4l6.8 5.1-6.8 5.1H9.8l2.6-3.2H3z', 'M3 4.5h18M7 8h6'],
+  dive: ['#M12 22 5.8 14.6h3.7V8h5v6.6h3.7z', 'M2.5 4.8c2.4-2.2 4.7-2.2 7 0s4.7 2.2 7 0 3.4-1.8 5-.8'],
+  rise: ['#M12 8 18.2 15.4h-3.7V22h-5v-6.6H5.8z', 'M2.5 4.8c2.4-2.2 4.7-2.2 7 0s4.7 2.2 7 0 3.4-1.8 5-.8'],
   jump: ['#M12 2.5 19 10h-4v5.5H9V10H5z', 'M5 19.5c4 2.4 10 2.4 14 0'],
   guard: ['#M12 2l8.5 3v6.2c0 5.2-3.6 9-8.5 10.8-4.9-1.8-8.5-5.6-8.5-10.8V5z'],
   breath: ['M3 9.5h9.5a3 3 0 1 0-2.8-4', 'M3 14h14.5a2.8 2.8 0 1 1-2.6 3.8', 'M5 18.5h5.5'],
@@ -6769,17 +6845,19 @@ const V3 = (p, i, x, y, z) => {
 };
 /** Length of ground covered by one full stride (two steps) at speed v. */
 const strideLen = v => 12 + 0.28 * Math.min(v, 190);
+/** The same for a step in any direction: sideways and backward steps are shorter and quicker. */
+const strideWay = (v, way) => strideLen(v) * (1 - 0.36 * Math.abs(Math.sin(way)) - 0.2 * Math.max(0, -Math.cos(way)));
 /** Walking and running over any stance. ph 0..1 is how far through the stride; the planted foot always moves exactly with the ground. */
 function gait(p, ph, v, way, ready, G = {}) {
   if (G.fn && v > 34) return G.fn(p, ph, v, way, ready, G);
   const u = clamp((v - 26) / 80, 0, 1),
     fast = clamp((v - 96) / 40, 0, 1),
-    C = strideLen(v),
+    C = strideWay(v, way),
     Dt = lerp(0.62, 0.36, Math.min(1, u * 1.15)),
     S = C * Dt,
     ca = Math.cos(way),
     sa = Math.sin(way),
-    H = lerp(1.4, 5.4, u) * (G.lift || 1),
+    H = (lerp(1.4, 5.2, u) + fast * 1.7) * (G.lift || 1),
     T2 = Math.PI * 2;
   const foot = (i0, q, side) => {
     q -= Math.floor(q);
@@ -6792,12 +6870,12 @@ function gait(p, ph, v, way, ready, G = {}) {
     } else {
       const k = (q - Dt) / (1 - Dt),
         e = k * k * (3 - 2 * k);
-      x = S * (-0.5 + e) + Math.sin(k * Math.PI) * u * 1.6;
+      x = S * (-0.5 + e) + Math.sin(k * Math.PI) * (u * 1.6 + fast * 1.2);
       z = Math.sin(Math.PI * Math.pow(k, 0.82)) * H;
-      a = lerp(lerp(46, 58, u), -16, Math.min(1, k * 1.05)) + Math.sin(k * Math.PI) * 26 * u;
+      a = lerp(lerp(46, 58, u), -16, Math.min(1, k * 1.05)) + Math.sin(k * Math.PI) * (26 * u + 14 * fast);
     }
     x -= u * 1.1;
-    const w = lerp(1.9, 1.5, u) * side * (G.wide || 1);
+    const w = (lerp(1.9, 1.5, u) + Math.abs(sa) * 1.7) * side * (G.wide || 1);
     p[i0] = x * ca;
     p[i0 + 1] = w + x * sa;
     p[i0 + 2] = z;
@@ -6811,15 +6889,15 @@ function gait(p, ph, v, way, ready, G = {}) {
   p[1] += Math.sin(ph * T2) * -0.35 * (1 - u) * (G.sway || 1);
   const A = lerp(7, 13, u) * ca;
   p[3] = p[3] * ready * 0.6 - c1 * A;
-  p[4] = lerp(p[4], lerp(3, 19, u) + fast * 11, 1 - ready * 0.45) * (ca > -0.2 ? 1 : 0.3) + (G.lean || 0);
+  p[4] = lerp(p[4], lerp(3, 17, u) + fast * 17, 1 - ready * 0.45) * (ca > -0.2 ? 1 : 0.3) + (G.lean || 0);
   p[5] = Math.sin(ph * T2) * 2 * (G.sway || 1) + sa * u * 9;
   p[6] = p[6] * ready + c1 * A * 1.9 * (1 - ready * 0.6);
-  p[8] += (G.nod || 0) - u * 3;
+  p[8] += (G.nod || 0) - u * 3 - fast * 9;
   // free arms swing against the legs; busy ones only ride along
   const k = 1 - ready;
   if (k > 0.01) {
-    const s = c1 * (G.arms || 1),
-      r = lerp(0.95, 0.6, u);
+    const s = c1 * (G.arms || 1) * (1 + fast * 0.22),
+      r = lerp(0.95, 0.6, u) - fast * 0.05;
     const arm = (i, q, sd) => {
       const f = q > 0 ? lerp(0.5, 0.95, u) * q : lerp(0.42, 0.86, u) * q,
         z = q > 0 ? -lerp(0.9, 0.42, u) : -lerp(0.9, 0.62, u);
@@ -7321,7 +7399,7 @@ const SHARDS = {
     n: 'Heron Shard',
     el: 'wind',
     d: 'Hollow bones and very good balance.',
-    pass: 'Jump twice and fall slowly.',
+    pass: 'Jump a third time, and fall slowly.',
     toll: 'Light: you are knocked back further.',
     beast: 1,
     m: [
@@ -14752,6 +14830,118 @@ const WILD = (() => {
   };
   const FACC = { ledger: 0x33427a, pirate: 0x8a2f3a, choir: 0x3f8f88, free: 0x2f7f80, beast: 0x7a6a50 };
 
+  /* ---------- lookouts ---------- */
+  /** What each island makes its lookout of: timber, floor, roof (kind and colour), flag, and one thing nobody else has up there. */
+  const WATCH = {
+    brinehook: { c: 0x7a5436, d: 0x9a7448, roof: 'sail', rc: 0x2f7f80, f: ['#c8452f', '#f0e6d0'] },
+    thistledown: { c: 0x8a6a44, d: 0xa8845a, roof: 'thatch', rc: 0xc9974a, f: ['#b5803a', '#e8c878'] },
+    tombola: { c: 0xb8453a, d: 0xe0c090, roof: 'stripe', rc: 0xc0304a, f: ['#2f7f80', '#f2c14e'],
+      x(g) {
+        for (let i = 0; i < 8; i++) oval(g, [0xf2c14e, 0x3f9a96, 0xe06a8a][i % 3], -30 + i * 8.6, -112 + Math.sin((i / 7) * Math.PI) * 6, 3, 3.4);
+      } },
+    lanternfen: { c: 0x5a4a3a, d: 0x7a6448, roof: 'cap', rc: 0xa0463c, f: ['#4f7050', '#8ab85a'],
+      over(g, x, y, now) {
+        lamp(g, x - 14, y - 92 + Math.sin(now * 1.3), 2.4, '#c9ffb0', 0.6 + 0.2 * Math.sin(now * 2.1));
+        lamp(g, x + 12, y - 94 + Math.sin(now * 1.1 + 2), 1.8, '#ffe08a', 0.55 + 0.2 * Math.sin(now * 1.7));
+      } },
+    cinderquay: { c: 0x4a4656, d: 0x5f5a68, m: 'metal', roof: 'metal', rc: 0x6b5f63, f: ['#8a3a22', '#e4572e'],
+      x(g) {
+        for (const x of [-32, 29]) for (let y = -110; y < -10; y += 25) F(g, 0x9a93a4, x, y, 3, 3);
+      } },
+    orchardback: { c: 0x7d5a3a, d: 0xa8845a, roof: 'leaf', rc: 0x6f9a4a, f: ['#c0304a', '#f0e6cc'],
+      x(g, r) {
+        for (const x of [-24, 18]) (F(g, 0x5a3b28, x, -138, 12, 8), oval(g, 0xc8452f, x + 3, -140, 3, 3), oval(g, 0xe06a4a, x + 8, -140, 3, 3));
+      } },
+    vireglass: { c: 0x9a7a5a, d: 0xc8a880, roof: 'glass', rc: 0x7fc8c0, f: ['#d890a8', '#f6d0dc'] },
+    hollowpine: { c: 0x6a4a34, d: 0x8a6a4a, roof: 'shingle', rc: 0x5a6a7a, snow: 1, f: ['#33547a', '#9fc8e0'],
+      over(g, x, y, now) {
+        lamp(g, x - 11, y - 93, 2.2, '#ffc46a', 0.62 + 0.08 * Math.sin(now * 7));
+        flutter(g, x + 16.5, y - 118, 15, 9, ['#33547a', '#9fc8e0'], now, 2, x);
+      } },
+    paperwick: { c: 0xd8cfb8, d: 0xb8ac90, roof: 'slate', rc: 0x4a5f8a, f: ['#1f2a4f', '#33427a'],
+      x(g) {
+        F(g, 0x26315a, -10, -112, 20, 14);
+        F(g, 0xf6f0dc, -8, -110, 16, 10);
+        for (let i = 0; i < 3; i++) F(g, 0x4a4a5a, -6, -108 + i * 3, 12, 1);
+      } },
+    kettledrum: { c: 0x8a6a44, d: 0xa8845a, roof: 'drum', rc: 0xd8b98a, f: ['#c98a2c', '#f2c14e'],
+      over(g, x, y, now) {
+        F(g, 0xc87a3c, x - 0.75, y - 126, 1.5, 12);
+        F(g, 0xf0a868, x - 0.75, y - 126, 0.5, 12);
+        if (hash2(Math.floor(now * 3), 7) > 0.86) VFX.star(g, x, y - 126, 6, 5, now * 9, 0.2, '#dff6ff');
+      } },
+    gloamharbour: { c: 0x3a3448, d: 0x4f4a5e, roof: 'torn', rc: 0x6a2f52, f: ['#1f1a28', '#4a3f6a'],
+      over(g, x, y, now) {
+        lamp(g, x + 12, y - 92 + Math.sin(now * 1.6) * 0.6, 2.2, '#c890ff', 0.55 + 0.15 * Math.sin(now * 3));
+        flutter(g, x + 16.5, y - 118, 15, 9, ['#1f1a28', '#4a3f6a'], now, 2, x);
+      } },
+    toll: { c: 0x2f6a68, d: 0x4f8f8a, roof: 'slate', rc: 0x3f9a90, f: ['#b08a2c', '#e0bc50'],
+      x(g) {
+        F(g, 0x2a2034, -1, -204, 2, 10);
+        shape(g, 0x9a7428, [-9, -178, -6, -194, 6, -194, 9, -178]);
+        F(g, 0xf2c14e, -6, -193, 3, 14);
+      } },
+  };
+  /** The roof over a lookout: eaves 101 units up, where a tall captain clears them. */
+  function top(g, K, r) {
+    const c = K.rc,
+      L = -204,
+      cut = (pts, f) => {
+        g.save();
+        g.beginPath();
+        pts.forEach((v, i) => i % 2 || g[i ? 'lineTo' : 'moveTo'](v, pts[i + 1]));
+        g.clip();
+        f();
+        g.restore();
+      };
+    if (K.roof === 'sail' || K.roof === 'torn') {
+      const P = [-46, L + 2, 0, L - 30, 46, L + 2, 36, L + 6, 21, L + 2, 6, L + 7, -8, L + 2, -22, L + 7, -35, L + 2];
+      shape(g, shade(c, -0.42), P.map((v, i) => (i % 2 ? v + 3 : v * 1.02)));
+      cut(P, () => {
+        F(g, c, -48, L - 32, 96, 42);
+        glow(g, 0.16, -48, L - 32, 44, 42);
+        dim(g, 0.2, 14, L - 32, 40, 42);
+        for (const x of [-30, -14, 14, 30]) wire(g, shade(c, -0.24), 1.6, 0, L - 30, x * 1.5, L + 8);
+        if (K.roof === 'torn') for (const [x, y] of [[-20, -8], [16, -4], [26, 2]]) oval(g, shade(c, -0.6), x, L + y, 5, 3);
+      });
+    } else if (K.roof === 'cap') {
+      oval(g, shade(c, -0.5), 0, L - 4, 46, 20);
+      cut([-60, L - 40, 60, L - 40, 60, L + 3, -60, L + 3], () => {
+        oval(g, c, 0, L, 45, 27);
+        oval(g, shade(c, 0.2), -12, L - 10, 24, 11);
+        for (const [x, y, q] of [[-28, -6, 5], [-8, -18, 4], [14, -9, 6], [31, -3, 4], [-15, -4, 3]]) oval(g, 0xf0e0c0, x, L + y, q, q * 0.66);
+      });
+      F(g, 0xe0c8a0, -40, L + 1, 80, 4);
+      for (let x = -38; x < 40; x += 5) F(g, 0xb89a74, x, L + 1, 1.4, 4);
+    } else if (K.roof === 'drum') {
+      F(g, 0x5a3f24, -40, L - 12, 80, 18);
+      F(g, 0x8a6238, -40, L - 12, 60, 18);
+      F(g, 0xb58a50, -38, L - 12, 14, 18);
+      for (let i = 0; i < 8; i++) wire(g, 0xf0e0c0, 1.6, -38 + i * 10, L - 11, -33 + i * 10, L + 5, -28 + i * 10, L - 11);
+      oval(g, 0x8a6238, 0, L - 13, 41, 10);
+      oval(g, c, 0, L - 14, 39, 8.6);
+      oval(g, shade(c, 0.16), -6, L - 16, 24, 4.6);
+    } else {
+      // a hipped roof in whatever they roof things with
+      const P = [-46, L + 3, -26, L - 27, 26, L - 27, 46, L + 3],
+        mat = { leaf: 'thatch' }[K.roof] || K.roof;
+      shape(g, shade(c, -0.55), P.map((v, i) => (i % 2 ? v + (v > L ? 3 : -2) : v * 1.03)));
+      cut(P, () => {
+        clad(g, mat, c, -50, L - 30, 100, 36);
+        glow(g, 0.12, -50, L - 30, 40, 36);
+        dim(g, 0.24, 18, L - 30, 34, 36);
+      });
+      if (K.roof === 'leaf') for (let i = 0; i < 26; i++) oval(g, shade(c, r.pick([-0.2, 0, 0.16, 0.26])), r.r(-42, 42), L + r.r(-24, 4), r.r(3, 7), r.r(2, 4));
+      F(g, shade(c, 0.26), -26, L - 28, 52, 2.4);
+      F(g, shade(K.c, -0.3), -45, L + 3, 90, 3);
+      if (K.snow) {
+        shape(g, 0xf4f9ff, [-40, L - 6, -27, L - 30, 27, L - 30, 40, L - 6, 30, L - 10, 20, L - 5, 8, L - 11, -6, L - 6, -18, L - 11, -30, L - 5]);
+        shape(g, 0xcfdfee, [8, L - 11, 20, L - 5, 30, L - 10, 40, L - 6, 27, L - 30, 14, L - 30]);
+        for (let i = 0; i < 9; i++) F(g, 0xdff0ff, -42 + i * 10, L + 5, 1.6, 4 + ((i * 7) % 5));
+      }
+    }
+  }
+
   const T_ = {
     rock: {
       r: 9,
@@ -14927,34 +15117,54 @@ const WILD = (() => {
       },
     },
     /** Somebody up a ladder with a spyglass, most of the time. */
+    /** A tower with a ladder that can be climbed. Every island builds its own. */
     lookout: {
       hw: 17,
       dep: 12,
-      art: () =>
-        th('lookout', 50, 104, 4, g => {
-          const c = 0x7a5436;
-          for (const [a, b] of [[-26, -20], [26, 20]]) limb(g, shade(c, -0.24), a * 0.8, -12, b * 0.8, -116, 6, 5);
-          for (const [a, b] of [[-32, -24], [32, 24]]) limb(g, c, a, 0, b, -112, 7, 6);
-          for (const p of [[-30, -18, 27, -60], [30, -18, -27, -60], [-28, -62, 25, -106], [28, -62, -25, -106]]) (wire(g, 0x3a2418, 5, ...p), wire(g, 0x8a6240, 2.6, ...p));
-          // a floor, a rail, a roof made out of somebody's sail
-          clad(g, 'plank', 0x8a6240, -36, -120, 72, 11);
-          F(g, 0xb58a5a, -36, -120, 72, 2);
-          for (const x of [-34, -12, 10, 31]) F(g, 0x5a3b28, x, -142, 4, 23);
-          F(g, 0x7a5436, -36, -144, 72, 4);
-          F(g, 0x7a5436, -36, -132, 72, 2);
-          for (const x of [-33, 30]) F(g, 0x5a3b28, x, -182, 4, 40);
-          shape(g, 0x8a4438, [-44, -174, 0, -202, 44, -174, 34, -170, 20, -174, 6, -169, -8, -174, -22, -169, -34, -174]);
-          shape(g, 0xb5604a, [-44, -174, 0, -202, 8, -174, -8, -175, -22, -170, -34, -175]);
+      act: 'climb',
+      h: 64, // how high the floor is, in world units
+      art: q =>
+        th('lookout|' + (WATCH[q.isl] ? q.isl : ''), 56, 126, 4, g => {
+          const K = WATCH[q.isl] || WATCH.brinehook,
+            c = K.c,
+            r = R_('watch' + q.isl),
+            far = shade(c, -0.3);
+          for (const [a, b] of [[-26, -20], [26, 20]]) limb(g, far, a * 0.8, -12, b * 0.8, -126, 6, 5);
+          for (const w of [[-22, -20, 19, -66], [22, -20, -19, -66]]) wire(g, shade(c, -0.44), 3, ...w);
+          for (const [a, b] of [[-32, -25], [32, 25]]) limb(g, c, a, 0, b, -122, 7, 6);
+          for (const w of [[-30, -18, 27, -64], [30, -18, -27, -64], [-28, -66, 25, -112], [28, -66, -25, -112]]) (wire(g, shade(c, -0.5), 5, ...w), wire(g, shade(c, 0.12), 2.6, ...w));
+          // the floor, seen a little from above, and the rail at the back of it
+          for (const x of [-34, -18, -2, 14, 31]) F(g, shade(c, -0.36), x, -156, 4, 26);
+          F(g, shade(c, -0.2), -36, -158, 72, 4);
+          F(g, shade(c, -0.3), -36, -145, 72, 2);
+          clad(g, K.m || 'plank', K.d, -36, -134, 72, 17);
+          dim(g, 0.2, -36, -134, 72, 3);
+          F(g, shade(K.d, 0.24), -36, -128, 72, 1.6);
+          F(g, shade(K.d, -0.5), -36, -118, 72, 2);
+          for (const x of [-33, 30]) (F(g, far, x, -206, 4, 76), F(g, shade(c, 0.1), x, -206, 1.4, 76));
+          if (K.x) K.x(g, r, c);
+          top(g, K, r);
           // the ladder
-          for (const x of [-8, 6]) (F(g, 0x5a3b28, x, -118, 3, 119), F(g, 0xa87848, x, -118, 1, 119));
-          for (let y = -112; y < 0; y += 11) F(g, 0xa87848, -8, y, 16, 3);
-          // a bell for when it matters
-          F(g, 0x3a2418, 22, -172, 2, 6);
-          shape(g, 0xb98a3c, [18, -158, 20, -166, 26, -166, 28, -158]);
-          F(g, 0xf2c14e, 20, -165, 2, 6);
+          for (const x of [-9, 6]) (F(g, shade(c, -0.44), x, -128, 3.4, 129), F(g, shade(c, 0.26), x, -128, 1.2, 129));
+          for (let y = -122; y < 0; y += 11) (F(g, shade(c, 0.26), -8, y, 16, 2), F(g, shade(c, -0.4), -8, y + 2, 16, 1.4));
         }),
-      over(g, x, y, now) {
-        flutter(g, x + 16.5, y - 95, 15, 9, ['#1f1a28', '#3a3448'], now, 2, x);
+      /** The near rail: whoever is up there stands behind it. */
+      front(g, x, y, q) {
+        const s = th('lookrail|' + (WATCH[q.isl] ? q.isl : ''), 40, 82, -56, h => {
+          const c = (WATCH[q.isl] || WATCH.brinehook).c;
+          for (const w of [[-36, -10], [10, 36]]) {
+            F(h, shade(c, -0.2), w[0], -147, w[1] - w[0], 4);
+            F(h, shade(c, 0.24), w[0], -147, w[1] - w[0], 1.4);
+            F(h, shade(c, -0.3), w[0], -135, w[1] - w[0], 2);
+          }
+          for (const a of [-36, -12, 9, 32]) (F(h, shade(c, -0.36), a, -146, 4, 26), F(h, shade(c, 0.14), a, -146, 1.4, 26));
+        });
+        g.drawImage(s.c, x + s.ox, y + s.oy, s.w, s.h);
+      },
+      over(g, x, y, now, q) {
+        const K = WATCH[q.isl] || WATCH.brinehook;
+        if (K.over) K.over(g, x, y, now, q);
+        else flutter(g, x + (K.fx || 16.5), y - (K.fy || 118), 15, 9, K.f || ['#1f1a28', '#3a3448'], now, 2, x);
       },
     },
     lamp: {
@@ -18879,6 +19089,7 @@ function* raising(seed) {
     raise(ISL[i], i);
     yield;
   }
+  ALOFT.sow(z, seed);
   WORLD = z;
   return z;
 }
@@ -21289,18 +21500,49 @@ const VFX = (() => {
     if (R.sight && R.sight.k === 'reef' && rnd() < 0.8) part(R.sight.x + rnd.r(-14, 14), R.sight.y + rnd.r(-9, 9), 0, { vz: 20, c: '#e4f6f2', l: 0.5 });
   }
   /** Dust from feet that have just been put down. */
+  const GRIT = { sand: '#efe0b4', grass: '#b9b58a', dirt: '#d9c8a4', ash: '#8a8088', snow: '#ffffff', ice: '#ffffff', stone: '#cfc4b0', wood: '#d8c4a0', glass: '#f0dcc0', hot: '#ff8f36' };
+  /** What the ground is made of here, for the ear and for the dust. */
+  function under(x, y) {
+    const z = R.z,
+      t = typeAt(z, x, y);
+    if (t <= T.SHAL && z.kind === 'world') return 'water';
+    if (t === T.DOCK) return 'wood';
+    if (t === T.SAND) return 'sand';
+    if (t === T.ICE) return 'ice';
+    if (t === T.LAVA) return 'hot';
+    if (t === T.FIELD || t === T.PATH) return 'dirt';
+    if (t === T.GND) return { hollowpine: 'snow', cinderquay: 'ash', vireglass: 'glass', kettledrum: 'dirt' }[ISL[(z.is && z.is[(y >> 4) * z.w + (x >> 4)]) - 1]] || 'grass';
+    return z.kind === 'room' || z.kind === 'deck' ? 'wood' : 'stone';
+  }
+  /** Heels or a hip dragging along the ground. */
+  function slip(e, v) {
+    const a = Math.atan2(e.vy || e.my || 0, e.vx || e.mx || 0),
+      c = GRIT[under(e.x, e.y)] || GRIT.stone;
+    part(e.x + Math.cos(a) * 6 + rnd.r(-2, 2), e.y + Math.sin(a) * 5, 0.6, { k: 2, vx: Math.cos(a) * v * 0.3 + rnd.r(-14, 14), vy: Math.sin(a) * v * 0.2 + rnd.r(-8, 8), vz: rnd.r(10, 34), c, l: 0.4, s: 3, dr: 3.4 });
+  }
+  /** Water thrown up: n 1 for a step in, 3 for a fall. */
+  function splash(x, y, n = 1) {
+    for (let i = 0; i < 6 + n * 5; i++) part(x + rnd.r(-5, 5), y + rnd.r(-2, 2), 1, { vx: rnd.r(-34, 34) * (0.6 + n * 0.3), vy: rnd.r(-14, 14), vz: rnd.r(50, 90) * (0.6 + n * 0.26), g: 260, c: i % 3 ? '#e4f6f2' : '#9fd8e6', l: 0.6, s: 1.8 });
+    for (let i = 0; i < n; i++) add({ k: 'ring', x, y, r: 14 + i * 9, dur: 0.4 + i * 0.12, c: '#d8f6f2' });
+  }
   function footfall(e, hard) {
-    const t = typeAt(R.z, e.x, e.y);
-    if (e.kind === 'player') Snd.play(t <= 1 ? 'wade' : 'step');
-    if (t <= 1) {
+    const u = under(e.x, e.y);
+    if (e.kind === 'player') Snd.foot(u, hard ? 1.25 : 0.85);
+    if (u === 'water') {
       for (let i = 0; i < 3; i++) part(e.x + rnd.r(-3, 3), e.y, 1, { vx: rnd.r(-20, 20), vz: rnd.r(20, 55), g: 200, c: '#e4f6f2', l: 0.3, s: 1.5 });
       R.fx.length < 50 && ring(e.x, e.y, 9, '#d8f6f2', 0.4);
       return;
     }
-    const c = { [T.GND]: '#b9b58a', [T.SAND]: '#efe0b4', [T.PATH]: '#d9c8a4', [T.LAVA]: '#ff8f36', [T.ICE]: '#ffffff', [T.FIELD]: '#9a7350' }[t] || '#cfc4b0';
-    part(e.x - e.f * 3, e.y, 0.5, { k: 2, vx: -e.f * rnd.r(6, 16), vz: rnd.r(6, 14), c, l: 0.35, s: hard ? 3.4 : 2.2, dr: 3 });
+    const c = GRIT[u] || GRIT.stone,
+      a = e.an ? e.an.th : e.f > 0 ? 0 : Math.PI,
+      bx = -Math.cos(a),
+      by = -Math.sin(a) * 0.6;
+    // boards and flagstones give up very little dust, loose ground a good deal
+    if ((u === 'wood' || u === 'stone' || u === 'ice') && !hard) return;
+    part(e.x + bx * 3, e.y + by * 2, 0.5, { k: 2, vx: bx * rnd.r(6, 16), vy: by * rnd.r(6, 16), vz: rnd.r(6, 14), c, l: 0.35, s: hard ? 3.4 : 2.2, dr: 3 });
+    if (hard && (u === 'sand' || u === 'snow' || u === 'grass' || u === 'ash')) for (let i = 0; i < 2; i++) part(e.x + bx * 2, e.y, 1, { vx: bx * rnd.r(16, 46) + rnd.r(-8, 8), vy: by * rnd.r(10, 30), vz: rnd.r(26, 58), g: 240, c: u === 'grass' ? '#7f9a56' : c, l: 0.36, s: 1.2 });
   }
-  return { BITS, dot, part, burst, dust, streaks, stepParts, drawParts, disc, decal, drawDecals, add, ring, stepFx, drawFx, star, crescent, lens, bolt, follow, drawTrail, hit, block, parry, drawWarn, drawGlint, drawHaz, ambient, footfall, melee };
+  return { BITS, dot, part, burst, dust, streaks, stepParts, drawParts, disc, decal, drawDecals, add, ring, stepFx, drawFx, star, crescent, lens, bolt, follow, drawTrail, hit, block, parry, drawWarn, drawGlint, drawHaz, ambient, footfall, melee, slip, splash, under };
 })();
 </script>
     <script>/* PROTOTYPE - NOT FOR PRODUCTION
@@ -21338,6 +21580,7 @@ const R = {
   comboT: 0,
   set: null,
   habit: { dodge: 0, guard: 0 },
+  look: { x: 0, y: 0 }, // where the eyes go from the top of something
   wxAmt: 0,
 };
 /** Do something after `s` seconds of play. Unlike setTimeout it waits while the game is paused. */
@@ -22270,6 +22513,7 @@ function strike(a, v, m, sx, sy, isShot) {
     if (pl) perfect(v);
     return false;
   }
+  if (v.st === 'slide' && isShot) return false; // it went over your head
   if (v.buff && v.buff.iron && isShot) return 'reflect';
   if (v.st === 'guard' && Math.abs(angDiff(v.aim, dir + Math.PI)) < (pl ? 1.9 : 1.25)) return guarded(a, v, m, dir, isShot);
   let d = powOf(a, m) * rnd.r(0.93, 1.07);
@@ -22541,7 +22785,7 @@ function die(v, a, m, dir) {
   if (a.team === 'player' && !v.noxp) onKill(v, m);
 }
 /** Bodies ease apart so nobody stands inside anybody. Heavier ones give less ground. */
-const LOOSE = new Set(['leaping', 'charging', 'dodge', 'knock', 'air', 'dead', 'plunge', 'exec', 'held']);
+const LOOSE = new Set(['leaping', 'charging', 'dodge', 'slide', 'tumble', 'climb', 'perch', 'knock', 'air', 'dead', 'plunge', 'exec', 'held']);
 function separate(dt) {
   const L = [];
   for (const e of R.ents) if (!e.dead && !e.gone && !e.hidden && e.z < 14 && !LOOSE.has(e.st) && (e.kind !== 'thing' || e.solid)) L.push(e);
@@ -22775,7 +23019,7 @@ function updFighter(e, dt) {
   if (e.st === 'held' || e.st === 'exec') return;
   // gravity
   const fl = e.kind === 'player' && G.shard === 'heron' && e.vz < 0 ? 0.45 : 1;
-  if (e.z > 0 || e.vz > 0) {
+  if (!e.cl && (e.z > 0 || e.vz > 0)) {
     e.vz -= TUNE.gravity * fl * dt;
     e.z += e.vz * dt;
     if (e.z <= 0) {
@@ -22786,7 +23030,7 @@ function updFighter(e, dt) {
     }
   }
   // momentum
-  const f = Math.exp(-(e.z > 0 ? 2.4 : e.st === 'dodge' ? 2 : e.st === 'knock' || e.dead ? 5 : 8.5) * dt);
+  const f = Math.exp(-(e.z > 0 ? 2.4 : e.st === 'dodge' ? 2 : e.st === 'slide' ? 1.7 : e.st === 'tumble' ? 1.2 : e.st === 'knock' || e.dead ? 5 : 8.5) * dt);
   if (Math.abs(e.vx) + Math.abs(e.vy) > 2) {
     const T_ = e.st === 'atk' && e.z <= 0 && e.mv && e.mv.k !== 'through' ? e.mTgt : null;
     if (T_ && !T_.dead && T_.z < 14) {
@@ -22896,7 +23140,17 @@ function updFighter(e, dt) {
       if (e.t > 0.26) e.st = 'idle';
       break;
     case 'land':
-      if (e.t > 0.12) e.st = 'idle';
+      if (e.t > (e.lnd ? LAND_T[e.lnd] : 0.12)) e.st = 'idle';
+      break;
+    case 'tumble':
+      if (e.t > e.dgT) {
+        e.st = 'idle';
+        e.t = 0;
+        // out of the roll at a run
+        e.mx = e.vx;
+        e.my = e.vy / 0.85;
+        e.vx = e.vy = 0;
+      }
       break;
     case 'knock':
       if (e.z <= 0 && e.t > 0.5) {
@@ -22972,17 +23226,7 @@ function landed(e, v) {
     if (e.kind === 'player') shake(2);
     return;
   }
-  if (e.kind === 'player') {
-    if (v < -150) {
-      Snd.play('land');
-      VFX.dust(e.x, e.y, 5, 44);
-    }
-    if (e.st === 'idle') {
-      e.st = 'land';
-      e.t = 0;
-    }
-    e.jumps = 0;
-  }
+  if (e.kind === 'player') touchDown(e, v);
 }
 
 /* ---------- projectiles, blasts, rings and lingering ground ---------- */
@@ -23675,6 +23919,7 @@ function foeAlert(e, t) {
   for (const q of R.ents) if (q.kind === 'foe' && q.team === e.team && !q.alert && dist(q, e) < 110) (q.alert = 1), (q.think = rnd.r(0.4, 1.2));
 }
 function aiFoe(e, dt) {
+  if (e.teach) return; // js/lessons.js has them
   if (e.fx.stun > 0 || (R.hush > 0 && e.team !== 'player')) return;
   // a whirl or a flurry chases its target
   if (e.st === 'atk' && e.fired && e.mv && e.mv.run && e.mtN < e.mv.mt[0] && e.mTgt) {
@@ -32170,6 +32415,440 @@ const GLOAT = {
 };
 </script>
     <script>/* PROTOTYPE - NOT FOR PRODUCTION
+   Saltwake motion: what gives a body weight. Speed carries over from one pose into the next, hips lean into
+   starts, stops and bends, cloth and hair swing past and settle, heads turn to what matters; and the poses
+   for getting about: second jump, slide, side step, springs, landings, braking, climbing, diving. */
+'use strict';
+const MOTION = (() => {
+  const DEG = Math.PI / 180,
+    DIRS = [9, 13, 17, 20], // hands and weapons: directions, three numbers each
+    PLAIN = [0, 1, 2, 3, 4, 5, 6, 7, 8, 12, 16, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 37];
+  // how much speed a part may keep when it is already where it should be: enough to follow through, never to flail
+  const LOOSE = new Float32Array(PL).fill(26);
+  for (const i of [3, 4, 5, 6, 7, 8, 26, 30, 31, 32, 33]) LOOSE[i] = 150;
+  for (const i of [12, 16, 35, 37]) LOOSE[i] = 1.6;
+  const turnOf = a => a - 360 * Math.round(a / 360),
+    A = [0, 0, 0],
+    B = [0, 0, 0],
+    C = [0, 0, 0];
+  const unit = (o, p, i) => {
+    const l = Math.hypot(p[i], p[i + 1], p[i + 2]) || 1;
+    o[0] = p[i] / l;
+    o[1] = p[i + 1] / l;
+    o[2] = p[i + 2] / l;
+    return o;
+  };
+  const between = (a, b) => Math.acos(clamp(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], -1, 1));
+  /** Offset left after t seconds of a curve that starts x away moving at v and comes to rest after T. */
+  function rest(x, v, T, t) {
+    if (t >= T) return 0;
+    const T2 = T * T,
+      a = (-8 * v * T - 20 * x) / T2,
+      A5 = -(a * T2 + 6 * v * T + 12 * x) / (2 * T2 * T2 * T),
+      A4 = (3 * a * T2 + 16 * v * T + 30 * x) / (2 * T2 * T2),
+      A3 = -(3 * a * T2 + 12 * v * T + 20 * x) / (2 * T2 * T);
+    return ((((A5 * t + A4) * t + A3) * t + a / 2) * t + v) * t + x;
+  }
+  const tame = (c, k, x, v, T, loose) => {
+    if (x * v < 0) T = Math.max(0.03, Math.min(T, (5 * Math.abs(x)) / Math.abs(v)));
+    else v = Math.sign(v) * Math.min(Math.abs(v), (2.2 * Math.abs(x)) / T + loose);
+    c.x[k] = x;
+    c.v[k] = v;
+    c.T[k] = T;
+  };
+  /** A new pose begins. Remember how far the body still is from it, and how fast every part was moving. */
+  function carry(an, to, T) {
+    const c = an.c || (an.c = { x: new Float32Array(PL), v: new Float32Array(PL), T: new Float32Array(PL), ax: new Float32Array(12), t: 0, len: 0 });
+    const p = an.p,
+      q = an.q,
+      dt = Math.max(0.008, an.qd);
+    c.t = 0;
+    c.len = T;
+    for (const i of PLAIN) {
+      let x = p[i] - to[i],
+        v = p[i] - q[i];
+      if (i > 30 && i < 34) (x = turnOf(x)), (v = turnOf(v));
+      tame(c, i, x, v / dt, T, LOOSE[i]);
+    }
+    for (let j = 0; j < 4; j++) {
+      const i = DIRS[j],
+        n = unit(A, to, i),
+        o = unit(B, p, i),
+        x = between(n, o);
+      // the axis that swings the new direction back onto the old one
+      let k0 = n[1] * o[2] - n[2] * o[1],
+        k1 = n[2] * o[0] - n[0] * o[2],
+        k2 = n[0] * o[1] - n[1] * o[0],
+        l = Math.hypot(k0, k1, k2);
+      if (l < 0.001) (k0 = 0), (k1 = 0), (k2 = l = 1);
+      c.ax[j * 3] = k0 / l;
+      c.ax[j * 3 + 1] = k1 / l;
+      c.ax[j * 3 + 2] = k2 / l;
+      tame(c, i, x, (x - between(n, unit(C, q, i))) / dt, T, 3);
+    }
+  }
+  /** Write this moment's pose: the target, plus whatever is left of where the body was coming from. */
+  function settle(an, to, dt) {
+    const p = an.p,
+      c = an.c;
+    if (dt > 0) {
+      an.q.set(p);
+      an.qd = dt;
+    }
+    p.set(to);
+    if (!c || c.len <= 0) return;
+    c.t += dt;
+    if (c.t >= c.len) return void (c.len = 0);
+    for (const i of PLAIN) if (c.x[i] || c.v[i]) p[i] += rest(c.x[i], c.v[i], c.T[i], c.t);
+    for (let j = 0; j < 4; j++) {
+      const i = DIRS[j],
+        a = rest(c.x[i], c.v[i], c.T[i], c.t);
+      if (!a) continue;
+      const n = unit(A, to, i),
+        x = c.ax[j * 3],
+        y = c.ax[j * 3 + 1],
+        z = c.ax[j * 3 + 2],
+        s = Math.sin(a),
+        k = Math.cos(a),
+        d = (n[0] * x + n[1] * y + n[2] * z) * (1 - k);
+      p[i] = n[0] * k + (y * n[2] - z * n[1]) * s + x * d;
+      p[i + 1] = n[1] * k + (z * n[0] - x * n[2]) * s + y * d;
+      p[i + 2] = n[2] * k + (x * n[1] - y * n[0]) * s + z * d;
+    }
+  }
+  /** The body turned past the viewer and the weapon goes to the other hand: the same body, described from the other side. */
+  function mirror(p) {
+    p[1] = -p[1];
+    p[3] = -p[3];
+    p[5] = -p[5];
+    p[6] = -p[6];
+    p[7] = -p[7];
+    p[18] = -p[18];
+    p[21] = -p[21];
+    p[31] = -p[31];
+    p[33] = -p[33];
+    for (let i = 0; i < 4; i++) {
+      let t = p[9 + i];
+      p[9 + i] = p[13 + i];
+      p[13 + i] = t;
+      t = p[23 + i];
+      p[23 + i] = p[27 + i];
+      p[27 + i] = t;
+    }
+    p[10] = -p[10];
+    p[14] = -p[14];
+    p[24] = -p[24];
+    p[28] = -p[28];
+  }
+
+  /* ---------- weight ---------- */
+  /** Lean the way the body is being pushed: forward into a start, back from a stop, inward on a bend. `w` is how much it applies. */
+  function lean(an, p, dt, w, big) {
+    if (dt <= 0.0005) return;
+    const k = Math.min(1, dt * 22),
+      ox = an.ux || 0,
+      oy = an.uy || 0;
+    an.ux = ox + (clamp(an.dx / dt, -420, 420) - ox) * k;
+    an.uy = oy + (clamp((an.dy * 1.35) / dt, -420, 420) - oy) * k;
+    const j = Math.min(1, dt * 11);
+    an.ax = (an.ax || 0) + ((an.ux - ox) / dt - (an.ax || 0)) * j;
+    an.ay = (an.ay || 0) + ((an.uy - oy) / dt - (an.ay || 0)) * j;
+    an.lw = (an.lw || 0) + (w - (an.lw || 0)) * Math.min(1, dt * 12);
+    if (an.lw < 0.02) return;
+    const c = Math.cos(an.th),
+      s = Math.sin(an.th),
+      f = (an.ax * c + an.ay * s) * an.lw * big,
+      r = (an.ay * c - an.ax * s) * an.mir * an.lw * big;
+    p[4] += clamp(f * 0.0155, -15, 13);
+    p[5] += clamp(r * 0.019, -17, 17);
+    p[0] += clamp(f * 0.0011, -1.3, 0.9);
+    p[1] += clamp(r * 0.0016, -1.4, 1.4);
+    p[2] -= Math.min(1.5, (Math.abs(r) + Math.abs(f) * 0.6) * 0.0012);
+    p[8] -= clamp(f * 0.006, -5, 6);
+  }
+  /** Cloth and hair are on springs: they lag, swing past, and settle. */
+  function swing(an, tx, ty, tz, dt) {
+    const g = an.g,
+      v = an.gv || (an.gv = [0, 0, 0]),
+      n = Math.max(1, Math.ceil(dt / 0.024)),
+      h = Math.min(dt, 0.12) / n;
+    for (let k = 0; k < n; k++) {
+      v[0] += ((tx - g[0]) * 190 - v[0] * 13) * h;
+      v[1] += ((ty - g[1]) * 190 - v[1] * 13) * h;
+      v[2] += ((tz - g[2]) * 190 - v[2] * 15) * h;
+      g[0] += v[0] * h;
+      g[1] += v[1] * h;
+      g[2] += v[2] * h;
+    }
+  }
+
+  /* ---------- eyes ---------- */
+  /** What somebody would be looking at. Chosen now and then, not every frame. */
+  function watch(an, e) {
+    if (R.t < (an.wt || 0) && !(an.wo && (an.wo.dead || an.wo.gone))) return an.wo;
+    const p = R.p;
+    an.wt = R.t + 0.25;
+    an.wo = null;
+    if (!p) return null;
+    if (e.kind === 'player') {
+      if (e.lock) return (an.wo = e.lock);
+      const t = R.tgt && !R.tgt.dead && !R.tgt.gone && dist(e, R.tgt) < 190 ? R.tgt : R.foeC;
+      if (t && !t.dead && !t.gone) return (an.wo = t);
+      const n = R.near && (R.near.e || R.near.q);
+      if (n && isFinite(n.x) && isFinite(n.y)) an.wo = n;
+      return an.wo;
+    }
+    if (e.kind === 'boss' || e.alert) return (an.wo = e.tgt && !e.tgt.dead ? e.tgt : p);
+    // people notice you, hold your eye for a moment, and go back to what they were doing
+    const d = dist(e, p),
+      h = ((e.id || 0) * 0.37) % 1;
+    if (d < 74 && !p.dead) {
+      an.wt = R.t + 1.4 + h * 2.4;
+      if ((an.wn = (an.wn | 0) + 1) % 3) an.wo = p;
+    }
+    return an.wo;
+  }
+  /** The head leads: it is already looking round the corner while the hips are still coming. `q` is the turn still to make. */
+  function gaze(an, e, p, dt, q, w) {
+    let a = 0;
+    if (w > 0) {
+      const t = watch(an, e);
+      if (t) {
+        let d = PUP.ground(t.x - e.x, t.y - e.y) - an.th;
+        d -= Math.PI * 2 * Math.round(d / (Math.PI * 2));
+        if (Math.abs(d) < 2 && Math.hypot(t.x - e.x, t.y - e.y) > 9) a = clamp((d * an.mir) / DEG, -62, 62) * 0.86;
+      }
+      a = clamp(a + clamp(((q * an.mir) / DEG) * 0.5, -36, 36), -66, 66);
+    }
+    an.hd = (an.hd || 0) + (a * w - (an.hd || 0)) * Math.min(1, dt * 9);
+    if (Math.abs(an.hd) > 0.3) {
+      p[7] = clamp(p[7] * (1 - Math.min(0.7, Math.abs(an.hd) / 60)) + an.hd, -74, 74);
+      p[6] += an.hd * 0.16; // the shoulders follow a little
+    }
+  }
+  /* ---------- carrying steel ---------- */
+  /** How each fighter goes about with the weapon out, against an easy walk. */
+  const PACE = {
+    blade: { lift: 1.1, lean: 3, bob: 0.95, sway: 0.9, wide: 1 },
+    heavy: { lift: 0.86, lean: 6, bob: 1.5, sway: 1.9, wide: 1.28 },
+    spear: { lift: 0.94, lean: 8, bob: 0.55, sway: 0.7, wide: 1 },
+    fists: { lift: 1.3, lean: 4, bob: 1.25, sway: 1, wide: 1.14 },
+    gun: { lift: 1.04, lean: -2, bob: 1, sway: 1.7, wide: 0.95 },
+  };
+  /** Where the weapon goes at a run: trailing, over the shoulder, levelled at the hip, muzzle to the sky. */
+  const RUN_UP = {
+    blade: { R: [150, -30, 0.86], W: [166, 0], g: 0 },
+    heavy: { R: [36, -4, 0.52], W: [168, 38], g: 0 },
+    spear: { R: [108, -54, 0.6], W: [-2, 6], g: 1, go: 7 },
+    fists: { g: 0 },
+    gun: { R: [20, 2, 0.52], W: [6, 64], O: [-160, -14], g: 0 },
+  };
+  /** The bearing of this body with its weapon as far out as it is. */
+  function paced(an, sty) {
+    const P = PACE[sty],
+      G = an.G;
+    if (!P || an.rdy < 0.02) return G;
+    const o = an.gp || (an.gp = Object.assign({}, G)),
+      k = an.rdy;
+    o.arms = G.arms;
+    o.nod = G.nod;
+    o.len = G.len;
+    o.fn = G.fn;
+    o.lift = G.lift * lerp(1, P.lift, k);
+    o.bob = G.bob * lerp(1, P.bob, k);
+    o.sway = G.sway * lerp(1, P.sway, k);
+    o.wide = G.wide * lerp(1, P.wide, k);
+    o.lean = G.lean + P.lean * k;
+    return o;
+  }
+  const gb = new Float32Array(PL);
+  /** Running with steel in hand is not running on guard: blend `p` toward the running carry. */
+  function runArms(an, p, rel, sty, v, w, dt, G) {
+    const t = RUN_UP[sty] ? an.rdy * w * clamp((v - 74) / 34, 0, 1) : 0;
+    an.ra = (an.ra || 0) + (t - (an.ra || 0)) * Math.min(1, dt * 9);
+    if (an.ra < 0.02) return;
+    gb.set(rel);
+    gait(gb, an.ph, v, an.way, 0, G);
+    const c = Math.cos(an.ph * Math.PI * 2);
+    POSE(gb, RUN_UP[sty]);
+    if (sty !== 'fists') {
+      gb[11] += c * 0.12;
+      gb[19] += c * 0.07;
+    }
+    lerpP(p, p, gb, an.ra);
+  }
+  return { carry, settle, mirror, lean, swing, gaze, rest, paced, runArms };
+})();
+
+/* ---------- poses for getting about ---------- */
+{
+  /** The same keys with left and right changed over: legs and empty arms, not the weapon. */
+  const other = k =>
+    k.map(([t, o, e]) => {
+      const q = Object.assign({}, o),
+        fl = v => v && [v[0], -v[1], ...v.slice(2)],
+        ar = v => v && [-v[0], ...v.slice(1)];
+      if (o.a || o.b) (q.a = fl(o.b)), (q.b = fl(o.a));
+      if (o.R || o.L) (q.R = ar(o.L)), (q.L = ar(o.R));
+      if (o.t) q.t = [o.t[0], -(o.t[1] || 0), -(o.t[2] || 0)];
+      if (o.r) q.r = [o.r[0], -o.r[1], o.r[2]];
+      for (const s of ['a', 'b', 'R', 'L']) if (!q[s]) delete q[s];
+      return e === undefined ? [t, q] : [t, q, e];
+    });
+  const TUCK = { r: [0, 0, 0], t: [58, 0, 0], h: [0, 46], R: [16, -44, 0.6], L: [-16, -44, 0.6], W: [150, -10], g: 0, a: [3.4, 1.8, 7, 20], b: [4.2, -1.8, 7.6, 20] };
+  // off the right foot at a run: left knee drives up, the other leg trails
+  const LEAP = [
+    [0, { r: [0.4, 0, -3.2], t: [26, 0, -10], h: [0, -4], R: [26, 0, 0.7], L: [-150, -30, 0.7], a: [-1, 1.6, 0, 44], b: [0, -1.7, 3, 30] }],
+    [0.24, { r: [1, 0, 1.8], t: [10, 0, -14], h: [0, -8], R: [16, 40, 0.86], L: [-158, -24, 0.86], a: [-6.6, 1.6, 0.6, 82], b: [5.4, -1.6, 7.6, 6] }, 2],
+    [1, { r: [1, 0, 1.2], t: [12, 0, -8], h: [0, 0], R: [34, 22, 0.86], L: [-124, 0, 0.86], a: [-6, 1.6, 3.6, 70], b: [5.6, -1.6, 6.2, -6] }],
+  ];
+  // coming down out of it: the legs change over and reach for the ground
+  const COME = [
+    [0, { r: [0.6, 0, 1], t: [14, 0, -6], h: [0, 8], R: [40, 20, 0.88], L: [-118, 8, 0.88], a: [-5.4, 1.6, 3.4, 66], b: [5.4, -1.6, 5.4, -4] }],
+    [0.6, { r: [0.4, 0, 0.8], t: [16, 0, 4], h: [0, 14], R: [78, 26, 0.9], L: [-84, 24, 0.9], a: [-1.4, 1.8, 3.8, 40], b: [3.4, -1.8, 2.6, -10] }],
+    [1, { r: [0.4, 0, 0.8], t: [18, 0, 6], h: [0, 16], R: [84, 32, 0.9], L: [-80, 30, 0.9], a: [1.6, 1.8, 3.4, 20], b: [3, -1.8, 1.4, -12] }],
+  ];
+  const STEP = [
+    [0, { r: [0, -0.8, -2.8], t: [12, -10, 0], h: [0, 0], a: [0.4, 3.4, 0.4, 0], b: [0, -1.8, 0, 36] }],
+    [0.3, { r: [0.4, 1.4, -0.6], t: [10, 20, 0], h: [0, 0], R: [96, -6, 0.86], L: [-70, 24, 0.86], a: [0.6, 5.6, 2.6, -8], b: [-1, -0.8, 1.6, 52] }],
+    [0.68, { r: [0.2, 1, -3.6], t: [18, 8, 0], h: [0, 4], R: [70, -30, 0.8], L: [-50, -8, 0.8], a: [0.8, 4.4, 0, 0], b: [-0.8, -2.4, 0.4, 30] }],
+    [1, {}],
+  ];
+  Object.assign(ANIM, {
+    jumpR: { d: 0.3, k: LEAP },
+    jumpL: { d: 0.3, k: other(LEAP) },
+    fallR: { d: 0.4, k: COME },
+    fallL: { d: 0.4, k: other(COME) },
+    /* the second jump: a somersault the way you are going, or a turn on the spot */
+    flip: { d: 0.44, k: [
+      [0, { r: [0, 0, 1], t: [18, 0, 0], R: [30, 50, 0.9], L: [-30, 50, 0.9], a: [-3, 1.8, 1, 60], b: [2, -1.8, 5, 10], fl: 0 }],
+      [0.2, Object.assign({ fl: 74 }, TUCK), 2],
+      [0.66, Object.assign({ fl: 268 }, TUCK)],
+      [0.86, { r: [0, 0, 0.6], t: [18, 0, 0], h: [0, 14], R: [72, 20, 0.88], L: [-72, 20, 0.88], a: [-2, 1.9, 3, 40], b: [3, -1.9, 5, 0], fl: 346 }],
+      [1, { r: [0, 0, 0.8], t: [12, 0, 0], h: [0, 10], R: [80, 34, 0.9], L: [-80, 34, 0.9], a: [-2.4, 2, 2, 40], b: [2.4, -2, 4, 10], fl: 360 }],
+    ] },
+    flipb: { d: 0.46, k: [
+      [0, { r: [0, 0, 1], t: [-16, 0, 0], h: [0, -16], R: [14, 80, 0.95], L: [-14, 80, 0.95], a: [1, 1.8, 1, 60], b: [2, -1.8, 4, 30], fl: 0 }],
+      [0.22, Object.assign({}, TUCK, { t: [36, 0, 0], h: [0, -20], fl: -84 }), 2],
+      [0.66, Object.assign({}, TUCK, { t: [40, 0, 0], h: [0, -10], fl: -262 })],
+      [0.86, { r: [0, 0, 0.6], t: [16, 0, 0], h: [0, 12], R: [72, 20, 0.88], L: [-72, 20, 0.88], a: [2, 1.9, 4, -6], b: [3, -1.9, 5, 0], fl: -342 }],
+      [1, { r: [0, 0, 0.8], t: [12, 0, 0], h: [0, 10], R: [80, 34, 0.9], L: [-80, 34, 0.9], a: [-2.4, 2, 2, 40], b: [2.4, -2, 4, 10], fl: -360 }],
+    ] },
+    twirl: { d: 0.42, k: [
+      [0, { r: [0, 0, 1], t: [4, 0, -30], R: [90, 20, 0.9], L: [-30, 30, 0.6], a: [-1, 1.4, 1, 60], b: [1, -1.4, 3, 40], sp: 0 }],
+      [0.25, { r: [0, 0, 1.4], t: [0, 0, 24], h: [30, -6], R: [20, 10, 0.44], L: [-20, 10, 0.44], a: [-0.6, 1, 1.4, 70], b: [0.8, -1, 4.6, 40], sp: 110 }, 2],
+      [0.7, { r: [0, 0, 1.4], t: [0, 0, 10], h: [10, 0], R: [20, 10, 0.44], L: [-20, 10, 0.44], a: [-0.6, 1, 1.4, 70], b: [0.8, -1, 4.6, 40], sp: 310 }],
+      [1, { r: [0, 0, 0.8], t: [12, 0, 0], h: [0, 10], R: [80, 34, 0.9], L: [-80, 34, 0.9], a: [-2.4, 2, 2, 40], b: [2.4, -2, 4, 10], sp: 360 }],
+    ] },
+    /* landings: the higher the fall, the deeper they go */
+    landm: { d: 0.26, k: [
+      [0, { r: [0.8, 0, -4], t: [26, 0, 0], h: [0, 6], R: [80, -20, 0.9], L: [-80, -20, 0.9], a: [-2, 2.3, 0, 10], b: [2.2, -2.3, 0, 0] }],
+      [0.28, { r: [0.8, 0, -6.8], t: [40, 0, 0], h: [0, 8], R: [60, -62, 0.92], L: [-60, -62, 0.92], a: [-2, 2.4, 0, 28], b: [2.4, -2.4, 0, 0] }, 2],
+      [1, {}],
+    ] },
+    landh: { d: 0.5, k: [
+      [0, { r: [0.4, 0, -5], t: [30, 0, 0], h: [0, 10], R: [70, -10, 0.94], L: [-90, 10, 0.94], a: [-3, 2.3, 0, 30], b: [3.4, -2.4, 0, 0], W: [130, 0], g: 0 }],
+      [0.16, { r: [0.4, 0, -8.6], t: [50, 0, 10], h: [0, 0], R: [20, -72, 1], L: [-122, 24, 0.94], a: [-5.4, 2.2, 0, 76], b: [4.4, -2.5, 0, 0], W: [120, 4], g: 0, ex: 1 }, 2],
+      [0.52, { r: [0.4, 0, -8], t: [44, 0, 8], h: [0, -14], R: [20, -70, 1], L: [-116, 12, 0.92], a: [-5.4, 2.2, 0, 74], b: [4.4, -2.5, 0, 0], W: [120, 4], g: 0 }],
+      [1, {}],
+    ] },
+    /* braking out of a sprint, and turning on the braking foot */
+    skid: { d: 0.3, k: [
+      [0, { r: [-1.6, 0, -2.6], t: [-14, 0, 16], h: [0, 8], R: [60, 6, 0.86], L: [-104, 16, 0.86], a: [5.4, 2, 0, -18], b: [-0.6, -2.2, 0, 0] }],
+      [0.55, { r: [-1.4, 0, -3.4], t: [-10, 0, 12], h: [0, 6], R: [66, -10, 0.86], L: [-96, 0, 0.84], a: [5, 2, 0, -8], b: [-0.8, -2.2, 0, 0] }],
+      [1, {}],
+    ] },
+    pivot: { d: 0.2, k: [
+      [0, { r: [-0.6, 0.8, -3.8], t: [6, 16, 30], h: [20, 4], R: [70, -14, 0.84], L: [-40, -10, 0.7], a: [3.4, 3, 0, 0], b: [-2.8, -2.2, 0, 40] }],
+      [0.6, { r: [0.8, 0.4, -3.8], t: [22, 8, 0], h: [0, 0], R: [120, -20, 0.8], L: [-20, -10, 0.7], a: [3, 2.4, 0, 10], b: [-3.4, -2, 0, 56] }],
+      [1, { r: [1.4, 0, -2.2], t: [26, 0, 0], a: [3.4, 1.8, 1, 0], b: [-3.6, -1.8, 0, 60] }],
+    ] },
+    /* feet first along the ground, one hand trailing */
+    slide: { d: 0.5, k: [
+      [0, { r: [-1, 0, -5], t: [10, 0, 10], h: [0, 10], R: [70, -20, 0.8], L: [-60, 10, 0.8], a: [5, 1.8, 1, -20], b: [0, -2, 0, 40] }],
+      [0.18, { r: [-3.4, 0, -10.4], t: [-34, 0, 22], h: [6, 8], R: [140, -56, 1], L: [-40, 26, 0.78], W: [158, 17], g: 0, a: [8.4, 1.4, 0.8, -26], b: [2.6, -3, 0.6, 20] }, 2],
+      [0.8, { r: [-3.4, 0, -10.4], t: [-30, 0, 20], h: [6, 6], R: [140, -58, 1], L: [-44, 20, 0.78], W: [158, 17], g: 0, a: [8.6, 1.4, 0.8, -24], b: [2.8, -3, 0.6, 20] }],
+      [1, { r: [-0.6, 0, -6], t: [16, 0, 6], h: [0, 6], R: [90, -50, 0.9], L: [-40, -10, 0.7], a: [3.4, 2, 0, 0], b: [-2.6, -2.2, 0, 40] }],
+    ] },
+    stepR: { d: 0.32, k: STEP },
+    stepL: { d: 0.32, k: other(STEP) },
+    /* light-footed fighters spring away over their own hands */
+    bflip: { d: 0.4, k: [
+      [0, { r: [0, 0, -4], t: [24, 0, 0], h: [0, -6], R: [30, -30, 0.9], L: [-30, -30, 0.9], a: [-1.4, 2, 0, 20], b: [1.6, -2, 0, 10], fl: 0 }],
+      [0.18, { r: [0, 0, 1.4], t: [-22, 0, 0], h: [0, -24], R: [8, 84, 1], L: [-8, 84, 1], W: [176, 20], g: 0, a: [2, 1.8, 1, 60], b: [3.4, -1.8, 3, 20], fl: -26, al: 1.4 }, 2],
+      [0.44, { r: [0, 0, 0.6], t: [-26, 0, 0], h: [0, -30], R: [6, 88, 1], L: [-6, 88, 1], W: [176, 30], g: 0, a: [-1, 1.8, 0.4, 60], b: [1.6, -1.8, 1.4, 50], fl: -172, al: 5.4 }],
+      [0.72, { r: [0, 0, -0.6], t: [30, 0, 0], h: [0, -6], R: [20, 40, 0.9], L: [-20, 40, 0.9], W: [150, 20], g: 0, a: [2.4, 1.8, 3, 0], b: [3.4, -1.8, 3.6, 0], fl: -306, al: 2.6 }],
+      [0.86, { r: [0, 0, -5], t: [30, 0, 0], h: [0, 0], R: [50, -30, 0.9], L: [-50, -30, 0.9], a: [-1.6, 2.2, 0, 20], b: [2, -2.2, 0, 0], fl: -358 }],
+      [1, { fl: -360 }],
+    ] },
+    /* in the water */
+    float: { d: 1.8, loop: 1, k: [
+      [0, { r: [0, 0, 0], t: [10, 0, 0], h: [0, -10], R: [64, -22, 0.92], L: [-64, -22, 0.92], g: 0, a: [1.4, 1.8, 1, 10], b: [-1.8, -1.8, 0, 40], al: -17.4 }],
+      [0.5, { r: [0, 0, 0.8], t: [12, 0, 0], h: [0, -12], R: [104, -34, 0.9], L: [-104, -34, 0.9], g: 0, a: [-1.8, 1.8, 0, 40], b: [1.4, -1.8, 1, 10], al: -16.4 }],
+      [1, { r: [0, 0, 0], t: [10, 0, 0], h: [0, -10], R: [64, -22, 0.92], L: [-64, -22, 0.92], g: 0, a: [1.4, 1.8, 1, 10], b: [-1.8, -1.8, 0, 40], al: -17.4 }],
+    ] },
+    hang: { d: 2.4, loop: 1, k: [
+      [0, { r: [0, 0, 0], t: [16, 0, 0], h: [0, -6], R: [70, -6, 0.9], L: [-70, -6, 0.9], g: 0, a: [-2.6, 1.8, 1, 50], b: [0.6, -1.8, 2.6, 30], al: 2 }],
+      [0.5, { r: [0, 0, 0], t: [22, 0, 0], h: [0, -10], R: [100, -30, 0.86], L: [-100, -30, 0.86], g: 0, a: [0.4, 1.8, 2.6, 30], b: [-2.6, -1.8, 1, 50], al: 3.4 }],
+      [1, { r: [0, 0, 0], t: [16, 0, 0], h: [0, -6], R: [70, -6, 0.9], L: [-70, -6, 0.9], g: 0, a: [-2.6, 1.8, 1, 50], b: [0.6, -1.8, 2.6, 30], al: 2 }],
+    ] },
+    frog: { d: 1.05, loop: 1, k: [
+      [0, { r: [0, 0, 0], t: [6, 0, 0], h: [0, -46], R: [8, 84, 1], L: [-8, 84, 1], g: 0, a: [-0.6, 1.2, 0, 70], b: [-0.6, -1.2, 0, 70], fl: 74, al: -2 }],
+      [0.34, { r: [0, 0, 0], t: [4, 0, 0], h: [0, -40], R: [96, 20, 1], L: [-96, 20, 1], g: 0, a: [-0.4, 1.4, 0.4, 66], b: [-0.4, -1.4, 0.4, 66], fl: 72, al: -2 }],
+      [0.6, { r: [0, 0, 0], t: [12, 0, 0], h: [0, -36], R: [40, -20, 0.5], L: [-40, -20, 0.5], g: 0, a: [2.4, 3.4, 4.6, 20], b: [2.4, -3.4, 4.6, 20], fl: 66, al: -2 }],
+      [0.8, { r: [0, 0, 0], t: [10, 0, 0], h: [0, -42], R: [10, 50, 0.8], L: [-10, 50, 0.8], g: 0, a: [0, 4.2, 1.4, 40], b: [0, -4.2, 1.4, 40], fl: 70, al: -2 }],
+      [1, { r: [0, 0, 0], t: [6, 0, 0], h: [0, -46], R: [8, 84, 1], L: [-8, 84, 1], g: 0, a: [-0.6, 1.2, 0, 70], b: [-0.6, -1.2, 0, 70], fl: 74, al: -2 }],
+    ] },
+    /* one hand over the other */
+    climb: { d: 1, loop: 1, k: [
+      [0, { r: [1, 0, -1], t: [4, 0, 4], h: [0, -22], R: [8, 74, 0.98], L: [-8, 34, 0.66], g: 0, a: [2.2, 1.7, 0.4, 14], b: [2.6, -1.7, 4.8, 0] }],
+      [0.25, { r: [1, 0, 0.2], t: [4, 0, 0], h: [0, -20], R: [8, 56, 0.8], L: [-8, 60, 0.7], g: 0, a: [2.2, 1.7, 0, 30], b: [2.6, -1.7, 3.6, 0] }],
+      [0.5, { r: [1, 0, -1], t: [4, 0, -4], h: [0, -22], R: [8, 34, 0.66], L: [-8, 74, 0.98], g: 0, a: [2.6, 1.7, 4.8, 0], b: [2.2, -1.7, 0.4, 14] }],
+      [0.75, { r: [1, 0, 0.2], t: [4, 0, 0], h: [0, -20], R: [8, 60, 0.7], L: [-8, 56, 0.8], g: 0, a: [2.6, 1.7, 3.6, 0], b: [2.2, -1.7, 0, 30] }],
+      [1, { r: [1, 0, -1], t: [4, 0, 4], h: [0, -22], R: [8, 74, 0.98], L: [-8, 34, 0.66], g: 0, a: [2.2, 1.7, 0.4, 14], b: [2.6, -1.7, 4.8, 0] }],
+    ] },
+    /* out of breath */
+    pant: { d: 0.9, loop: 1, k: [
+      [0, { r: [-1.4, 0, -2.6], t: [40, 0, 0], h: [0, -14], R: [26, -58, 0.82], L: [-26, -58, 0.82], a: [-1.4, 2.4, 0, 0], b: [2, -2.4, 0, 0] }],
+      [0.4, { r: [-1.2, 0, -2], t: [30, 0, 0], h: [0, -22], R: [26, -60, 0.86], L: [-26, -60, 0.86], a: [-1.4, 2.4, 0, 0], b: [2, -2.4, 0, 0], ex: 2 }],
+      [1, { r: [-1.4, 0, -2.6], t: [40, 0, 0], h: [0, -14], R: [26, -58, 0.82], L: [-26, -58, 0.82], a: [-1.4, 2.4, 0, 0], b: [2, -2.4, 0, 0] }],
+    ] },
+    /* nothing to do for a moment */
+    stretch: { d: 2.6, k: [
+      [0, {}],
+      [0.2, { r: [0, 0, 0.6], t: [-6, 0, 0], h: [0, -14], R: [20, 60, 0.8], L: [-20, 60, 0.8], ex: 3 }],
+      [0.42, { r: [0, 0, 1.4], t: [-14, 0, 0], h: [0, -26], R: [10, 88, 1], L: [-10, 88, 1], a: [-0.5, 2.1, 0, 26], b: [0.5, -2.1, 0, 26], ex: 3 }],
+      [0.6, { r: [0, 0, 1.2], t: [-10, 14, 0], h: [0, -20], R: [20, 84, 1], L: [0, 86, 1], a: [-0.5, 2.1, 0, 20], b: [0.5, -2.1, 0, 20], ex: 3 }],
+      [0.8, { t: [4, 0, 0], R: [80, -10, 0.9], L: [-80, -10, 0.9] }],
+      [1, {}],
+    ] },
+    crack: { d: 1.7, k: [
+      [0, {}],
+      [0.2, { t: [8, 0, 0], h: [0, 14], R: [10, 2, 0.5], L: [-10, 2, 0.5] }],
+      [0.34, { t: [10, 0, 0], h: [14, 12], R: [4, 6, 0.46], L: [-16, -2, 0.5] }],
+      [0.5, { t: [10, 0, 0], h: [-14, 12], R: [16, -2, 0.5], L: [-4, 6, 0.46] }],
+      [0.68, { r: [0, 0, 0.6], t: [-4, 0, 0], h: [26, -4], R: [60, -50, 0.8], L: [-60, -50, 0.8] }],
+      [0.82, { r: [0, 0, 0.6], t: [-4, 0, 0], h: [-26, -4], R: [60, -54, 0.84], L: [-60, -54, 0.84] }],
+      [1, {}],
+    ] },
+    scuff: { d: 1.5, k: [
+      [0, {}],
+      [0.24, { t: [6, 0, 0], h: [0, 20], R: [104, -54, 0.62], L: [-104, -54, 0.62], a: [-3, 2, 0.6, 30], b: [0.4, -2.1, 0, 0] }],
+      [0.4, { t: [2, 0, 0], h: [0, 16], R: [104, -54, 0.62], L: [-104, -54, 0.62], a: [4.4, 1.8, 1.4, -14], b: [0.4, -2.1, 0, 0] }, 2],
+      [0.6, { t: [2, 0, 0], h: [0, -4], R: [104, -54, 0.62], L: [-104, -54, 0.62], a: [2.8, 1.8, 0.6, 0], b: [0.4, -2.1, 0, 0] }],
+      [1, {}],
+    ] },
+    shade: { d: 2.8, k: [
+      [0, {}],
+      [0.18, { R: [2, 80, 0.8], t: [6, 0, 0], h: [-24, -6] }],
+      [0.5, { R: [8, 80, 0.8], t: [6, 0, 14], h: [26, -6] }],
+      [0.8, { R: [2, 80, 0.8], t: [6, 0, 0], h: [0, -6] }],
+      [1, {}],
+    ] },
+  });
+}
+</script>
+<script>/* PROTOTYPE - NOT FOR PRODUCTION
    Saltwake puppets: decides what pose every living thing is in right now, blends between poses,
    and turns the result into a sprite. The only file that knows both the game's states and the rig. */
 'use strict';
@@ -32308,19 +32987,18 @@ const PUP = (() => {
   const tp = new Float32Array(PL),
     ga = new Float32Array(PL),
     ra = new Float32Array(PL);
-  const wrap = a => a - 360 * Math.round(a / 360);
   /** Things on the ground plane are seen from above: a step down the screen covers more ground than it looks. */
   const ground = (x, y) => Math.atan2(y * 1.35, x);
   function state(e) {
     return (
       e.an ||
       (e.an = {
-        p: new Float32Array(PL),
-        from: new Float32Array(PL),
+        p: new Float32Array(PL), // the pose being shown
+        q: new Float32Array(PL), // and the one before it: together they say how fast every part moves
+        qd: 0.016,
         key: '',
         t0: 0,
-        bl: 0,
-        bd: 1,
+        sw: 0, // seconds to ease into a pose that has just begun
         ph: rnd() * 1,
         th: e.f < 0 ? Math.PI : 0,
         mir: e.f < 0 ? -1 : 1,
@@ -32343,7 +33021,7 @@ const PUP = (() => {
   /** Is this fighter on guard, or at ease with the weapon put away? */
   function onGuard(e) {
     if (e.kind === 'npc' || e.peace) return false;
-    if (e.st !== 'idle' && e.st !== 'land' && e.st !== 'dodge') return true;
+    if (e.st !== 'idle' && e.st !== 'land' && e.st !== 'dodge' && e.st !== 'tumble' && e.st !== 'slide') return true;
     if (e.kind === 'boss') return true;
     if (e.kind === 'foe') return !!e.alert;
     return R.t - (e.hotT || -99) < 3.5;
@@ -32365,7 +33043,16 @@ const PUP = (() => {
       case 'plunge':
         return ['plunge', 'plunge'];
       case 'dodge':
-        return [e.slip ? (D && D.hop) || 'slip' : 'roll', 'st'];
+        if (e.slip === 2) return [Math.sin(ground(e.vx, e.vy) - an.th) * an.mir > 0 ? 'stepR' : 'stepL', 'st'];
+        return [e.slip ? (D && D.hop) || (e.kind === 'player' && LIGHT.has(sty) ? 'bflip' : 'slip') : 'roll', 'st'];
+      case 'tumble':
+        return ['roll', 'st'];
+      case 'climb':
+        return ['climb', 'climb'];
+      case 'perch':
+        return e.act && ANIM[e.act] ? [e.act, 'act'] : ['', ''];
+      case 'slide':
+        return ['slide', 'st'];
       case 'guard':
         return [e.blk > 0 ? 'block' : 'guard', 'st'];
       case 'parry':
@@ -32384,14 +33071,30 @@ const PUP = (() => {
       case 'getup':
         return ['getup', 'st'];
       case 'land':
-        return ['land', 'st'];
+        return [e.lnd > 1 ? 'landh' : e.lnd ? 'landm' : 'land', 'st'];
     }
-    if ((zk === 'reef' && e.look) || (e.kind === 'player' && e.z <= 0 && zk && typeAt(R.z, e.x, e.y) === T.DEEP)) return ['swim', 'mv'];
+    if (e.kind === 'player') {
+      const go = R.t - (e.mvA || -9) < 0.12;
+      if (zk === 'reef') return go ? ['frog', 'mv'] : ['hang', 'act'];
+      if (e.z <= 0 && zk && typeAt(R.z, e.x, e.y) === T.DEEP) return e.under ? ['frog', 'mv'] : go ? ['swim', 'mv'] : ['float', 'float'];
+      if (e.z > 1) {
+        if (e.flip && R.t - e.flipT < ANIM[e.flip].d) return [e.flip, 'flip'];
+        if (e.leg && !e.flip) return e.vz > -20 ? ['jump' + e.leg, 'rise'] : ['fall' + e.leg, 'over'];
+      }
+      if (e.skT > R.t) return ['skid', 'over'];
+      if (e.pvT > R.t) return ['pivot', 'over'];
+    } else if (zk === 'reef' && e.look) return ['swim', 'mv'];
     if (e.z > 1) return e.vz > 0 ? ['jump', 'rise'] : ['fall', 'st'];
     if (e.act && ANIM[e.act]) return [e.act, 'act'];
     return ['', ''];
   }
-  const BLEND = { atk: 0.05, st: 0.06, cine: 0.12, plunge: 0.05, rise: 0.03, act: 0.22, mv: 0.16, '': 0.13 };
+  /** Styles quick enough to spring backward over their own hands. */
+  /** Poses that need both hands, or have no use for a weapon. */
+  const WET = new Set(['swim', 'float', 'frog', 'hang', 'climb']);
+  const LIGHT = new Set(['blade', 'fists', 'gun', 'none']);
+  /** Seconds to come to rest in a new pose. Blows, hurts and falls come fast; everything else takes its time. */
+  const EASE = { atk: 0.14, st: 0.15, cine: 0.3, plunge: 0.1, rise: 0.09, act: 0.42, mv: 0.3, '': 0.26 },
+    EASE_OF = { hurt: 0.07, hurt2: 0.07, hurt3: 0.07, knock: 0.08, juggle: 0.12, block: 0.07, parry: 0.08, roll: 0.09, guard: 0.13, land: 0.1, stagger: 0.24, getup: 0.12, fall: 0.2, slide: 0.12, landm: 0.08, landh: 0.07, stepR: 0.1, stepL: 0.1, bflip: 0.1, slip: 0.1, skid: 0.14, pivot: 0.12, flip: 0.09, flipb: 0.09, twirl: 0.1, fallR: 0.18, fallL: 0.18, jumpR: 0.1, jumpL: 0.1 };
   /** Work out the pose for this moment. `now` is game time. */
   function pose(e, now) {
     const an = state(e),
@@ -32423,12 +33126,20 @@ const PUP = (() => {
     let want = an.th,
       rate = 12;
     if (e.th !== undefined) want = e.th;
+    else if (e.st === 'climb') {
+      want = -Math.PI / 2;
+      rate = 16;
+    } else if (e.st === 'perch') {
+      want = ground(Math.cos(e.aim), Math.sin(e.aim));
+      rate = 7;
+    }
     else if (how === 'atk' || e.st === 'charging' || e.st === 'leaping' || e.st === 'guard' || e.st === 'parry' || e.st === 'plunge') {
       want = ground(Math.cos(e.aim), Math.sin(e.aim));
       rate = 34;
-    } else if (e.st === 'dodge') {
-      if (d > 0.4) want = ground(dx, dy) + (e.slip ? Math.PI : 0);
-      rate = 60;
+    } else if (e.st === 'dodge' || e.st === 'tumble' || e.st === 'slide') {
+      if (e.st === 'dodge' && e.slip === 2 && e.lock) want = ground(e.lock.x - e.x, e.lock.y - e.y);
+      else if (d > 0.4) want = ground(dx, dy) + (e.st === 'dodge' && e.slip ? Math.PI : 0);
+      rate = e.slip === 2 ? 16 : 60;
     } else if (e.st === 'knock' || e.st === 'air') {
       if (Math.abs(e.vx) > 12) want = e.vx > 0 ? Math.PI : 0;
       rate = 30;
@@ -32436,7 +33147,10 @@ const PUP = (() => {
     else {
       const foe = e.kind !== 'player' && (e.alert || e.kind === 'boss') && !e.peace && (e.tgt || (e.kind === 'boss' ? R.p : null));
       if (foe && !foe.dead && !e.pose) want = R.t - (e.glide || -9) < 0.1 && v > 50 ? ground(dx, dy) : ground(foe.x - e.x, foe.y - e.y);
-      else if (walking && v > 8) {
+      else if (e.square && e.lock && !e.pose) {
+        want = ground(e.lock.x - e.x, e.lock.y - e.y);
+        rate = 15;
+      } else if (walking && v > 8) {
         want = ground(dx, dy);
         rate = e.kind === 'player' ? 16 : 9;
       } else if (e.kind === 'npc' || e.pose || e.kind === 'boss') want = e.f < 0 ? Math.PI - 0.72 : 0.72;
@@ -32449,12 +33163,21 @@ const PUP = (() => {
     }
     let q = want - an.th;
     q -= Math.PI * 2 * Math.round(q / (Math.PI * 2));
-    an.th += clamp(q, -rate * dt, rate * dt);
+    // turning right round goes past the viewer, so there is a face to see on the way
+    if (Math.abs(q) > 2.7) q = Math.abs(q) * (Math.cos(an.th) >= 0 ? 1 : -1);
+    const turn = clamp(q, -rate * dt, rate * dt);
+    an.th += turn;
+    q -= turn;
     const cs = Math.cos(an.th);
     if (cs * an.mir < -0.12) {
+      // the other hand holds the weapon now: the same body, described from the other side
       an.mir = -an.mir;
-      // the other hand holds the weapon now, so mirror what we are blending from
-      an.g[0] *= 1;
+      MOTION.mirror(an.p);
+      MOTION.mirror(an.q);
+      an.ph += 0.5;
+      an.way = -an.way;
+      an.hd = -(an.hd || 0);
+      an.sw = Math.max(an.sw, 0.2);
     }
     // on guard or at ease
     const hot = onGuard(e);
@@ -32466,13 +33189,9 @@ const PUP = (() => {
     // what the body is doing
     const key = name + how + (how === 'atk' || how === 'cine' ? e.mvN || 0 : '');
     if (key !== an.key) {
-      an.from.set(an.p);
-      an.from[31] = wrap(an.from[31]);
-      an.from[32] = wrap(an.from[32]);
-      an.from[33] = wrap(an.from[33]);
-      an.bd = an.key === '' && name === '' ? 0.001 : (BLEND[how] || 0.1) * (e.kind === 'player' ? 0.85 : 1);
-      if (name === 'hurt' || name === 'hurt2' || name === 'hurt3' || name === 'roll' || name === 'knock') an.bd = 0.035;
-      an.bl = an.t0 === 0 && an.key === '' ? 0 : an.bd;
+      let T = EASE_OF[name] || EASE[how] || 0.15;
+      if (how === 'atk') T = clamp(e.wd * 0.85, 0.07, 0.24);
+      an.sw = an.t0 === 0 && an.key === '' ? 0 : T;
       an.key = key;
       an.t0 = now - (e.skip || 0); // skip: begin a scripted pose part of the way in
       e.skip = 0;
@@ -32485,15 +33204,15 @@ const PUP = (() => {
       const m = walking && v > 6 ? 1 : 0;
       an.mv = clamp(an.mv + (m ? 9 : -7) * dt, 0, 1);
       if (d > 0.01) {
-        let w = ground(dx, dy) - an.th;
+        let w = (ground(dx, dy) - an.th) * an.mir;
         w -= Math.PI * 2 * Math.round(w / (Math.PI * 2));
-        let k = (w - an.way) * 1;
+        let k = w - an.way;
         k -= Math.PI * 2 * Math.round(k / (Math.PI * 2));
         an.way += k * Math.min(1, dt * 14);
       }
       const vv = Math.max(24, an.v / (L.scale || 1)),
         f0 = Math.floor(an.ph * 2);
-      an.ph += d / (L.scale || 1) / strideLen(vv) / an.G.len;
+      an.ph += d / (L.scale || 1) / strideWay(vv, an.way) / an.G.len;
       if (m && Math.floor(an.ph * 2) !== f0 && e.z <= 0) {
         if (vv > 84 || e.kind === 'player') VFX.footfall(e, vv > 130);
         if (e.D && e.D.foot && !R.cine) e.D.foot(e);
@@ -32508,55 +33227,68 @@ const PUP = (() => {
         breathe(tp, now, 0.5, an.sway);
       }
       if (an.mv > 0) {
+        const G = e.D ? an.G : MOTION.paced(an, sty);
         lerpP(ga, rel, base, an.rdy);
-        gait(ga, an.ph, vv, an.way, an.rdy, an.G);
+        gait(ga, an.ph, vv, an.way, an.rdy, G);
+        if (!e.D) MOTION.runArms(an, ga, rel, sty, vv, (e.square && e.lock) || (e.kind !== 'player' && e.alert && e.tgt) ? 0 : 1, dt, G);
         const k = an.mv * an.mv * (3 - 2 * an.mv);
         lerpP(tp, tp, ga, k);
+      }
+      // turning on the spot takes little steps
+      an.tn = (an.tn || 0) + ((an.mv < 0.2 && Math.abs(turn) > rate * dt * 0.5 && Math.abs(q) > 0.25 ? 1 : 0) - (an.tn || 0)) * Math.min(1, dt * 14);
+      if (an.tn > 0.05) {
+        const s = Math.sin(now * 21) * an.tn;
+        tp[25] += Math.max(0, s) * 2.1;
+        tp[26] += Math.max(0, s) * 26;
+        tp[29] += Math.max(0, -s) * 2.1;
+        tp[30] += Math.max(0, -s) * 26;
+        tp[2] -= 0.5 * an.tn;
       }
     } else {
       an.mv = Math.max(0, an.mv - dt * 8);
       pick(e, an, name, how, sty, base, rel, now, since);
     }
-    // ease out of whatever came before
-    if (an.bl > 0) {
-      an.bl -= dt;
-      if (an.bl > 0) {
-        const u = 1 - an.bl / an.bd;
-        lerpP(an.p, an.from, tp, u * (2 - u));
-        an.p[36] = tp[36];
-      } else an.p.set(tp);
-    } else an.p.set(tp);
     // something heavy held to the chest: arms round it, leaning away from the weight
     if (e.carry && !e.pose) {
       if (!an.car) an.car = pose3(REST, { t: [-9, 0, 0], h: [0, 2], R: [20, -6, 0.62], L: [-20, -6, 0.62] });
-      for (let i = 4; i < 17; i++) an.p[i] = i === 6 ? an.p[i] * 0.4 : an.car[i];
+      for (let i = 4; i < 17; i++) tp[i] = i === 6 ? tp[i] * 0.4 : an.car[i];
     }
+    if (!!e.carry !== !!an.cw) {
+      an.cw = !!e.carry;
+      an.sw = Math.max(an.sw, 0.3);
+    }
+    const loose = !name || how === 'act';
+    MOTION.lean(an, tp, dt, loose ? 1 : name === 'guard' ? 0.7 : how === 'mv' ? 0.4 : 0, (e.kind === 'player' ? 1 : 0.8) / (L.scale || 1));
+    MOTION.gaze(an, e, tp, dt, q, loose || name === 'guard' ? 1 : 0);
     // struck, but not stopped: the body still gives
     if (e.jar > 0.02) {
       const k = e.jar;
-      an.p[4] -= 15 * k;
-      an.p[6] += 22 * k * (e.jarS || 1);
-      an.p[7] += 26 * k * (e.jarS || 1);
-      an.p[8] -= 12 * k;
-      an.p[0] -= 1.6 * k;
+      tp[4] -= 15 * k;
+      tp[6] += 22 * k * (e.jarS || 1);
+      tp[7] += 26 * k * (e.jarS || 1);
+      tp[8] -= 12 * k;
+      tp[0] -= 1.6 * k;
     }
+    // ease out of whatever came before, at the speed it was going
+    if (an.sw > 0) {
+      MOTION.carry(an, tp, an.sw);
+      an.sw = 0;
+    }
+    MOTION.settle(an, tp, dt);
     // cloth and hair lag behind the body
     const lag = 0.052,
       sp = Math.hypot(an.v),
       wv = Math.sin(now * (6 + sp * 0.05) + an.sway) * (0.35 + sp * 0.008),
       ix = dt > 0.001 ? clamp((-dx / dt) * lag, -8, 8) : 0,
       iy = dt > 0.001 ? clamp((-dy / dt) * lag * 1.4, -8, 8) : 0,
-      iz = dt > 0.001 ? clamp((-dz / dt) * 0.022, -3, 6) : 0,
-      s_ = Math.min(1, dt * 13);
-    an.g[0] += (ix + wv * (Math.abs(cs) > 0.5 ? 1 : 0.4) + (R.wind || 0) - an.g[0]) * s_;
-    an.g[1] += (iy + wv * 0.4 - an.g[1]) * s_;
-    an.g[2] += (iz - an.g[2]) * s_;
+      iz = dt > 0.001 ? clamp((-dz / dt) * 0.022, -3, 6) : 0;
+    MOTION.swing(an, ix + wv * (Math.abs(cs) > 0.5 ? 1 : 0.4) + (R.wind || 0), iy + wv * 0.4, iz, dt);
     an.o.g = an.g;
     an.o.tm = now;
     an.o.ex = an.p[36] || (e.ex | 0);
     an.o.flap = e.z > 1 || e.st === 'charging' ? 16 : 0;
     an.o.flying = e.z > 1;
-    an.o.empty = name === 'swim';
+    an.o.empty = WET.has(name);
     return an;
   }
   /** Poses for everything that is not walking about. */
@@ -32569,10 +33301,10 @@ const PUP = (() => {
       const m = an.v > 5 && R.t - (e.mvA || -9) < 0.09 ? 1 : 0;
       an.gw = clamp((an.gw || 0) + (m ? 9 : -9) * (an.dt || 0.016), 0, 1);
       if (an.gw > 0) {
-        let w = ground(an.dx, an.dy) - an.th;
+        let w = (ground(an.dx, an.dy) - an.th) * an.mir;
         w -= Math.PI * 2 * Math.round(w / (Math.PI * 2));
         if (m) an.way = w;
-        an.ph += Math.hypot(an.dx, an.dy * 1.3) / (e.look.scale || 1) / strideLen(Math.max(24, an.v));
+        an.ph += Math.hypot(an.dx, an.dy * 1.3) / (e.look.scale || 1) / strideWay(Math.max(24, an.v), an.way);
         an.ph -= Math.floor(an.ph);
         ga.set(tp);
         gait(ga, an.ph, Math.max(24, an.v), an.way, 1, an.G);
@@ -32617,13 +33349,15 @@ const PUP = (() => {
       return;
     }
     let u;
-    if (how === 'rise') u = clamp(1 - e.vz / 205, 0, 1);
+    if (how === 'rise') u = clamp((205 - e.vz) / (e.leg ? 225 : 205), 0, 1);
+    else if (how === 'flip') u = Math.min(1, (now - e.flipT) / a.d);
+    else if (how === 'climb') u = (((e.z / 15) % 1) + 1) % 1;
     else if (how === 'mv') u = ((an.ph += Math.max(0.006, an.v * 0.00026)) % 1 + 1) % 1;
     else if (name === 'leap' && e.lp) u = clamp(e.t / e.lp.d, 0, 1);
     else if (name === 'knock') u = Math.min(1, e.t / 0.4);
     else {
       const t = how === 'st' ? e.t : since;
-      u = a.loop ? (t / a.d) % 1 : Math.min(1, t / (name === 'roll' ? e.dgT || a.d : a.d));
+      u = a.loop ? (t / a.d) % 1 : Math.min(1, t / (e.kind === 'player' && (e.st === 'dodge' || e.st === 'tumble') ? e.dgT || a.d : name === 'roll' ? e.dgT || a.d : name === 'slide' ? MOVE.slideT : a.d));
     }
     readAnim(tp, nm, (how === 'cine' || how === 'act' ? 'r' + (e.idle || e.look.stance || '') : '') + sty, how === 'cine' || how === 'act' ? rel : base, u);
   }
@@ -32716,7 +33450,7 @@ const PUP = (() => {
     st.g[1] = Math.sin(t * 1.7) * 0.2;
     st.tm = t;
     st.stow = !o.armed && !(a && a.hit);
-    st.empty = nm === 'swim';
+    st.empty = WET.has(nm);
     st.ex = o.ex !== undefined ? o.ex : sp_[36];
     begin(o.k || 2, o.ox || 176, o.oy || 236);
     const th = o.th === undefined ? 0.5 : o.th;
@@ -34101,40 +34835,6 @@ const winded = p => {
   R.windT = 0.5;
   Snd.play('tired');
 };
-function startDodge(p, mvv) {
-  const st = mvv.m > 0.2,
-    b = st ? null : nearestFoe(p, 150),
-    a = st ? Math.atan2(mvv.y, mvv.x) : b ? angTo(b, p) : p.aim + Math.PI;
-  p.st = 'dodge';
-  p.t = 0;
-  p.mv = null;
-  p.pd = 0;
-  p.dgX = p.x;
-  p.dgY = p.y;
-  p.hold = 0;
-  p.hld = 0;
-  p.slip = st ? 0 : 1; // no direction held: spring back, still facing the danger
-  p.dgT = st ? TUNE.dodgeT : 0.3;
-  if (!p.slip) {
-    p.aim = a;
-    p.f = Math.cos(a) >= -0.01 ? 1 : -1;
-  } else if (b) {
-    p.aim = angTo(p, b);
-    p.f = b.x > p.x ? 1 : -1;
-  }
-  const v = TUNE.dodgeV * (p.z > 0 ? 1.15 : 1) * (p.form === 'heron' ? 1.2 : 1);
-  p.vx = Math.cos(a) * v;
-  p.vy = Math.sin(a) * v * 0.85;
-  p.mx = p.my = 0;
-  p.dashT = R.t + p.dgT + 0.14;
-  p.hotT = R.t;
-  spend(p, TUNE.stamDodge);
-  R.habit.dodge++;
-  Snd.play('dodge');
-  VFX.dust(p.x, p.y, 5, 46);
-  if (G.shard === 'mirror')
-    R.haz.push({ k: 'blast', own: p, m: { k: 'rain', d: 0.8, kb: 80, el: 'glass' }, x: p.x, y: p.y, t: 0, dur: 0.9, delay: 0.6, rad: 30, el: EL.glass });
-}
 /** The next light blow: a counter, a dash attack, an air strike or the next one of the string. */
 function lightAttack(p, S, mvv, dash) {
   const t = aimAssist(p, mvv);
@@ -34219,7 +34919,15 @@ function updPlayer(p, dt) {
   if (p.hp < p.max * 0.3 && !R.boss && inTown()) p.hp += p.max * 0.01 * dt;
   if (R.foeC && (R.foeC.dead || R.foeC.gone || !R.foeC.alert || dist(R.foeC, p) > 210)) R.foeC = near && near.kind === 'foe' && near.alert && nd < 170 ? near : null;
   if (playerGround(p, dt, tile, deep, water)) return;
+  if (p.cl && ALOFT.tick(p, dt, mvv)) {
+    if (In.hit('use')) interact();
+    return;
+  }
+  squareUp(p, dt, mvv, near, nd);
+  updDive(p, dt, deep);
+  ALOFT.grope(p);
   if (p.fx.stun > 0 || p.dead) return;
+  if (p.st === 'slide') updSlide(p, dt, mvv);
 
   /* What can happen right now. A press waits a moment in the buffer (In.peek), so nothing pressed mid-swing is lost;
      a finished blow gives way first to guards, jumps and powers, then to the next blow, and last to walking off. */
@@ -34229,15 +34937,28 @@ function updPlayer(p, dt) {
     soft = since >= 0.03,
     chain = since >= p.rc * TUNE.chain,
     guard = p.st === 'guard',
-    roll = p.st === 'dodge' && p.t > 0.13,
-    dash = p.z <= 0 && R.t < (p.dashT || 0) && (roll || free),
+    slide = p.st === 'slide' && p.t > 0.08,
+    roll = (p.st === 'dodge' && p.t > (p.slip === 2 ? 0.1 : 0.13)) || p.st === 'tumble',
+    dash = p.z <= 0 && ((R.t < (p.dashT || 0) && (roll || free)) || slide || p.st === 'tumble' || (free && p.run > 0.45 && hypot(p.mx, p.my) > 100)),
     S = STYLE[p.form === 'bear' ? 'fists' : G.wk()],
     B = TUNE.buffer;
 
-  if (In.peek('dodge', B) && !deep && (free || atk || guard || (p.st === 'hurt' && p.t > 0.1) || (p.st === 'knock' && p.z <= 0 && p.t > 0.34) || p.st === 'getup')) {
+  if (deep && !water && In.peek('dodge', B) && free) {
+    In.eat('dodge');
+    if (p.under) dive(p, 0);
+    else if (p.stam < 24) winded(p);
+    else dive(p, 1);
+  }
+  if (In.peek('dodge', B) && !deep && (free || atk || guard || slide || p.st === 'tumble' || (p.st === 'hurt' && p.t > 0.1) || (p.st === 'knock' && p.z <= 0 && p.t > 0.34) || p.st === 'getup')) {
     In.eat('dodge');
     if (p.tired) winded(p);
     else return startDodge(p, mvv);
+  }
+  // at a sprint the guard button drops you into a slide
+  if (In.peek('guard', 220) && free && p.run > 0.5 && p.z <= 0 && !deep && !water && !(p.slCd > R.t) && hypot(p.mx, p.my) > 100) {
+    In.eat('guard');
+    if (p.tired) winded(p);
+    else return startSlide(p, mvv);
   }
   // a quick tap raises the guard for as long as a parry takes; holding keeps it up
   if ((In.down('guard') || In.peek('guard', 220)) && !guard && (free || soft || (atk && !p.fired && p.t < p.wd * 0.5)) && p.z <= 0 && !deep) {
@@ -34268,7 +34989,7 @@ function updPlayer(p, dt) {
       p.t = 0;
     }
   }
-  const act = free || chain || guard || roll;
+  const act = free || chain || guard || roll || slide;
   if (In.peek('light', B) && act && !deep) {
     In.eat('light');
     return lightAttack(p, S, mvv, dash);
@@ -34289,20 +35010,12 @@ function updPlayer(p, dt) {
       p.air2 = 0;
       return;
     }
-    if ((free || guard || roll) && (p.z <= 0 || (G.shard === 'heron' && (p.jumps | 0) < 2)) && !deep) {
+    if (deep && p.under) {
       In.eat('jump');
-      p.vz = TUNE.jumpV;
-      p.z = Math.max(p.z, 0.1);
-      p.jumps = (p.jumps | 0) + 1;
-      p.air2 = 0;
-      p.st = 'idle';
-      if (roll) {
-        // out of a roll the jump keeps its speed
-        p.vx *= 0.55;
-        p.vy *= 0.55;
-      }
-      VFX.dust(p.x, p.y, 4, 36);
-      Snd.play('jump');
+      dive(p, 0);
+    } else if ((free || guard || roll || slide) && (p.z <= 0 || (p.jumps | 0) < jumpsOf()) && !deep) {
+      In.eat('jump');
+      leap(p, mvv, roll, slide);
     }
   }
   if (G.shard && (free || soft || guard)) {
@@ -34346,50 +35059,6 @@ function updPlayer(p, dt) {
   }
   if (In.hit('use')) interact();
   movePlayer(p, dt, mvv, { tile, deep, water, foe: nd < 170 && near.alert, since });
-}
-/** Travel. Speed builds and fades instead of switching, a little on sand and stone, a lot on ice and under water. */
-function movePlayer(p, dt, mvv, o) {
-  if (p.st === 'atk' && mvv.m > 0.3 && o.since > p.rc * 0.66) {
-    p.st = 'idle';
-    p.t = 0;
-    p.hold = 0;
-  }
-  const can = p.st === 'idle' || p.st === 'land' || p.st === 'plunge' || p.st === 'guard' || p.st === 'parry',
-    go = can && mvv.m > 0.12 && !(p.fx.root > 0);
-  p.mx = p.mx || 0;
-  p.my = p.my || 0;
-  if (!can) {
-    p.mx = p.my = 0;
-    p.run = 0;
-    return;
-  }
-  p.run = go && !o.foe && p.st !== 'guard' ? (p.run || 0) + dt : 0;
-  const sp = go
-    ? (o.foe ? TUNE.engaged : p.run > 0.45 ? TUNE.sprint : TUNE.walk) *
-      (p.st === 'guard' ? 0.45 : 1) *
-      (o.deep ? 0.6 : o.water ? 0.85 : o.tile === T.SHAL && p.z <= 0 ? 0.8 : 1) *
-      (p.fx.slow > 0 ? 0.6 : 1) *
-      (p.form === 'heron' ? 1.35 : 1) *
-      (fed('tombola') ? 1.07 : 1) *
-      (R.set && R.set.slow !== undefined ? R.set.slow : 1) *
-      mvv.m
-    : 0;
-  const slick = (o.tile === T.ICE || (R.set && R.set.ice > 0 && hypot(p.x - R.set.x, (p.y - R.set.y) * 1.2) < R.set.ice)) && p.z <= 0 && !(R.set && R.set.dry && R.set.dry(p)),
-    k = slick ? (go ? 2.6 : 1.1) : o.water || o.deep ? (go ? 5 : 3) : p.z > 0 ? 6 : go ? 17 : 22,
-    u = 1 - Math.exp(-k * dt);
-  p.mx += (mvv.x / (mvv.m || 1) * sp - p.mx) * u;
-  p.my += (mvv.y / (mvv.m || 1) * sp - p.my) * u;
-  const v = hypot(p.mx, p.my);
-  if (v > 2) moveIn(R.z, p, p.mx * dt, p.my * 0.85 * dt, 'swim');
-  else p.mx = p.my = 0;
-  if (go) {
-    if (p.st !== 'guard') {
-      p.aim = Math.atan2(mvv.y, mvv.x);
-      if (Math.abs(mvv.x) > 0.15) p.f = mvv.x > 0 ? 1 : -1;
-    }
-    p.mvA = R.t;
-    p.mvS = sp;
-  } else if (v > 14 && !slick) p.mvA = R.t; // the last step still gets walked
 }
 function castShard(p, m, k, mvv) {
   const t = aimAssist(p, mvv),
@@ -34869,6 +35538,9 @@ function goZone(z, x, y) {
   R.foeC = R.tgt = R.vic = null;
   endExec();
   R.p.mx = R.p.my = 0;
+  if (R.p.cl) ALOFT.drop(R.p);
+  if (R.p.st === 'climb' || R.p.st === 'perch') R.p.st = 'idle';
+  R.p.under = 0;
   R.p.x = x;
   R.p.y = y;
   R.p.z = 0;
@@ -34965,7 +35637,969 @@ function rivalFight(x, y) {
   bossIntro(e);
 }
 </script>
-    <script>'use strict';
+<script>/* PROTOTYPE - NOT FOR PRODUCTION
+   Saltwake moves: how the captain gets about. Walking, sprinting, squaring up to a foe, braking, sliding,
+   dodging in every direction, jumping twice, landing, swimming and diving. What the body looks like while
+   doing it is in motion.js and anims.js; what it does to anybody else is in combat.js. */
+'use strict';
+/** Every number that decides how moving feels. Speeds are world units a second (a person is 34 tall), times are seconds. */
+const MOVE = {
+  back: 0.82, // walking backward from a foe, against walking toward one
+  side: 0.95,
+  square: 108, // how close a foe must be before you square up to it, and how far before you stop
+  unsquare: 156,
+  turnBack: 0.3, // walk away for this long and you turn your back and run
+  skid: 0.24,
+  skidK: 9,
+  pivot: 0.16,
+  slideV: 236,
+  slideT: 0.52,
+  slideStam: 14,
+  slideCd: 0.5,
+  jump2: 192,
+  roll: { t: 0.34, v: 262, stam: 21 },
+  spring: { t: 0.34, v: 238, stam: 18 },
+  step: { t: 0.27, v: 250, stam: 16 },
+  hard: -262, // speed of a fall that puts you on one knee, or into a roll if you keep moving
+  firm: -214,
+  tumbleV: 168,
+  diveK: 1.3,
+  diveStam: 9,
+  fidget: 6,
+};
+
+/** Who the captain is squared up to. Near a foe that means it, feet circle and eyes stay on them; walking away for a moment turns the back. */
+function squareUp(p, dt, mvv, near, nd) {
+  const ok = v => v && !v.dead && !v.gone && v.st !== 'held' && !v.peace && (v.alert || v.kind === 'boss') && v.kind !== 'thing';
+  let t = p.lock;
+  if (!ok(t) || dist(p, t) > MOVE.unsquare || p.z > 40) t = null;
+  if (R.tgt && R.tgt !== t && ok(R.tgt) && dist(p, R.tgt) < MOVE.square) t = R.tgt;
+  else if (!t && ok(near) && nd < MOVE.square) t = near;
+  if (t && mvv.m > 0.35 && Math.abs(angDiff(angTo(p, t), Math.atan2(mvv.y, mvv.x))) > 2) p.flee = (p.flee || 0) + dt;
+  else p.flee = Math.max(0, (p.flee || 0) - dt * (mvv.m > 0.35 ? 4 : 1.4));
+  p.flee = Math.min(p.flee, MOVE.turnBack + 0.3);
+  p.lock = t;
+  p.square = !!t && p.flee < MOVE.turnBack;
+  if (!t) p.flee = 0;
+  else p.hotT = R.t; // steel out
+}
+
+/* ---------- dodging ---------- */
+/** Out of the way: a roll the way the stick points, a side step round a foe you are squared up to, or a spring back from it. */
+function startDodge(p, mvv) {
+  const st = mvv.m > 0.2,
+    t = p.square ? p.lock : null,
+    b = t || (st ? null : nearestFoe(p, 150)),
+    a = st ? Math.atan2(mvv.y, mvv.x) : b ? angTo(b, p) : p.aim + Math.PI,
+    off = st && t ? Math.abs(angDiff(angTo(p, t), a)) : st ? 0 : Math.PI,
+    way = off > 2.3 ? 1 : off > 0.8 ? 2 : 0, // 0 roll, 1 spring back, 2 step aside
+    M = way === 1 ? MOVE.spring : way === 2 ? MOVE.step : MOVE.roll;
+  p.st = 'dodge';
+  p.t = 0;
+  p.mv = null;
+  p.pd = 0;
+  p.dgX = p.x;
+  p.dgY = p.y;
+  p.hold = 0;
+  p.hld = 0;
+  p.slip = way;
+  p.dgT = M.t;
+  if (way && b) {
+    p.aim = angTo(p, b);
+    p.f = b.x > p.x ? 1 : -1;
+  } else if (!way) {
+    p.aim = a;
+    p.f = Math.cos(a) >= -0.01 ? 1 : -1;
+  }
+  const v = M.v * (p.z > 0 ? 1.15 : 1) * (p.form === 'heron' ? 1.2 : 1);
+  p.vx = Math.cos(a) * v;
+  p.vy = Math.sin(a) * v * 0.85;
+  p.mx = p.my = 0;
+  p.skT = p.pvT = 0;
+  p.dashT = R.t + p.dgT + 0.14;
+  p.hotT = R.t;
+  spend(p, M.stam);
+  R.habit.dodge++;
+  Snd.play('dodge');
+  VFX.dust(p.x, p.y, way === 2 ? 3 : 5, 46);
+  if (G.shard === 'mirror')
+    R.haz.push({ k: 'blast', own: p, m: { k: 'rain', d: 0.8, kb: 80, el: 'glass' }, x: p.x, y: p.y, t: 0, dur: 0.9, delay: 0.6, rad: 30, el: EL.glass });
+}
+
+/* ---------- sliding ---------- */
+MV.trip = { an: 'slide', el: 'fist', k: 'circle', w: 0, r: 0, d: 0.7, rg: 15, kb: 60, lift: 190, po: 1.2 };
+/** Out of a sprint and onto the ground, feet first: under shots, and through anyone's ankles. */
+function startSlide(p, mvv) {
+  const a = mvv.m > 0.2 ? Math.atan2(mvv.y, mvv.x) : p.aim;
+  p.st = 'slide';
+  p.t = 0;
+  p.mv = null;
+  p.hits = new Set();
+  p.aim = a;
+  p.f = Math.cos(a) >= -0.01 ? 1 : -1;
+  p.vx = Math.cos(a) * MOVE.slideV;
+  p.vy = Math.sin(a) * MOVE.slideV * 0.85;
+  p.mx = p.my = 0;
+  p.run = 0;
+  p.skT = p.pvT = 0;
+  p.slCd = R.t + MOVE.slideT + MOVE.slideCd;
+  spend(p, MOVE.slideStam);
+  Snd.play('slide');
+  VFX.dust(p.x, p.y, 7, 60);
+  quest('move', { k: 'slide' });
+}
+/** One moment of a slide. Returns true while it lasts. */
+function updSlide(p, dt, mvv) {
+  const v = hypot(p.vx, p.vy);
+  if (mvv.m > 0.3) {
+    // a little steering, no more
+    const a = Math.atan2(p.vy, p.vx),
+      q = clamp(angDiff(a, Math.atan2(mvv.y, mvv.x)), -1.6 * dt, 1.6 * dt),
+      c = Math.cos(q),
+      s = Math.sin(q),
+      x = p.vx;
+    p.vx = x * c - p.vy * s;
+    p.vy = x * s + p.vy * c;
+    p.aim = Math.atan2(p.vy, p.vx);
+  }
+  if (often(30, dt)) VFX.slip(p, v);
+  if (v > 110) {
+    let n = 0;
+    const x = p.x + Math.cos(p.aim) * 7,
+      y = p.y + Math.sin(p.aim) * 6;
+    inShape(p, MV.trip, x, y, 0, q => {
+      if (p.hits.has(q)) return;
+      p.hits.add(q);
+      if (strike(p, q, MV.trip)) n++;
+    });
+    breakProps(x, y, 8);
+    if (n) onPlayerHit(MV.trip, n);
+  }
+  if (p.t < MOVE.slideT && v > 60) return true;
+  p.st = 'idle';
+  p.t = 0;
+  // up on the feet again without losing the way on
+  if (mvv.m > 0.3) {
+    p.mx = p.vx;
+    p.my = p.vy / 0.85;
+    p.run = 0.4;
+  }
+  p.vx = p.vy = 0;
+  return false;
+}
+
+/* ---------- jumping and landing ---------- */
+const jumpsOf = () => 2 + (G.shard === 'heron' ? 1 : 0);
+/** Off the ground, or a second time off nothing at all. */
+function leap(p, mvv, roll, slide) {
+  const air = p.z > 0,
+    v = hypot(p.mx || 0, p.my || 0) + (slide ? 100 : 0);
+  p.jumps = air ? Math.max(1, p.jumps | 0) + 1 : 1;
+  p.air2 = 0;
+  p.skT = p.pvT = 0;
+  if (air) {
+    p.vz = MOVE.jump2;
+    // over the shoulder the way you are going; straight up is a turn on the spot
+    const t = p.square && p.lock,
+      a = mvv.m > 0.3 ? Math.atan2(mvv.y, mvv.x) : null,
+      q = a === null ? 1.5 : t ? Math.abs(angDiff(angTo(p, t), a)) : 0;
+    p.flip = q > 2.2 ? 'flipb' : q > 0.9 ? 'twirl' : 'flip';
+    p.flipT = R.t;
+    if (a !== null) {
+      // and it may change direction
+      const s = Math.max(TUNE.walk, v) * mvv.m;
+      p.mx = Math.cos(a) * s;
+      p.my = Math.sin(a) * s;
+    }
+    VFX.add({ k: 'ring', x: p.x, y: p.y, z: p.z, r: 20, dur: 0.26, c: '#eafff2' });
+    for (let i = 0; i < 6; i++) part(p.x + rnd.r(-7, 7), p.y, p.z + 1, { k: 2, vx: rnd.r(-40, 40), vy: rnd.r(-20, 20), vz: rnd.r(-60, -20), c: '#eafff2', l: 0.3, s: 2.6, dr: 3 });
+    Snd.play('jump2');
+  } else {
+    p.vz = TUNE.jumpV;
+    p.z = 0.1;
+    p.flip = null;
+    // off whichever foot is on the ground
+    p.leg = v > 56 && !(p.square && Math.abs(angDiff(p.aim, Math.atan2(p.my, p.mx))) > 1) ? ((p.an ? p.an.ph : 0) < 0.5 ? 'R' : 'L') : '';
+    VFX.dust(p.x, p.y, 4, 36);
+    Snd.play('jump');
+  }
+  p.st = 'idle';
+  if (slide) {
+    p.vx *= 0.8;
+    p.vy *= 0.8;
+    p.mx = p.my = 0;
+  } else if (roll) {
+    // out of a roll the jump keeps its speed
+    p.vx *= 0.55;
+    p.vy *= 0.55;
+  }
+}
+/** Feet on the ground again. `v` is how fast: a hop is nothing, a long fall puts you on one knee, or into a roll if you keep going. */
+function touchDown(p, v) {
+  const mvv = In.move(),
+    go = mvv.m > 0.3,
+    k = v < MOVE.hard ? 2 : v < MOVE.firm ? 1 : 0;
+  p.jumps = 0;
+  p.flip = null;
+  if (typeAt(R.z, p.x, p.y) <= T.SHAL && R.z.kind === 'world') {
+    VFX.splash(p.x, p.y, k + 1);
+    Snd.play('splash');
+    p.lnd = 0;
+    return;
+  }
+  if (v > -110) return;
+  Snd.play(k > 1 ? 'landh' : 'land');
+  Snd.foot(VFX.under(p.x, p.y), 1.5 + k * 0.5);
+  VFX.dust(p.x, p.y, 4 + k * 4, 40 + k * 30);
+  if (p.st !== 'idle') return;
+  p.t = 0;
+  p.lnd = k;
+  if (k > 1) {
+    kick(Math.PI / 2, go ? 2 : 4);
+    if (go) {
+      const a = Math.atan2(mvv.y, mvv.x);
+      p.st = 'tumble';
+      p.aim = p.square ? p.aim : a;
+      p.dgT = 0.36;
+      p.vx = Math.cos(a) * MOVE.tumbleV;
+      p.vy = Math.sin(a) * MOVE.tumbleV * 0.85;
+      p.mx = p.my = 0;
+      return;
+    }
+    VFX.add({ k: 'ring', x: p.x, y: p.y, r: 26, dur: 0.3, c: '#f3e3bd' });
+    shake(2);
+  }
+  p.st = 'land';
+}
+const LAND_T = [0.12, 0.2, 0.42];
+
+/* ---------- walking ---------- */
+/** Travel. Speed builds and fades instead of switching, a little on sand and stone, a lot on ice and under water. */
+function movePlayer(p, dt, mvv, o) {
+  if (p.st === 'atk' && mvv.m > 0.3 && o.since > p.rc * 0.66) {
+    p.st = 'idle';
+    p.t = 0;
+    p.hold = 0;
+  }
+  // down on one knee after a long fall: a moment before the legs answer
+  const knee = p.st === 'land' && p.lnd > 1 && p.t < 0.15,
+    can = (p.st === 'idle' || p.st === 'land' || p.st === 'plunge' || p.st === 'guard' || p.st === 'parry') && !knee,
+    go = can && mvv.m > 0.12 && !(p.fx.root > 0);
+  p.mx = p.mx || 0;
+  p.my = p.my || 0;
+  if (!can) {
+    p.mx = p.my = 0;
+    p.run = p.still = 0;
+    return;
+  }
+  if (go && p.st === 'land' && p.t > 0.06) {
+    p.st = 'idle';
+    p.t = 0;
+  }
+  const a = go ? Math.atan2(mvv.y, mvv.x) : 0,
+    face = p.square && p.st !== 'guard',
+    q = face && go ? Math.cos(angDiff(angTo(p, p.lock), a)) : 1,
+    v0 = hypot(p.mx, p.my),
+    slow = o.foe && !(p.lock && !p.square); // turn your back on them and you may run
+  p.run = go && !slow && p.st !== 'guard' ? (p.run || 0) + dt : 0;
+  const top = p.run > 0.45,
+    sp = go
+      ? (slow ? TUNE.engaged * (q < 0 ? lerp(MOVE.side, MOVE.back, -q) : lerp(MOVE.side, 1, q)) : top ? TUNE.sprint : TUNE.walk) *
+        (p.st === 'guard' ? 0.45 : 1) *
+        (o.deep ? (p.under ? 0.6 * MOVE.diveK : 0.6) : o.water ? 0.85 : o.tile === T.SHAL && p.z <= 0 ? 0.8 : 1) *
+        (p.fx.slow > 0 ? 0.6 : 1) *
+        (p.form === 'heron' ? 1.35 : 1) *
+        (fed('tombola') ? 1.07 : 1) *
+        (R.set && R.set.slow !== undefined ? R.set.slow : 1) *
+        mvv.m
+      : 0;
+  const slick = (o.tile === T.ICE || (R.set && R.set.ice > 0 && hypot(p.x - R.set.x, (p.y - R.set.y) * 1.2) < R.set.ice)) && p.z <= 0 && !(R.set && R.set.dry && R.set.dry(p)),
+    land = p.z <= 0 && !slick && !o.water && !o.deep && p.st === 'idle';
+  // from a sprint nobody stops dead: heels in, then still; and a turn right round is made on the braking foot
+  if (land && v0 > 112 && !(p.skT > R.t) && !(p.pvT > R.t)) {
+    if (!go) {
+      p.skT = R.t + MOVE.skid;
+      p.skX = p.mx;
+      p.skY = p.my;
+      Snd.play('skid');
+    } else if ((p.mx * mvv.x + p.my * mvv.y) / (v0 * mvv.m) < -0.5) {
+      p.pvT = R.t + MOVE.pivot;
+      VFX.dust(p.x, p.y, 4, 46);
+      Snd.play('skid');
+    }
+  }
+  if (go || !land) p.skT = 0;
+  const brake = p.skT > R.t,
+    turn = p.pvT > R.t,
+    k = slick ? (go ? 2.6 : 1.1) : o.water || o.deep ? (go ? 5 : 3) : p.z > 0 ? (go ? 6 : 1.6) : brake ? MOVE.skidK : turn ? 12 : go ? 17 : 22,
+    u = 1 - Math.exp(-k * dt);
+  p.mx += (mvv.x / (mvv.m || 1) * sp - p.mx) * u;
+  p.my += (mvv.y / (mvv.m || 1) * sp - p.my) * u;
+  const v = hypot(p.mx, p.my);
+  if (v > 2) moveIn(R.z, p, p.mx * dt, p.my * 0.85 * dt, 'swim');
+  else p.mx = p.my = 0;
+  if (brake && often(26, dt)) VFX.slip(p, v);
+  if (go) {
+    p.still = 0;
+    if (p.st !== 'guard') {
+      p.aim = face ? angTo(p, p.lock) : a;
+      const x = face ? p.lock.x - p.x : mvv.x;
+      if (Math.abs(x) > (face ? 6 : 0.15)) p.f = x > 0 ? 1 : -1;
+    }
+    p.mvA = R.t;
+    p.mvS = sp;
+  } else {
+    if (v > 14 && !slick && !brake) p.mvA = R.t; // the last step still gets walked
+    fidget(p, dt, o);
+  }
+}
+const FIDGETS = ['stretch', 'crack', 'scuff', 'shade'];
+/** Left alone, people stretch, crack their knuckles, kick at the ground and look about. Out of breath, they lean on their knees. */
+function fidget(p, dt, o) {
+  if (p.st !== 'idle' || p.z > 0 || o.deep || o.water || p.carry || p.lock || R.brawl || p.formT > 0) return void (p.still = 0);
+  p.still = (p.still || 0) + dt;
+  if (p.stam < 34 && p.still > 0.35) p.act = 'pant';
+  else if (p.act === 'pant') p.act = null;
+  else if (p.act && FIDGETS.includes(p.act)) {
+    if (p.still > p.fdT + ANIM[p.act].d) {
+      p.act = null;
+      p.still = 0;
+    }
+  } else if (!p.act && p.still > MOVE.fidget + ((p.fdN | 0) % 4) * 1.7) {
+    p.fdN = (p.fdN | 0) + 1;
+    p.act = FIDGETS[(p.fdN * 3 + (G.seed & 3)) % 4];
+    p.fdT = p.still;
+  }
+}
+
+/* ---------- under the surface ---------- */
+/** Down or up. Below, nothing on the surface can touch you and you move faster, for as long as your breath lasts. */
+function dive(p, on) {
+  if (!!p.under === !!on) return;
+  p.under = on ? 1 : 0;
+  p.dvT = R.t;
+  VFX.splash(p.x, p.y, on ? 2 : 1);
+  Snd.play(on ? 'dive' : 'splash');
+  if (on) quest('move', { k: 'dive' });
+}
+function updDive(p, dt, deep) {
+  if (!p.under) return;
+  if (!deep || p.stam < 6 || p.dead) return dive(p, 0);
+  p.inv = Math.max(p.inv, 0.12);
+  p.stam -= MOVE.diveStam * (G.shard === 'undertow' ? 0.5 : 1) * (1 - 0.2 * (G.flags.lungs || 0)) * dt;
+  if (often(9, dt)) part(p.x + rnd.r(-4, 4), p.y + rnd.r(-2, 2), 1, { vz: 12, g: -10, c: '#d8f6f2', l: 0.5, s: 1.3 });
+  if (often(2.2, dt)) VFX.add({ k: 'ring', x: p.x, y: p.y, r: 10, dur: 0.6, c: '#bfe9f5' });
+}
+</script>
+<script>/* PROTOTYPE - NOT FOR PRODUCTION
+   Saltwake up and down: ladders and the lookouts at the top of them, and what lies on the sea floor close to the shore. */
+'use strict';
+const ALOFT = (() => {
+  /** Seconds and speeds of getting up a ladder. */
+  const UP = 52,
+    DOWN = 60,
+    WIDE = 13; // how far from the ladder you can stand at the top
+
+  /* ---------- ladders ---------- */
+  /** Take hold of a ladder: `l` is { x, y, h } and may have `q`, the thing it belongs to. */
+  function hold(p, l) {
+    p.st = 'climb';
+    p.t = 0;
+    p.mv = null;
+    p.act = null;
+    p.vx = p.vy = p.vz = p.mx = p.my = 0;
+    p.run = 0;
+    p.cl = Object.assign({ v: 1, x0: p.x, y0: p.y }, l);
+    p.noShade = 1;
+    p.lock = null;
+    p.carry = 0;
+    Snd.play('rung');
+  }
+  /** Let go, wherever that is. */
+  function drop(p) {
+    p.cl = null;
+    p.noShade = 0;
+    R.look.x = R.look.y = 0;
+  }
+  /** One moment on a ladder, or at the top of one. False when the hands are off it. */
+  function tick(p, dt, mvv) {
+    const l = p.cl;
+    if (!l) return false;
+    if (p.st !== 'climb' && p.st !== 'perch') return drop(p), false; // knocked off it
+    if (p.fx.stun > 0) return (p.st = 'idle'), drop(p), false;
+    p.vz = 0;
+    if (p.st === 'climb') {
+      const u = Math.min(1, p.t / 0.16);
+      p.x = lerp(l.x0, l.x, u);
+      p.y = lerp(l.y0, l.y, u);
+      if (Math.abs(mvv.y) > 0.3 && mvv.m > 0.4 && p.t > 0.3) l.v = mvv.y < 0 ? 1 : -1;
+      if (In.eat('dodge')) l.v = -2.6; // boots on the outside of the rails, and down you go
+      const v = l.v > 0 ? UP : DOWN * -l.v,
+        r0 = Math.floor(p.z / 7.5);
+      if (u >= 1) p.z += Math.sign(l.v) * v * dt;
+      if (Math.floor(p.z / 7.5) !== r0) l.v > -2 ? Snd.play('rung', 0.7) : VFX.slip(p, 20);
+      if (In.peek('jump') && p.z > 6) {
+        In.eat('jump');
+        return leapOff(p, mvv, 0.7), true;
+      }
+      if (p.z >= l.h && l.v > 0) {
+        p.z = l.h;
+        p.st = 'perch';
+        p.t = 0;
+        p.aim = Math.PI / 2;
+        arrive(p, l);
+      } else if (p.z <= 0 && l.v < 0) {
+        p.z = 0;
+        p.st = 'idle';
+        p.t = 0;
+        p.y = l.y + 3;
+        if (l.v < -2) Snd.play('land');
+        drop(p);
+        return false;
+      }
+      return true;
+    }
+    // at the top: walk about, look about, or step off
+    p.stam = Math.min(100, p.stam + TUNE.stamRegen * dt);
+    const w = l.w || WIDE;
+    if (Math.abs(mvv.x) > 0.25 && p.t > 0.3) {
+      const x = clamp(p.x + mvv.x * 40 * dt, l.x - w, l.x + w);
+      if (Math.abs(x - p.x) > 0.01) p.mvA = R.t;
+      p.x = x;
+    }
+    if (mvv.m > 0.25) p.aim = Math.atan2(mvv.y, mvv.x);
+    p.f = Math.cos(p.aim) >= -0.01 ? 1 : -1;
+    // the view follows the eyes
+    const k = 1 - Math.exp(-2.4 * dt);
+    R.look.x = lerp(R.look.x, mvv.x * 130, k);
+    R.look.y = lerp(R.look.y, mvv.y * 130, k);
+    if (mvv.m > 0.2) p.act = null;
+    else if (!p.act && p.t > 2.4) p.act = 'shade';
+    if (In.peek('jump') && p.t > 0.2) {
+      In.eat('jump');
+      leapOff(p, mvv, 1);
+    }
+    for (const b of ['light', 'heavy', 'dodge', 'guard']) In.eat(b);
+    return true;
+  }
+  /** Off into the air, the way the stick points. */
+  function leapOff(p, mvv, k) {
+    const a = mvv.m > 0.25 ? Math.atan2(mvv.y, mvv.x) : Math.PI / 2;
+    drop(p);
+    p.st = 'idle';
+    p.t = 0;
+    p.act = null;
+    p.aim = a;
+    p.f = Math.cos(a) >= -0.01 ? 1 : -1;
+    p.vz = TUNE.jumpV * 0.8 * k;
+    p.jumps = 1;
+    p.flip = null;
+    p.leg = 'R';
+    p.mx = Math.cos(a) * 112 * k;
+    p.my = Math.sin(a) * 112 * k;
+    Snd.play('jump');
+    quest('move', { k: 'leap' });
+  }
+  /** Down again, from the top. */
+  function descend(p) {
+    const l = p.cl;
+    if (!l) return;
+    p.st = 'climb';
+    p.t = 0;
+    p.act = null;
+    l.v = -1;
+    l.x0 = p.x;
+    l.y0 = p.y;
+    R.look.x = R.look.y = 0;
+    Snd.play('rung');
+  }
+
+  /* ---------- lookouts ---------- */
+  const all = () => WORLD.props.filter(q => q.k === 'lookout');
+  /** The ladder on the front of a lookout. */
+  const ladderOf = q => ({ x: q.x, y: q.y + 2.5, h: THING.lookout.h, q });
+  function use(q) {
+    hold(R.p, ladderOf(q));
+  }
+  /** At the top. The first time, you see the island for what it is. */
+  function arrive(p, l) {
+    const q = l.q,
+      id = q && q.isl;
+    if (!id || G.done['top.' + id]) return;
+    G.done['top.' + id] = 1;
+    const L = all(),
+      n = L.filter(o => G.done['top.' + o.isl]).length,
+      see = PLAY.unseen(id);
+    giveXp(40 + ISLES[id].lvl * 14);
+    Snd.play('level');
+    crewReact('secret', 2);
+    quest('top', { isl: id, n });
+    const said = [`${ISLES[id].n}, all of it`, ...see.map(s => s[1])];
+    runCine(function* () {
+      UI.bars(true);
+      const eye = { x: p.x, y: p.y - p.z, z: 0, kind: 'eye' };
+      R.focus = eye;
+      R.zoomT = 0.86;
+      p.pose = 'shade';
+      p.at = 0;
+      Snd.play('wind');
+      UI.sub('From the top', said[0]);
+      yield 1.7;
+      let i = 1;
+      for (const [d] of see) {
+        const x0 = eye.x,
+          y0 = eye.y;
+        yield* during(clamp(hypot(d.x - x0, d.y - y0) / 420, 0.7, 1.5), u => {
+          eye.x = lerp(x0, d.x, smooth(u));
+          eye.y = lerp(y0, d.y, smooth(u));
+        });
+        if (d.hidden) d.hidden = 0;
+        ringFx(d.x, d.y, 26, '#ffe08a');
+        UI.sub('From the top', said[i++]);
+        R.mark = { x: d.x, y: d.y, n: 'Seen from the top' };
+        yield 1.7;
+      }
+      UI.sub();
+      const x0 = eye.x,
+        y0 = eye.y;
+      yield* during(0.8, u => {
+        eye.x = lerp(x0, p.x, smooth(u));
+        eye.y = lerp(y0, p.y - p.z, smooth(u));
+      });
+      p.pose = null;
+      R.focus = null;
+      R.zoomT = 1;
+      UI.bars(false);
+      toast(`Lookout ${n} of ${L.length}`, 'big');
+      if (see.length) toast('The last one is marked on your map');
+      save();
+    }, { can: 1 });
+  }
+
+  /* ---------- the sea floor ---------- */
+  /** What went over the side, and never came up: three near every island. [what it is, what there is to say about it] */
+  const LOST = {
+    brinehook: [['A customs seal, thumb-worn', 'Somebody stamped a great many things they should not have.'], ['One left clog', 'The right one is on the harbour wall, nailed up, with a reward.'], ['A crate of tea, still dry', 'Nobody is ever going to believe you.']],
+    thistledown: [['A shepherd’s whistle', 'Three sheep on the hill look up at once.'], ['A mill-token', 'Good for one sack. The mill burned down before your grandmother.'], ['A very old kite', 'The string goes down, not up.']],
+    tombola: [['A loaded die', 'It lands on six even down there.'], ['The clown’s other shoe', 'It squeaks. It should not, under water.'], ['A string of glass pearls', 'Fakes, and good ones. Somebody cried over these.']],
+    lanternfen: [['A corked light', 'It is very pleased to see you.'], ['A reed flute', 'It plays the note the frogs are always looking for.'], ['A small stone boat', 'They send one out for each child. This one came back.']],
+    cinderquay: [['A cold rivet', 'From the first furnace. They would give it a room of its own.'], ['A foreman’s watch', 'It stopped at the end of a shift.'], ['A lump of black glass', 'There is a fire in it, a long way in.']],
+    orchardback: [['A scale as big as a plate', 'It is not from a fish. You put it back, and then you do not.'], ['A grafting knife', 'The initials match a tree.'], ['A jar of plums', 'Seventy years old. Perfect.']],
+    vireglass: [['A mirror, face down', 'You decide not to turn it over just yet.'], ['A glass fish', 'It swam until you touched it.'], ['A water-clock', 'It still runs. It would, down there.']],
+    hollowpine: [['A lamp, still warm', 'One is lit for everybody who has not come home.'], ['A sledge bell', 'You hear dogs. There are no dogs.'], ['A letter in oilskin', 'It says: "Nearly there."']],
+    paperwick: [['Form 1, unsigned', 'All of the others refer to it.'], ['A drowned stamp', 'It says LATE.'], ['A pigeon’s licence', 'Expired. So, presumably, has the pigeon.']],
+    kettledrum: [['A drumstick, scorched', 'It was in somebody’s hand at the time.'], ['A copper tooth', 'It tingles when it is going to rain.'], ['A cracked cymbal', 'The crack is in time.']],
+    gloamharbour: [['A king’s ransom note', 'The king wrote it.'], ['Forty keys on a ring', 'One of them is yours.'], ['A black flag, folded', 'Folded properly, by somebody who was sorry.']],
+    toll: [['A splinter of the bell', 'You can hold it to your ear, but you should not.'], ['A stone step', 'It is warm from feet.'], ['An hourglass with no glass', 'The sand stays where it is.']],
+  };
+  const COUNT = Object.values(LOST).reduce((a, l) => a + l.length, 0);
+  const KEEP = id => `sunk.${id}`;
+  const foundN = () => Object.keys(LOST).reduce((a, id) => a + LOST[id].filter((_, i) => G.done[KEEP(id) + '.' + i]).length, 0);
+  /** Put them on the sea floor, a short swim out. Made after everything else, with luck of their own, so nothing else moves. */
+  function sow(z, seed) {
+    for (const id in LOST) {
+      const I = z.info[id],
+        r = RNG(seed ^ strHash('sunk' + id)),
+        S = I.spots,
+        L = [];
+      for (let t = 0; t < 900 && L.length < 3; t++) {
+        const a = r() * TAU,
+          d = I.r * r.r(0.9, 1.5),
+          x = I.cx + Math.cos(a) * d,
+          y = I.cy + Math.sin(a) * d;
+        if (typeAt(z, x, y) !== T.DEEP || (S.dock && hypot(x - S.dock.x, y - S.dock.y) < 130) || L.some(q => hypot(q.x - x, q.y - y) < 260)) continue;
+        // deep all round, and a beach within a few strokes
+        let shore = 0,
+          deep = 1;
+        for (let i = 0; i < 12; i++) {
+          const b = (i / 12) * TAU;
+          if (typeAt(z, x + Math.cos(b) * 22, y + Math.sin(b) * 22) !== T.DEEP) deep = 0;
+          const n = typeAt(z, x + Math.cos(b) * 88, y + Math.sin(b) * 88);
+          if (n === T.SAND || n === T.GND) shore++;
+        }
+        if (!deep || !shore) continue;
+        L.push({ x: Math.round(x), y: Math.round(y) });
+      }
+      L.forEach((q, i) => addProp(z, { k: 'sunk', x: q.x, y: q.y, r: 0, flat: 1, isl: id, id: `${KEEP(id)}.${i}`, i }));
+    }
+  }
+  THING.sunk = {
+    noShade: 1,
+    art: q =>
+      THING._.th('sunk' + (q.i % 3), 26, 12, 8, g => {
+        // a box, a jar or a bundle, seen through the water
+        const { oval } = THING._,
+          F = ARCH.F;
+        oval(g, 'rgba(8,34,52,.5)', 0, 2, 20, 8);
+        if (q.i % 3 === 0) {
+          F(g, 'rgba(24,44,56,.85)', -11, -9, 22, 13);
+          F(g, 'rgba(88,120,110,.7)', -10, -8, 20, 4);
+          F(g, 'rgba(210,190,110,.8)', -2, -5, 4, 5);
+        } else if (q.i % 3 === 1) {
+          oval(g, 'rgba(24,44,56,.85)', 0, -3, 9, 7);
+          oval(g, 'rgba(120,150,130,.7)', -2, -5, 5, 3);
+          F(g, 'rgba(24,44,56,.85)', -4, -13, 8, 6);
+        } else {
+          oval(g, 'rgba(24,44,56,.85)', 0, -2, 12, 6);
+          oval(g, 'rgba(130,120,140,.7)', -3, -4, 6, 3);
+          F(g, 'rgba(200,190,150,.7)', -1, -8, 2, 11);
+        }
+      }),
+    /** Bubbles, and now and then a gleam: that is all you see from the surface. */
+    over(g, x, y, now, q) {
+      if (G.done[q.id]) return;
+      for (let i = 0; i < 4; i++) {
+        const u = (now * 0.42 + i * 0.27 + (q.x % 7) * 0.1) % 1;
+        g.globalAlpha = (1 - u) * 0.75;
+        g.fillStyle = '#e4fbf6';
+        g.fillRect(x + Math.sin(i * 2.1 + now * 2) * 5 - 0.5, y - 2 - u * 9, 1 + (i & 1) * 0.5, 1 + (i & 1) * 0.5);
+      }
+      g.globalAlpha = 1;
+      const s = (now * 0.5 + q.x * 0.013) % 1;
+      if (s < 0.24) VFX.star(g, x + 1, y - 2, Math.sin((s / 0.24) * Math.PI) * 5, 4, 0, 0.2, '#fff6cf');
+    },
+  };
+  /** What the world drops: once it has been brought up there is nothing there. */
+  const gone = q => q.k === 'sunk' && G.done[q.id];
+  /** While under the surface, hands close on whatever is there. */
+  function grope(p) {
+    if (!p.under || R.z !== WORLD || R.t - p.dvT < 0.25) return;
+    propsIn(WORLD, p.x - 17, p.y - 15, p.x + 17, p.y + 15, q => {
+      if (q.k !== 'sunk' || G.done[q.id]) return;
+      G.done[q.id] = 1;
+      const [n, s] = LOST[q.isl][q.i],
+        c = foundN(),
+        lv = ISLES[q.isl].lvl;
+      Snd.play('light');
+      burst(q.x, q.y, 4, ['#fff6cf', '#c9fff4', '#e9b44a'], 20, 80, { gl: 1, g: -30 });
+      giveCoin(30 + lv * 10);
+      giveXp(30 + lv * 9);
+      toast(n, 'big');
+      toast(s);
+      later(1.8, () => toast(`Brought up ${c} of ${COUNT}`));
+      if (c === 12 || c === 24 || c === COUNT) {
+        G.flags.lungs = (G.flags.lungs || 0) + 1;
+        later(3.6, () => toast(c === COUNT ? 'There is nothing left down there that you have not held. The sea lets you breathe slower, for good' : 'You are getting good at this: holding your breath costs less, for good', 'big'));
+      }
+      crewReact('secret', 1);
+      quest('sunk', { isl: q.isl, n: c });
+    });
+  }
+  return { hold, tick, drop, descend, use, all, ladderOf, sow, grope, gone, foundN, LOST, COUNT, KEEP };
+})();
+</script>
+    <script>/* PROTOTYPE - NOT FOR PRODUCTION
+   Saltwake lessons: a master-at-arms teaching one thing at a time. The first blow hangs in the air until it is answered,
+   the second comes with a ring that closes as it lands, and the third comes the way it would from a stranger. */
+'use strict';
+
+const LESSON = (() => {
+  /** b: the button being taught. The rest is what the master says about how it went. */
+  const TEACH = {
+    iron: {
+      t: 'Parry three blows',
+      how: 'Press Block as each blow lands',
+      n: 3,
+      ev: 'parry',
+      b: 'guard',
+      word: 'Block!',
+      open: 'I swing, you block. Not before it lands. As it lands.',
+      good: ['There! You felt that? That was me, stopping.', 'Again. Watch my hands, not the ring.'],
+      early: ['Too soon. That is hiding. Let go, and press again as it lands.', 'You flinched. Wait for it.'],
+      late: ['Late. A breath sooner.', 'That was the bruise you blocked, not the blow.'],
+      none: ['Block. That is the one thing I am asking for.', 'Do not run from it. Meet it.'],
+      hit: ['Later! First you learn to stay whole.', 'Very fierce. Now stand there and be hit.'],
+      away: 'Closer. I cannot teach you from here.',
+      done: 'Iron. It was in there all along. Now breathe with it.',
+    },
+    still: {
+      t: 'Slip three blows at the last instant',
+      how: 'Press Dodge as each blow lands',
+      n: 3,
+      ev: 'perfect',
+      b: 'dodge',
+      word: 'Dodge!',
+      open: 'I swing, and you are not there. But only just not there.',
+      good: ['Good. The world goes quiet when you get it right.', 'Once more. Later than you want to.'],
+      early: ['Early. Anybody can leave early.', 'You were gone before I started. Wait.'],
+      late: ['Late. A breath sooner.', 'You dodged beautifully, afterwards.'],
+      none: ['Dodge. As it lands. Any way you like.', 'Standing there is brave. It is not the lesson.'],
+      hit: ['Later! Feet first, then hands.', 'Put it away and watch mine.'],
+      away: 'Closer. You cannot slip a blow that never reaches you.',
+      done: 'There. That quiet is yours now.',
+    },
+    loud: {
+      t: 'Land eighteen hits without letting up',
+      how: 'Jump in the middle of a string and carry on up there',
+      n: 18,
+      ev: 'hit',
+      open: 'Hit me. Do not stop to look at it. Eighteen, and I will be impressed.',
+      done: 'LOUD! Now you may shout.',
+    },
+    spar: { t: 'Beat the master', n: 1, ev: 'beat', open: 'No lesson today. Just the two of us and the bruises.' },
+  };
+  /** What a master of each weapon swings at a pupil: one plain blow that can be seen coming. */
+  const BLOW = { blade: 'cut', heavy: 'sweep', spear: 'poke', fists: 'jab' };
+  const PACE = [1.05, 0.9, 0.72];
+
+  /** Take a lesson from the person you are talking to. */
+  function begin(k, e) {
+    const L = TEACH[k],
+      sty = G.wk() === 'gun' ? 'blade' : G.wk(),
+      q = spawnFoe('cutter', e.x, e.y, G.lvl + (k === 'spar' ? 1 : 0), { elite: 1, name: e.n });
+    q.look = Object.assign({}, e.look, { wpn: WEAPONS[{ blade: 'widow', heavy: 'oar', spear: 'boathook', fists: 'wraps', gun: 'cutlass' }[G.wk()]].look });
+    q.sty = sty;
+    q.sparring = 1;
+    q.alert = 1;
+    q.team = q.fac = 'spar';
+    q.atk *= 0.55;
+    q.hx = e.x;
+    q.hy = e.y;
+    q.f = e.f;
+    q.think = 1;
+    if (k === 'loud') {
+      q.hp = q.max = 1e6;
+      q.poMax = 1e5;
+    }
+    R.ents = R.ents.filter(c => c.kind !== 'crew');
+    const T_ = (R.trial = { k, L, got: 0, q, t: k === 'spar' ? 90 : Infinity, p0: G.st.perfect, p1: G.st.parry, e, rest: 1.5, hang: 0, cue: 0, idle: 0, miss: 0, n0: null });
+    T_.od = q.onDown = () => {
+      if (k === 'spar') {
+        q.gone = q.dead = true;
+        if (R.trial) {
+          T_.got = 1;
+          end(true);
+        }
+      } else {
+        // a master who is knocked flat gets up again, dusts themselves off and goes on
+        q.hp = q.max;
+        q.onDown = T_.od;
+      }
+    };
+    if (L.b) {
+      q.step = teach;
+      q.teach = 1;
+      q.poMax = 1e5;
+      q.atk *= 0.45;
+    }
+    e.hidden = true;
+    say(q, L.open, 4.2);
+    toast(L.t);
+    UI.hud(1);
+    return T_;
+  }
+
+  /** One frame of a master teaching a parry or a dodge. */
+  function teach(e, dt) {
+    const T_ = R.trial,
+      L = T_ && T_.L,
+      p = R.p;
+    if (!L || T_.q !== e || e.dead || p.dead || dt <= 0 || R.cine) return;
+    const real = R.slowT > 0 && R.slow > 0 ? dt / R.slow : dt,
+      d = dist(e, p);
+    // nobody is beaten senseless by a teacher
+    p.hp = Math.max(p.hp, p.max * 0.4);
+    e.tgt = p;
+    e.alert = 1;
+    // planted: only a blow of their own, turned aside, moves them
+    if (e.st !== 'stagger') e.vx = e.vy = 0;
+    if (T_.n0 !== null && (e.fired || e.st !== 'atk')) judge(e, T_, L, p, d);
+    if (e.st === 'atk') return swing(e, T_, L, p, real);
+    T_.cue = 0;
+    if (T_.late > 0) {
+      T_.late -= dt;
+      if (p.st === L.b) {
+        T_.late = 0;
+        say(e, rnd.pick(L.late), 2.6);
+      } else if (T_.late <= 0 && e.st === 'idle') say(e, rnd.pick(L.none), 2.8);
+    }
+    if (e.st === 'guard') {
+      e.aim = angTo(e, p);
+      e.f = Math.cos(e.aim) >= 0 ? 1 : -1;
+      e.gd = 1000;
+      if ((T_.push = (T_.push || 0) + dt) > 0.75 && d < 44) {
+        // hammering at the teacher ends in being put firmly back where you were
+        T_.push = 0;
+        T_.bash = 1;
+        startMove(e, foeMv(e, 'bash'), p);
+      } else if (p.st !== 'atk' && e.t > 0.35) e.st = 'idle';
+      return;
+    }
+    if (e.st !== 'idle') return;
+    e.f = p.x > e.x ? 1 : -1;
+    if (!T_.firm && p.st === 'atk' && !p.fired && d < 74 && e.saw !== p.mvN) {
+      e.saw = p.mvN;
+      if (!(T_.told > R.t)) say(e, rnd.pick(L.hit), 2.6);
+      T_.told = R.t + 5;
+      return raiseGuard(e, p, 0.8);
+    }
+    const m = foeMv(e, BLOW[e.sty] || 'cut'),
+      far = reach(m) - 4;
+    e.lockF = 1;
+    if (d > far) {
+      walkTo(e, p.x, p.y, d > 120 ? 110 : 58, dt);
+      T_.idle += dt;
+      if (T_.idle > 5 && d < 300) {
+        T_.idle = 0;
+        say(e, L.away, 2.6);
+      }
+      if (d > 340) end(false, 'You walked out on the lesson. The master will be on the square.');
+    } else if (d < 21) walkTo(e, e.x - (p.x - e.x) * 2 - e.f * 4, e.y - (p.y - e.y) * 2, 44, dt);
+    e.lockF = 0;
+    T_.rest -= dt;
+    if (T_.rest > 0 || d > far + 5 || p.st === 'hurt' || p.st === 'knock' || p.st === 'getup') return;
+    T_.idle = T_.firm = 0;
+    T_.n0 = G.st[L.ev];
+    T_.hang = T_.held = T_.was = 0;
+    startMove(e, Object.assign({}, m, { w: PACE[Math.min(2, T_.got)], r: 0.55, then: null, d: 0.8, kb: 70 }), p);
+  }
+
+  /** The first two, and any that keep going wrong, come with help: the ring, the lit button, and a teacher who meets you halfway. */
+  const helped = T_ => T_.got < 2 || T_.miss > 1;
+  /** While the master's weapon is on its way. */
+  function swing(e, T_, L, p, real) {
+    if (T_.bash) {
+      if (e.fired) {
+        // put back where they were, and straight on with the lesson
+        T_.bash = 0;
+        T_.rest = 0;
+        T_.firm = 1;
+      }
+      return;
+    }
+    if (e.fired) return;
+    const left = e.wd - e.t,
+      at = p.st === L.b,
+      fresh = at && p.t < 0.1;
+    if (at && !T_.was) T_.was = left;
+    T_.cue = helped(T_) && left < 0.32 && !at ? 1 : 0;
+    if (T_.cue && p.st === 'atk') {
+      // while the button is lit it is the only one that does anything
+      p.st = 'idle';
+      p.t = 0;
+      p.mv = null;
+    }
+    // pressed while the button is lit is pressed in time: the blow comes down to meet it
+    if (helped(T_) && fresh && left < 0.34) {
+      e.t = Math.max(e.t, e.wd - 0.05);
+      if (T_.hang) {
+        T_.hang = 0;
+        R.slow = 1;
+        R.slowT = 0;
+      }
+      T_.held = 1;
+    } else if (!T_.got && !T_.held && left < 0.08) {
+      // the first one waits, a hand's breadth away, for as long as it takes
+      T_.hang += real;
+      if (T_.hang > 9) {
+        T_.held = 1;
+        R.slow = 1;
+        R.slowT = 0;
+      } else {
+        R.slow = 0.02;
+        R.slowT = 0.2;
+      }
+    }
+  }
+  /** What came of it. */
+  function judge(e, T_, L, p, d) {
+    const ok = G.st[L.ev] > T_.n0;
+    T_.n0 = null;
+    T_.cue = 0;
+    T_.rest = ok ? 0.8 : 1.15;
+    if (ok) {
+      T_.got = Math.min(L.n, T_.got + 1);
+      T_.miss = 0;
+      if (L.ev === 'parry') setStagger(e, 1.6);
+      if (T_.got < L.n) say(e, L.good[T_.got - 1], 2.6);
+      return;
+    }
+    T_.miss++;
+    if (p.st === L.b || T_.was > 0) say(e, rnd.pick(L.early), 3);
+    else if (d > reach(foeMv(e, BLOW[e.sty] || 'cut')) + 8) say(e, L.away, 2.4);
+    else T_.late = 0.45;
+  }
+
+  function tick(dt) {
+    const T_ = R.trial;
+    T_.t -= dt;
+    if (T_.L.ev === 'hit') T_.got = Math.max(T_.got, R.combo);
+    if (T_.got >= T_.L.n) end(true);
+    else if (T_.t <= 0 || R.p.dead) end(false);
+  }
+  function end(ok, why) {
+    const T_ = R.trial;
+    if (!T_) return;
+    R.trial = null;
+    const q = T_.q,
+      e = T_.e;
+    q.gone = q.dead = true;
+    if (R.slowT > 0 && T_.L.b) {
+      R.slow = 1;
+      R.slowT = 0;
+    }
+    if (e) {
+      // the same person, standing where the lesson left them
+      e.hidden = false;
+      e.x = q.x;
+      e.y = q.y;
+      e.f = q.f;
+      if (ok && T_.L.done) say(e, T_.L.done, 3.4);
+    }
+    if (!R.p.dead) placeCrew();
+    if (ok) {
+      Snd.play('level');
+      giveXp(60 + G.lvl * 20);
+      useXp(G.wk(), 26);
+      shardXp(10);
+      G.st.trials++;
+      if (BREATH[T_.k] && !G.breaths[T_.k]) {
+        G.breaths[T_.k] = { lv: 1 };
+        G.breath = T_.k;
+        toast(`Learned ${BREATH[T_.k].n}`, 'big');
+      } else toast('Lesson learned');
+      quest('trial', { k: T_.k });
+    } else toast(why || 'Not yet. Come back and try again.');
+    UI.hud(1);
+  }
+
+  /** The button that ought to be pressed this instant, if any. */
+  const cue = () => (R.trial && R.trial.cue ? R.trial.L.b : '');
+  let ring = null;
+  /** The ring that closes on the pupil as the blow comes down. */
+  function draw(show, sx, sy, txt, d) {
+    const T_ = R.trial;
+    if (!T_ || !T_.L.b) return;
+    const e = T_.q,
+      p = R.p;
+    if (e.st !== 'atk' || e.fired || T_.bash) return;
+    const x = sx(p.x),
+      y = sy(p.y - p.z - 15);
+    if (helped(T_)) {
+      if (!ring) {
+        ring = [mkCanvas(168, 168), mkCanvas(168, 168)];
+        ring.forEach((c, i) => {
+          const g = c.getContext('2d');
+          for (const [w, s] of [[i ? 12 : 15, '#0a1822'], [i ? 6 : 8, i ? '#ffe08a' : '#f3e8cf']]) {
+            g.lineWidth = w;
+            g.strokeStyle = s;
+            g.beginPath();
+            g.arc(84, 84, 74, 0, TAU);
+            g.stroke();
+          }
+        });
+      }
+      const k = clamp((e.wd - e.t) / Math.min(e.wd, 0.85), 0, 1),
+        z = (sx(1) - sx(0)) / 74;
+      show(ring[1], x, y, z * 17, 0.9);
+      if (k < 1) show(ring[0], x, y, z * (17 + k * 40), 1 - k * 0.6);
+    }
+    if (T_.cue) show(txt(In.touch ? T_.L.word : `${T_.L.word} (${{ guard: 'I', dodge: 'L' }[T_.L.b]})`, 24, '#ffe08a'), x, sy(p.y - p.z - 52), 1 + Math.sin(performance.now() / 90) * 0.06);
+  }
+  return { begin, tick, end, cue, draw, TEACH };
+})();
+</script>
+<script>'use strict';
 /* Saltwake at sea: sailing by wind, broadsides, boarding, chases and the thing underneath. */
 const shipStat = (cls, up = {}) => {
   const S = SHIPS[cls];
@@ -36142,7 +37776,7 @@ function tickSim(dt) {
   const h1 = Math.floor(G.time);
   if (h1 !== h0) hourly(h1);
   updFleet(dt);
-  if (R.trial) updTrial(dt);
+  if (R.trial) LESSON.tick(dt);
   if (!R.cine && !UI.blocking()) encounters(dt);
   if (R.z.kind === 'world' && !R.sail) landWatch(dt);
   offerChoice(dt);
@@ -37364,81 +38998,8 @@ function endingChoice() {
 }
 
 /* ---------- training ---------- */
-/** A master's lesson: real fighting against a partner with a goal to hit. */
-function startTrial(k, e) {
-  const L = {
-    iron: { t: 'Parry three blows', n: 3, ev: 'parry' },
-    still: { t: 'Slip five blows at the last instant', n: 3, ev: 'perfect' },
-    loud: { t: 'Build an 18-hit combo', n: 18, ev: 'hit' },
-    spar: { t: 'Beat the master', n: 1, ev: 'beat' },
-  }[k];
-  if (k === 'still') L.t = 'Slip three blows at the last instant';
-  const s = freeSpot(R.z, R.p.x + 50, R.p.y),
-    q = spawnFoe('cutter', s.x, s.y, G.lvl + (k === 'spar' ? 1 : 0), { elite: 1, name: e.n });
-  q.look = Object.assign({}, e.look, {
-    scale: 1.15,
-    wpn: WEAPONS[{ blade: 'widow', heavy: 'oar', spear: 'boathook', fists: 'wraps', gun: 'cutlass' }[G.wk()]].look,
-  });
-  q.sty = G.wk() === 'gun' ? 'blade' : G.wk();
-  q.sparring = 1;
-  q.alert = 1;
-  q.team = 'spar';
-  q.fac = 'spar';
-  q.atk *= 0.55;
-  if (k === 'loud') {
-    q.hp = q.max = 1e6;
-    q.poMax = 1e5;
-  }
-  R.ents = R.ents.filter(c => c.kind !== 'crew');
-  R.trial = { k, L, got: 0, q, t: 75, p0: G.st.perfect, p1: G.st.parry, e };
-  q.onDown = () => {
-    if (R.trial) {
-      R.trial.got = k === 'spar' ? 1 : R.trial.got;
-      if (k === 'spar') endTrial(true);
-      else {
-        q.hp = q.max;
-        q.onDown = R.trial.od;
-      }
-    }
-    q.gone = k === 'spar';
-    if (k === 'spar') q.dead = true;
-  };
-  R.trial.od = q.onDown;
-  e.hidden = true;
-  toast(L.t);
-  UI.hud(1);
-}
-function updTrial(dt) {
-  const T_ = R.trial;
-  T_.t -= dt;
-  if (T_.L.ev === 'perfect') T_.got = G.st.perfect - T_.p0;
-  if (T_.L.ev === 'parry') T_.got = G.st.parry - T_.p1;
-  if (T_.L.ev === 'hit') T_.got = Math.max(T_.got, R.combo);
-  if (T_.got >= T_.L.n) endTrial(true);
-  else if (T_.t <= 0 || R.p.dead) endTrial(false);
-}
-function endTrial(ok) {
-  const T_ = R.trial;
-  if (!T_) return;
-  R.trial = null;
-  T_.q.gone = T_.q.dead = true;
-  if (T_.e) T_.e.hidden = false;
-  if (!R.p.dead) placeCrew();
-  if (ok) {
-    Snd.play('level');
-    giveXp(60 + G.lvl * 20);
-    useXp(G.wk(), 26);
-    shardXp(10);
-    G.st.trials++;
-    if (BREATH[T_.k] && !G.breaths[T_.k]) {
-      G.breaths[T_.k] = { lv: 1 };
-      G.breath = T_.k;
-      toast(`Learned ${BREATH[T_.k].n}`, 'big');
-    } else toast('Lesson learned');
-    quest('trial', { k: T_.k });
-  } else toast('Not yet. Come back and try again.');
-  UI.hud(1);
-}
+/** A master's lesson, or a bout with one. See js/lessons.js. */
+const startTrial = (k, e) => LESSON.begin(k, e);
 
 /* ---------- crew errands ---------- */
 const ERRANDS = {
@@ -39186,7 +40747,8 @@ Object.assign(UI, {
       b = R.brawl.rounds.length > 1 ? `Round ${Math.max(1, R.brawl.i + 1)} of ${R.brawl.rounds.length}` : `${R.brawl.left} still standing`;
     } else if (T_) {
       a = T_.L.t;
-      b = `${T_.got} of ${T_.L.n}, ${Math.ceil(T_.t)}s left`;
+      b = T_.t < 1e6 ? `${T_.got} of ${T_.L.n}, ${Math.ceil(T_.t)}s left` : `${T_.got} of ${T_.L.n}`;
+      why = T_.L.how || '';
     } else if (R.raid) {
       a = `Defend ${ISLES[R.raid.id].n}`;
       b = `Wave ${R.raid.wave} of ${R.raid.max}`;
@@ -39914,9 +41476,9 @@ UI.howTo = function () {
     L = [
       [G && G.wk ? G.wk() : 'blade', `${k('Tap attack', 'J')} for a string of blows. ${t ? 'Hold it' : '<kbd>K</kbd>'} for a heavy: it breaks guards, and hits harder the longer you gather it.`],
       ['combo', `End a string with a heavy after two, three or four blows. Each gives a different last strike.`],
-      ['guard', `${k('Hold block', 'I')} to soak a blow. Raise it just before the blow lands to parry, then attack at once to counter.`],
-      ['dodge', `${k('Dodge', 'L')} with a direction to roll, without one to spring back. At the last instant the world slows for everyone but you. Attack out of it for a dash strike.`],
-      ['jump', `${k('Jump', 'Space')} in the middle of a string to launch them, and carry on in the air. A heavy up there plunges.`],
+      ['guard', `${k('Hold block', 'I')} to soak a blow. Raise it just before the blow lands to parry, then attack at once to counter. At a sprint it is a slide, under shots and through ankles.`],
+      ['dodge', `${k('Dodge', 'L')} goes where you push: in under their guard, round them, or back. At the last instant the world slows for everyone but you. Attack out of it for a dash strike. In deep water it dives.`],
+      ['jump', `${k('Jump', 'Space')}, and jump again in the air. In the middle of a string it launches them, and you carry on up there. A heavy from the air plunges.`],
       ['finish', `A foe with a mark overhead is ready to be finished. Stand close and press ${t ? 'attack' : '<kbd>K</kbd>'}.`],
       ['breath', `The green bar is your wind. Dodges, heavies and blocked blows spend it. Run dry and you are slow until it returns.`],
     ];
@@ -43107,9 +44669,8 @@ const PLAY = (() => {
   }
   /** Tombola's great wheel: from the top you can see what the ground was hiding. */
   /** Things on this island that nobody has found yet, best first: [prop, what it looks like from high up]. */
-  function unseen() {
-    const id = isl(),
-      I = WORLD.info[id],
+  function unseen(id = isl()) {
+    const I = WORLD.info[id],
       seen = I.digs.filter(d => !G.done[d.id]).map(d => [d, 'Somebody has been digging there, and has put it back carefully']),
       ch = WORLD.props.filter(p => p.isl === id && p.act === 'chest' && !G.done[p.id]).map(p => [p, 'A chest, and nobody near it']),
       cv = WORLD.props.filter(p => p.isl === id && p.act === 'cave').map(p => [p, 'A hole in the hill, breathing']),
@@ -44073,6 +45634,7 @@ const PLAY = (() => {
   }
   /** What the button says for each of them. */
   const LABEL = {
+    climb: 'Climb up',
     stairs: 'Go up to bed',
     bed: 'Lie down',
     tea: 'Pour some tea',
@@ -44104,7 +45666,7 @@ const PLAY = (() => {
     bells: 'Ring the hour',
   };
   const ICON = { land: 'eye', stairs: 'moon', bed: 'moon', tea: 'heart', dice: 'dice', drawer: 'eye', stash: 'dig', strong: 'lock', cell: 'lock', war: 'map', mirror: 'opt', cask: 'heart', ring: 'fists', temper: 'heavy', reflect: 'eye', file: 'log', beat: 'heavy', drum: 'heavy', vigil: 'breath', sign: 'map', well: 'coin', wheel: 'circle', shy: 'circle', lamps: 'sun', flame: 'sun', plaque: 'eye', bells: 'peal', yard: 'ship', door: 'door' };
-  return { stage, gauge, lock, hammer, dice, bout, brawl, flee, fish, pet, favour, free, clerk, tea, use, found, land, HOST, LABEL, ICON, FISH, PAYS, beaten, settleQuiet, drums };
+  return { unseen, stage, gauge, lock, hammer, dice, bout, brawl, flee, fish, pet, favour, free, clerk, tea, use, found, land, HOST, LABEL, ICON, FISH, PAYS, beaten, settleQuiet, drums };
 })();
 </script>
     <script>/* PROTOTYPE - NOT FOR PRODUCTION
@@ -45953,6 +47515,11 @@ const WASH = (() => {
     'A foe with a mark over their head is ready to be finished. Stand close and strike.',
     'Notice boards have paid work on them, and it changes every day.',
     'The tavern hears things. Buy somebody a drink.',
+    'Block while you sprint and you slide: under shots, and through ankles.',
+    'Bubbles far out on dark water mean something went down there. Swim out and dive for it.',
+    'Every main island has a lookout with a ladder. Somebody ought to go up it.',
+    'Land from high up and keep moving, and you roll out of it.',
+    'Circle a foe and you keep your eyes on them. Walk away for a moment and you turn and run.',
     'Every main island has a landmark, and something to find when you stand in front of it.',
     'A tavern bed mends you, and lets you choose between morning and dark.',
     'A crew has opinions. What you do in front of them is what they think of you.',
@@ -47242,8 +48809,9 @@ const PAD = {
     set('heavy', sail || this.L.heavy, sail ? G.ship.ammo || 'round' : fin ? 'finish' : 'heavy', '', sail ? 'Change shot' : fin ? 'Finish them' : 'Heavy attack');
     this.el.heavy.e.classList.toggle('fin', !!fin);
     if (!this.L.heavy) this.el.light.e.classList.toggle('fin', !!(broke || fin));
-    set('dodge', 1, sail ? 'wheel' : 'dodge', '', sail ? 'Hard over' : 'Dodge');
-    set('guard', 1, 'guard', '', sail ? 'Brace' : 'Block');
+    const w = !ed && this.wet;
+    set('dodge', 1, sail ? 'wheel' : w ? (w > 1 ? 'rise' : 'dive') : 'dodge', '', sail ? 'Hard over' : w ? (w > 1 ? 'Come up' : 'Dive') : 'Dodge');
+    set('guard', 1, this.sl && !ed && !sail ? 'slide' : 'guard', '', sail ? 'Brace' : this.sl && !ed ? 'Slide' : 'Block');
     set('jump', !sail, 'jump', '');
     ['s1', 's2', 's3'].forEach((b, i) => {
       const m = D && D.m[i];
@@ -47265,7 +48833,7 @@ const PAD = {
   /** Everything the pictures on the buttons depend on. When it changes, wherever that happened, they are drawn again. */
   sig() {
     const w = i => (G.weps[G.eq[i]] || 0).id;
-    return `${R.sail}|${G.ship.ammo}|${G.cur}|${w(0)}|${w(1)}|${G.shard}|${G.shard && G.shards[G.shard] ? G.shards[G.shard].lv : 0}|${G.breath}|${!!(R.boss && R.boss.st === 'broken')}|${this.fin}`;
+    return `${R.sail}|${G.ship.ammo}|${G.cur}|${w(0)}|${w(1)}|${G.shard}|${G.shard && G.shards[G.shard] ? G.shards[G.shard].lv : 0}|${G.breath}|${!!(R.boss && R.boss.st === 'broken')}|${this.fin}|${this.wet}|${this.sl}`;
   },
   /** Cooldowns and readiness, called with the HUD. */
   tick() {
@@ -47285,6 +48853,14 @@ const PAD = {
       };
     // a staggered foe in reach turns the heavy button into a finisher
     this.fin = !R.sail && p.z <= 0 && !!finTarget(p);
+    // deep water turns dodge into a dive, and a sprint turns block into a slide
+    this.wet = !R.sail && R.z === WORLD && p.z <= 0 && typeAt(R.z, p.x, p.y) === T.DEEP ? (p.under ? 2 : 1) : 0;
+    this.sl = !R.sail && !this.wet && R.z.kind !== 'reef' && p.run > 0.5;
+    const cue = LESSON.cue();
+    if (this.cq !== cue) {
+      this.cq = cue;
+      for (const b in this.el) this.el[b].e.classList.toggle('cue', b === cue);
+    }
     const k = this.sig();
     if (this.k0 !== k) {
       this.k0 = k;
@@ -47901,7 +49477,11 @@ const VIEW = (() => {
       wet = R.z.kind === 'world' && t <= 1;
     if (e.dead) g.globalAlpha = clamp((2.4 - e.t) * 1.6, 0, 1);
     else if (e.blinkT > now && e.st !== 'exec' && ((now * 16) | 0) % 2) g.globalAlpha = 0.45;
-    if (wet) {
+    if (e.under) {
+      // below the surface: a blur with the light playing over it
+      g.globalAlpha = 0.34 + Math.sin(now * 5) * 0.05;
+      PUP.put(g, s, x + Math.sin(now * 7) * 0.6, y + 7);
+    } else if (wet) {
       const dn = t === 0 ? 0 : 4;
       PUP.put(g, s, x, y + dn, 1, dn - 0.5);
       g.globalAlpha = 0.75;
@@ -47920,6 +49500,11 @@ const VIEW = (() => {
       if (e.carry && !away) drawLoad(g, x + Math.cos(th) * 7, y - 10 + Math.sin(th) * 2);
     }
     g.globalAlpha = 1;
+    if (e.cl && e.cl.q && e.z > e.cl.h - 2) {
+      const q = e.cl.q,
+        H = THING[q.k];
+      if (H.front) H.front(g, Math.round((q.x - X) * 2) / 2, Math.round((q.y - Y) * 2) / 2, q);
+    }
     if (!e.cre) VFX.drawTrail(g, e, X, Y, 1, now);
     if (e.kind === 'foe' && !e.dead && e.max < 1e5 && (e.hp < e.max || e.alert)) {
       const seen = now - (e.lastHit || -99) < 5 || e.elite;
@@ -48383,7 +49968,7 @@ const VIEW = (() => {
       const mx = R.vx + VW / 2,
         my = R.vy + VH / 2;
       propsIn(z, R.vx - 360, R.vy - 240, R.vx + VW + 360, R.vy + VH + 420, q => {
-        if (q.k === 'door' || q.k === 'string' || q.gone || q.hidden || (q.act === 'dig' && G.done[q.id])) return;
+        if (q.k === 'door' || q.k === 'string' || q.gone || q.hidden || (q.act === 'dig' && G.done[q.id]) || ALOFT.gone(q)) return;
         if (!q.pic || q.pic.old || (dusk && q.k === 'bld' && q.pic.glow === undefined)) todo.push([Math.max(Math.abs(q.x - mx) - VW / 2, Math.abs(q.y - my) - VH / 2), q]);
       });
       todo.sort((a, b) => b[0] - a[0]);
@@ -48664,7 +50249,7 @@ const VIEW = (() => {
       const s = G.ship;
       R.wide = s.v > (R.wide ? 20 : 46) || !!R.eel || G.fleet.some(v => v.combat && !v.sinking && dist(v, s) < 420);
     }
-    zoomTo(R.sail ? (R.wide ? 286 : 222) : z.kind === 'reef' ? 215 : R.boss && !R.boss.dead && !R.boss.peace ? 228 : z.view || 190, dt);
+    zoomTo(R.sail ? (R.wide ? 286 : 222) : z.kind === 'reef' ? 215 : R.boss && !R.boss.dead && !R.boss.peace ? 228 : p.st === 'perch' ? 290 : z.view || 190, dt);
     R.zoom = lerp(R.zoom, R.zoomT, 1 - Math.exp(-7 * dt));
     let lx0 = 0,
       ly0 = 0;
@@ -48682,6 +50267,11 @@ const VIEW = (() => {
       // the taller somebody is, the higher the picture is hung
       ty = foc ? foc.y - (foc.look ? 12 + 9 * (foc.look.scale || 1) * clamp(R.zoomT, 0.6, 1.6) - 9 : 15) : p.y + lead.y - 12;
     if (!foc && !R.sail) {
+      // up a ladder the view goes up too, and at the top it goes where you look
+      if (p.cl) {
+        tx += R.look.x;
+        ty += R.look.y - p.z;
+      } else if (p.z > 44) ty -= (p.z - 44) * 0.8;
       // keep the fight in frame
       const b = R.boss && !R.boss.dead && !R.boss.gone && dist(R.boss, p) < 260 ? R.boss : R.foeC && dist(R.foeC, p) < 150 ? R.foeC : null;
       if (b) {
@@ -48766,7 +50356,7 @@ const VIEW = (() => {
     // everything standing, back to front
     n = 0;
     propsIn(z, X - 150, Y - 14, X + VW + 120, Y + VH + 190, q => {
-      if (q.k === 'door' || q.gone || (q.hidden && !seesHidden(q, p, 170)) || (q.act === 'dig' && G.done[q.id])) return;
+      if (q.k === 'door' || q.gone || (q.hidden && !seesHidden(q, p, 170)) || (q.act === 'dig' && G.done[q.id]) || ALOFT.gone(q)) return;
       if (q.k === 'string') {
         if (q.x + q.len < X || q.x > X + VW || q.y - q.up > Y + VH + 20) return;
       } else {
@@ -49050,6 +50640,7 @@ const VIEW = (() => {
       show(c, sx(q.x + q.dx * (1 - Math.pow(1 - Math.min(1, t * 1.5), 2))), sy(q.y - q.z - q.uq - 22 * (1 - Math.pow(1 - Math.min(1, t * 1.7), 3))), k, clamp(3.4 - t * 4.2, 0, 1));
     }
     g.imageSmoothingEnabled = true;
+    if (R.trial && talk) LESSON.draw(show, sx, sy, txt, d);
     if (R.moveNote && R.moveNote.t > 0 && !R.cine) show(txt(R.moveNote.s, 18, R.moveNote.c), sx(R.p.x), sy(R.p.y - R.p.z - 47), 1, clamp(R.moveNote.t * 4, 0, 1));
     // who is about to strike from outside the picture
     if (talk) {
@@ -49185,6 +50776,7 @@ function nearList() {
     }
     return L.slice(0, 2);
   }
+  if (p.cl) return p.st === 'perch' ? [{ down: 1, label: 'Climb down' }] : [];
   // the nearest person and the nearest thing are both offered, closest first
   const W = questWho();
   let who = null,
@@ -49260,6 +50852,7 @@ function interact(i = 0) {
   if (!n || (R.boss && !R.boss.peace)) return;
   if (n.e) return talkTo(n.e);
   if (n.ship) return boardShip();
+  if (n.down) return ALOFT.descend(R.p);
   if (n.call) {
     placeShipAt(R.isl);
     Snd.play('wind');
@@ -49283,6 +50876,9 @@ function interact(i = 0) {
     case 'chest':
       R.p.pose = null;
       openChest(q);
+      break;
+    case 'climb':
+      ALOFT.use(q);
       break;
     case 'cave':
       enterCave(id);

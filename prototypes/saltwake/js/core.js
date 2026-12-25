@@ -214,6 +214,28 @@ const SFX = {
     S.noise(0.08, 1200, 0.1);
   },
   land: S => S.noise(0.08, 260, 0.26),
+  landh: S => {
+    S.noise(0.2, 420, 0.5, 0.7, 'lowpass', 90);
+    S.tone(96, 34, 0.24, 'sine', 0.42);
+    S.noise(0.05, 1700, 0.14, 0.8);
+  },
+  jump2: S => {
+    S.noise(0.2, 700, 0.2, 0.9, 'bandpass', 2900);
+    S.tone(330, 720, 0.13, 'triangle', 0.09);
+  },
+  slide: S => {
+    S.noise(0.46, 1500, 0.2, 0.7, 'bandpass', 420);
+    S.noise(0.08, 300, 0.24, 0.8, 'lowpass', 120);
+  },
+  skid: S => S.noise(0.2, 1300, 0.13, 0.8, 'bandpass', 520),
+  rung: S => {
+    S.noise(0.04, 620, 0.12, 1.4, 'bandpass', 300);
+    S.tone(190, 130, 0.05, 'triangle', 0.07);
+  },
+  dive: S => {
+    S.noise(0.4, 1000, 0.26, 0.5, 'bandpass', 220);
+    [300, 380, 330].forEach((f, i) => S.tone(f, f * 1.6, 0.07, 'sine', 0.08, 0.14 + i * 0.07));
+  },
   step: S => S.noise(0.035, rnd.r(380, 560), 0.05, 0.9, 'lowpass', 160),
   wade: S => S.noise(0.12, 1200, 0.07, 0.6, 'bandpass', 420),
   ui: S => S.tone(660, 880, 0.05, 'triangle', 0.08),
@@ -369,6 +391,38 @@ const HITS = {
     S.tone(320 * p, 80, 0.08, 'square', 0.14);
   },
 };
+/** Footsteps, by the ground. p is pitch. */
+const STEPS = {
+  dirt: (S, p) => S.noise(0.04, 470 * p, 0.06, 0.9, 'lowpass', 160),
+  grass: (S, p) => {
+    S.noise(0.05, 2500 * p, 0.03, 0.8, 'bandpass', 1300);
+    S.noise(0.04, 300 * p, 0.05, 0.8, 'lowpass', 130);
+  },
+  sand: (S, p) => S.noise(0.085, 1000 * p, 0.05, 0.7, 'bandpass', 460),
+  ash: (S, p) => S.noise(0.07, 700 * p, 0.05, 0.7, 'lowpass', 240),
+  snow: (S, p) => {
+    S.noise(0.035, 2900 * p, 0.05, 1.6, 'bandpass', 1900);
+    S.noise(0.06, 1500 * p, 0.05, 1.2, 'bandpass', 700, 0.03);
+  },
+  stone: (S, p) => {
+    S.noise(0.02, 2100 * p, 0.06, 1.6, 'bandpass', 1500);
+    S.noise(0.035, 340 * p, 0.05, 0.9, 'lowpass', 150);
+  },
+  wood: (S, p) => {
+    S.tone(172 * p, 92, 0.055, 'triangle', 0.09);
+    S.noise(0.025, 820 * p, 0.05, 1.2, 'bandpass', 420);
+  },
+  ice: (S, p) => {
+    S.noise(0.022, 4200 * p, 0.05, 1.8, 'bandpass', 3000);
+    S.tone(980 * p, 760, 0.03, 'sine', 0.025);
+  },
+  glass: (S, p) => {
+    S.noise(0.07, 1200 * p, 0.04, 0.8, 'bandpass', 600);
+    S.tone(2500 * p, 2300, 0.03, 'sine', 0.014);
+  },
+  hot: (S, p) => S.noise(0.09, 1700 * p, 0.07, 0.7, 'bandpass', 500),
+  water: (S, p) => S.noise(0.12, 1200 * p, 0.07, 0.6, 'bandpass', 420),
+};
 const Snd = {
   ac: null,
   vol: 0.6,
@@ -498,6 +552,16 @@ const Snd = {
       this.tone(105 * p, 32, 0.32, 'sine', 0.62);
       this.noise(0.26, 420, 0.42, 0.5, 'lowpass', 80);
     } else this.tone(150 * p, 58, 0.09, 'sine', 0.3);
+  },
+  /** A foot coming down, by what it comes down on. */
+  foot(on, v = 1) {
+    if (!this.ac || this.vol <= 0) return;
+    const now = this.ac.currentTime;
+    if (now - (this.at.foot || -1) < 0.05) return;
+    this.at.foot = now;
+    this.amp = v * rnd.r(0.8, 1.1);
+    (STEPS[on] || STEPS.dirt)(this, rnd.r(0.88, 1.14));
+    this.amp = 1;
   },
   /** Air moving round a weapon: light blades hiss, great ones groan. */
   swing(w, big, near = true) {

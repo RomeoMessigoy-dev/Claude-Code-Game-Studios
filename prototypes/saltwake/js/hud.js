@@ -190,7 +190,8 @@ Object.assign(UI, {
       b = R.brawl.rounds.length > 1 ? `Round ${Math.max(1, R.brawl.i + 1)} of ${R.brawl.rounds.length}` : `${R.brawl.left} still standing`;
     } else if (T_) {
       a = T_.L.t;
-      b = `${T_.got} of ${T_.L.n}, ${Math.ceil(T_.t)}s left`;
+      b = T_.t < 1e6 ? `${T_.got} of ${T_.L.n}, ${Math.ceil(T_.t)}s left` : `${T_.got} of ${T_.L.n}`;
+      why = T_.L.how || '';
     } else if (R.raid) {
       a = `Defend ${ISLES[R.raid.id].n}`;
       b = `Wave ${R.raid.wave} of ${R.raid.max}`;
