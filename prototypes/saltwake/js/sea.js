@@ -329,18 +329,12 @@ function updSail(dt) {
   }
   R.p.x = s.x;
   R.p.y = s.y;
-  if (s.v > 18) {
-    R.wake = (R.wake || 0) + dt * s.v;
-    if (R.wake > 7) {
-      R.wake = 0;
-      for (const q of [-1, 1])
-        part(
-          s.x - Math.cos(s.dir) * S.len * 0.8 - Math.sin(s.dir) * q * S.wid * 0.6,
-          s.y - Math.sin(s.dir) * S.len * 0.6 + Math.cos(s.dir) * q * S.wid * 0.5,
-          0,
-          { c: '#d8f1f0', l: 1.1, s: 2, vx: -Math.sin(s.dir) * q * 9, vy: Math.cos(s.dir) * q * 7 },
-        );
-    }
+  // spray over the bow in a hurry or a heavy sea
+  if (s.v > 60 && often(s.v / 14 + rough * 8, dt)) {
+    const c = Math.cos(s.dir),
+      n = Math.sin(s.dir),
+      q = rnd() < 0.5 ? -1 : 1;
+    part(s.x + c * S.len * 0.86 - n * q * S.wid * 0.4, s.y + n * S.len * 0.6 + c * q * S.wid * 0.3, 2, { c: '#eefafa', l: rnd.r(0.3, 0.6), s: rnd() < 0.3 ? 2 : 1, vx: -n * q * 26 + c * 12, vy: c * q * 18 + n * 8, vz: rnd.r(26, 54), g: 190 });
   }
   s.rl = Math.max(0, (s.rl || 0) - dt);
   if (In.hit('light')) broadside();
@@ -551,7 +545,7 @@ function sinkVessel(v, mine) {
     addNews('sunk', { who: v.n, fac: v.fac });
     quest('sink', { fac: v.fac, tag: v.tag });
     if (v.tag) tagKilled(v);
-    if (v.loot !== 0) R.sight = R.sight || { k: 'flotsam', x: v.x, y: v.y, t: 0 };
+    v.left = v.loot !== 0; // what floats up once she is gone
     crewReact('fight', 2);
   }
 }
@@ -562,12 +556,18 @@ function sinkMe() {
     R.focus = s;
     R.zoomT = 1.5;
     Snd.play('big');
-    for (let i = 0; i < 12; i++) {
-      burst(s.x + rnd.r(-20, 20), s.y + rnd.r(-10, 10), 8, ['#ffb347', '#6b4a33', '#fff'], 14, 130);
-      shake(8);
-      R.sinkMe = (i + 1) / 12;
-      yield 0.16;
+    const l = SHIPS[s.cls].len;
+    for (let t = 0; t < 2.6; t += FR) {
+      R.sinkMe = Math.min(1, 0.001 + t / 2.6);
+      if (often(6 * (1 - R.sinkMe), FR)) {
+        burst(s.x + rnd.r(-l, l) * 0.7, s.y + rnd.r(-10, 10), 8, ['#ffb347', '#6b4a33', '#fff'], 14, 130);
+        shake(6);
+        Snd.play('fire');
+      }
+      if (often(24, FR)) part(s.x + rnd.r(-l, l) * (1 - R.sinkMe * 0.5), s.y + rnd.r(-2, 8), 0, { c: '#e4f6f2', k: 2, s: rnd.r(2, 5), l: 0.7, vz: 8 });
+      yield FR;
     }
+    Snd.play('bubble');
     UI.fade(1);
     yield 1;
     R.sinkMe = 0;
@@ -611,9 +611,22 @@ function updFleet(dt) {
   for (const v of G.fleet) {
     if (v.gone) continue;
     if (v.sinking) {
-      v.sinking += dt * 0.45;
-      if (rnd() < 0.4 && dist(v, s) < 400) burst(v.x + rnd.r(-20, 20), v.y, 4, ['#e4f6f2', '#6b4a33', '#ffb347'], 3, 70);
-      if (v.sinking >= 1) v.gone = true;
+      v.sinking += dt * 0.28;
+      if (dist(v, s) < 420) {
+        const l = SHIPS[v.cls].len * (1 - v.sinking * 0.5);
+        if (often(15, dt)) burst(v.x + rnd.r(-l, l), v.y + rnd.r(-4, 6), 4, ['#e4f6f2', '#6b4a33', '#ffb347'], 3, 70);
+        // she boils the water as she goes
+        if (often(20, dt)) part(v.x + rnd.r(-l, l), v.y + rnd.r(-2, 8), 0, { c: '#e4f6f2', k: 2, s: rnd.r(2, 5), l: 0.7, vz: 8 });
+        if (v.sinking > 0.4 && !v.gulp) {
+          v.gulp = 1;
+          Snd.play('bubble');
+          ringFx(v.x, v.y, l * 1.4, '#e4f6f2');
+        }
+      }
+      if (v.sinking >= 1) {
+        v.gone = true;
+        if (v.left && !R.sight) R.sight = { k: 'flotsam', x: v.x, y: v.y, t: 0 };
+      }
       continue;
     }
     const near = R.z === WORLD && hypot(v.x - R.p.x, v.y - R.p.y) < 620,
@@ -710,8 +723,6 @@ function updFleet(dt) {
       // nobody comes about under full sail
       v.v = lerp(v.v || 0, sp * (Math.abs(turn) > 1.2 ? 0.45 : 1), dt);
       moveIn(WORLD, v, Math.cos(v.dir) * v.v * dt, Math.sin(v.dir) * v.v * 0.82 * dt, 'ship');
-      if (v.v > 12 && rnd() < 0.2)
-        part(v.x - Math.cos(v.dir) * SHIPS[v.cls].len * 0.8, v.y - Math.sin(v.dir) * SHIPS[v.cls].len * 0.6, 0, { c: '#d8f1f0', l: 0.9, s: 2 });
     } else {
       v.dir = want;
       v.v = sp;

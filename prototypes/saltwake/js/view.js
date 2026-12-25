@@ -255,8 +255,13 @@ const VIEW = (() => {
           else if (e.kind === 'thing') e.glow > 0 && lt(e.x, e.y - 14 - e.z, e.glow, e.glowA || 0.9);
           else if (e.kind === 'boss') lt(e.x, e.y - 18, 110, 0.75, lightSpr);
           else if (e.cre === 'wisp' || e.cre === 'jelly' || e.type === 'puppet') lt(e.x, e.y - 12, 44, 0.9, lightSpr);
-        } else if (o.k === 'me') lt(G.ship.x, G.ship.y - 14, 130, 0.9);
-        else if (o.k === 'v') lt(o.o.x, o.o.y - 14, 100, 0.7);
+        } else if (o.k === 'me' || o.k === 'v') {
+          // a soft light over the deck, and the lantern at the stern
+          const v = o.o,
+            q = HULL.spot(v.cls, v.dir, -1, 0);
+          lt(v.x, v.y - 14, o.k === 'me' ? 120 : 90, o.k === 'me' ? 0.8 : 0.5);
+          lt(v.x + q.x, v.y + q.y - 7, 46, 0.9);
+        }
       }
       for (const q of R.haz) if (q.el && q.t >= 0 && q.k !== 'slash' && q.k !== 'thrust') lt(q.x, q.y - 8, q.k === 'ring' ? q.r * 1.6 + 30 : 46, 0.7, lightSpr);
       for (const q of R.fx) if (q.k === 'star' || q.k === 'flash') lt(q.x, q.y - (q.z || 0), q.r * 3, 0.8, lightSpr);
@@ -409,60 +414,268 @@ const VIEW = (() => {
   }
 
   /* ---------- ships ---------- */
-  function drawShip(g, look, dir, x, y, o = {}) {
-    const S = SHIPS[look.cls],
-      s = shipSprite(look, dir, o.full, o.dmg | 0),
-      wx = seaWx(),
-      bob = Math.sin(R.t * 1.7 + x * 0.01) * (1 + wx * 3);
-    g.globalAlpha = 0.28;
-    g.fillStyle = '#0a2438';
+  const rims = new Map();
+  /** The waterline of a hull on one of its headings. */
+  function rimOf(cls, dir) {
+    const d = HULL.heading(dir),
+      k = cls + d;
+    let q = rims.get(k);
+    if (!q) rims.set(k, (q = HULL.waterline(cls, (d / 32) * TAU)));
+    return q;
+  }
+  const wakes = new Map(); // where each ship has been in the last seconds
+  /** The road a ship leaves on the water: two broken lines of foam that drift apart, and smooth water between them. */
+  function drawWakes(g, X, Y) {
+    const now = R.t,
+      LAST = 3.2,
+      go = (id, v, on) => {
+        const S = SHIPS[v.cls];
+        let q = wakes.get(id);
+        if (!q) {
+          if (!on) return;
+          wakes.set(id, (q = []));
+        }
+        const c = Math.cos(v.dir),
+          s = Math.sin(v.dir),
+          x = v.x - c * S.len * 0.9,
+          y = v.y - s * S.len * 0.9 * HULL.F,
+          l = q[q.length - 1];
+        if (on && v.v > 9 && (!l || hypot(l.x - x, l.y - y) > 7)) {
+          if (l && (hypot(l.x - x, l.y - y) > 60 || Math.abs(angDiff(l.d, v.dir)) > 0.9)) q.length = 0;
+          q.push({ d: v.dir, x, y, nx: -s, ny: c * HULL.F, t: now, w: Math.min(1, v.v / 60) });
+        }
+        while (q.length && (now - q[0].t > LAST || now < q[0].t)) q.shift();
+        if (!q.length) {
+          wakes.delete(id);
+          return;
+        }
+        const side = (p, k) => {
+          const a = (now - p.t) / LAST,
+            b = S.wid * (0.5 + a * 1.25) * k;
+          return [p.x + p.nx * b - X, p.y + p.ny * b - Y];
+        };
+        g.fillStyle = '#a8dfe6';
+        g.strokeStyle = '#e2f4f4';
+        for (let i = 1; i < q.length; i++) {
+          const p = q[i - 1],
+            r = q[i],
+            f = (1 - (now - p.t) / LAST) * p.w,
+            A = side(p, 0.86),
+            B = side(r, 0.86),
+            C = side(r, -0.86),
+            D = side(p, -0.86);
+          g.globalAlpha = 0.17 * f;
+          g.beginPath();
+          g.moveTo(A[0], A[1]);
+          g.lineTo(B[0], B[1]);
+          g.lineTo(C[0], C[1]);
+          g.lineTo(D[0], D[1]);
+          g.fill();
+          const n = Math.round(p.t * 40);
+          for (const k of [1, -1]) {
+            if ((n + (k > 0 ? 0 : 2)) % 5 === 0) continue;
+            const a = side(p, k),
+              b = side(r, k);
+            g.globalAlpha = 0.62 * f;
+            g.lineWidth = 0.7 + f;
+            g.beginPath();
+            g.moveTo(a[0], a[1]);
+            g.lineTo(b[0], b[1]);
+            g.stroke();
+          }
+          if (n % 3 === 0) {
+            const m = side(p, Math.sin(n) * 0.6);
+            g.globalAlpha = 0.5 * f;
+            g.lineWidth = 1;
+            g.beginPath();
+            g.moveTo(m[0] - 2, m[1]);
+            g.lineTo(m[0] + 2, m[1]);
+            g.stroke();
+          }
+        }
+        g.globalAlpha = 1;
+      };
+    if (R.sail || wakes.has('me')) go('me', G.ship, R.sail && !R.sinkMe);
+    for (const v of G.fleet)
+      if (Math.abs(v.x - X - VW / 2) < VW && Math.abs(v.y - Y - VH / 2) < VH) go(v.id, v, !v.sinking && !v.gone);
+      else wakes.delete(v.id);
+  }
+  /** Dark water under the hull, the lap of the sea along it, and the wave she throws up when she runs. */
+  function drawFoam(g, cls, dir, x, y, v, ph) {
+    const P = rimOf(cls, dir),
+      n = P.length,
+      S = SHIPS[cls],
+      go = clamp(v / 62, 0, 1.2),
+      now = R.t;
+    g.fillStyle = 'rgba(10,30,52,.34)';
     g.beginPath();
-    g.ellipse(x, y + 5, S.len * (0.6 + 0.4 * Math.abs(Math.cos(dir))), S.len * (0.32 + 0.3 * Math.abs(Math.sin(dir))), 0, 0, TAU);
+    for (const p of P) g.lineTo(x + p.x * 1.05 + 1.5, y + p.y * 1.05 + 4);
     g.fill();
+    g.strokeStyle = '#d8f1f0';
+    g.lineCap = 'round';
+    g.lineWidth = 1;
+    for (let i = 0; i < n - 1; i++) {
+      const w = Math.sin(now * 2.2 + i * 1.7 + ph);
+      if (w < 0.1 - go * 0.7) continue;
+      const a = P[i],
+        b = P[i + 1],
+        q = 1.045 + 0.025 * w;
+      g.globalAlpha = 0.3 + 0.34 * Math.min(1, go) + 0.12 * w;
+      g.beginPath();
+      g.moveTo(x + a.x * q, y + a.y * q + 1);
+      g.lineTo(x + b.x * q, y + b.y * q + 1);
+      g.stroke();
+    }
+    if (go > 0.1) {
+      const c = Math.cos(dir),
+        s = Math.sin(dir),
+        wash = (u, side, out) => {
+          const b = S.wid * HULL.beam(clamp(u, -1, 1)) * 0.8 + out,
+            a = u * S.len;
+          return [x + a * c - side * b * s, y + (a * s + side * b * c) * HULL.F];
+        };
+      for (const side of [1, -1])
+        for (const [reach, thick, fade] of [[0.34, 2.2, 0.8], [0.2, 1.4, 0.5]]) {
+          let last = wash(0.9, side, 0);
+          for (let i = 1; i <= 9; i++) {
+            const t = i / 9,
+              u = 0.9 - t * (1.5 + go * 0.7),
+              q = wash(u, side, t * S.len * reach * go + Math.sin(now * 5 + t * 9 + ph) * 0.7);
+            g.globalAlpha = fade * go * Math.pow(1 - t, 1.2);
+            g.lineWidth = lerp(thick, 0.6, t);
+            g.beginPath();
+            g.moveTo(last[0], last[1]);
+            g.lineTo(q[0], q[1]);
+            g.stroke();
+            last = q;
+          }
+        }
+    }
     g.globalAlpha = 1;
+  }
+  /** A ship on the water. o: fill (sails 0 to 2), dmg, sink, v (speed), ph (its own rhythm), crew (from crewOf), split (sails above the crew). */
+  function drawShip(g, look, dir, x, y, o = {}) {
+    const fill = o.fill === undefined ? 2 : o.fill,
+      s = HULL.sprite(look, dir, fill, o.dmg | 0, !!o.crew),
+      ph = o.ph || 0,
+      wx = seaWx(),
+      bob = Math.sin(R.t * 1.7 + ph) * (1 + wx * 3),
+      top = HULL.truck(look.cls, dir),
+      f = HULL.pennant(look, Math.floor(R.t * 9 + ph * 3) % HULL.WAVES, Math.cos(G.wind) < 0);
+    if (!o.sink) drawFoam(g, look.cls, dir, x, y, o.v || 0, ph);
     g.save();
     if (o.sink) {
+      // down by the bow, or by the stern
+      const S = SHIPS[look.cls],
+        u = o.sink * o.sink * (3 - 2 * o.sink);
       g.beginPath();
-      g.rect(x - 90, y - 150, 180, 156);
+      g.rect(x - 120, y - 150, 240, 154 + S.wid * 0.5);
       g.clip();
-      g.translate(x, y + o.sink * 76);
-      g.rotate(o.sink * 0.5);
+      g.translate(x, y + u * (S.mast + S.hgt + 16) + bob);
+      g.rotate((Math.cos(dir) < 0 ? -1 : 1) * Math.min(1, o.sink * 1.6) * 0.42);
     } else {
       g.translate(Math.round(x * 2) / 2, Math.round((y + bob) * 2) / 2);
-      g.rotate(Math.sin(R.t * 1.3 + x * 0.02) * 0.02 * (1 + wx * 3));
+      g.rotate(Math.sin(R.t * 1.3 + ph) * 0.012 * (1 + wx * 4));
     }
     g.drawImage(s.c, s.ox, s.oy, s.w, s.h);
+    if (o.crew) {
+      for (const q of o.crew) PUP.put(g, q.s, q.x, q.y, 0.5);
+      g.drawImage(s.top, s.ox, s.oy, s.w, s.h);
+    }
+    g.drawImage(f.c, top.x + f.ox, top.y + f.oy, f.w, f.h);
     g.restore();
     return bob;
   }
-  const deck = new Map();
-  /** Crew visibly doing their jobs on your deck. */
-  function drawDeckCrew(g, X, Y, bob) {
-    const s = G.ship,
-      S = SHIPS[s.cls],
-      c = [{ id: 'me', look: G.look, u: -0.62, a: 'idle' }].concat(
-        G.crew
-          .filter(q => !q.away)
-          .slice(0, S.len > 34 ? 5 : 2)
-          .map((q, i) => ({ id: q.id, look: crewDef(q).look, u: [0.35, -0.1, 0.6, 0.12, -0.36][i], a: ['work', 'look', 'sweep', 'talk', 'arms'][i], v: i % 2 ? 0.4 : -0.4 })),
-      ),
-      now = R.t;
-    c.map(q => ({
-      q,
-      x: s.x - X + Math.cos(s.dir) * q.u * S.len - Math.sin(s.dir) * (q.v || 0) * S.wid,
-      y: s.y - Y + bob - S.hgt + (Math.sin(s.dir) * q.u * S.len + Math.cos(s.dir) * (q.v || 0) * S.wid) / 1.45,
-    }))
-      .sort((a, b) => a.y - b.y)
-      .forEach(({ q, x, y }) => {
-        let d = deck.get(q.id);
-        if (!d) deck.set(q.id, (d = { s: PUP.mkSlot(), t: -9 }));
-        if (now - d.t > 0.11 || now < d.t) {
-          d.t = now;
-          PUP.still(d.s, q.look, q.a, { k: 1, t: now + q.u * 3 + 1, th: q.a === 'idle' ? PUP.ground(Math.cos(s.dir), Math.sin(s.dir)) : q.v > 0 ? 0.6 : 2.4 });
-        }
-        PUP.put(g, d.s, x, y, 0.5);
-      });
+  const decks = new Map(); // whoever is on each deck: pictures of people, made again a few times a second
+  /** The people on a deck, ready to draw. L: [{look, u, v, act, sail}], u and v as shares of the ship. */
+  function crewOf(id, cls, dir, L, every) {
+    let D = decks.get(id);
+    if (!D) decks.set(id, (D = { L: [] }));
+    D.seen = R.t;
+    const out = L.map((q, i) => {
+      const e = D.L[i] || (D.L[i] = { s: PUP.mkSlot(), t: -9 }),
+        p = HULL.spot(cls, dir, q.u, q.v);
+      // fewer pictures a second on a phone that is struggling
+      if (R.t - e.t > (R.lean ? every * 2 : every) || R.t < e.t) {
+        e.t = R.t + (i * every) / L.length / 3;
+        const a = dir + (q.th || 0);
+        PUP.still(e.s, q.look, q.act, { k: 1, t: R.t + i * 1.3, th: PUP.ground(Math.cos(a), Math.sin(a)) });
+      }
+      return { s: e.s, x: p.x, y: p.y };
+    });
+    if (decks.size > 6) for (const [k, q] of decks) if (Math.abs(R.t - q.seen) > 6) decks.delete(k);
+    return out.sort((a, b) => a.y - b.y);
   }
+  // where people stand: along the ship, across it, turned, doing what, and what they do in a fight
+  const POSTS = [
+    [0.44, 0.34, 0, 'look', 'work'],
+    [-0.2, 0.5, 1.6, 'haul', 'work'],
+    [0.08, -0.5, -1.6, 'sweep', 'work'],
+    [0.32, -0.42, -1.2, 'arms', 'haul'],
+    [-0.34, -0.46, 2.6, 'talk', 'work'],
+  ];
+  /** Your own crew, at their posts, and you at the helm. */
+  function myDeck() {
+    const s = G.ship,
+      len = SHIPS[s.cls].len,
+      war = G.fleet.some(v => v.combat && !v.sinking && dist(v, s) < 420) || !!R.eel,
+      L = [{ look: G.look, u: s.cls === 'skiff' ? -0.62 : -0.84, v: 0, act: 'helm' }];
+    G.crew
+      .filter(q => !q.away)
+      .slice(0, len < 26 ? 1 : len < 36 ? 3 : 5)
+      .forEach((q, i) => {
+        const p = POSTS[i];
+        L.push({ look: crewDef(q).look, u: p[0], v: p[1], th: p[2], act: war ? p[4] : p[3] });
+      });
+    return L;
+  }
+  const muster = new Map(); // faces, by ship
+  /** Whoever sails another ship: as many as she has left. */
+  function theirDeck(v) {
+    let L = muster.get(v.id);
+    if (!L) {
+      if (muster.size > 24) muster.clear();
+      const r = RNG(strHash(v.id));
+      muster.set(v.id, (L = Array.from({ length: 5 }, (_, i) => {
+        const k = LOOKS.anyone({}, r);
+        if (v.fac === 'ledger') Object.assign(k, LEDGER, { hat: i ? 'none' : 'officer' });
+        else if (v.fac === 'choir') Object.assign(k, { outfit: 'wrap', topC: '#14464a', top2: '#f0d98a', pants: '#14464a', hat: 'hood', hatC: '#14464a' });
+        else if (!i) k.hat = v.fac === 'pirate' ? 'tricorn' : 'souwester';
+        return k;
+      })));
+    }
+    const len = SHIPS[v.cls].len,
+      n = Math.ceil((clamp(v.crew, 0, 100) / 100) * (len < 26 ? 1 : len < 36 ? 2 : 4));
+    return [{ look: L[0], u: v.cls === 'skiff' ? -0.62 : -0.84, v: 0, act: v.rest > 0 ? 'look' : 'helm' }].concat(
+      POSTS.slice(0, n).map((p, i) => ({ look: L[i + 1], u: p[0], v: p[1], th: p[2], act: v.combat ? p[4] : p[3] })),
+    );
+  }
+  /** A ship that is badly hurt burns. */
+  function smoke(v) {
+    const S = SHIPS[v.cls],
+      a = rnd.r(-0.5, 0.4) * S.len;
+    part(v.x + Math.cos(v.dir) * a, v.y + Math.sin(v.dir) * a * 0.7, S.hgt + 4, {
+      c: rnd.pick(['#3a3444', '#54506a', '#2a2438']),
+      k: 2,
+      s: rnd.r(3, 6),
+      l: rnd.r(1, 1.8),
+      vz: rnd.r(14, 26),
+      vx: Math.cos(G.wind) * 14,
+      vy: Math.sin(G.wind) * 8,
+    });
+  }
+  const worse = (hp, max) => (hp < max * 0.35 ? 2 : hp < max * 0.7 ? 1 : 0);
+  /** How a ship is to be drawn right now. */
+  const stateOf = v =>
+    v === G.ship
+      ? { fill: !R.sail || v.v < 5 ? 0 : v.v < 26 ? 1 : 2, dmg: worse(v.hp, myShipStat().hp), v: R.sail ? v.v : 0, ph: 0, sink: R.sinkMe }
+      : {
+          fill: v.rest > 0 && v.v < 8 ? 0 : v.sail > 40 && v.v > 18 ? 2 : 1,
+          dmg: Math.max(worse(v.hp, v.max), v.sail < 50 ? 1 : 0),
+          v: v.v,
+          ph: v.ph || (v.ph = (strHash(v.id) % 628) / 100),
+          sink: v.sinking,
+        };
   function drawEel(g, s, i, X, Y) {
     const E = R.eel,
       r = i === 0 ? 17 : lerp(15, 4, i / 22),
@@ -640,6 +853,20 @@ const VIEW = (() => {
       });
       todo.sort((a, b) => b[0] - a[0]);
     }
+    // the next headings of the ships in sight
+    if (z === WORLD) {
+      const near = v => Math.abs(v.x - R.vx - VW / 2) < VW / 2 + 160 && Math.abs(v.y - R.vy - VH / 2) < VH / 2 + 160,
+        s = G.ship;
+      if (near(s)) {
+        const q = stateOf(s);
+        if (!q.sink && HULL.ahead(myLook(), s.dir, q.fill, q.dmg, R.sail, until)) return true;
+      }
+      for (const v of G.fleet)
+        if (!v.gone && !v.sinking && near(v)) {
+          const q = stateOf(v);
+          if (HULL.ahead(vLook(v), v.dir, q.fill, q.dmg, true, until)) return true;
+        }
+    }
     while (todo.length) {
       const q = todo.pop()[1],
         s = propPic(q);
@@ -780,21 +1007,54 @@ const VIEW = (() => {
         g.stroke();
       }
       g.globalAlpha = 1;
-    } else if (s.k === 'derelict') drawShip(g, { cls: 'brig', hullC: '#3a3444', sailC: '#6b6474', flagS: 1, flagC: '#1b1330' }, 0.8, x, y, { dmg: 2, full: 1 });
+    } else if (s.k === 'derelict') drawShip(g, { cls: 'brig', hullC: '#3a3444', sailC: '#6b6474', flagS: 1, flagC: '#1b1330' }, 0.8, x, y, { dmg: 2, fill: 1 });
     else {
-      const q = s.k === 'castaway' ? THING.crate.art() : THING.barrel.art();
-      g.drawImage(q.c, x + q.ox, y + q.oy, q.w, q.h);
+      const by = R.t * 1.9,
+        lap = (dx, dy, w) => {
+          g.globalAlpha = 0.75;
+          g.fillStyle = '#d8f6f2';
+          g.fillRect(x + dx - w / 2, y + dy, w, 0.5);
+          g.globalAlpha = 1;
+        },
+        float = (k, dx, dy, i) => {
+          const q = DRIFT[k]();
+          putPic(g, q, Math.round((x + dx) * 2) / 2, Math.round((s.y - Y + dy + Math.sin(by + i * 1.9) * 1.6) * 2) / 2);
+          lap(dx, dy + 1 - Math.sin(R.t * 2) * 2 + Math.sin(by + i * 1.9) * 0.6, q.w * 0.7);
+        };
       if (s.k === 'castaway') {
+        float('raft', 0, 0, 0);
         if (R.t - waver.t > 0.06 || R.t < waver.t) {
           waver.t = R.t;
-          waver.s = PUP.still(waver.s, CREW.maro.look, 'cheer', { t: R.t, th: 1.2 });
+          waver.s = PUP.still(waver.s, CREW.maro.look, 'cheer', { k: 1, t: R.t, th: 1.2 });
         }
-        PUP.put(g, waver.s, x + 1, y - 11, 0.75);
+        PUP.put(g, waver.s, x + 1, s.y - Y - 3 + Math.sin(by) * 1.6, 0.5);
+      } else if (s.k === 'bottle') {
+        float('bottle', 0, 0, 0);
+        const u = (R.t * 0.7) % 1;
+        if (u < 0.3) VFX.star(g, x + 2, s.y - Y - 7, 7 * Math.sin((u / 0.3) * Math.PI), 4, 0, 0.18, '#ffffff');
+      } else {
+        float('plank', -17, -5, 1);
+        float('crate', 13, -4, 2);
+        float('keg', -3, 2, 3);
+        float('board', 15, 7, 4);
+        float('plank', -13, 9, 5);
       }
-      g.fillStyle = '#d8f6f2';
-      g.fillRect(x - 11, y, 22, 0.5);
     }
   }
+  /** Things adrift, at the size of the ships around them. */
+  const DRIFT = {
+    plank: () => pic('drift|plank', 24, 6, 6, B => B.poly('#5f3f2a', -10, 0, 8, -4, 10, -1, -8, 3).poly('#a87a50', -10, 0, 8, -4, 9, -2.4, -9, 1.6).line('#7a5436', 0.5, -7, 0.4, 6, -2.6)),
+    board: () => pic('drift|board', 18, 6, 6, B => B.poly('#6b4a33', -6, -3, 6, 1, 5, 4, -7, 0).poly('#c09468', -6, -3, 6, 1, 5.4, 2.6, -6.6, -1.4)),
+    keg: () => pic('drift|keg', 18, 10, 5, B => B.disc(0, -2, 6.4, '#5a3a26', 4.6).disc(0, -2.6, 6, '#8a5f3e', 4).rect(-3.4, -6.6, 1.2, 8, '#3a3444').rect(2.2, -6.6, 1.2, 8, '#3a3444').disc(-1, -4.2, 4, '#b5835a', 1.4)),
+    crate: () => pic('drift|crate', 18, 11, 5, B => B.poly('#7a5436', -6, -5, 4, -7, 6, 1, -5, 2).poly('#c09468', -6, -5, 4, -7, 1, -9.4, -8, -7.4).line('#5a3a26', 0.8, -5.6, -4.4, 5.4, 0.4).line('#a87a50', 0.8, -5, 1.4, 4, -6.4)),
+    bottle: () => pic('drift|bottle', 14, 12, 4, B => B.poly('#1f5a4c', -4, 1, -2, -5, 2, -4, 1, 2).poly('#4fae94', -3.2, 0.4, -1.6, -4.4, 0.2, -4, -1, 1).poly('#1f5a4c', -1.4, -5, -0.6, -8.6, 1.8, -8, 1.4, -4.4).rect(-0.6, -10, 2.4, 2, '#c09468').poly('#f3ead6', -1.4, -0.4, -0.4, -3.4, 0.8, -3, 0, 0.4)),
+    raft: () =>
+      pic('drift|raft', 44, 26, 8, B => {
+        for (let i = 0; i < 6; i++) B.poly('#4a3022', -18 + i * 0.6, -6 + i * 2, 16 + i * 0.6, -6 + i * 2, 17 + i * 0.6, -4 + i * 2, -17 + i * 0.6, -4 + i * 2).poly(i % 2 ? '#a87a50' : '#b98a5c', -18 + i * 0.6, -6 + i * 2, 16 + i * 0.6, -6 + i * 2, 16.4 + i * 0.6, -4.7 + i * 2, -17.6 + i * 0.6, -4.7 + i * 2);
+        for (const a of [-11, 10]) B.line('#e6d3a8', 1, a, -6, a + 3, 6);
+        B.line('#5a3a26', 1.4, -13, -3, -13, -24).poly('#c0304a', -12, -23, -3, -21, -5, -18.5, -2, -15.5, -12, -15);
+      }),
+  };
   function drawWhale(g, X, Y, dt) {
     const w = R.whale;
     w.t += dt;
@@ -864,7 +1124,12 @@ const VIEW = (() => {
       p = R.p,
       foc = R.focus && R.cine ? R.focus : null,
       tall = innerHeight > innerWidth;
-    zoomTo(R.sail ? 290 : z.kind === 'reef' ? 215 : R.boss && !R.boss.dead && !R.boss.peace ? 228 : z.view || 190, dt);
+    if (R.sail) {
+      // close by a pier or at rest, wide when there is way on her or iron in the air
+      const s = G.ship;
+      R.wide = s.v > (R.wide ? 20 : 46) || !!R.eel || G.fleet.some(v => v.combat && !v.sinking && dist(v, s) < 420);
+    }
+    zoomTo(R.sail ? (R.wide ? 286 : 222) : z.kind === 'reef' ? 215 : R.boss && !R.boss.dead && !R.boss.peace ? 228 : z.view || 190, dt);
     R.zoom = lerp(R.zoom, R.zoomT, 1 - Math.exp(-7 * dt));
     let lx0 = 0,
       ly0 = 0;
@@ -947,6 +1212,7 @@ const VIEW = (() => {
     R.impact = Math.max(0, R.impact - dt);
     GROUND.draw(g, z, X, Y, VW, VH);
     if (z.kind === 'reef') drawRays(g, X);
+    if (z === WORLD) drawWakes(g, X, Y);
     if (R.decals.length) VFX.drawDecals(g, X, Y);
     const place = R.set && SETS[R.set.k];
     if (R.set && R.set.water !== undefined) drawFlood(g, X, Y, R.set.water, R.set.murk);
@@ -999,13 +1265,17 @@ const VIEW = (() => {
       else if (o.k === 'e') drawEnt(g, o.o, X, Y, now);
       else if (o.k === 'me') {
         const s = G.ship,
-          mx = myShipStat().hp,
-          bob = drawShip(g, myLook(), s.dir, s.x - X, s.y - Y, { full: R.sail && s.v > 12, dmg: s.hp < mx * 0.35 ? 2 : s.hp < mx * 0.7 ? 1 : 0, sink: R.sinkMe });
-        if (R.sail && !R.sinkMe) drawDeckCrew(g, X, Y, bob);
+          q = stateOf(s);
+        if (R.sail && !q.sink) q.crew = crewOf('me', s.cls, s.dir, myDeck(), 0.11);
+        drawShip(g, myLook(), s.dir, s.x - X, s.y - Y, q);
+        if (q.dmg > 1 && often(7, dt)) smoke(s);
       } else if (o.k === 'v') {
-        const v = o.o;
-        drawShip(g, vLook(v), v.dir, v.x - X, v.y - Y, { full: v.sail > 40 && !(v.rest > 0), dmg: v.hp < v.max * 0.35 ? 2 : v.hp < v.max * 0.7 ? 1 : 0, sink: v.sinking });
-        if (v.combat && !v.sinking) shipBars(g, v, v.x - X, v.y - Y - SHIPS[v.cls].mast - 18);
+        const v = o.o,
+          q = stateOf(v);
+        if (!q.sink) q.crew = crewOf(v.id, v.cls, v.dir, theirDeck(v), 0.21);
+        drawShip(g, vLook(v), v.dir, v.x - X, v.y - Y, q);
+        if (q.dmg > 1 && often(7, dt)) smoke(v);
+        if (v.combat && !v.sinking) shipBars(g, v, v.x - X, v.y - Y - SHIPS[v.cls].mast - SHIPS[v.cls].hgt - 22);
       } else drawEel(g, o.o, o.i, X, Y);
     }
     if (z === WORLD && R.sight) drawSight(g, X, Y);
