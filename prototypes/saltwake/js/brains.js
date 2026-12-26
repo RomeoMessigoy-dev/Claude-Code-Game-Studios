@@ -306,7 +306,7 @@ function aiFoe(e, dt) {
   }
   if (e.act === 'look' && e.alert) e.act = null;
   const B = BRAIN[e.type] || BRAIN[e.cre] || BRAIN.cutter,
-    lit = G.shard === 'lantern' ? 60 : 0;
+    lit = toll('lantern') ? 60 : toll('drumskin') ? 45 : 0; // some are seen from further off, and some are heard
   let t = e.tgt;
   if (!t || t.dead || t.gone || !hostile(e, t) || t.st === 'down' || dist(e, t) > 330) t = e.tgt = nearestFoe(e, e.alert ? 300 : 135 + lit);
   if (t && t.kind === 'player' && (e.camp !== undefined || e.cache) && SCHOOL.here(170) && !(R.t - (e.lastHit || -99) < 6)) {

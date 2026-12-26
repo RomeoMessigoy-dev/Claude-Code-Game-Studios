@@ -13,7 +13,7 @@ function nearList() {
   if (R.sail) {
     // whatever the button says is what it does: each offer carries its own deed
     const L = [],
-      v = nearVessel(0, x => (x.hp < x.max * 0.4 || x.crew < 40 || x.sail < 30) && (x.combat || vHostile(x))),
+      v = nearVessel(0, x => (x.hp < x.max * 0.4 || x.crew < 40 || x.sail < 30) && (x.combat || vHostile(x)), kn(R.p, 'sea.c2') ? 1.5 : 1),
       s = R.sight && dist(R.sight, p) < 70 && R.sight,
       f = nearVessel(0, x => !vHostile(x) && !x.met),
       land = () => {
@@ -283,7 +283,7 @@ function wreckChoir() {
   });
 }
 const price = v =>
-  Math.round(v * (G.shard === 'ursine' ? 1.1 : 1) * (fed('paperwick') ? 0.86 : 1) * (R.isl && G.isl[R.isl].own === 'player' ? 0.8 : 1) * (1 - clamp(G.rep.free || 0, 0, 60) / 300));
+  Math.round(v * (toll('ursine') ? 1.1 : 1) * (fed('paperwick') ? 0.86 : 1) * (R.isl && G.isl[R.isl].own === 'player' ? 0.8 : 1) * (1 - clamp(G.rep.free || 0, 0, 60) / 300));
 /** The market stall, or the pack of a peddler met on the road. */
 const stall = (e, line) =>
   TRADE.store({ n: e ? `${e.n}, ${ISLES[TRADE.isl()].n} market` : undefined, look: e && e.look, line, chat: e && (() => talkTo(e, 1)) });
@@ -621,7 +621,7 @@ function step(dt) {
     sd *= R.slow;
     if (R.slowT <= 0) R.slow = 1;
   }
-  if (R.still > 0) R.still -= dt;
+  if (R.still > 0 && (R.still -= dt) <= 0) movesAgain();
   if (R.hush > 0 && (R.hush -= dt) <= 0) R.calm = 0; // `calm`: foes held for an ultimate, not by a bell
   R.t += sd;
   const cine = !!R.cine;
@@ -688,7 +688,7 @@ function step(dt) {
       h.vy *= 0.92;
       h.z = Math.max(0, h.z - 30 * sd);
       const d = hypot(h.x - R.p.x, h.y - R.p.y),
-        m = G.shard === 'magpie' ? 170 : 58;
+        m = gift('magpie') ? 170 : 58;
       if (h.t > 0.35 && d < m) {
         const a = angTo(h, R.p);
         h.x += Math.cos(a) * 230 * sd;
@@ -819,8 +819,11 @@ function save() {
   else if (R.back && R.back.x) G.pos = { x: R.back.x, y: R.back.y, sail: !!R.back.sail };
   const f = G.fleet;
   G.fleet = f.filter(v => !v.sinking).map(v => Object.assign({}, v, { look: undefined, tgt: undefined }));
+  const b = G.breath;
+  if (R.p.brHome) G.breath = R.p.brHome; // the one the button has moved on to is only lent
   const ok = Store.set('save', G);
   G.fleet = f;
+  G.breath = b;
   return ok;
 }
 /**

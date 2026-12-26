@@ -27,8 +27,8 @@ function derive() {
   if (fed('kettledrum')) at *= 1.08;
   if (boon('hollowpine')) hp *= 1.12;
   if (boon('kettledrum')) at *= 1.12;
-  if (G.shard === 'ursine') hp *= 1.15;
-  if (G.shard === 'mirror') hp *= 0.9;
+  if (gift('ursine')) hp *= 1.15;
+  if (toll('mirror')) hp *= 0.9;
   if (sh && sh.lv >= 10) {
     hp *= 1.08;
     at *= 1.08;
@@ -51,7 +51,7 @@ function derive() {
 }
 function gainBreath(v) {
   const p = R.p;
-  p.br = clamp((p.br || 0) + v * (hasRole('Musician') ? 1.3 : 1) * (fed('lanternfen') ? 1.25 : 1) * (G.shard === 'frostwork' && R.wx.k === 'heat' ? 0.7 : 1), 0, TUNE.breathMax);
+  p.br = clamp((p.br || 0) + v * (hasRole('Musician') ? 1.3 : 1) * (fed('lanternfen') ? 1.25 : 1) * (toll('frostwork') && R.wx.k === 'heat' ? 0.7 : 1), 0, TUNE.breathMax);
 }
 /** Mastery grows from use, never from menus. */
 function useXp(k, v) {
@@ -119,7 +119,7 @@ function awaken() {
   });
 }
 function giveXp(v) {
-  v = Math.round(v * (G.shard === 'inkwell' ? 1.2 : 1) * (fed('hollowpine') ? 1.1 : 1));
+  v = Math.round(v * (gift('inkwell') ? 1.2 : 1) * (fed('hollowpine') ? 1.1 : 1));
   G.xp += v;
   let up = 0;
   while (G.xp >= TUNE.xp(G.lvl) && G.lvl < 50) {
@@ -136,9 +136,9 @@ function giveXp(v) {
     for (const c of G.crew) c.lv = Math.max(c.lv, G.lvl - 3);
   }
 }
-const coinMul = () => (hasRole('Quartermaster') ? 1.2 : 1) * (G.shard === 'magpie' ? 1.25 : 1) * (fed('orchardback') ? 1.1 : 1) * (boon('tombola') ? 1.2 : 1);
+const coinMul = () => (hasRole('Quartermaster') ? 1.2 : 1) * (gift('magpie') ? 1.25 : 1) * (fed('orchardback') ? 1.1 : 1) * (boon('tombola') ? 1.2 : 1);
 /** What the breath you have learned takes out of you. */
-const breathCost = () => BREATH[G.breath].cost * (boon('thistledown') ? 0.75 : 1);
+const breathCost = () => (breathFree() ? 0 : BREATH[G.breath].cost * (boon('thistledown') ? 0.75 : 1));
 function giveCoin(v) {
   v = Math.round(v * coinMul());
   G.coin += v;
@@ -199,9 +199,10 @@ function onPlayerHit(m, n) {
   if (W.sp === 'leech') heal(p, p.max * 0.012 * w);
   useXp(G.wk(), 0.35 * w);
   if (S && m.el === S.el) shardXp(0.6 * w);
+  if (!m.pw && kn(p, 'shard.r')) for (const k of ['s1', 's2', 's3']) if (p.cd[k] > 0) p.cd[k] = Math.max(0, p.cd[k] - 0.4 * w);
   const t = R.vic && !R.vic.dead ? R.vic : nearestFoe(p, 70);
   if (t) {
-    if (W.sp === 'burn' || (G.shard === 'kiln' && m.big)) addFx(t, 'burn', 3, p);
+    if (W.sp === 'burn' || (gift('kiln') && m.big)) addFx(t, 'burn', 3, p);
     if (W.sp === 'bleed') addFx(t, 'bleed', 3, p);
     if (W.sp === 'slow' || W.sp === 'frost') {
       addFx(t, 'slow', 1.6);
@@ -209,7 +210,7 @@ function onPlayerHit(m, n) {
     }
     if (W.sp === 'storm' && rnd() < 0.4 && m.k !== 'chain') fireMove(p, { k: 'chain', el: 'storm', rg: 80, n: 2, d: 0.4, kb: 10 });
   }
-  if (G.shard === 'thunderhead' && R.combo % 5 === 0 && t && m.el !== 'storm') blast(p, { k: 'rain', d: 0.8, kb: 40, el: 'storm' }, t.x, t.y, 0.05, 22);
+  if (gift('thunderhead') && R.combo % 5 === 0 && t && m.el !== 'storm') blast(p, { k: 'rain', d: 0.8, kb: 40, el: 'storm', pw: 2 }, t.x, t.y, 0.05, 22);
   if (W.sp === 'bell' && m.big && !m.echo)
     R.haz.push({
       k: 'ring',
@@ -223,7 +224,7 @@ function onPlayerHit(m, n) {
       el: EL.bell,
       hits: new Set(),
     });
-  if (G.shard === 'drumskin' && R.combo >= 10) {
+  if (gift('drumskin') && R.combo >= 10) {
     p.haste = p.haste0 * 1.2;
     p.hasteT = 1.5;
   }
@@ -326,7 +327,7 @@ function playerGround(p, dt, tile, deep, reef) {
   }
   if (p.stam === undefined) p.stam = 100;
   if (deep) {
-    p.stam -= (G.shard === 'undertow' ? 0 : G.shard === 'quarry' ? 16 : 8) * dt;
+    p.stam -= (gift('undertow') ? 0 : toll('quarry') ? 16 : 8) * dt;
     if (p.stam <= 0) {
       p.stam = 8;
       p.hp -= p.max * 0.08;
@@ -340,7 +341,7 @@ function playerGround(p, dt, tile, deep, reef) {
   else p.stam = Math.min(100, p.stam + TUNE.stamRegen * (p.st === 'guard' ? 0.3 : p.tired ? 0.8 : 1) * (fed('thistledown') ? 1.2 : 1) * (G.flags.blanket ? 1.1 : 1) * dt);
   if (p.tired && p.stam > 30) p.tired = 0;
   if (reef) {
-    p.air = (p.air === undefined ? 100 : p.air) - (G.shard === 'undertow' ? 0.75 : 1.5) * dt;
+    p.air = (p.air === undefined ? 100 : p.air) - (gift('undertow') ? 0.75 : 1.5) * dt;
     if (often(5, dt)) part(p.x + p.f * 5, p.y, 26, { c: '#bfe9f5', vz: 26, l: 1, s: 2 });
     if (p.air <= 0) {
       p.air = 0;
@@ -453,9 +454,10 @@ function updPlayer(p, dt) {
   if (p.act && (mvv.m > 0.2 || p.st !== 'idle')) p.act = null;
   for (const k in p.cd) if (p.cd[k] > 0) p.cd[k] -= dt;
   if (p.shadow) echoStep(p, dt);
+  if (p.brHome && !(p.brT > R.t)) breathHome(p);
   if (R.comboT > 0 && (R.comboT -= dt) <= 0) R.combo = p.tempo = 0;
   if (R.windT > 0) R.windT -= dt;
-  if (G.shard === 'lantern' && isNight() && !R.boss) p.hp = Math.min(p.max, p.hp + p.max * 0.004 * dt);
+  if (gift('lantern') && isNight() && !R.boss) p.hp = Math.min(p.max, p.hp + p.max * 0.004 * dt);
   const near = nearestFoe(p, 200),
     nd = near ? dist(p, near) : 1e9;
   if (hasRole('Surgeon') && !near) p.hp = Math.min(p.max, p.hp + p.max * 0.02 * dt);
@@ -613,6 +615,7 @@ function updPlayer(p, dt) {
     const o = Object.keys(G.breaths);
     if (o.length) {
       G.breath = o[(o.indexOf(G.breath) + 1) % o.length];
+      p.brHome = null;
       toast(BREATH[G.breath].n);
       UI.hud(1);
     }
@@ -636,13 +639,14 @@ function castShard(p, m, k, mvv) {
   const t = aimAssist(p, mvv),
     sv = G.shards[G.shard],
     aw = sv.lv >= 10;
-  const mm = Object.assign({}, m, { d: m.d * (1 + sv.lv * 0.06) });
+  const mm = Object.assign({}, m, { d: m.d * (1 + sv.lv * 0.06), pw: 1 });
   if (aw) {
     if (mm.n && /proj|rain|crawl|ring/.test(mm.k)) mm.n = Math.ceil(mm.n * 1.5);
     if (mm.rg && /zone|circle|arc/.test(mm.k)) mm.rg *= 1.25;
   }
+  if (kn(p, 'shard.a1')) mm.on = echoes;
   startMove(p, mm, t && dist(p, t) < 200 ? t : null);
-  p.cd[k] = m.cd * (aw ? 0.8 : 1) * (fed('toll') ? 0.9 : 1) * (G.shard === 'kiln' && /rain|storm/.test(R.wx.k) ? 1.35 : 1);
+  p.cd[k] = m.cd * (aw ? 0.8 : 1) * (fed('toll') ? 0.9 : 1) * (toll('kiln') && /rain|storm/.test(R.wx.k) ? 1.35 : 1);
   shardXp(0.8);
   useNote(m.nm, EL[m.el].c);
 }
@@ -650,7 +654,7 @@ const useNote = (s, c) => {
   R.moveNote = { s, c, t: 1.1 };
 };
 function ultCine(p, D, mvv) {
-  const m = Object.assign({}, D.u, { d: D.u.d * (1 + G.shards[G.shard].lv * 0.06) }),
+  const m = Object.assign({}, D.u, { d: D.u.d * (1 + G.shards[G.shard].lv * 0.06), pw: 1 }),
     t = aimAssist(p, mvv),
     E = EL[D.el];
   runCine(function* () {
@@ -670,6 +674,7 @@ function ultCine(p, D, mvv) {
     shake(8);
     UI.card(null);
     p.inv = 0.8;
+    if (kn(p, 'shard.u')) m.on = (e, q, T_) => echoPower(e, q, T_, 1);
     startMove(p, Object.assign(m, { w: 0.12 }), t);
   });
 }
@@ -680,17 +685,18 @@ function useBreath(p) {
     toast('No breath learned. Masters live in the towns.');
     return;
   }
-  if (p.br < breathCost()) {
+  const cost = breathCost(),
+    adv = (G.mast.breath | 0) >= 5;
+  if (p.br < cost) {
     toast('Not enough breath: parry and dodge to earn it');
     return;
   }
-  p.br -= breathCost();
-  const adv = (G.mast.breath | 0) >= 5;
+  p.br -= cost;
   Snd.play('hush');
   useNote(B_.n, '#c9f3ff');
   quest('breath', { k });
   if (k === 'still') {
-    R.still = adv ? 5 : 3.2;
+    R.still = (adv ? 5 : 3.2) + (kn(p, 'breath.a1') ? 2 : 0);
     ringFx(p.x, p.y, 200, '#c9f3ff');
   }
   if (k === 'iron') {
@@ -702,26 +708,12 @@ function useBreath(p) {
     ringFx(p.x, p.y, 40, '#3a3a52');
     Snd.play('metal');
   }
-  if (k === 'loud') {
-    Snd.play('roar');
-    shake(10);
-    for (let i = 1; i < 5; i++) ringFx(p.x, p.y, i * 36, '#ffd0d0');
-    flash(0.3);
-    R.impact = 0.06;
-    for (const v of R.ents)
-      if (hostile(p, v) && dist(p, v) < 150 && v.kind !== 'thing') {
-        if (v.kind === 'boss' && !adv) {
-          addPoise(v, v.poMax * 0.15, p);
-          continue;
-        }
-        if (v.kind === 'boss') addPoise(v, v.poMax * 0.4, p);
-        else if (v.lvl < G.lvl - 3) die(v, p, MV.bl1);
-        else {
-          addFx(v, 'stun', 2.4);
-          setStagger(v, 2.4);
-        }
-      }
-  }
+  // standing free, the whole body breathes. In the middle of something else it is only a breath.
+  if (p.z <= 0 && !p.under && !p.cl && (p.st === 'idle' || p.st === 'land' || p.st === 'parry')) {
+    startMove(p, BREATHE[k]);
+    if (k === 'loud') p.inv = Math.max(p.inv, 0.3); // nobody takes a breath like that away from you
+  } else if (k === 'loud') loudBreath(p);
+  breathed(p, k, cost > 0);
 }
 function playerDown(a) {
   const b = R.boss;
@@ -837,7 +829,7 @@ function aiCrew(e, dt) {
     e.y = s.y;
     return;
   }
-  const t = d < 230 && !(R.boss && R.boss.peace) && nearestFoe(e, G.shard === 'hush' ? 200 : 150);
+  const t = d < 230 && !(R.boss && R.boss.peace) && nearestFoe(e, toll('hush') ? 200 : 150);
   e.think -= dt;
   if (t) {
     e.alert = 1;

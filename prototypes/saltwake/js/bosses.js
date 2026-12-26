@@ -867,6 +867,7 @@ function finishBoss(e) {
     p.pose = null;
     p.hotT = R.t;
     // the finisher that belongs to the weapon in hand
+    deepLungs(p);
     Snd.play('charged');
     ringFx(p.x, p.y, 40, E.c);
     yield 0.16;

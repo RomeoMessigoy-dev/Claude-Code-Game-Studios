@@ -860,13 +860,15 @@ function perfect(v) {
   gainBreath(20);
   v.stam = Math.min(100, (v.stam || 0) + TUNE.stamDodge);
   v.counter = 1.1;
-  slowmo(0.25, G.shard === 'hush' ? 1.1 : 0.55);
+  slowmo(0.25, gift('hush') ? 1.1 : 0.55);
   punch(0.05);
   num(v.x, v.y, 40, 'Perfect!', '#c9f3ff', 1);
   Snd.play('hush');
   VFX.add({ k: 'pop', x: v.x, y: v.y, z: 13, r: 46, dur: 0.34, c: '#c9f3ff' });
   burst(v.x, v.y, 14, '#c9f3ff', 14, 90, { g: 0, gl: 1 });
   useXp('breath', 3);
+  if (kn(v, 'body.a1')) clearHead(v);
+  if (kn(v, 'body.a2')) leaveShape(v);
 }
 /** Only a blow from the body can be turned aside. Blasts, waves of force and burning ground have to be dodged. */
 const canParry = m => /^(arc|line|circle|charge|pull|blink|through|plunge)$/.test(m.k) && !m.nopar;
@@ -888,7 +890,7 @@ function guarded(a, v, m, dir, isShot) {
   const pl = v.kind === 'player',
     can = isShot || canParry(m),
     wall = (pl && !v.form && !v.plate && STYLE[G.wk()].wall) || 0,
-    timed = pl && v.st === 'guard' && v.t < TUNE.parryWin * (1 + wall * 0.7);
+    timed = pl && v.st === 'guard' && v.t < TUNE.parryWin * (1 + wall * 0.7) * (v.hangT > R.t ? 2 : 1);
   if (v.autoParry && m.big && a.kind === 'player' && !isShot) {
     // waiting to turn a light blow aside is exactly the wrong way to meet a heavy one
     v.autoParry = 0;
@@ -924,6 +926,8 @@ function guarded(a, v, m, dir, isShot) {
       v.inv = Math.max(v.inv, 0.3);
       useXp('breath', 3);
       quest('parry');
+      if (kn(v, 'body.b2')) v.hangT = R.t + HANG;
+      if (kn(v, 'body.b1')) soon(v, 0.02, () => handsOff(v));
     }
     if (!isShot) {
       if (v.kind === 'boss') v.riposte = 1;
@@ -957,7 +961,7 @@ function guarded(a, v, m, dir, isShot) {
     return isShot ? 'reflect' : false;
   }
   if (timed && !can) toast('Red warnings cannot be turned aside. Dodge or jump those.', '', 'nopar');
-  const dm = powOf(a, m) * (pl ? 0.16 : 0.22) * (1 - wall) * (G && G.shard === 'thunderhead' && pl ? 1.2 : 1);
+  const dm = powOf(a, m) * (pl ? 0.16 : 0.22) * (1 - wall) * (pl && toll('thunderhead') ? 1.2 : 1);
   v.hp = Math.max(1, v.hp - dm);
   v.blk = 0.2;
   v.hotT = R.t;
@@ -967,14 +971,14 @@ function guarded(a, v, m, dir, isShot) {
   VFX.block(v, dir, m.big);
   let broke;
   if (pl) {
-    spend(v, m.d * TUNE.stamBlock * (1 - wall));
+    spend(v, m.d * TUNE.stamBlock * (1 - wall) * (toll('undertow') && typeAt(R.z, v.x, v.y) > T.SHAL ? 1.35 : 1));
     broke = v.stam <= 0 || !!m.gb;
     if (m.gb) toast('A broken shield over their head: no guard will hold that one. Dodge it, or guard at the very last moment.', '', 'gbreak');
     kick(dir, m.big ? 4 : 2);
   } else {
     v.gd = (v.gd === undefined ? 100 : v.gd) - (m.d * (m.big ? 46 : 14)) / (v.kind === 'boss' ? 1.5 : 1);
     // a fully charged blow goes through any guard but a captain's, and some techniques go through those too
-    broke = v.gd <= 0 || !!m.gb || (m.chd > 0 && (v.kind !== 'boss' || m.chd > 1));
+    broke = v.gd <= 0 || !!m.gb || (m.chd > 0 && (v.kind !== 'boss' || m.chd > 1)) || (a.buff && a.buff.iron && kn(a, 'breath.b2'));
     if (v.kind === 'boss' && !isShot) v.blkN = (v.blkN || 0) + (m.d < 0.6 ? 0.4 : 1);
     // steel on steel throws a light blow back
     if (a.kind === 'player' && !m.big && !isShot) {
@@ -995,7 +999,7 @@ function guarded(a, v, m, dir, isShot) {
 /** Too big or too proud to be thrown about by ordinary blows. */
 const bulky = v => v.kind === 'boss' || v.kind === 'rival' || !!v.elite || v.poMax >= 70;
 /** A captain who will finish this blow whatever happens to them: some techniques, and heavy blows once they are second nature. */
-const sturdy = v => v.st === 'form' || (v.art && v.art.arm > 0) || (v.st === 'atk' && v.mv && v.mv.big && (G.shard === 'quarry' || (G.mast[artKey(v)] | 0) >= 10));
+const sturdy = v => v.st === 'form' || (v.buff && v.buff.iron) || (v.art && v.art.arm > 0) || (v.st === 'atk' && v.mv && v.mv.big && (gift('quarry') || (G.mast[artKey(v)] | 0) >= 10));
 /** Resolve one blow: dodge, parry, guard, then damage. Returns true if it connected. */
 /**
  * Two quick blades and something flying: a light blow that is on its way when it arrives knocks it out of the air.
@@ -1033,7 +1037,10 @@ function strike(a, v, m, sx, sy, isShot) {
     return false;
   }
   if (v.st === 'slide' && isShot) return false; // it went over your head
-  if (v.buff && v.buff.iron && isShot) return 'reflect';
+  if (v.buff && v.buff.iron && isShot) {
+    if (pl) ironRing(v);
+    return 'reflect';
+  }
   if (v.art && v.art.on) {
     // in the middle of a technique that has an answer to this
     const r = v.art.on(a, v, m, dir, isShot);
@@ -1059,8 +1066,11 @@ function strike(a, v, m, sx, sy, isShot) {
   if (crit) d *= 1.6;
   if (v.st === 'stagger') d *= TUNE.staggerMul;
   if (mine) d *= 1 + Math.min(0.25, R.combo * 0.008);
-  if (v.fx.chill > 0 && mine && G.shard === 'frostwork') d *= 1.2;
-  if (v.buff && v.buff.armor) d *= 1 - v.buff.armor;
+  if (v.fx.chill > 0 && mine && gift('frostwork')) d *= 1.2;
+  if (v.buff && v.buff.armor) {
+    d *= 1 - v.buff.armor;
+    if (pl && v.buff.iron) ironRing(v);
+  }
   if (v.art && v.art.arm) d *= 1 - v.art.arm;
   if (v.D && v.D.shell) d *= v.D.shell(v, dir, m, a);
   if (v.fx.mark > 0) d *= 1.2;
@@ -1078,10 +1088,8 @@ function strike(a, v, m, sx, sy, isShot) {
   if (pl) {
     d *= [0.6, 1, 1.4][G.opt.diff];
     if (fed('cinderquay')) d *= 0.92;
-    if (G.shard === 'thornwright') {
-      addFx(a, 'bleed', 3, v);
-      if (m.el === 'kiln') d *= 1.5;
-    }
+    if (gift('thornwright')) addFx(a, 'bleed', 3, v);
+    if (toll('thornwright') && m.el === 'kiln') d *= 1.5;
     // no single blow takes you from strong to gone
     if (v.hp > v.max * 0.5 && d >= v.hp) d = v.hp - 1;
   }
@@ -1089,6 +1097,9 @@ function strike(a, v, m, sx, sy, isShot) {
   if (mine) {
     R.vic = v;
     if (a.shadow && !m.echo && m.d) echoHit(a, v, m);
+    if (R.still > 0 && !m.echo && kn(a, 'breath.a2')) owe(v, d);
+    if (m.pw) branded(a, v, m);
+    else if (m.big && v.fx.brand > 0) setOff(a, v);
   }
   const kind = hitKind(a, m, isShot),
     seen = mine || pl || a.team === 'player' || v.team === 'player';
@@ -1132,7 +1143,8 @@ function strike(a, v, m, sx, sy, isShot) {
     }
   }
   const heavy = v.kind === 'boss' ? 0.05 : bulky(v) && !v.soft ? 0.4 : 1,
-    kb = (m.kb || 60) * heavy * (pl && G.shard === 'heron' ? 1.4 : 1);
+    // a blow that holds on to somebody does not push them (the captain always gets a chance to be carried clear)
+    kb = (m.kb === 0 && !pl ? 0 : m.kb || 60) * heavy * (pl && toll('heron') ? 1.4 : 1);
   v.vx += Math.cos(dir) * kb;
   v.vy += Math.sin(dir) * kb * 0.8;
   if (E.burn) addFx(v, 'burn', 3, a);
@@ -1305,6 +1317,7 @@ function die(v, a, m, dir) {
     f(v, a);
     return;
   }
+  if (v.kind === 'player' && notToday(v)) return;
   const big = m && m.big,
     d = dir === undefined ? angTo(a, v) : dir;
   // the drowned get up once more, unless they are put down hard
@@ -1590,7 +1603,7 @@ function updFighter(e, dt) {
     }
   if (e.st === 'held' || e.st === 'exec') return;
   // gravity
-  const fl = e.kind === 'player' && G.shard === 'heron' && e.vz < 0 ? 0.45 : 1;
+  const fl = e.kind === 'player' && gift('heron') && e.vz < 0 ? 0.45 : 1;
   if (!e.cl && !(e.art && e.art.fly) && (e.z > 0 || e.vz > 0)) {
     e.vz -= TUNE.gravity * fl * dt;
     e.z += e.vz * dt;
@@ -1934,6 +1947,15 @@ function hazStep(h, dt, quiet) {
         if (b) {
           const sp = hypot(h.vx, h.vy);
           h.dir += clamp(angDiff(h.dir, angTo(h, b)), -2.4 * dt, 2.4 * dt);
+          h.vx = Math.cos(h.dir) * sp;
+          h.vy = Math.sin(h.dir) * sp;
+        }
+      } else if (m.el === 'shot' && o.team !== 'player' && toll('magpie')) {
+        // metal comes when called, and sometimes when it is not
+        const a = angDiff(h.dir, angTo(h, R.p));
+        if (dist(h, R.p) < 160 && Math.abs(a) < 1.3 && hostile(o, R.p)) {
+          const sp = hypot(h.vx, h.vy);
+          h.dir += clamp(a, -1.5 * dt, 1.5 * dt);
           h.vx = Math.cos(h.dir) * sp;
           h.vy = Math.sin(h.dir) * sp;
         }
@@ -2341,6 +2363,7 @@ function stepExec(dt) {
     hitstop(0.12);
     punch(0.1);
     gainBreath(12);
+    deepLungs(p);
     const m = { an: 'x', k: 'arc', d: bulky(v) ? 8 : 40, kb, big: 1, po: 1, el: elWep(MV[STYLE[G.wk()].l[0]]).el };
     p.x += 0.01;
     strike(p, v, m, v.x - Math.cos(dir) * 20, v.y);

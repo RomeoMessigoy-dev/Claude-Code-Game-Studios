@@ -376,16 +376,16 @@ const UI = {
         this.showWay(1);
         break;
       case 'bind':
+        if (G.shard2 === v) G.shard2 = G.shard; // they change places
         G.shard = v;
-        if (G.shard2 === v) G.shard2 = null;
         G.set = 's';
-        R.p.cd = {};
         derive();
         this.touch();
         this.body(1);
         break;
       case 'breath':
         G.breath = v;
+        if (R.p) R.p.brHome = null;
         this.body(1);
         break;
       case 'title':

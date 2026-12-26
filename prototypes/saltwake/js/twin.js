@@ -644,7 +644,7 @@ addStyle('twin', {
         Snd.play(cuts > 4 ? 'clang' : 'links');
         Snd.swing('twin', 0);
         R.moveNote = null;
-        num(x, y, 38 + cuts, cuts > 4 ? 'Enough!' : 'Snip', m.c);
+        if (cuts > 4 || cuts === 1) num(x, y, 52, cuts > 4 ? 'Enough!' : 'Snip snip', m.c);
         VFX.add({ k: 'cut', x, y: y + 1, z: 14, a: cuts % 2 ? 0.7 : -0.7, r: 44, w: 3, dur: 0.18, c: m.c });
         kick(e.aim, 2.4);
       }

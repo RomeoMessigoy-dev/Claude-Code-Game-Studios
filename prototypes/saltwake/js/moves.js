@@ -17,6 +17,7 @@ const MOVE = {
   slideT: 0.52,
   slideStam: 14,
   slideCd: 0.5,
+  downhill: { v: 1.17, t: 1.42 }, // the same for somebody who has learned to use a slope that is not there
   jump2: 192,
   roll: { t: 0.34, v: 262, stam: 21 },
   spring: { t: 0.34, v: 238, stam: 18 },
@@ -79,11 +80,11 @@ function startDodge(p, mvv) {
   p.skT = p.pvT = 0;
   p.dashT = R.t + p.dgT + 0.14;
   p.hotT = R.t;
-  spend(p, M.stam);
+  spend(p, M.stam * (kn(p, 'body.r') ? 2 / 3 : 1));
   R.habit.dodge++;
   Snd.play('dodge');
   VFX.dust(p.x, p.y, way === 2 ? 3 : 5, 46);
-  if (G.shard === 'mirror')
+  if (gift('mirror'))
     R.haz.push({ k: 'blast', own: p, m: { k: 'rain', d: 0.8, kb: 80, el: 'glass' }, x: p.x, y: p.y, t: 0, dur: 0.9, delay: 0.6, rad: 30, el: EL.glass });
 }
 
@@ -98,20 +99,24 @@ function startSlide(p, mvv) {
   p.hits = new Set();
   p.aim = a;
   p.f = Math.cos(a) >= -0.01 ? 1 : -1;
-  p.vx = Math.cos(a) * MOVE.slideV;
-  p.vy = Math.sin(a) * MOVE.slideV * 0.85;
+  const far = kn(p, 'body.c1'),
+    v = MOVE.slideV * (far ? MOVE.downhill.v : 1);
+  p.slT = MOVE.slideT * (far ? MOVE.downhill.t : 1);
+  p.vx = Math.cos(a) * v;
+  p.vy = Math.sin(a) * v * 0.85;
   p.mx = p.my = 0;
   p.run = 0;
   p.skT = p.pvT = 0;
-  p.slCd = R.t + MOVE.slideT + MOVE.slideCd;
-  spend(p, MOVE.slideStam);
+  p.slCd = R.t + p.slT + MOVE.slideCd;
+  spend(p, MOVE.slideStam * (kn(p, 'body.r') ? 2 / 3 : 1));
   Snd.play('slide');
-  VFX.dust(p.x, p.y, 7, 60);
+  VFX.dust(p.x, p.y, far ? 12 : 7, far ? 90 : 60);
   quest('move', { k: 'slide' });
 }
 /** One moment of a slide. Returns true while it lasts. */
 function updSlide(p, dt, mvv) {
-  const v = hypot(p.vx, p.vy);
+  const v = hypot(p.vx, p.vy),
+    M = kn(p, 'body.c1') ? MV.skTrip : MV.trip;
   if (mvv.m > 0.3) {
     // a little steering, no more
     const a = Math.atan2(p.vy, p.vx),
@@ -128,15 +133,15 @@ function updSlide(p, dt, mvv) {
     let n = 0;
     const x = p.x + Math.cos(p.aim) * 7,
       y = p.y + Math.sin(p.aim) * 6;
-    inShape(p, MV.trip, x, y, 0, q => {
+    inShape(p, M, x, y, 0, q => {
       if (p.hits.has(q)) return;
       p.hits.add(q);
-      if (strike(p, q, MV.trip)) n++;
+      if (strike(p, q, M)) n++;
     });
     breakProps(x, y, 8);
-    if (n) onPlayerHit(MV.trip, n);
+    if (n) onPlayerHit(M, n);
   }
-  if (p.t < MOVE.slideT && v > 60) return true;
+  if (p.t < p.slT && v > 60) return true;
   p.st = 'idle';
   p.t = 0;
   // up on the feet again without losing the way on
@@ -150,7 +155,7 @@ function updSlide(p, dt, mvv) {
 }
 
 /* ---------- jumping and landing ---------- */
-const jumpsOf = () => 2 + (G.shard === 'heron' ? 1 : 0) + (STYLE[artKey(R.p)].hop ? 1 : 0);
+const jumpsOf = () => 2 + (gift('heron') ? 1 : 0) + (STYLE[artKey(R.p)].hop ? 1 : 0);
 /** Off the ground, or a second time off nothing at all. */
 function leap(p, mvv, roll, slide) {
   const air = p.z > 0,
@@ -350,7 +355,7 @@ function updDive(p, dt, deep) {
   if (!p.under) return;
   if (!deep || p.stam < 6 || p.dead) return dive(p, 0);
   p.inv = Math.max(p.inv, 0.12);
-  p.stam -= MOVE.diveStam * (G.shard === 'undertow' ? 0.5 : 1) * (1 - 0.2 * (G.flags.lungs || 0)) * dt;
+  p.stam -= MOVE.diveStam * (gift('undertow') ? 0.5 : 1) * (1 - 0.2 * (G.flags.lungs || 0)) * dt;
   if (often(9, dt)) part(p.x + rnd.r(-4, 4), p.y + rnd.r(-2, 2), 1, { vz: 12, g: -10, c: '#d8f6f2', l: 0.5, s: 1.3 });
   if (often(2.2, dt)) VFX.add({ k: 'ring', x: p.x, y: p.y, r: 10, dur: 0.6, c: '#bfe9f5' });
 }

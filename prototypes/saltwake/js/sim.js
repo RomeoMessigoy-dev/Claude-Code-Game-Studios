@@ -342,7 +342,7 @@ function arrive(v) {
 const RANKS = [1000, 5000, 12000, 25000, 50000, 90000, 150000, 250000, 400000, 700000];
 /** Raise the price. Crossing a threshold reprints your poster and brings better hunters. */
 function addBounty(v, why) {
-  v = Math.round((v * (G.shard === 'inkwell' ? 1.15 : 1)) / 10) * 10;
+  v = Math.round((v * (toll('inkwell') ? 1.15 : 1)) / 10) * 10;
   const a = G.bounty;
   G.bounty += v;
   G.heat = Math.min(100, G.heat + v / (80 + G.bounty / 60));

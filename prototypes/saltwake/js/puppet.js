@@ -541,7 +541,7 @@ const PUP = (() => {
     else if (name === 'knock') u = Math.min(1, e.t / 0.4);
     else {
       const t = how === 'st' ? e.t : since;
-      u = a.loop ? (e.lu !== undefined ? ((e.lu % 1) + 1) % 1 : (t / a.d) % 1) : Math.min(1, t / (e.kind === 'player' && (e.st === 'dodge' || e.st === 'tumble') ? e.dgT || a.d : name === 'roll' ? e.dgT || a.d : name === 'slide' ? MOVE.slideT : a.d));
+      u = a.loop ? (e.lu !== undefined ? ((e.lu % 1) + 1) % 1 : (t / a.d) % 1) : Math.min(1, t / (e.kind === 'player' && (e.st === 'dodge' || e.st === 'tumble') ? e.dgT || a.d : name === 'roll' ? e.dgT || a.d : name === 'slide' ? e.slT || MOVE.slideT : a.d));
     }
     readAnim(tp, nm, (how === 'cine' || how === 'act' ? 'r' + (e.idle || e.look.stance || '') : '') + sty, how === 'cine' || how === 'act' ? rel : base, u);
     if (a.live) a.live(tp, e, an);

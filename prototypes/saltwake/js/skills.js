@@ -114,14 +114,14 @@ const TREES = {
     b2: ['Iron Hands', 'break', 'During Iron Breath your blows break guards.'],
     c1: ['Twice as Loud', 'bell', 'Loud Breath comes twice, and the second time it reaches half as far again.'],
     c2: ['Quiet, All of You', 'talk', 'Loud Breath sweeps shots out of the air and cuts even a captain off in the middle of a blow.'],
-    u: ['One Breath, Then Another', 'wind', 'For eight seconds after one breath, a different one costs nothing.'],
+    u: ['One Breath, Then Another', 'gust', 'For eight seconds after one breath a different one costs nothing, and the button moves on to it by itself.'],
   },
   shard: {
     r: ['Resonance', 'shard', "Every hit with your weapon shortens the wait for your shard's powers."],
     a1: ['Echo', 'clone', 'Every third power comes twice, the second time at half strength.'],
-    a2: ['Louder Echo', 'peal', 'Every second power comes twice.'],
-    b1: ['Brand', 'eye', 'Powers leave a brand on people. A heavy blow sets it off.'],
-    b2: ['It Spreads', 'chainm', 'When a brand goes off it brands everybody around.'],
+    a2: ['Louder Echo', 'peal', 'Every second power comes twice, not only every third.'],
+    b1: ['Brand', 'eye', 'Powers leave a brand on people. A heavy blow sets it off, and so does the last of a string.'],
+    b2: ['It Spreads', 'chainm', 'A brand that goes off leaps on to the next people along.'],
     c1: ['Two Voices', 'swap', "A second shard's gift works as well. You choose which on the Shards page."],
     c2: ['Paid in Full', 'coin', 'Shards no longer ask their toll.'],
     u: ['Full Peal', 'bell', 'The great peal comes twice.'],
@@ -313,6 +313,13 @@ Object.assign(MV, {
   skShut: { an: 'fkh', k: 'line', d: 2.6, rg: 310, wd: 130, kb: 60, lift: 190, po: 5, big: 1, tall: 200 },
   skDown: { an: 'fkh', k: 'ring', d: 1.5, rg: 124, sp: 340, kb: 40, lift: 210, po: 2.2, big: 1 },
   skLand: { an: 'fkh', k: 'ring', d: 0.8, rg: 98, sp: 320, kb: 150, po: 1.4 },
+  skTrip: Object.assign({}, MV.trip, { d: 1, rg: 17, kb: 90, lift: 262 }),
+  skShape: { an: 'bl1', k: 'circle', d: 1.2, rg: 52, kb: 130, po: 1.6, hk: 'cut' },
+  skHands: { an: 'fi3', k: 'circle', d: 0.35, rg: 64, kb: 330, po: 0.8, el: 'fist', hk: 'blunt' },
+  skToday: { an: 'skToday', k: 'do', d: 0, kb: 0, w: 0.46, r: 0.5, fn: e => stillHere(e) },
+  skHere: { an: 'fi3', k: 'circle', d: 0.6, rg: 132, kb: 420, po: 1.4, big: 1, el: 'fist', hk: 'blunt' },
+  skAgain: { an: 'bl1', k: 'circle', d: 1, rg: 20, kb: 0, po: 0.7, ns: 1, plain: 1, echo: 1, hk: 'cut' },
+  skIron: { an: 'fi3', k: 'ring', d: 0.6, rg: 96, sp: 330, kb: 190, po: 1.2, el: 'metal', hk: 'blunt' },
   skCrash: { an: 'anj', k: 'circle', d: 1.3, rg: 92, kb: 260, lift: 120, po: 2.6, big: 1 },
   skLead: Object.assign({}, MV.lead2, { rg: 110 }),
   skWeigh: Object.assign({}, MV.moor2, { d: 3.2, lift: 230, po: 6, big: 1 }),
@@ -572,7 +579,7 @@ function spared(a, v, m, dir) {
 }
 /** Feathers go on coming down where the storm was. */
 function moult(e, B, x, y, r, s) {
-  const P = Array.from({ length: 36 }, (_, i) => ({ a: i * 2.39996, q: Math.sqrt((i + 0.5) / 36) * r, t: (i * 0.618) % 1, l: rnd.r(9, 14) }));
+  const P = Array.from({ length: 40 }, (_, i) => ({ a: i * 2.39996, q: Math.sqrt((i + 0.5) / 40) * r, t: (i * 0.618) % 1, l: rnd.r(12, 18) }));
   R.haz.push({
     k: 'fn', own: e, el: EL.steel, x, y, z: 0, t: 0, dur: s, tk: 0,
     fn(h, dt) {
@@ -604,7 +611,12 @@ function moult(e, B, x, y, r, s) {
       for (const p of P) {
         const k = (p.t + h.t * 0.85) % 1,
           w = h.t * 4.4 + p.a * 3;
-        plume(g, X + Math.cos(p.a) * p.q + Math.sin(w) * 8, Y + Math.sin(p.a) * p.q * 0.74 - (1 - k) * 124, Math.PI / 2 + Math.cos(w) * 0.7, p.l, '#fbfdff', 0.95 * f * Math.min(1, (1 - k) * 9, k * 7));
+        const x_ = X + Math.cos(p.a) * p.q + Math.sin(w) * 8,
+          y_ = Y + Math.sin(p.a) * p.q * 0.74 - (1 - k) * 124,
+          a_ = Math.PI / 2 + Math.cos(w) * 0.7,
+          al = f * Math.min(1, (1 - k) * 9, k * 7);
+        plume(g, x_ - Math.cos(a_) * 1.2, y_ - Math.sin(a_) * 1.2, a_, p.l + 2.6, '#2c4a72', 0.8 * al);
+        plume(g, x_, y_, a_, p.l, '#fbfdff', al);
       }
     },
   });
@@ -654,6 +666,544 @@ function hardLanding(p) {
   }
   p.stairT = 0;
 }
+/* ---------- the body ---------- */
+/** How long a parry makes the next one easier. */
+const HANG = 2.2;
+/** A perfect dodge clears the head: a little health, and a second off everything there is to wait for. */
+function clearHead(p) {
+  heal(p, p.max * 0.05);
+  for (const k in p.cd) if (p.cd[k] > 0) p.cd[k] = Math.max(0, p.cd[k] - 1);
+}
+/** The captain as one colour with a dark edge round it, in whatever they are doing at the moment. */
+function shadeOf(p, c) {
+  const s = PUP.ghost(p, c),
+    d = PUP.ghost(p, '#17121f'),
+    k = mkCanvas(s.w + 2, s.h + 2),
+    g = k.getContext('2d');
+  for (const [x, y] of [[0, 1], [2, 1], [1, 0], [1, 2]]) g.drawImage(d.c, 0, 0, d.w, d.h, x, y, d.w, d.h);
+  g.drawImage(s.c, 0, 0, s.w, s.h, 1, 1, s.w, s.h);
+  PUP.drop(s);
+  PUP.drop(d);
+  return { c: k, w: k.width, h: k.height, ox: s.ox + 1, oy: s.oy + 1, K: s.K };
+}
+function putShade(g, s, X, Y, a) {
+  if (!s || !s.w || a <= 0) return;
+  g.globalAlpha = a;
+  PUP.put(g, s, X, Y);
+  g.globalAlpha = 1;
+}
+function dropShade(s) {
+  if (!s) return;
+  s.c.width = s.w = 0;
+}
+/** The same, but standing ready. */
+function likeness(p, c) {
+  const an = p.an,
+    was = an.p,
+    S = STANCE[styleOf(p.look)];
+  if (S) an.p = Float32Array.from(was, (v, i) => (i < S.length ? S[i] : v));
+  const s = shadeOf(p, c);
+  an.p = was;
+  return s;
+}
+/** Where you were a moment ago somebody very like you is still standing. It will not last. */
+function leaveShape(p) {
+  const x = p.dgX,
+    y = p.dgY,
+    s = likeness(p, '#d9f6ff'),
+    B = elWep(MV.skShape);
+  R.haz.push({
+    k: 'fn', own: p, el: EL.glass, x, y, z: 0, t: 0, dur: 2,
+    fn(h) {
+      if (h.t < 0.42) return true;
+      dropShade(s);
+      const n = strikeArea(p, B, x, y, B.rg);
+      if (n) onPlayerHit(B, n);
+      VFX.add({ k: 'pop', x, y, z: 14, r: 44, dur: 0.24, c: '#fff' });
+      ringFx(x, y, B.rg + 8, '#bfefff');
+      for (let i = 0; i < 18; i++) {
+        const a = rnd() * TAU,
+          v = rnd.r(60, 190);
+        part(x, y, rnd.r(4, 28), { k: 1, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.7, vz: rnd.r(10, 120), g: 300, c: i % 2 ? '#fff' : '#9fdcff', l: rnd.r(0.3, 0.6), s: rnd.r(1.2, 2.4), gl: 1 });
+      }
+      for (let i = 0; i < 3; i++) VFX.add({ k: 'cut', x, y, z: 15, a: i * 1.05 + 0.4, r: 40, w: 2.4, dur: 0.18, c: '#dff6ff' });
+      Snd.play('glass');
+      shake(3);
+      return false;
+    },
+    draw(g, X, Y, u, h) {
+      const q = h.t / 0.42;
+      putShade(g, s, X + (q > 0.6 ? rnd.r(-1, 1) : 0), Y, 0.86 - 0.34 * Math.abs(Math.sin(h.t * (18 + q * 26))));
+    },
+  });
+}
+/** A parry with the whole arm behind it: anybody else who was thinking of joining in is not there any more. */
+function handsOff(p) {
+  const B = elWep(MV.skHands);
+  let n = 0;
+  for (const v of foesIn(p, B.rg)) {
+    const reel = v.st === 'stagger' ? v.stT - v.t : 0; // whoever was turned aside is still off balance afterwards
+    if (v.z > 60 || !strike(p, v, B, p.x, p.y)) continue;
+    n++;
+    if (v.dead) continue;
+    addFx(v, 'stun', 0.9);
+    if (reel > 0) setStagger(v, reel);
+  }
+  if (n) onPlayerHit(B, n);
+  ringFx(p.x, p.y, B.rg, '#ffe9c0');
+  VFX.add({ k: 'ring', x: p.x, y: p.y, z: 12, r: B.rg * 0.8, dur: 0.22, c: '#fff' });
+  VFX.dust(p.x, p.y, 10, 170);
+  Snd.play('whirl');
+}
+/** Once a minute a blow that would finish the captain does not. Returns true if it did not. */
+function notToday(p) {
+  if (!kn(p, 'body.u') || p.notToday > R.t || p.dead) return false;
+  p.notToday = R.t + 60;
+  p.hp = Math.max(1, p.max * 0.15);
+  p.inv = 2.6;
+  p.blinkT = R.t + p.inv;
+  p.fx = {};
+  p.stam = 100;
+  p.tired = 0;
+  p.vx = p.vy = 0;
+  if (p.art) dropArt(p);
+  p.hold = 0;
+  p.after = null;
+  slowmo(0.22, 0.75);
+  hitstop(0.12);
+  punch(0.12);
+  flash(0.35, '#ffdf9a');
+  Snd.play('toll');
+  R.impact = Math.max(R.impact, 0.1);
+  R.impA = [p];
+  num(p.x, p.y, 66, 'Not today', '#ffe08a', 1);
+  // nothing that was already on its way arrives
+  R.haz = R.haz.filter(h => !(h.k === 'shot' && h.own.team !== p.team && hypot(h.x - p.x, h.y - p.y) < 190));
+  const wet = R.z.kind === 'reef' || typeAt(R.z, p.x, p.y) <= T.SHAL;
+  if (p.z > 4 || wet || p.cl) {
+    if (p.st !== 'idle' && !p.cl) {
+      p.st = 'idle';
+      p.t = 0;
+      p.mv = null;
+    }
+    soon(p, 0.12, () => stillHere(p));
+  } else {
+    p.z = p.vz = 0;
+    startMove(p, MV.skToday);
+  }
+  return true;
+}
+/** The answer to that blow: up from one knee with both arms wide, and everybody else goes somewhere else. */
+function stillHere(p) {
+  const B = MV.skHere;
+  let n = 0;
+  for (const v of foesIn(p, B.rg)) {
+    if (!strike(p, v, B, p.x, p.y)) continue;
+    n++;
+    if (v.dead) continue;
+    if (v.kind === 'boss') {
+      v.str = null;
+      if (v.st === 'atk') {
+        v.st = 'hurt';
+        v.hurtN = 1;
+        v.hurtT = 0.7;
+        v.t = 0;
+        v.mv = null;
+        v.hold = 0;
+        v.after = null;
+      }
+      const a = angTo(p, v);
+      v.vx = Math.cos(a) * 300;
+      v.vy = Math.sin(a) * 220;
+    } else addFx(v, 'stun', 1.2);
+  }
+  if (n) onPlayerHit(B, n);
+  for (const [r, c] of [[54, '#fff'], [96, '#ffe08a'], [B.rg + 10, '#ffb347']]) ringFx(p.x, p.y, r, c);
+  VFX.add({ k: 'pop', x: p.x, y: p.y, z: 16, r: 62, dur: 0.3, c: '#fff3d0' });
+  VFX.decal(p.x, p.y, 34);
+  VFX.dust(p.x, p.y, 20, 240);
+  burst(p.x, p.y, 16, ['#ffe08a', '#fff'], 22, 170, { g: -30, gl: 1 });
+  Snd.play('roar');
+  Snd.play('crash');
+  shake(9);
+  kick(-Math.PI / 2, 5);
+}
+Object.assign(ANIM, {
+  /* on one knee with a hand on the ground, and up again as if there had never been any question */
+  skToday: at4([
+    [0.35, { r: [-1, 0, -7.4], t: [44, 0, 14], h: [0, 26], R: [18, -78, 1], L: [-30, -46, 0.66], W: [70, -30], g: 0, a: [-6.4, 2, 0, 84], b: [4.8, -2.2, 0, 0], ex: 2 }],
+    [0.8, { r: [-0.6, 0, -7.8], t: [48, 0, 18], h: [0, 12], R: [18, -80, 1], L: [-34, -50, 0.6], W: [70, -34], g: 0, a: [-6.4, 2, 0, 84], b: [4.8, -2.2, 0, 0], ex: 2 }],
+    [1, { r: [-0.6, 0, -8.2], t: [50, 0, 20], h: [0, -14], R: [22, -80, 1], L: [-40, -54, 0.6], W: [74, -34], g: 0, a: [-6.4, 2, 0, 84], b: [4.8, -2.2, 0, 0], ex: 1 }],
+    [2, { r: [0.4, 0, 1.2], t: [-18, 0, 0], h: [0, -26], R: [84, 26, 1], L: [-84, 26, 1], W: [96, 30], g: 0, a: [-3, 3.6, 0, 8], b: [3, -3.4, 0, 0], ex: 1 }],
+    [2.7, { r: [0.4, 0, 0.6], t: [-16, 0, 0], h: [0, -24], R: [88, 20, 1], L: [-88, 20, 1], W: [98, 24], g: 0, a: [-3, 3.6, 0, 0], b: [3, -3.4, 0, 0], ex: 1 }],
+    [3, { r: [0.2, 0, -0.6], t: [-4, 0, 0], h: [0, -6], R: [80, -26, 0.9], L: [-80, -26, 0.9], W: [80, -20], g: 0, a: [-2.8, 3.2, 0, 0], b: [2.8, -3, 0, 0] }],
+  ]),
+});
+/* ---------- the shards ---------- */
+/** Does the next power come twice? */
+const echoNext = p => kn(p, 'shard.a1') && (p.ecN | 0) + 1 >= (kn(p, 'shard.a2') ? 2 : 3);
+/** Every power counts itself as it lands, and every so many it does not leave it at that. */
+function echoes(p, m, t) {
+  if (echoNext(p)) {
+    p.ecN = 0;
+    echoPower(p, m, t, 0.5);
+  } else p.ecN = (p.ecN | 0) + 1;
+}
+/**
+ * A power that comes a second time, from the place where it was first said. What is standing there has the captain's shape
+ * and the shard's colour, and it does the same thing again with k of the strength: at whoever is nearest by then.
+ */
+function echoPower(p, m, t, k) {
+  const E = elOf(m),
+    big = k >= 1,
+    side = Math.cos(p.aim) >= 0 ? 1 : -1,
+    at = freeSpot(R.z, p.x - Math.sin(p.aim) * side * 22, p.y + Math.abs(Math.cos(p.aim)) * 17, p.mode, 40),
+    from = [p.x - at.x, p.y - at.y],
+    x = at.x,
+    y = at.y,
+    wait = big ? 0.95 : 0.46,
+    M = Object.assign({}, m, { on: null, heal: 0, d: (m.d || 0) * k, tall: m.lift ? 110 : m.tall }), // it finds them in the air as well
+    q = Object.assign(Object.create(p), {
+      x, y, z: 0, f: p.f, aim: p.aim, st: 'atk', t: 0, mv: M, wd: 0, hits: new Set(), fx: {}, vx: 0, vy: 0,
+      hold: 0, after: null, art: null, buff: null, shadow: 0, atk: p.atk, max: p.max, mTgt: null,
+    });
+  let s = null,
+    out = 0,
+    go = 0;
+  R.haz.push({
+    k: 'fn', own: q, el: E, x, y, z: 0, t: 0, dur: 9,
+    fn(h, dt) {
+      if (!s && h.t > 0.07 && !p.dead) s = shadeOf(p, E.c); // in the middle of the gesture
+      if (!go) {
+        if (h.t < wait) return true;
+        go = h.t;
+        const v = t && !t.dead && !t.gone && dist(q, t) < 230 ? t : nearestFoe(q, 210);
+        if (v) {
+          q.mTgt = v;
+          q.aim = angTo(q, v);
+          // what is done with the hands is done close by: it goes over to them first
+          const gap = dist(q, v) - (/^(arc|line|circle)$/.test(m.k) ? m.rg * 0.6 : 1e3);
+          if (gap > 0) {
+            VFX.add({ k: 'lines', x, y, z: 13, a: q.aim, dur: 0.24, c: E.c });
+            for (let i = 0; i < 6; i++) moveIn(R.z, q, (Math.cos(q.aim) * gap) / 6, (Math.sin(q.aim) * gap) / 6, q.mode);
+          }
+        }
+        if (big) num(p.x, p.y, 62, 'And again!', E.c, 1);
+        else useNote(`${m.nm}, again`, E.c);
+        ringFx(x, y, big ? 90 : 46, E.c);
+        burst(x, y, 12, [E.c, '#fff'], big ? 26 : 12, big ? 170 : 100, { g: -20, gl: 1 });
+        if (big) {
+          flash(0.4, E.c);
+          shake(7);
+          Snd.play('bell');
+        }
+        out = h.t + 0.1 + (m.k === 'beam' ? m.dur : 0);
+        if (m.heal) heal(p, p.max * m.heal * k);
+        switch (m.k) {
+          case 'buff':
+            // it goes back into the one it came from
+            if (p.buff && p.buff.armor === (m.armor || 0)) p.buff.t += (m.dur || 0) * k;
+            if (m.haste) p.hasteT = (p.hasteT || 0) + m.dur * k;
+            if (m.might) p.mightT = (p.mightT || 0) + m.dur * k;
+            VFX.streaks(x, y, 16, angTo(q, p), 10, 200, [E.c, '#fff'], 1.6, 0.3);
+            ringFx(p.x, p.y, 34, E.c);
+            break;
+          case 'form':
+            if (p.formT > 0) {
+              p.formT += m.dur * k;
+              p.mightT = (p.mightT || 0) + m.dur * k;
+              puff(p.x, p.y, E.c);
+            }
+            break;
+          case 'timestop':
+            R.hush = Math.max(R.hush, 0) + m.dur * k;
+            ringFx(x, y, 260, E.c);
+            break;
+          case 'ally':
+            q.atk = p.atk * k;
+            fireMove(q, Object.assign({}, M, { n: Math.ceil(m.n * k) }));
+            break;
+          case 'orbit':
+            fireMove(p, Object.assign({}, M, { rg: m.rg * 1.7 }));
+            break;
+          case 'leap': {
+            const c = freeSpot(R.z, v ? v.x : x + Math.cos(q.aim) * m.rg * 0.6, v ? v.y : y + Math.sin(q.aim) * m.rg * 0.5);
+            q.lp = { x1: c.x, y1: c.y, d: 0.62 };
+            out = 1e9;
+            break;
+          }
+          case 'charge':
+            out = 1e9;
+            Snd.play('dash');
+            break;
+          default:
+            fireMove(q, M);
+        }
+        return true;
+      }
+      const u = h.t - go;
+      if (q.lp) {
+        const L = q.lp,
+          w = Math.min(1, u / L.d);
+        q.x = lerp(x, L.x1, w);
+        q.y = lerp(y, L.y1, w);
+        q.z = Math.sin(w * Math.PI) * 74;
+        if (w >= 1) {
+          q.z = 0;
+          q.lp = null;
+          out = h.t + 0.1;
+          const r = M.rad || 50,
+            n = strikeArea(q, M, q.x, q.y, r);
+          if (n) onPlayerHit(M, n);
+          quake(q.x, q.y, r, E.c, 7);
+          burst(q.x, q.y, 0, [VFX.grit(q.x, q.y), E.c], 20, 170);
+          Snd.play('big');
+        }
+      } else if (m.k === 'charge' && out > 1e8) {
+        const hit = moveIn(R.z, q, Math.cos(q.aim) * m.sp * dt, Math.sin(q.aim) * m.sp * 0.85 * dt, q.mode);
+        inShape(q, { k: 'circle', rg: q.rad + 8 }, q.x, q.y, 0, v => {
+          if (q.hits.has(v)) return;
+          q.hits.add(v);
+          if (strike(q, v, M)) onPlayerHit(M, 1);
+        });
+        if (often(26, dt)) part(q.x, q.y, rnd.r(0, 14), { k: 1, vx: -Math.cos(q.aim) * 90, vy: -Math.sin(q.aim) * 70, c: E.c, l: 0.3, s: 1.6, gl: 1 });
+        if (m.trail && (q.trl = (q.trl || 0) + dt) > 0.07) {
+          q.trl = 0;
+          R.haz.push({ k: 'zone', own: q, m: Object.assign({}, M, { k: 'zone', d: 0.25 * k, kb: 0, big: 0 }), x: q.x, y: q.y, t: 0, dur: 1.8, rad: 12, el: E, tick: 0.3, arm: 0.15 });
+        }
+        if (hit || u >= m.dur) out = h.t + 0.05;
+      }
+      h.x = q.x;
+      h.y = q.y;
+      if (h.t < out + 0.26) return true;
+      dropShade(s);
+      return false;
+    },
+    draw(g, X, Y, u, h) {
+      // one step to the side, and there are two of them
+      const w = go ? 0 : 1 - smooth(clamp((h.t - 0.07) / 0.2, 0, 1));
+      putShade(g, s, X + from[0] * w, Y + from[1] * w - q.z, go ? 0.92 * clamp(1 - (h.t - out) / 0.26, 0, 1) : 0.78 + 0.16 * Math.sin(h.t * 30));
+    },
+  });
+}
+/** Powers leave something of the shard on whoever they strike. */
+function brandOn(v, c) {
+  v.fx.brand = 6;
+  v.brC = c;
+}
+function branded(p, v, m) {
+  if (m.pw === 1 && m.d && !v.dead && kn(p, 'shard.b1')) brandOn(v, m.el);
+}
+const BRAND = {}; // the bursts, one for every kind of shard
+/** Something heavy has found the brand. */
+function setOff(p, v) {
+  const k = v.brC in EL ? v.brC : 'light',
+    E = EL[k],
+    B = BRAND[k] || (BRAND[k] = { an: 'bl1', k: 'circle', d: 1.3, rg: 46, kb: 170, po: 1.3, big: 1, pw: 2, el: k, hk: 'blunt' });
+  v.fx.brand = 0;
+  v.brN = R.t + 2.5;
+  soon(p, 0.13, () => {
+    const { x, y } = v,
+      n = strikeArea(p, B, x, y, B.rg);
+    if (n) onPlayerHit(B, n);
+    VFX.add({ k: 'pop', x, y, z: 14, r: 46, dur: 0.24, c: E.c });
+    ringFx(x, y, B.rg + 10, E.c);
+    burst(x, y, 14, [E.c, E.c2 || '#fff', '#fff'], 26, 190, { gl: 1 });
+    for (let i = 0; i < 4; i++) VFX.add({ k: 'cut', x, y, z: 14, a: i * 0.79 + 0.3, r: 44, w: 2.6, dur: 0.2, c: i % 2 ? '#fff' : E.c });
+    Snd.play(E.s);
+    shake(4);
+    if (!kn(p, 'shard.b2')) return;
+    // and on to the next people along
+    for (const w of foesIn({ team: p.team, kind: p.kind, x, y, rad: 0 }, B.rg + 26)) {
+      if (w === v || w.dead || w.brN > R.t) continue;
+      brandOn(w, k);
+      R.haz.push({ k: 'bolt', x, y: y - 14, x1: w.x, y1: w.y - 14, t: 0, dur: 0.24, el: E });
+    }
+  });
+}
+/** What it looks like while it waits: a small shard of whatever it was, on the chest. */
+function drawBrand(g, x, c, sc, e, now) {
+  const E = EL[e.brC] || EL.light,
+    u = e.fx.brand,
+    a = u < 1.2 ? 0.35 + 0.6 * Math.abs(Math.sin(now * 13)) : 1,
+    r = (3.7 + Math.sin(now * 6) * 0.4) * sc,
+    gem = (k, col) => {
+      g.fillStyle = col;
+      g.beginPath();
+      g.moveTo(x, c - r * 1.3 * k);
+      g.lineTo(x + r * 0.85 * k, c);
+      g.lineTo(x, c + r * 1.3 * k);
+      g.lineTo(x - r * 0.85 * k, c);
+      g.closePath();
+      g.fill();
+    };
+  g.globalAlpha = a * 0.34;
+  g.fillStyle = E.c;
+  g.beginPath();
+  g.arc(x, c, r * 1.9, 0, TAU);
+  g.fill();
+  g.globalAlpha = a;
+  gem(1.4, '#17121f');
+  gem(1, E.c);
+  gem(0.48, '#fff');
+  g.globalAlpha = 1;
+}
+/** The technique that is worth pressing again at this very moment: 's1', 's2', 's3' or nothing. */
+function pressAgain() {
+  const p = R.p;
+  if (!p || !artsOn() || R.sail) return '';
+  if (p.art && p.art.again) return p.art.again;
+  const q = p.plate;
+  return q && q.early && q.st === 0 && kn(p, 'anchor.c2') && foesIn({ team: p.team, kind: p.kind, x: q.x, y: q.y, rad: 0 }, 70).length ? 's3' : '';
+}
+
+/* ---------- the breaths ---------- */
+/** What the body does with each of them. The first two have worked before it moves; the shout comes with the mouth. */
+const BREATHE = {
+  still: { an: 'brStill', k: 'do', d: 0, kb: 0, w: 0.13, r: 0.36, fn: () => {} },
+  iron: { an: 'brIron', k: 'do', d: 0, kb: 0, w: 0.13, r: 0.34, fn: e => (VFX.dust(e.x, e.y, 7, 80), Snd.play('stone'), shake(2)) },
+  loud: { an: 'brLoud', k: 'do', d: 0, kb: 0, w: 0.22, r: 0.42, fn: e => loudBreath(e) },
+};
+/** Is the breath on the button one that costs nothing just now? */
+const breathFree = () => !!R.p && R.p.brT > R.t && !!R.p.brS && kn(R.p, 'breath.u') && !R.p.brS.has(G.breath);
+/** One breath makes room for the next: for a while every other one is free, once, and the button offers it. */
+function breathed(p, k, paid) {
+  if (!kn(p, 'breath.u')) return;
+  if (paid || !p.brS) {
+    p.brT = R.t + 8;
+    p.brS = new Set([k]);
+    p.brHome = k;
+  } else p.brS.add(k);
+  const n = Object.keys(G.breaths).find(b => !p.brS.has(b));
+  if (n) G.breath = n;
+  else breathHome(p);
+  UI.hud(1);
+}
+/** Back to the breath this began with. */
+function breathHome(p) {
+  if (G.breaths[p.brHome]) G.breath = p.brHome;
+  p.brHome = null;
+  p.brT = 0;
+  UI.hud(1);
+}
+/** A finisher gives back a third of the gauge. */
+function deepLungs(p) {
+  if (!kn(p, 'breath.r')) return;
+  p.br = Math.min(TUNE.breathMax, (p.br || 0) + TUNE.breathMax / 3);
+  num(p.x, p.y, 58, 'And breathe', '#c9f3ff');
+}
+/** Who was struck while the world stood still, and what they are still owed for it. */
+const owed = new Map();
+function owe(v, d) {
+  const q = owed.get(v) || { d: 0, n: 0 };
+  q.d += d / 2;
+  q.n++;
+  owed.set(v, q);
+}
+/** The world goes on, and every cut that was made in the meantime opens a second time. */
+function movesAgain() {
+  const p = R.p,
+    L = [...owed];
+  owed.clear();
+  if (!L.length || R.cine || p.dead) return;
+  let any = 0;
+  L.forEach(([v, q], i) => {
+    if (v.dead || v.gone || !R.ents.includes(v)) return;
+    any = 1;
+    const n = Math.min(q.n, 6),
+      B = Object.assign({}, elWep(MV.skAgain), { d: q.d / n / p.atk });
+    for (let j = 0; j < n; j++)
+      soon(p, 0.08 + j * 0.075 + i * 0.03, () => {
+        if (v.dead || v.gone || !strike(p, v, j < n - 1 ? B : Object.assign({}, B, { big: 1, ns: 0, kb: 90 }), v.x, v.y)) return;
+        onPlayerHit(B, 1);
+        const a = 0.5 + j * 1.9;
+        VFX.add({ k: 'cut', x: v.x, y: v.y + 1, z: v.z + 16, a, r: 40, w: 2.6, dur: 0.2, c: '#c9f3ff' });
+      });
+  });
+  if (!any) return;
+  flash(0.22, '#c9f3ff');
+  ringFx(p.x, p.y, 210, '#c9f3ff');
+  num(p.x, p.y, 60, 'And now', '#c9f3ff', 1);
+  Snd.play('ting');
+  Snd.play('glass');
+}
+/** Iron rings when it is struck, and with some people everybody feels it. */
+function ironRing(p) {
+  if (!kn(p, 'breath.b1') || p.irT > R.t) return;
+  p.irT = R.t + 0.24;
+  soon(p, 0.01, () => {
+    groundRing(p, MV.skIron, p.x, p.y, 'metal');
+    VFX.add({ k: 'ring', x: p.x, y: p.y, z: 14, r: 34, dur: 0.2, c: '#fff' });
+    Snd.play('gong');
+  });
+}
+/** Loud Breath, once or twice. */
+function loudBreath(p) {
+  const adv = (G.mast.breath | 0) >= 5;
+  shoutOut(p, 150, adv);
+  if (kn(p, 'breath.c1')) soon(p, 0.5, () => shoutOut(p, 225, adv));
+}
+function shoutOut(p, r, adv) {
+  const cut = kn(p, 'breath.c2');
+  Snd.play('roar');
+  shake(10);
+  for (let i = 1; i < 5; i++) ringFx(p.x, p.y, i * r * 0.24, i % 2 ? '#ffd0d0' : '#fff');
+  flash(0.3);
+  R.impact = 0.06;
+  if (cut)
+    R.haz = R.haz.filter(h => {
+      if (h.k !== 'shot' || h.own.team === p.team || hypot(h.x - p.x, h.y - p.y) > r) return true;
+      VFX.streaks(h.x, h.y, h.z, angTo(p, h), 6, 170, [h.el.c, '#fff'], 1.4, 0.24);
+      return false;
+    });
+  for (const v of R.ents) {
+    if (!hostile(p, v) || dist(p, v) >= r || v.kind === 'thing') continue;
+    if (v.kind === 'boss') {
+      if (cut) cutOff(v);
+      addPoise(v, v.poMax * (adv ? 0.4 : 0.15), p);
+    } else if (v.lvl < G.lvl - 3) die(v, p, MV.bl1);
+    else {
+      addFx(v, 'stun', 2.4);
+      setStagger(v, 2.4);
+    }
+  }
+}
+/** Whatever a captain was in the middle of, they have forgotten it. (A teacher's own lesson is not to be shouted down.) */
+function cutOff(v) {
+  if (v.st !== 'atk' || (v.mv && v.mv.hard && v.B && v.B.master)) return;
+  v.st = 'hurt';
+  v.hurtN = 1;
+  v.hurtT = 0.8;
+  v.t = 0;
+  v.mv = v.str = v.after = null;
+  v.hold = v.autoParry = 0;
+  num(v.x, v.y, 60, 'Interrupted!', '#ffe08a', 1);
+  Snd.play('clang');
+}
+Object.assign(ANIM, {
+  /* in through the nose, two fingers before the lips, and out along the back of the hand */
+  brStill: at4([
+    [1, { r: [-0.6, 0, 0.8], t: [-8, 0, 0], h: [0, -8], R: [18, 22, 0.58], L: [-20, -52, 0.8], W: [60, 60], g: 0, a: [-2, 2.2, 0, 6], b: [2, -2.2, 0, 0], ex: 3 }],
+    [2, { r: [0.4, 0, -2.2], t: [8, 0, 10], h: [0, 10], R: [54, -8, 1], L: [-46, -40, 0.8], W: [64, -6], g: 0, a: [-3, 2.6, 0, 8], b: [3, -2.6, 0, 0], ex: 3 }],
+    [2.6, { r: [0.4, 0, -2.6], t: [9, 0, 12], h: [0, 12], R: [66, -16, 1], L: [-50, -42, 0.8], W: [74, -12], g: 0, a: [-3, 2.6, 0, 8], b: [3, -2.6, 0, 0], ex: 3 }],
+    [3, { r: [0.2, 0, -1.8], t: [6, 0, 8], h: [0, 4], R: [60, -30, 0.9], L: [-46, -40, 0.8], W: [60, -20], g: 0, a: [-3, 2.6, 0, 6], b: [3, -2.6, 0, 0] }],
+  ]),
+  /* arms crossed in front of the chest, then both fists down to the hips and both feet through the floor */
+  brIron: at4([
+    [1, { r: [-0.4, 0, 1], t: [6, 0, 0], h: [0, 12], R: [-26, 24, 0.6], L: [26, 24, 0.6], W: [30, 80], g: 0, a: [-0.6, 2, 4, 0], b: [1, -2.2, 0, 0], ex: 3 }],
+    [2, { r: [0, 0, -4], t: [-4, 0, 0], h: [0, 2], R: [74, -58, 0.62], L: [-74, -58, 0.62], W: [30, 24], g: 0, a: [-1.6, 4.8, 0, 0], b: [1.6, -4.8, 0, 0], ex: 1 }],
+    [2.7, { r: [0, 0, -4.4], t: [-6, 0, 0], h: [0, 0], R: [78, -60, 0.6], L: [-78, -60, 0.6], W: [32, 28], g: 0, a: [-1.6, 4.8, 0, 0], b: [1.6, -4.8, 0, 0], ex: 1 }],
+    [3, { r: [0, 0, -3], t: [0, 0, 0], h: [0, 2], R: [66, -46, 0.7], L: [-66, -46, 0.7], W: [34, 10], g: 0, a: [-2, 4, 0, 0], b: [2, -4, 0, 0] }],
+  ]),
+  /* everything in, all the way back, and out over the whole island */
+  brLoud: at4([
+    [0.9, { r: [-1.4, 0, 0.6], t: [-26, 0, 0], h: [0, -14], R: [112, 0, 0.8], L: [-112, 0, 0.8], W: [120, 20], g: 0, a: [-3.4, 2.4, 0, 8], b: [2.6, -2.2, 0, 0], ex: 3 }],
+    [1, { r: [-1.6, 0, 0.8], t: [-28, 0, 0], h: [0, -16], R: [116, 4, 0.8], L: [-116, 4, 0.8], W: [122, 24], g: 0, a: [-3.4, 2.4, 0, 8], b: [2.6, -2.2, 0, 0], ex: 3 }],
+    [2, { r: [2.2, 0, -3.4], t: [34, 0, 0], h: [0, -30], R: [146, -24, 1], L: [-146, -24, 1], W: [150, -20], g: 0, a: [-4.2, 3, 0, 28], b: [4.4, -2.8, 0, 0], ex: 1 }],
+    [2.75, { r: [2.6, 0, -3.8], t: [38, 0, 0], h: [0, -32], R: [150, -20, 1], L: [-150, -20, 1], W: [152, -16], g: 0, a: [-4.2, 3, 0, 30], b: [4.4, -2.8, 0, 0], ex: 1 }],
+    [3, { r: [0.8, 0, -2], t: [16, 0, 0], h: [0, -10], R: [100, -46, 0.9], L: [-100, -46, 0.9], W: [104, -36], g: 0, a: [-3.4, 2.6, 0, 10], b: [3.4, -2.6, 0, 0] }],
+  ]),
+});
 /** The two halves of the sea stand there a moment longer than water should. Then they remember. */
 function* seaShuts(e, m, o, B) {
   const { walls, x0, y0, ca, sa, t1, N, GAP } = o,

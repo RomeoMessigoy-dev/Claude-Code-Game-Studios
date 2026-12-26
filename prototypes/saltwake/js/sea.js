@@ -292,7 +292,8 @@ function updSail(dt) {
   if (mv.m > 0.15) {
     const a = Math.atan2(mv.y * 1.2, mv.x),
       d = angDiff(s.dir, a);
-    s.dir += clamp(d, -st.turn * dt * (R.gust > 0 ? 2.2 : 1), st.turn * dt * (R.gust > 0 ? 2.2 : 1));
+    const r = st.turn * dt * (R.gust > 0 ? 2.2 : 1) * (kn(R.p, 'sea.r') ? 1.2 : 1);
+    s.dir += clamp(d, -r, r);
     want = mv.m * (Math.abs(d) > 1.9 ? 0.35 : 1);
   }
   const wa = S.legend ? 1 : Math.cos(angDiff(s.dir, G.wind)),
@@ -302,7 +303,11 @@ function updSail(dt) {
   s.v += (want * top - s.v) * Math.min(1, dt * (want ? 0.9 : 0.5));
   if (R.gust > 0) R.gust -= dt;
   if (R.ropes > 0) R.ropes -= dt;
-  R.gustCd = Math.max(0, (R.gustCd || 0) - dt);
+  if (R.gustCd > 0 && (R.gustCd -= dt) <= 0) {
+    // one is back; the next one starts coming
+    R.gustN = Math.max(0, (R.gustN | 0) - 1);
+    R.gustCd = R.gustN ? gustWait() : 0;
+  }
   const hit = moveIn(WORLD, s, Math.cos(s.dir) * s.v * dt, Math.sin(s.dir) * s.v * 0.82 * dt, 'ship');
   if (hit && s.v > 45 && !(R.bump > R.t)) {
     R.bump = R.t + 1;
@@ -338,9 +343,10 @@ function updSail(dt) {
   }
   s.rl = Math.max(0, (s.rl || 0) - dt);
   if (In.hit('light')) broadside();
-  if (In.hit('dodge') && !(R.gustCd > 0)) {
+  if (In.hit('dodge') && !gustLeft()) {
     R.gust = 0.9;
-    R.gustCd = 5;
+    R.gustN = (R.gustN | 0) + 1;
+    if (!(R.gustCd > 0)) R.gustCd = gustWait();
     Snd.play('wind');
     useNote('Hard over!', '#eafff2');
   }
@@ -352,6 +358,7 @@ function updSail(dt) {
   }
   R.brace = In.down('guard');
   if (R.brace) s.v *= 1 - 0.5 * dt;
+  if (R.brace && s.hp < st.hp && s.hp > 0 && kn(R.p, 'sea.c1')) patchUp(s, st, dt);
   if (In.hit('use')) interact();
   if (s.hp <= 0) sinkMe();
   for (const id in WORLD.info) {
@@ -367,14 +374,31 @@ function updSail(dt) {
     }
   }
 }
-/** The nearest ship within r of yours, or, with 0, within a rope's throw: longer hulls keep further apart. */
-const nearVessel = (r, fn) => {
+/** Going hard over: how long until it can be done again, and how often in a row. */
+const gustWait = () => (kn(R.p, 'sea.r') ? 3 : 5),
+  gustLeft = () => ((R.gustN | 0) < (kn(R.p, 'sea.b2') ? 2 : 1) ? 0 : R.gustCd || 0);
+/** Seconds between two broadsides. */
+const loadTime = () => 2.3 * (hasRole('Gunner') ? 0.85 : 1) * (kn(R.p, 'sea.a1') ? 2 / 3 : 1);
+/** Is the next broadside one of those that are fired twice? */
+const twiceNext = () => kn(R.p, 'sea.u') && (R.salvos | 0) % 3 === 2;
+/** Everybody holds on to something with one hand and hammers with the other. */
+function patchUp(s, st, dt) {
+  s.hp = Math.min(st.hp, s.hp + st.hp * 0.022 * dt);
+  if ((R.patchT = (R.patchT || 0) - dt) > 0) return;
+  R.patchT = 0.34;
+  const l = SHIPS[s.cls].len;
+  Snd.play('thunk');
+  burst(s.x + rnd.r(-0.7, 0.7) * l, s.y + rnd.r(-3, 3), rnd.r(6, 13), ['#c98f52', '#8a5a34', '#ffe9c0'], 6, 46);
+  if ((R.patchN = (R.patchN | 0) + 1) % 4 === 0) num(s.x, s.y, 44, '+' + Math.max(1, Math.round(st.hp * 0.022 * 0.34 * 4)), '#9df5a5');
+}
+/** The nearest ship within r of yours, or, with 0, within a rope's throw (`far` times one): longer hulls keep further apart. */
+const nearVessel = (r, fn, far = 1) => {
   let b = null,
     bd = Infinity;
   for (const v of G.fleet) {
     if (v.gone || v.sinking || (fn && !fn(v))) continue;
     const d = dist(v, G.ship);
-    if (d < bd && d < (r || 54 + (SHIPS[v.cls].len + SHIPS[G.ship.cls].len) * 0.75)) {
+    if (d < bd && d < (r || (54 + (SHIPS[v.cls].len + SHIPS[G.ship.cls].len) * 0.75) * far)) {
       bd = d;
       b = v;
     }
@@ -384,10 +408,22 @@ const nearVessel = (r, fn) => {
 /** Fire whichever side bears on the nearest target. Guns only point sideways: position is the skill. */
 function broadside() {
   const s = G.ship;
-  if (s.rl > 0) {
-    return;
-  }
-  const st = myShipStat(),
+  if (s.rl > 0) return;
+  s.rl = loadTime();
+  const twice = twiceNext();
+  R.salvos = (R.salvos | 0) + 1;
+  salvo();
+  if (!twice) return;
+  later(0.42, () => {
+    if (!R.sail || R.cine || s.hp <= 0) return;
+    num(s.x, s.y, 52, 'And again!', '#ffe08a', 1);
+    salvo();
+  });
+}
+/** Every gun on one side, one after the other. */
+function salvo() {
+  const s = G.ship,
+    st = myShipStat(),
     S = SHIPS[s.cls],
     t = nearVessel(290) || (R.eel && dist(R.eel, s) < 290 ? R.eel : null);
   let side = 1;
@@ -397,7 +433,6 @@ function broadside() {
     a = beam + off,
     rng = t ? clamp(dist(s, t), 60, 260) : 170,
     lead = t && t.v ? { x: (Math.cos(t.dir) * t.v * rng) / 260, y: ((Math.sin(t.dir) * t.v * rng) / 260) * 0.8 } : { x: 0, y: 0 };
-  s.rl = 2.3 * (hasRole('Gunner') ? 0.85 : 1);
   const am = AMMO[s.ammo || 'round'];
   for (let i = 0; i < st.guns; i++) {
     const u = st.guns > 1 ? i / (st.guns - 1) - 0.5 : 0,
@@ -464,6 +499,7 @@ function updBalls(dt) {
             if (v.gone || v.sinking || h.vs === v) continue;
             if (hypot(v.x - h.x, (v.y - h.y) * 1.2) < S0(v.cls)) {
               hit = true;
+              if (h.my && kn(R.p, 'sea.a2') && Math.abs(Math.cos(angDiff(v.dir, Math.atan2(h.y1 - h.y0, h.x1 - h.x0)))) > 0.78) rake(v, h);
               dmgVessel(v, h);
               break;
             }
@@ -488,6 +524,22 @@ function updBalls(dt) {
         }
       }
     }
+}
+/** In at one end and out at the other, and everything on the way comes along. */
+function rake(v, h) {
+  h.d *= 2;
+  const l = SHIPS[v.cls].len,
+    c = Math.cos(v.dir),
+    s = Math.sin(v.dir),
+    q = Math.cos(angDiff(v.dir, Math.atan2(h.y1 - h.y0, h.x1 - h.x0))) > 0 ? 1 : -1;
+  for (let i = 0; i < 12; i++) {
+    const u = (i / 11 - 0.5) * 1.5 * l * q;
+    later(i * 0.022, () => burst(v.x + c * u, v.y + s * u * 0.82, 9, ['#c98f52', '#6b4a33', '#ffe9c0', '#fff'], 5, 120));
+  }
+  VFX.add({ k: 'cut', x: v.x, y: v.y, z: 10, a: Math.atan2(s * 0.82, c), r: l * 1.1, w: 4, dur: 0.24, c: '#ffe9c0' });
+  Snd.play('crash');
+  if (!(v.rakeT > R.t)) num(v.x, v.y, 56, 'Raked!', '#ffe08a', 1);
+  v.rakeT = R.t + 0.8;
 }
 function hurtShip(d) {
   if (R.cine) return;
@@ -800,8 +852,20 @@ function thump(v, nx, ny, x, y) {
   burst(x, y, war ? 14 : 5, ['#e4f6f2', '#8a5a34', '#c98f52'], 8, 80);
   s.v *= 0.4;
   if (war) {
-    dmgVessel(v, { d: q * (0.35 + k) * (1 + G.lvl * 0.06), my: 1 });
-    s.hp -= q * (0.4 - k * 0.2);
+    const ram = kn(R.p, 'sea.b1');
+    dmgVessel(v, { d: q * (0.35 + k) * (1 + G.lvl * 0.06) * (ram ? 2.6 : 1), my: 1 });
+    s.hp -= q * (0.4 - k * 0.2) * (ram ? 0.2 : 1);
+    if (ram) {
+      // she was built for this
+      num(x, y, 40, 'Rammed!', '#ffe08a', 1);
+      R.impact = Math.max(R.impact, 0.06);
+      hitstop(0.1);
+      punch(0.06);
+      ringFx(x, y, 70, '#fff');
+      for (let i = 0; i < 3; i++) burst(x, y, 6 + i * 6, ['#c98f52', '#6b4a33', '#ffe9c0', '#fff'], 14, 210);
+      v.v = (v.v || 0) * 0.3;
+      Snd.play('big');
+    }
   } else toast(rnd.pick(['Mind your bow!', 'They fend you off with an oar and a few words']));
 }
 function hail(v) {

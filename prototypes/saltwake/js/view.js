@@ -252,7 +252,7 @@ const VIEW = (() => {
           if (q.tt === 'crystal' || q.tt === 'shroom') lt(q.x, q.y - 16, 40, 0.5, lightSpr);
         } else if (o.k === 'e') {
           const e = o.o;
-          if (e.kind === 'player') lt(e.x, e.y - 14, G.shard === 'lantern' ? 130 : 84, 0.7 * lamp);
+          if (e.kind === 'player') lt(e.x, e.y - 14, gift('lantern') ? 130 : 84, 0.7 * lamp);
           else if (e.kind === 'thing') e.glow > 0 && lt(e.x, e.y - 14 - e.z, e.glow, e.glowA || 0.9 * lamp);
           else if (e.kind === 'boss') lt(e.x, e.y - 18, 110, 0.75 * lamp, lightSpr);
           else if (e.cre === 'wisp' || e.cre === 'jelly' || e.type === 'puppet') lt(e.x, e.y - 12, 44, 0.9, lightSpr);
@@ -356,7 +356,18 @@ const VIEW = (() => {
       sc = e.look ? e.look.scale || 1 : 1;
     let x = e.x - X;
     if (x < -90 || y < -40 || x > VW + 90 || y > VH + 130) return;
-    const fl = e.flash > 0 ? 1 : e.st === 'stagger' && ((now * 9) | 0) % 2 ? 0xffe08a : e.fx.chill > 0 && e.kind !== 'player' ? 0x9fd8f0 : 0,
+    if (e.hangT > now && !e.dead) {
+      // the next parry comes easier for as long as this ring lasts
+      const u = Math.min(1, (e.hangT - now) / HANG);
+      g.globalAlpha = 0.85 * Math.min(1, u * 5);
+      g.lineWidth = 1.3;
+      g.strokeStyle = '#ffe08a';
+      g.beginPath();
+      g.ellipse(x, e.y - Y, 13, 6.2, 0, -Math.PI / 2, -Math.PI / 2 + TAU * u);
+      g.stroke();
+      g.globalAlpha = 1;
+    }
+    const fl = e.flash > 0 ? 1 : e.st === 'stagger' && ((now * 9) | 0) % 2 ? 0xffe08a : e.fx.chill > 0 && e.kind !== 'player' ? 0x9fd8f0 : e.buff && e.buff.iron ? 0x8f9dbd : 0,
       s = e.cre ? BEAST.sprite(e, e.cre, fl, beastOpt(e)) : PUP.sprite(e, fl);
     if (e.jolt > 0) x += (flick ? 1 : -1) * (R.stop > 0 ? 1.5 : 0.5);
     else if (e.hld && e.chg > 0.4) x += (flick ? 0.5 : -0.5) * (e.chg > 0.9 ? 1 : 0.5); // straining to hold it back
@@ -435,6 +446,7 @@ const VIEW = (() => {
         VFX.lens(g, x - r * s * 0.9, c - r * 0.9, x + r * s * 0.9, c + r * 0.9, 1.5, '#fff', a, 0.6);
       }
     }
+    if (e.fx.brand > 0) drawBrand(g, x, y - 17 * sc, sc, e, now);
   }
 
   /* ---------- ships ---------- */

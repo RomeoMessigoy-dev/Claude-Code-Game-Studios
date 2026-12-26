@@ -749,6 +749,22 @@ input[type='range'] {
   overflow: hidden;
   text-align: center;
 }
+/* the next power comes twice */
+#skills .x2 {
+  box-shadow: 0 0 0 2px var(--c), 0 0 0 5px #0a1822, 0 0 0 7px var(--c);
+}
+/* pressing it again now does something more */
+#skills .cue {
+  background: var(--brass);
+  color: #2a1a06;
+  box-shadow: 0 0 0 3px #fff3cf;
+}
+#skills .cue :is(.ic, kbd) {
+  color: #2a1a06;
+}
+#skills .cue u {
+  display: none;
+}
 #skills .ic {
   display: block;
   margin: 0 auto 3px;
@@ -3086,6 +3102,10 @@ canvas.f {
 }
 .tb.dim {
   opacity: calc(var(--po) * 0.45);
+}
+/* the next power comes twice */
+.tb.x2 {
+  box-shadow: inset 0 0 0 2px var(--c), inset 0 0 0 5px #0a1822b0, inset 0 0 0 7px var(--c);
 }
 /* the button a teacher is asking for */
 .tb.cue {
@@ -22903,7 +22923,8 @@ const muzzle = (e, m, a) => {
 
 /** The first shot out of the smoke, taken with all the time in the world. */
 function steadied(e, m) {
-  e.steady = 0;
+  if (e.steadyN > 1) e.steadyN--;
+  else e.steady = 0;
   if (e.kind === 'player') R.moveNote = null;
   num(e.x, e.y, 42, 'Steady', '#ffe9c0');
   Snd.play('ting');
@@ -23318,13 +23339,15 @@ function perfect(v) {
   gainBreath(20);
   v.stam = Math.min(100, (v.stam || 0) + TUNE.stamDodge);
   v.counter = 1.1;
-  slowmo(0.25, G.shard === 'hush' ? 1.1 : 0.55);
+  slowmo(0.25, gift('hush') ? 1.1 : 0.55);
   punch(0.05);
   num(v.x, v.y, 40, 'Perfect!', '#c9f3ff', 1);
   Snd.play('hush');
   VFX.add({ k: 'pop', x: v.x, y: v.y, z: 13, r: 46, dur: 0.34, c: '#c9f3ff' });
   burst(v.x, v.y, 14, '#c9f3ff', 14, 90, { g: 0, gl: 1 });
   useXp('breath', 3);
+  if (kn(v, 'body.a1')) clearHead(v);
+  if (kn(v, 'body.a2')) leaveShape(v);
 }
 /** Only a blow from the body can be turned aside. Blasts, waves of force and burning ground have to be dodged. */
 const canParry = m => /^(arc|line|circle|charge|pull|blink|through|plunge)$/.test(m.k) && !m.nopar;
@@ -23346,7 +23369,7 @@ function guarded(a, v, m, dir, isShot) {
   const pl = v.kind === 'player',
     can = isShot || canParry(m),
     wall = (pl && !v.form && !v.plate && STYLE[G.wk()].wall) || 0,
-    timed = pl && v.st === 'guard' && v.t < TUNE.parryWin * (1 + wall * 0.7);
+    timed = pl && v.st === 'guard' && v.t < TUNE.parryWin * (1 + wall * 0.7) * (v.hangT > R.t ? 2 : 1);
   if (v.autoParry && m.big && a.kind === 'player' && !isShot) {
     // waiting to turn a light blow aside is exactly the wrong way to meet a heavy one
     v.autoParry = 0;
@@ -23382,6 +23405,8 @@ function guarded(a, v, m, dir, isShot) {
       v.inv = Math.max(v.inv, 0.3);
       useXp('breath', 3);
       quest('parry');
+      if (kn(v, 'body.b2')) v.hangT = R.t + HANG;
+      if (kn(v, 'body.b1')) soon(v, 0.02, () => handsOff(v));
     }
     if (!isShot) {
       if (v.kind === 'boss') v.riposte = 1;
@@ -23415,7 +23440,7 @@ function guarded(a, v, m, dir, isShot) {
     return isShot ? 'reflect' : false;
   }
   if (timed && !can) toast('Red warnings cannot be turned aside. Dodge or jump those.', '', 'nopar');
-  const dm = powOf(a, m) * (pl ? 0.16 : 0.22) * (1 - wall) * (G && G.shard === 'thunderhead' && pl ? 1.2 : 1);
+  const dm = powOf(a, m) * (pl ? 0.16 : 0.22) * (1 - wall) * (pl && toll('thunderhead') ? 1.2 : 1);
   v.hp = Math.max(1, v.hp - dm);
   v.blk = 0.2;
   v.hotT = R.t;
@@ -23425,14 +23450,14 @@ function guarded(a, v, m, dir, isShot) {
   VFX.block(v, dir, m.big);
   let broke;
   if (pl) {
-    spend(v, m.d * TUNE.stamBlock * (1 - wall));
+    spend(v, m.d * TUNE.stamBlock * (1 - wall) * (toll('undertow') && typeAt(R.z, v.x, v.y) > T.SHAL ? 1.35 : 1));
     broke = v.stam <= 0 || !!m.gb;
     if (m.gb) toast('A broken shield over their head: no guard will hold that one. Dodge it, or guard at the very last moment.', '', 'gbreak');
     kick(dir, m.big ? 4 : 2);
   } else {
     v.gd = (v.gd === undefined ? 100 : v.gd) - (m.d * (m.big ? 46 : 14)) / (v.kind === 'boss' ? 1.5 : 1);
     // a fully charged blow goes through any guard but a captain's, and some techniques go through those too
-    broke = v.gd <= 0 || !!m.gb || (m.chd > 0 && (v.kind !== 'boss' || m.chd > 1));
+    broke = v.gd <= 0 || !!m.gb || (m.chd > 0 && (v.kind !== 'boss' || m.chd > 1)) || (a.buff && a.buff.iron && kn(a, 'breath.b2'));
     if (v.kind === 'boss' && !isShot) v.blkN = (v.blkN || 0) + (m.d < 0.6 ? 0.4 : 1);
     // steel on steel throws a light blow back
     if (a.kind === 'player' && !m.big && !isShot) {
@@ -23453,7 +23478,7 @@ function guarded(a, v, m, dir, isShot) {
 /** Too big or too proud to be thrown about by ordinary blows. */
 const bulky = v => v.kind === 'boss' || v.kind === 'rival' || !!v.elite || v.poMax >= 70;
 /** A captain who will finish this blow whatever happens to them: some techniques, and heavy blows once they are second nature. */
-const sturdy = v => v.st === 'form' || (v.art && v.art.arm > 0) || (v.st === 'atk' && v.mv && v.mv.big && (G.shard === 'quarry' || (G.mast[artKey(v)] | 0) >= 10));
+const sturdy = v => v.st === 'form' || (v.buff && v.buff.iron) || (v.art && v.art.arm > 0) || (v.st === 'atk' && v.mv && v.mv.big && (gift('quarry') || (G.mast[artKey(v)] | 0) >= 10));
 /** Resolve one blow: dodge, parry, guard, then damage. Returns true if it connected. */
 /**
  * Two quick blades and something flying: a light blow that is on its way when it arrives knocks it out of the air.
@@ -23491,7 +23516,10 @@ function strike(a, v, m, sx, sy, isShot) {
     return false;
   }
   if (v.st === 'slide' && isShot) return false; // it went over your head
-  if (v.buff && v.buff.iron && isShot) return 'reflect';
+  if (v.buff && v.buff.iron && isShot) {
+    if (pl) ironRing(v);
+    return 'reflect';
+  }
   if (v.art && v.art.on) {
     // in the middle of a technique that has an answer to this
     const r = v.art.on(a, v, m, dir, isShot);
@@ -23510,14 +23538,18 @@ function strike(a, v, m, sx, sy, isShot) {
   if (v.st === 'guard' && Math.abs(angDiff(v.aim, dir + Math.PI)) < (pl ? 1.9 : 1.25)) return guarded(a, v, m, dir, isShot);
   // `cov`: gathering for this one is done behind the shield
   if (v.st === 'atk' && v.mv && v.mv.cov && !v.fired && !v.plate && (isShot || canParry(m)) && Math.abs(angDiff(v.aim, dir + Math.PI)) < 1.3) return guarded(a, v, m, dir, isShot);
+  if (pl && spared(a, v, m, dir)) return isShot ? 'drop' : false;
   let d = powOf(a, m) * rnd.r(0.93, 1.07);
   const crit = rnd() < (a.crit || 0.06),
     W = mine ? curWep() : null;
   if (crit) d *= 1.6;
   if (v.st === 'stagger') d *= TUNE.staggerMul;
   if (mine) d *= 1 + Math.min(0.25, R.combo * 0.008);
-  if (v.fx.chill > 0 && mine && G.shard === 'frostwork') d *= 1.2;
-  if (v.buff && v.buff.armor) d *= 1 - v.buff.armor;
+  if (v.fx.chill > 0 && mine && gift('frostwork')) d *= 1.2;
+  if (v.buff && v.buff.armor) {
+    d *= 1 - v.buff.armor;
+    if (pl && v.buff.iron) ironRing(v);
+  }
   if (v.art && v.art.arm) d *= 1 - v.art.arm;
   if (v.D && v.D.shell) d *= v.D.shell(v, dir, m, a);
   if (v.fx.mark > 0) d *= 1.2;
@@ -23535,10 +23567,8 @@ function strike(a, v, m, sx, sy, isShot) {
   if (pl) {
     d *= [0.6, 1, 1.4][G.opt.diff];
     if (fed('cinderquay')) d *= 0.92;
-    if (G.shard === 'thornwright') {
-      addFx(a, 'bleed', 3, v);
-      if (m.el === 'kiln') d *= 1.5;
-    }
+    if (gift('thornwright')) addFx(a, 'bleed', 3, v);
+    if (toll('thornwright') && m.el === 'kiln') d *= 1.5;
     // no single blow takes you from strong to gone
     if (v.hp > v.max * 0.5 && d >= v.hp) d = v.hp - 1;
   }
@@ -23546,6 +23576,9 @@ function strike(a, v, m, sx, sy, isShot) {
   if (mine) {
     R.vic = v;
     if (a.shadow && !m.echo && m.d) echoHit(a, v, m);
+    if (R.still > 0 && !m.echo && kn(a, 'breath.a2')) owe(v, d);
+    if (m.pw) branded(a, v, m);
+    else if (m.big && v.fx.brand > 0) setOff(a, v);
   }
   const kind = hitKind(a, m, isShot),
     seen = mine || pl || a.team === 'player' || v.team === 'player';
@@ -23589,7 +23622,8 @@ function strike(a, v, m, sx, sy, isShot) {
     }
   }
   const heavy = v.kind === 'boss' ? 0.05 : bulky(v) && !v.soft ? 0.4 : 1,
-    kb = (m.kb || 60) * heavy * (pl && G.shard === 'heron' ? 1.4 : 1);
+    // a blow that holds on to somebody does not push them (the captain always gets a chance to be carried clear)
+    kb = (m.kb === 0 && !pl ? 0 : m.kb || 60) * heavy * (pl && toll('heron') ? 1.4 : 1);
   v.vx += Math.cos(dir) * kb;
   v.vy += Math.sin(dir) * kb * 0.8;
   if (E.burn) addFx(v, 'burn', 3, a);
@@ -23762,6 +23796,7 @@ function die(v, a, m, dir) {
     f(v, a);
     return;
   }
+  if (v.kind === 'player' && notToday(v)) return;
   const big = m && m.big,
     d = dir === undefined ? angTo(a, v) : dir;
   // the drowned get up once more, unless they are put down hard
@@ -24047,7 +24082,7 @@ function updFighter(e, dt) {
     }
   if (e.st === 'held' || e.st === 'exec') return;
   // gravity
-  const fl = e.kind === 'player' && G.shard === 'heron' && e.vz < 0 ? 0.45 : 1;
+  const fl = e.kind === 'player' && gift('heron') && e.vz < 0 ? 0.45 : 1;
   if (!e.cl && !(e.art && e.art.fly) && (e.z > 0 || e.vz > 0)) {
     e.vz -= TUNE.gravity * fl * dt;
     e.z += e.vz * dt;
@@ -24345,6 +24380,7 @@ function landed(e, v) {
     e.hold = 0;
     e.t = 0.01;
     if (n) onPlayerHit(m, n);
+    if (e.kind === 'player') hardLanding(e);
     return;
   }
   if (e.dead || e.st === 'knock' || e.st === 'air') {
@@ -24390,6 +24426,15 @@ function hazStep(h, dt, quiet) {
         if (b) {
           const sp = hypot(h.vx, h.vy);
           h.dir += clamp(angDiff(h.dir, angTo(h, b)), -2.4 * dt, 2.4 * dt);
+          h.vx = Math.cos(h.dir) * sp;
+          h.vy = Math.sin(h.dir) * sp;
+        }
+      } else if (m.el === 'shot' && o.team !== 'player' && toll('magpie')) {
+        // metal comes when called, and sometimes when it is not
+        const a = angDiff(h.dir, angTo(h, R.p));
+        if (dist(h, R.p) < 160 && Math.abs(a) < 1.3 && hostile(o, R.p)) {
+          const sp = hypot(h.vx, h.vy);
+          h.dir += clamp(a, -1.5 * dt, 1.5 * dt);
           h.vx = Math.cos(h.dir) * sp;
           h.vy = Math.sin(h.dir) * sp;
         }
@@ -24470,7 +24515,9 @@ function hazStep(h, dt, quiet) {
         h.done = 1;
         let any = 0;
         inShape(o, { k: 'circle', rg: h.rad }, h.x, h.y, 0, v => {
+          if (h.hits && h.hits.has(v)) return;
           if (v.z < 22 && strike(o, v, m, h.x, h.y)) any++;
+          if (h.hits) h.hits.add(v);
         });
         if (any && o.kind === 'player') onPlayerHit(m, any);
         burst(h.x, h.y, 4, [h.el.c, h.el.c2], 10, 150, { gl: 1 });
@@ -24795,6 +24842,7 @@ function stepExec(dt) {
     hitstop(0.12);
     punch(0.1);
     gainBreath(12);
+    deepLungs(p);
     const m = { an: 'x', k: 'arc', d: bulky(v) ? 8 : 40, kb, big: 1, po: 1, el: elWep(MV[STYLE[G.wk()].l[0]]).el };
     p.x += 0.01;
     strike(p, v, m, v.x - Math.cos(dir) * 20, v.y);
@@ -25145,7 +25193,7 @@ function aiFoe(e, dt) {
   }
   if (e.act === 'look' && e.alert) e.act = null;
   const B = BRAIN[e.type] || BRAIN[e.cre] || BRAIN.cutter,
-    lit = G.shard === 'lantern' ? 60 : 0;
+    lit = toll('lantern') ? 60 : toll('drumskin') ? 45 : 0; // some are seen from further off, and some are heard
   let t = e.tgt;
   if (!t || t.dead || t.gone || !hostile(e, t) || t.st === 'down' || dist(e, t) > 330) t = e.tgt = nearestFoe(e, e.alert ? 300 : 135 + lit);
   if (t && t.kind === 'player' && (e.camp !== undefined || e.cache) && SCHOOL.here(170) && !(R.t - (e.lastHit || -99) < 6)) {
@@ -26169,6 +26217,7 @@ function finishBoss(e) {
     p.pose = null;
     p.hotT = R.t;
     // the finisher that belongs to the weapon in hand
+    deepLungs(p);
     Snd.play('charged');
     ringFx(p.x, p.y, 40, E.c);
     yield 0.16;
@@ -34673,7 +34722,7 @@ const PUP = (() => {
     else if (name === 'knock') u = Math.min(1, e.t / 0.4);
     else {
       const t = how === 'st' ? e.t : since;
-      u = a.loop ? (e.lu !== undefined ? ((e.lu % 1) + 1) % 1 : (t / a.d) % 1) : Math.min(1, t / (e.kind === 'player' && (e.st === 'dodge' || e.st === 'tumble') ? e.dgT || a.d : name === 'roll' ? e.dgT || a.d : name === 'slide' ? MOVE.slideT : a.d));
+      u = a.loop ? (e.lu !== undefined ? ((e.lu % 1) + 1) % 1 : (t / a.d) % 1) : Math.min(1, t / (e.kind === 'player' && (e.st === 'dodge' || e.st === 'tumble') ? e.dgT || a.d : name === 'roll' ? e.dgT || a.d : name === 'slide' ? e.slT || MOVE.slideT : a.d));
     }
     readAnim(tp, nm, (how === 'cine' || how === 'act' ? 'r' + (e.idle || e.look.stance || '') : '') + sty, how === 'cine' || how === 'act' ? rel : base, u);
     if (a.live) a.live(tp, e, an);
@@ -35863,8 +35912,8 @@ function derive() {
   if (fed('kettledrum')) at *= 1.08;
   if (boon('hollowpine')) hp *= 1.12;
   if (boon('kettledrum')) at *= 1.12;
-  if (G.shard === 'ursine') hp *= 1.15;
-  if (G.shard === 'mirror') hp *= 0.9;
+  if (gift('ursine')) hp *= 1.15;
+  if (toll('mirror')) hp *= 0.9;
   if (sh && sh.lv >= 10) {
     hp *= 1.08;
     at *= 1.08;
@@ -35887,7 +35936,7 @@ function derive() {
 }
 function gainBreath(v) {
   const p = R.p;
-  p.br = clamp((p.br || 0) + v * (hasRole('Musician') ? 1.3 : 1) * (fed('lanternfen') ? 1.25 : 1) * (G.shard === 'frostwork' && R.wx.k === 'heat' ? 0.7 : 1), 0, TUNE.breathMax);
+  p.br = clamp((p.br || 0) + v * (hasRole('Musician') ? 1.3 : 1) * (fed('lanternfen') ? 1.25 : 1) * (toll('frostwork') && R.wx.k === 'heat' ? 0.7 : 1), 0, TUNE.breathMax);
 }
 /** Mastery grows from use, never from menus. */
 function useXp(k, v) {
@@ -35955,7 +36004,7 @@ function awaken() {
   });
 }
 function giveXp(v) {
-  v = Math.round(v * (G.shard === 'inkwell' ? 1.2 : 1) * (fed('hollowpine') ? 1.1 : 1));
+  v = Math.round(v * (gift('inkwell') ? 1.2 : 1) * (fed('hollowpine') ? 1.1 : 1));
   G.xp += v;
   let up = 0;
   while (G.xp >= TUNE.xp(G.lvl) && G.lvl < 50) {
@@ -35972,9 +36021,9 @@ function giveXp(v) {
     for (const c of G.crew) c.lv = Math.max(c.lv, G.lvl - 3);
   }
 }
-const coinMul = () => (hasRole('Quartermaster') ? 1.2 : 1) * (G.shard === 'magpie' ? 1.25 : 1) * (fed('orchardback') ? 1.1 : 1) * (boon('tombola') ? 1.2 : 1);
+const coinMul = () => (hasRole('Quartermaster') ? 1.2 : 1) * (gift('magpie') ? 1.25 : 1) * (fed('orchardback') ? 1.1 : 1) * (boon('tombola') ? 1.2 : 1);
 /** What the breath you have learned takes out of you. */
-const breathCost = () => BREATH[G.breath].cost * (boon('thistledown') ? 0.75 : 1);
+const breathCost = () => (breathFree() ? 0 : BREATH[G.breath].cost * (boon('thistledown') ? 0.75 : 1));
 function giveCoin(v) {
   v = Math.round(v * coinMul());
   G.coin += v;
@@ -36035,9 +36084,10 @@ function onPlayerHit(m, n) {
   if (W.sp === 'leech') heal(p, p.max * 0.012 * w);
   useXp(G.wk(), 0.35 * w);
   if (S && m.el === S.el) shardXp(0.6 * w);
+  if (!m.pw && kn(p, 'shard.r')) for (const k of ['s1', 's2', 's3']) if (p.cd[k] > 0) p.cd[k] = Math.max(0, p.cd[k] - 0.4 * w);
   const t = R.vic && !R.vic.dead ? R.vic : nearestFoe(p, 70);
   if (t) {
-    if (W.sp === 'burn' || (G.shard === 'kiln' && m.big)) addFx(t, 'burn', 3, p);
+    if (W.sp === 'burn' || (gift('kiln') && m.big)) addFx(t, 'burn', 3, p);
     if (W.sp === 'bleed') addFx(t, 'bleed', 3, p);
     if (W.sp === 'slow' || W.sp === 'frost') {
       addFx(t, 'slow', 1.6);
@@ -36045,7 +36095,7 @@ function onPlayerHit(m, n) {
     }
     if (W.sp === 'storm' && rnd() < 0.4 && m.k !== 'chain') fireMove(p, { k: 'chain', el: 'storm', rg: 80, n: 2, d: 0.4, kb: 10 });
   }
-  if (G.shard === 'thunderhead' && R.combo % 5 === 0 && t && m.el !== 'storm') blast(p, { k: 'rain', d: 0.8, kb: 40, el: 'storm' }, t.x, t.y, 0.05, 22);
+  if (gift('thunderhead') && R.combo % 5 === 0 && t && m.el !== 'storm') blast(p, { k: 'rain', d: 0.8, kb: 40, el: 'storm', pw: 2 }, t.x, t.y, 0.05, 22);
   if (W.sp === 'bell' && m.big && !m.echo)
     R.haz.push({
       k: 'ring',
@@ -36059,7 +36109,7 @@ function onPlayerHit(m, n) {
       el: EL.bell,
       hits: new Set(),
     });
-  if (G.shard === 'drumskin' && R.combo >= 10) {
+  if (gift('drumskin') && R.combo >= 10) {
     p.haste = p.haste0 * 1.2;
     p.hasteT = 1.5;
   }
@@ -36162,7 +36212,7 @@ function playerGround(p, dt, tile, deep, reef) {
   }
   if (p.stam === undefined) p.stam = 100;
   if (deep) {
-    p.stam -= (G.shard === 'undertow' ? 0 : G.shard === 'quarry' ? 16 : 8) * dt;
+    p.stam -= (gift('undertow') ? 0 : toll('quarry') ? 16 : 8) * dt;
     if (p.stam <= 0) {
       p.stam = 8;
       p.hp -= p.max * 0.08;
@@ -36176,7 +36226,7 @@ function playerGround(p, dt, tile, deep, reef) {
   else p.stam = Math.min(100, p.stam + TUNE.stamRegen * (p.st === 'guard' ? 0.3 : p.tired ? 0.8 : 1) * (fed('thistledown') ? 1.2 : 1) * (G.flags.blanket ? 1.1 : 1) * dt);
   if (p.tired && p.stam > 30) p.tired = 0;
   if (reef) {
-    p.air = (p.air === undefined ? 100 : p.air) - (G.shard === 'undertow' ? 0.75 : 1.5) * dt;
+    p.air = (p.air === undefined ? 100 : p.air) - (gift('undertow') ? 0.75 : 1.5) * dt;
     if (often(5, dt)) part(p.x + p.f * 5, p.y, 26, { c: '#bfe9f5', vz: 26, l: 1, s: 2 });
     if (p.air <= 0) {
       p.air = 0;
@@ -36231,7 +36281,9 @@ function lightAttack(p, S, mvv, dash, run) {
     p.ci = on ? ((p.ci || 0) + 1) % S.l.length : 0;
     p.cn = on ? (p.cn || 0) + 1 : 1;
     startMove(p, elWep(MV[S.l[p.ci]]), t);
-    if (p.ci === S.l.length - 1 && ((G.mast[G.wk()] | 0) >= 6 || curWep().sp === 'tide')) p.wv = 1;
+    const E = p.ci === S.l.length - 1 ? ends(p) : null;
+    if (p.ci === S.l.length - 1 && (E || (G.mast[G.wk()] | 0) >= 6 || curWep().sp === 'tide')) p.wv = 1;
+    if (E && E.arm) E.arm(p);
   }
   if (p.st === 'atk') p.chainT = R.t + p.wd + p.rc + (p.hold || 0) + 0.4;
 }
@@ -36287,9 +36339,10 @@ function updPlayer(p, dt) {
   if (p.act && (mvv.m > 0.2 || p.st !== 'idle')) p.act = null;
   for (const k in p.cd) if (p.cd[k] > 0) p.cd[k] -= dt;
   if (p.shadow) echoStep(p, dt);
+  if (p.brHome && !(p.brT > R.t)) breathHome(p);
   if (R.comboT > 0 && (R.comboT -= dt) <= 0) R.combo = p.tempo = 0;
   if (R.windT > 0) R.windT -= dt;
-  if (G.shard === 'lantern' && isNight() && !R.boss) p.hp = Math.min(p.max, p.hp + p.max * 0.004 * dt);
+  if (gift('lantern') && isNight() && !R.boss) p.hp = Math.min(p.max, p.hp + p.max * 0.004 * dt);
   const near = nearestFoe(p, 200),
     nd = near ? dist(p, near) : 1e9;
   if (hasRole('Surgeon') && !near) p.hp = Math.min(p.max, p.hp + p.max * 0.02 * dt);
@@ -36389,8 +36442,13 @@ function updPlayer(p, dt) {
   }
   if (p.wv && p.fired) {
     p.wv = 0;
-    if (S.beyond) S.beyond(p);
-    else fireMove(p, { k: 'wave', el: curWep().sp === 'tide' ? 'tide' : elWep(MV[S.l[0]]).el, sp: 260, rad: 14, rg: 130, d: 0.8, kb: 60 });
+    const E = ends(p),
+      tide = curWep().sp === 'tide';
+    if (E && E.go) E.go(p);
+    else if (S.beyond) S.beyond(p);
+    // the wave everybody's last blow throws from mastery 6 on; a cutlass that has learned better throws three of its own
+    if (tide || (!S.beyond && (G.mast[G.wk()] | 0) >= 6 && !(E && E === ENDING.blade)))
+      fireMove(p, { k: 'wave', el: tide ? 'tide' : elWep(MV[S.l[0]]).el, sp: 260, rad: 14, rg: 130, d: 0.8, kb: 60 });
   }
   if (In.peek('jump', B)) {
     if (soft && p.z <= 0 && p.mv && p.mv.d) {
@@ -36442,6 +36500,7 @@ function updPlayer(p, dt) {
     const o = Object.keys(G.breaths);
     if (o.length) {
       G.breath = o[(o.indexOf(G.breath) + 1) % o.length];
+      p.brHome = null;
       toast(BREATH[G.breath].n);
       UI.hud(1);
     }
@@ -36465,13 +36524,14 @@ function castShard(p, m, k, mvv) {
   const t = aimAssist(p, mvv),
     sv = G.shards[G.shard],
     aw = sv.lv >= 10;
-  const mm = Object.assign({}, m, { d: m.d * (1 + sv.lv * 0.06) });
+  const mm = Object.assign({}, m, { d: m.d * (1 + sv.lv * 0.06), pw: 1 });
   if (aw) {
     if (mm.n && /proj|rain|crawl|ring/.test(mm.k)) mm.n = Math.ceil(mm.n * 1.5);
     if (mm.rg && /zone|circle|arc/.test(mm.k)) mm.rg *= 1.25;
   }
+  if (kn(p, 'shard.a1')) mm.on = echoes;
   startMove(p, mm, t && dist(p, t) < 200 ? t : null);
-  p.cd[k] = m.cd * (aw ? 0.8 : 1) * (fed('toll') ? 0.9 : 1) * (G.shard === 'kiln' && /rain|storm/.test(R.wx.k) ? 1.35 : 1);
+  p.cd[k] = m.cd * (aw ? 0.8 : 1) * (fed('toll') ? 0.9 : 1) * (toll('kiln') && /rain|storm/.test(R.wx.k) ? 1.35 : 1);
   shardXp(0.8);
   useNote(m.nm, EL[m.el].c);
 }
@@ -36479,7 +36539,7 @@ const useNote = (s, c) => {
   R.moveNote = { s, c, t: 1.1 };
 };
 function ultCine(p, D, mvv) {
-  const m = Object.assign({}, D.u, { d: D.u.d * (1 + G.shards[G.shard].lv * 0.06) }),
+  const m = Object.assign({}, D.u, { d: D.u.d * (1 + G.shards[G.shard].lv * 0.06), pw: 1 }),
     t = aimAssist(p, mvv),
     E = EL[D.el];
   runCine(function* () {
@@ -36499,6 +36559,7 @@ function ultCine(p, D, mvv) {
     shake(8);
     UI.card(null);
     p.inv = 0.8;
+    if (kn(p, 'shard.u')) m.on = (e, q, T_) => echoPower(e, q, T_, 1);
     startMove(p, Object.assign(m, { w: 0.12 }), t);
   });
 }
@@ -36509,17 +36570,18 @@ function useBreath(p) {
     toast('No breath learned. Masters live in the towns.');
     return;
   }
-  if (p.br < breathCost()) {
+  const cost = breathCost(),
+    adv = (G.mast.breath | 0) >= 5;
+  if (p.br < cost) {
     toast('Not enough breath: parry and dodge to earn it');
     return;
   }
-  p.br -= breathCost();
-  const adv = (G.mast.breath | 0) >= 5;
+  p.br -= cost;
   Snd.play('hush');
   useNote(B_.n, '#c9f3ff');
   quest('breath', { k });
   if (k === 'still') {
-    R.still = adv ? 5 : 3.2;
+    R.still = (adv ? 5 : 3.2) + (kn(p, 'breath.a1') ? 2 : 0);
     ringFx(p.x, p.y, 200, '#c9f3ff');
   }
   if (k === 'iron') {
@@ -36531,26 +36593,12 @@ function useBreath(p) {
     ringFx(p.x, p.y, 40, '#3a3a52');
     Snd.play('metal');
   }
-  if (k === 'loud') {
-    Snd.play('roar');
-    shake(10);
-    for (let i = 1; i < 5; i++) ringFx(p.x, p.y, i * 36, '#ffd0d0');
-    flash(0.3);
-    R.impact = 0.06;
-    for (const v of R.ents)
-      if (hostile(p, v) && dist(p, v) < 150 && v.kind !== 'thing') {
-        if (v.kind === 'boss' && !adv) {
-          addPoise(v, v.poMax * 0.15, p);
-          continue;
-        }
-        if (v.kind === 'boss') addPoise(v, v.poMax * 0.4, p);
-        else if (v.lvl < G.lvl - 3) die(v, p, MV.bl1);
-        else {
-          addFx(v, 'stun', 2.4);
-          setStagger(v, 2.4);
-        }
-      }
-  }
+  // standing free, the whole body breathes. In the middle of something else it is only a breath.
+  if (p.z <= 0 && !p.under && !p.cl && (p.st === 'idle' || p.st === 'land' || p.st === 'parry')) {
+    startMove(p, BREATHE[k]);
+    if (k === 'loud') p.inv = Math.max(p.inv, 0.3); // nobody takes a breath like that away from you
+  } else if (k === 'loud') loudBreath(p);
+  breathed(p, k, cost > 0);
 }
 function playerDown(a) {
   const b = R.boss;
@@ -36666,7 +36714,7 @@ function aiCrew(e, dt) {
     e.y = s.y;
     return;
   }
-  const t = d < 230 && !(R.boss && R.boss.peace) && nearestFoe(e, G.shard === 'hush' ? 200 : 150);
+  const t = d < 230 && !(R.boss && R.boss.peace) && nearestFoe(e, toll('hush') ? 200 : 150);
   e.think -= dt;
   if (t) {
     e.alert = 1;
@@ -37060,6 +37108,7 @@ const MOVE = {
   slideT: 0.52,
   slideStam: 14,
   slideCd: 0.5,
+  downhill: { v: 1.17, t: 1.42 }, // the same for somebody who has learned to use a slope that is not there
   jump2: 192,
   roll: { t: 0.34, v: 262, stam: 21 },
   spring: { t: 0.34, v: 238, stam: 18 },
@@ -37122,11 +37171,11 @@ function startDodge(p, mvv) {
   p.skT = p.pvT = 0;
   p.dashT = R.t + p.dgT + 0.14;
   p.hotT = R.t;
-  spend(p, M.stam);
+  spend(p, M.stam * (kn(p, 'body.r') ? 2 / 3 : 1));
   R.habit.dodge++;
   Snd.play('dodge');
   VFX.dust(p.x, p.y, way === 2 ? 3 : 5, 46);
-  if (G.shard === 'mirror')
+  if (gift('mirror'))
     R.haz.push({ k: 'blast', own: p, m: { k: 'rain', d: 0.8, kb: 80, el: 'glass' }, x: p.x, y: p.y, t: 0, dur: 0.9, delay: 0.6, rad: 30, el: EL.glass });
 }
 
@@ -37141,20 +37190,24 @@ function startSlide(p, mvv) {
   p.hits = new Set();
   p.aim = a;
   p.f = Math.cos(a) >= -0.01 ? 1 : -1;
-  p.vx = Math.cos(a) * MOVE.slideV;
-  p.vy = Math.sin(a) * MOVE.slideV * 0.85;
+  const far = kn(p, 'body.c1'),
+    v = MOVE.slideV * (far ? MOVE.downhill.v : 1);
+  p.slT = MOVE.slideT * (far ? MOVE.downhill.t : 1);
+  p.vx = Math.cos(a) * v;
+  p.vy = Math.sin(a) * v * 0.85;
   p.mx = p.my = 0;
   p.run = 0;
   p.skT = p.pvT = 0;
-  p.slCd = R.t + MOVE.slideT + MOVE.slideCd;
-  spend(p, MOVE.slideStam);
+  p.slCd = R.t + p.slT + MOVE.slideCd;
+  spend(p, MOVE.slideStam * (kn(p, 'body.r') ? 2 / 3 : 1));
   Snd.play('slide');
-  VFX.dust(p.x, p.y, 7, 60);
+  VFX.dust(p.x, p.y, far ? 12 : 7, far ? 90 : 60);
   quest('move', { k: 'slide' });
 }
 /** One moment of a slide. Returns true while it lasts. */
 function updSlide(p, dt, mvv) {
-  const v = hypot(p.vx, p.vy);
+  const v = hypot(p.vx, p.vy),
+    M = kn(p, 'body.c1') ? MV.skTrip : MV.trip;
   if (mvv.m > 0.3) {
     // a little steering, no more
     const a = Math.atan2(p.vy, p.vx),
@@ -37171,15 +37224,15 @@ function updSlide(p, dt, mvv) {
     let n = 0;
     const x = p.x + Math.cos(p.aim) * 7,
       y = p.y + Math.sin(p.aim) * 6;
-    inShape(p, MV.trip, x, y, 0, q => {
+    inShape(p, M, x, y, 0, q => {
       if (p.hits.has(q)) return;
       p.hits.add(q);
-      if (strike(p, q, MV.trip)) n++;
+      if (strike(p, q, M)) n++;
     });
     breakProps(x, y, 8);
-    if (n) onPlayerHit(MV.trip, n);
+    if (n) onPlayerHit(M, n);
   }
-  if (p.t < MOVE.slideT && v > 60) return true;
+  if (p.t < p.slT && v > 60) return true;
   p.st = 'idle';
   p.t = 0;
   // up on the feet again without losing the way on
@@ -37193,7 +37246,7 @@ function updSlide(p, dt, mvv) {
 }
 
 /* ---------- jumping and landing ---------- */
-const jumpsOf = () => 2 + (G.shard === 'heron' ? 1 : 0) + (STYLE[artKey(R.p)].hop ? 1 : 0);
+const jumpsOf = () => 2 + (gift('heron') ? 1 : 0) + (STYLE[artKey(R.p)].hop ? 1 : 0);
 /** Off the ground, or a second time off nothing at all. */
 function leap(p, mvv, roll, slide) {
   const air = p.z > 0,
@@ -37393,7 +37446,7 @@ function updDive(p, dt, deep) {
   if (!p.under) return;
   if (!deep || p.stam < 6 || p.dead) return dive(p, 0);
   p.inv = Math.max(p.inv, 0.12);
-  p.stam -= MOVE.diveStam * (G.shard === 'undertow' ? 0.5 : 1) * (1 - 0.2 * (G.flags.lungs || 0)) * dt;
+  p.stam -= MOVE.diveStam * (gift('undertow') ? 0.5 : 1) * (1 - 0.2 * (G.flags.lungs || 0)) * dt;
   if (often(9, dt)) part(p.x + rnd.r(-4, 4), p.y + rnd.r(-2, 2), 1, { vz: 12, g: -10, c: '#d8f6f2', l: 0.5, s: 1.3 });
   if (often(2.2, dt)) VFX.add({ k: 'ring', x: p.x, y: p.y, r: 10, dur: 0.6, c: '#bfe9f5' });
 }
@@ -37838,6 +37891,14 @@ function castArt(p, i, mvv) {
     toast('Not ready: land more hits', '', 'ultno');
     return -1;
   }
+  if (i === 2 && p.plate && p.plate.early && kn(p, k + '.c2')) {
+    // called in before its time
+    if (p.plate.st > 0 || p.z > 0) return -1;
+    if (p.plate.t < 0.3) return 0;
+    startMove(p, MV.skTug);
+    useNote(TREES[k].c2[0], m.c);
+    return 1;
+  }
   if (p.z > 0 && !m.air) return 0;
   if (cd > 0) return cd < 0.3 ? 0 : -1;
   if (i === 3) {
@@ -37845,7 +37906,7 @@ function castArt(p, i, mvv) {
     artUlt(p, m, mvv);
     return 1;
   }
-  const t = aimAssist(p, mvv, m.far || 140);
+  const t = aimAssist(p, mvv, (m.far || 140) * SKILL.reach(p, k, i));
   p.cd[k + i] = m.cd * (fed('toll') ? 0.9 : 1);
   useXp(k, 0.8);
   useNote(m.nm, m.c);
@@ -38012,17 +38073,26 @@ ARTS.blade = [
   { nm: 'Nine Tides', art: 'nine', ic: 'anine', far: 200, c: '#8fe6ff', pose: 'artStill', d: 'Nine cuts before the first of them hurts.' },
 ];
 ART.tide = function* (e, m, t, a) {
-  const B1 = blowOf(e, MV.tide1),
-    B2 = blowOf(e, MV.tide2);
-  play(e, 'artTide', 0.17, 0.34, 0.3, 0.3);
+  const more = kn(e, 'blade.a1'),
+    ebb = kn(e, 'blade.a2'),
+    B1 = blowOf(e, more ? MV.skTide1 : MV.tide1),
+    B2 = blowOf(e, more ? MV.skTide2 : MV.tide2),
+    w = ebb ? 0.42 : 0.17;
+  play(e, 'artTide', w, 0.34, more ? 0.44 : 0.3, more ? 0.22 : 0.3);
   e.mv = B1;
+  if (ebb) {
+    // the water goes out first, and takes everybody's feet with it
+    drawIn(e, e, 118, 0.42, m.c, 360);
+    Snd.play('wade');
+    yield w - 0.17;
+  }
   yield 0.13;
   Snd.play('water');
   Snd.swing('blade', 1);
-  e.vz = 236;
+  e.vz = more ? 284 : 236;
   e.z = Math.max(e.z, 0.1);
   VFX.dust(e.x, e.y, 9, 100);
-  VFX.splash(e.x, e.y, 2);
+  VFX.splash(e.x, e.y, more ? 3 : 2);
   ringFx(e.x, e.y, 56, m.c);
   let q = 0;
   const wet = (u, dt) => {
@@ -38035,7 +38105,7 @@ ART.tide = function* (e, m, t, a) {
     }
   };
   yield* land(e);
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < (more ? 3 : 2); i++) {
     artHit(e, B1);
     bring(e, 60);
     Snd.swing('blade', 0);
@@ -38053,50 +38123,77 @@ ART.tide = function* (e, m, t, a) {
 };
 ART.fish = function* (e, m, t, a) {
   const B1 = blowOf(e, MV.fish1),
-    B2 = blowOf(e, MV.fish2);
-  play(e, 'artFish', 0.14, 0.2, 0.4, 0.4);
-  yield 0.1;
-  const d = t ? clamp(dist(e, t) + 4, 60, 150) : 120,
-    T_ = 0.44;
-  a.thru = a.fly = a.gho = 1;
-  e.inv = Math.max(e.inv, 0.3);
-  e.mv = B1;
-  VFX.dust(e.x, e.y, 9, 90);
-  Snd.play('jump2');
-  Snd.swing('blade', 1);
-  let n = 0;
-  yield* glide(e, d, T_, (u, dt) => {
-    e.z = Math.sin(Math.PI * u) * 50 + 0.1;
-    if (u > 0.26 + n * 0.3 && n < 2) {
-      n++;
-      artHit(e, B1);
-      Snd.swing('blade', 0);
+    B2 = blowOf(e, MV.fish2),
+    twice = kn(e, 'blade.b1');
+  for (let hop = 0; hop < 2; hop++) {
+    // pressed again in the air or as it lands, it goes once more
+    let more = 0;
+    const ask = () => {
+      if (!a.again || !onceMore(1)) return;
+      more = 1;
+      a.again = '';
+      Snd.play('ting');
+      num(e.x, e.y, e.z + 40, 'Again!', m.c);
+    };
+    play(e, 'artFish', hop ? 0.09 : 0.14, 0.2, 0.4, 0.4);
+    yield hop ? 0.06 : 0.1;
+    a.again = twice && !hop ? 's2' : '';
+    const d = t ? clamp(dist(e, t) + 4, 60, 150) : 120,
+      T_ = 0.44;
+    a.thru = a.fly = a.gho = 1;
+    e.inv = Math.max(e.inv, 0.3);
+    e.mv = B1;
+    VFX.dust(e.x, e.y, 9, 90);
+    Snd.play('jump2');
+    Snd.swing('blade', 1);
+    let n = 0;
+    yield* glide(e, d, T_, (u, dt) => {
+      e.z = Math.sin(Math.PI * u) * 50 + 0.1;
+      ask();
+      if (u > 0.26 + n * 0.3 && n < 2) {
+        n++;
+        artHit(e, B1);
+        Snd.swing('blade', 0);
+      }
+      if (often(40, dt)) part(e.x + rnd.r(-8, 8), e.y, e.z + rnd.r(4, 26), { vx: rnd.r(-20, 20), vz: rnd.r(-20, 40), g: 160, c: '#dff8ff', l: 0.4, s: 1.5, gl: 1 });
+    });
+    e.z = e.vz = 0;
+    a.fly = 0;
+    a.gho = 0;
+    play(e, 'artFishL', 0.05, 0.36);
+    e.mv = B2;
+    yield* land(e);
+    const c = reachOf(e, B2);
+    artHit(e, B2);
+    if (kn(e, 'blade.b2')) {
+      groundRing(e, blowOf(e, MV.skSplash), c.x, c.y, 'tide');
+      Snd.play('water');
     }
-    if (often(40, dt)) part(e.x + rnd.r(-8, 8), e.y, e.z + rnd.r(4, 26), { vx: rnd.r(-20, 20), vz: rnd.r(-20, 40), g: 160, c: '#dff8ff', l: 0.4, s: 1.5, gl: 1 });
-  });
-  e.z = e.vz = 0;
-  a.fly = 0;
-  a.gho = 0;
-  play(e, 'artFishL', 0.05, 0.36);
-  e.mv = B2;
-  yield* land(e);
-  const c = reachOf(e, B2);
-  artHit(e, B2);
-  quake(c.x, c.y, 26, m.c, 6);
-  VFX.splash(c.x, c.y, 3);
-  kick(Math.PI / 2, 6);
-  Snd.play('big');
-  Snd.play('splash');
-  a.thru = 0;
-  yield 0.16;
+    quake(c.x, c.y, 26, m.c, 6);
+    VFX.splash(c.x, c.y, 3);
+    kick(Math.PI / 2, 6);
+    Snd.play('big');
+    Snd.play('splash');
+    a.thru = 0;
+    yield* passing(0.16, u => (ask(), !(more && u > 0.55)));
+    a.again = '';
+    if (!more) break;
+    // at somebody who has not had any of it yet, if there is anybody
+    t = foesIn(e, 170).find(v => v !== t) || foesIn(e, 170)[0] || null;
+    if (t) e.aim = angTo(e, t);
+    else reaim(e, 170);
+    e.f = Math.cos(e.aim) >= -0.01 ? 1 : -1;
+  }
   a.soft = 1;
   yield 0.1;
   a.soft = 2;
   yield 0.12;
 };
 ART.still = function* (e, m, t, a) {
-  const B1 = blowOf(e, MV.draw1),
-    B2 = blowOf(e, MV.draw2);
+  const deep = kn(e, 'blade.c1'),
+    both = kn(e, 'blade.c2'),
+    B1 = blowOf(e, MV.draw1),
+    B2 = blowOf(e, deep ? MV.skDraw2 : MV.draw2);
   let hit = null;
   play(e, 'artStill', 0.14);
   Snd.play('sheath');
@@ -38108,13 +38205,13 @@ ART.still = function* (e, m, t, a) {
   for (let i = 0; i < 5; i++) part(e.x + rnd.r(-22, 22), e.y + rnd.r(-14, 14), 1, { vz: 16, c: m.c, l: 0.8, s: 1.2, gl: 1 });
   // the ground goes quiet round your feet while you wait
   let q = 0;
-  yield* passing(0.85, (u, dt) => {
+  yield* passing(deep ? 1.7 : 0.85, (u, dt) => {
     if ((q -= dt) <= 0) {
       q = 0.24;
-      VFX.add({ k: 'ring', x: e.x, y: e.y, r: 38, dur: 0.5, c: m.c });
+      VFX.add({ k: 'ring', x: e.x, y: e.y, r: deep ? 58 : 38, dur: 0.5, c: m.c });
     }
     e.hotT = R.t;
-    return !(hit || (u > 0.18 && pressed()));
+    return !(hit || (u > (deep ? 0.09 : 0.18) && pressed()));
   });
   for (const b of ['light', 'heavy', 's1', 's2', 's3']) In.eat(b);
   a.on = null;
@@ -38131,9 +38228,9 @@ ART.still = function* (e, m, t, a) {
     slowmo(0.18, 0.5);
     flash(0.3, '#dff3ff');
     yield 0.06;
-    slash(e, Object.assign({}, B2, { rg: 92 }), e.aim);
+    slash(e, Object.assign({}, B2, { rg: deep ? 132 : 92 }), e.aim);
     Snd.swing('blade', 1);
-    for (const v of foesIn(e, 124)) VFX.add({ k: 'cut', x: v.x, y: v.y + 1, z: v.z + 14, a: rnd.r(-0.5, 0.5), r: 74, w: 4, dur: 0.34, c: m.c });
+    for (const v of foesIn(e, B2.rg)) VFX.add({ k: 'cut', x: v.x, y: v.y + 1, z: v.z + 14, a: rnd.r(-0.5, 0.5), r: 74, w: 4, dur: 0.34, c: m.c });
     R.impact = Math.max(R.impact, 0.08);
     yield 0.05;
     artHit(e, B2);
@@ -38143,17 +38240,25 @@ ART.still = function* (e, m, t, a) {
     quest('parry');
   } else {
     reaim(e, 150);
-    play(e, 'artDraw', 0.1, 0.42);
-    e.mv = B1;
-    yield* land(e);
-    Snd.swing('blade', 1);
-    Snd.play('dash');
-    e.vx = Math.cos(e.aim) * 330;
-    e.vy = Math.sin(e.aim) * 280;
-    VFX.add({ k: 'cut', x: e.x + Math.cos(e.aim) * 64, y: e.y + Math.sin(e.aim) * 52, z: 13, a: e.aim, r: 72, w: 5, dur: 0.24, c: m.c });
-    VFX.add({ k: 'lines', x: e.x + Math.cos(e.aim) * 40, y: e.y + Math.sin(e.aim) * 30, z: 13, a: e.aim, id: e.mvN, dur: 0.24, c: '#fff' });
-    artHit(e, B1);
-    kick(e.aim, 6);
+    for (let i = 0; i < (both ? 2 : 1); i++) {
+      if (i) {
+        // and back again before anybody has turned round
+        yield 0.16;
+        e.aim += Math.PI;
+        e.f = Math.cos(e.aim) >= -0.01 ? 1 : -1;
+      }
+      play(e, 'artDraw', i ? 0.08 : 0.1, 0.42);
+      e.mv = B1;
+      yield* land(e);
+      Snd.swing('blade', 1);
+      Snd.play('dash');
+      e.vx = Math.cos(e.aim) * 330;
+      e.vy = Math.sin(e.aim) * 280;
+      VFX.add({ k: 'cut', x: e.x + Math.cos(e.aim) * 64, y: e.y + Math.sin(e.aim) * 52, z: 13, a: e.aim, r: 72, w: 5, dur: 0.24, c: m.c });
+      VFX.add({ k: 'lines', x: e.x + Math.cos(e.aim) * 40, y: e.y + Math.sin(e.aim) * 30, z: 13, a: e.aim, id: e.mvN, dur: 0.24, c: '#fff' });
+      artHit(e, B1);
+      kick(e.aim, 6);
+    }
   }
   yield 0.2;
   a.soft = 1;
@@ -38217,6 +38322,26 @@ ART.nine = function* (e, m, t, a) {
     artHit(e, B2, null, x0, y0);
     VFX.splash(x0, y0, 3);
     for (let i = 1; i < 4; i++) ringFx(x0, y0, i * 62, m.c);
+    if (kn(e, 'blade.u')) {
+      const at = { team: e.team, kind: e.kind, x: x0, y: y0, rad: 0 };
+      for (const v of foesIn(at, 260)) v.kind === 'boss' ? addPoise(v, v.poMax * 0.6, e) : addFx(v, 'stun', 2.6, e);
+      const v = foesIn(at, 320).sort((p, q) => q.max - p.max)[0];
+      if (v) R.focus = { x: (x0 + v.x) / 2, y: (y0 + v.y) / 2, art: 1 };
+      yield 0.46;
+      if (v && !v.dead && !v.gone) {
+        // nobody has drawn anything
+        const B3 = blowOf(e, MV.skTenth);
+        num(v.x, v.y, v.z + 58, 'Ten.', '#fff', 1);
+        for (const q of [0.5, -0.5]) VFX.add({ k: 'cut', x: v.x, y: v.y + 1, z: v.z + 15, a: q, r: 190, w: 8, dur: 0.42, c: m.c });
+        VFX.add({ k: 'cut', x: v.x, y: v.y + 2, z: v.z + 15, a: Math.PI / 2 - 0.12, r: 120, w: 5, dur: 0.46, c: '#fff' });
+        Snd.swing('blade', 1);
+        Snd.play('big');
+        R.impact = 0.1;
+        shake(9);
+        if (strike(e, v, B3, v.x - Math.cos(aim) * 20, v.y)) onPlayerHit(B3, 1);
+        VFX.splash(v.x, v.y, 3);
+      }
+    }
     a.soft = 1;
     yield 0.3;
     a.soft = 2;
@@ -38489,16 +38614,27 @@ ART.drop = function* (e, m, t, a) {
   Snd.play('big');
   Snd.play('stone');
   a.arm = 0;
-  // and it goes on from there by itself
-  let far = 0;
-  for (let i = 1; i <= 6; i++) {
-    const x = c.x + ca * 25 * i,
-      y = c.y + sa * 25 * i;
-    if (solid(R.z, x, y, 'swim')) break;
-    far = i * 25 + 10;
-    R.haz.push({ k: 'blast', quiet: 1, own: e, m: Object.assign({}, B2, { leave: (o, X, Y) => (teeth(X, Y, 8 + i * 1.3), shake(3), Snd.play('crash')) }), x, y, t: 0, dur: 0.36 + i * 0.062, delay: 0.04 + i * 0.062, rad: 15 + i * 1.6, el: EL.stone });
-  }
-  if (far) fissure(c.x, c.y, e.aim, far, 0.42);
+  // and it goes on from there by itself. A side crack leaves the middle one a step out, and strikes nobody twice.
+  const N = kn(e, 'heavy.a1') ? 11 : 6,
+    side = new Set(),
+    crack = (w, i0) => {
+      const cx = Math.cos(w) * 25,
+        cy = Math.sin(w) * 0.85 * 25,
+        x0 = c.x + ca * 25 * i0,
+        y0 = c.y + sa * 25 * i0;
+      let far = 0;
+      for (let i = i0 + 1; i <= N; i++) {
+        const x = x0 + cx * (i - i0),
+          y = y0 + cy * (i - i0),
+          k = Math.min(i, 7);
+        if (solid(R.z, x, y, 'swim')) break;
+        far = (i - i0) * 25 + 10;
+        R.haz.push({ k: 'blast', quiet: 1, own: e, m: Object.assign({}, B2, { leave: (o, X, Y) => (teeth(X, Y, 8 + k * 1.3), shake(3), Snd.play('crash')) }), x, y, t: 0, dur: 0.36 + i * 0.062, delay: 0.04 + i * 0.062, rad: 15 + k * 1.6, el: EL.stone, hits: i0 ? side : undefined });
+      }
+      if (far) fissure(x0, y0, w, far, N > 6 ? 0.74 : 0.42);
+    };
+  crack(e.aim, 0);
+  if (kn(e, 'heavy.a2')) for (const q of [-0.52, 0.52]) crack(e.aim + q, 1);
   yield 0.2;
   a.soft = 1;
   yield 0.12;
@@ -38509,9 +38645,10 @@ ART.bull = function* (e, m, t, a) {
   const B1 = blowOf(e, MV.bull1),
     B2 = blowOf(e, MV.bull2),
     B3 = blowOf(e, MV.bull3),
-    got = new Map();
+    got = new Map(),
+    loose = kn(e, 'heavy.b1');
   play(e, 'artBullS', 0.16);
-  a.arm = 0.5;
+  a.arm = loose ? 0.65 : 0.5;
   Snd.play('roar');
   yield 0.17;
   play(e, 'artBull');
@@ -38522,11 +38659,11 @@ ART.bull = function* (e, m, t, a) {
   let big = null,
     wall = 0,
     ft = 0;
-  yield* glide(e, 178, 0.62, (u, dt, stop) => {
+  yield* glide(e, loose ? 284 : 178, loose ? 0.94 : 0.62, (u, dt, stop) => {
     e.mvA = R.t;
     e.hotT = R.t;
     const s = e.kind === 'player' ? In.move() : null;
-    if (s && s.m > 0.3) e.aim += clamp(angDiff(e.aim, s.a !== undefined ? s.a : Math.atan2(s.y, s.x)), -2.6 * dt, 2.6 * dt);
+    if (s && s.m > 0.3) e.aim += clamp(angDiff(e.aim, s.a !== undefined ? s.a : Math.atan2(s.y, s.x)), -(loose ? 4.6 : 2.6) * dt, (loose ? 4.6 : 2.6) * dt);
     e.f = Math.cos(e.aim) >= 0 ? 1 : -1;
     const ca = Math.cos(e.aim),
       sa = Math.sin(e.aim);
@@ -38557,7 +38694,7 @@ ART.bull = function* (e, m, t, a) {
       shake(1.4);
       VFX.add({ k: 'lines', x: e.x + ca * 10, y: e.y + sa * 8, z: 13, a: e.aim, id: (u * 40) | 0, dur: 0.14, c: '#fff' });
     }
-    return !(stop || wall > 1 || big || (u > 0.25 && pressed()));
+    return !(stop || wall > 1 || big || (u > (loose ? 0.17 : 0.25) && pressed()));
   });
   for (const b of ['light', 'heavy', 's1', 's2', 's3']) In.eat(b);
   const stuck = wall > 1;
@@ -38581,6 +38718,13 @@ ART.bull = function* (e, m, t, a) {
     if (stuck) Snd.play('stone');
     R.impact = Math.max(R.impact, stuck || big ? 0.07 : 0);
   }
+  if (kn(e, 'heavy.b2')) {
+    // both feet down, and the ground does the rest
+    groundRing(e, blowOf(e, MV.skDead), e.x, e.y, 'stone');
+    quake(e.x, e.y, 40, m.c, 8);
+    for (let i = 0; i < 6; i++) teeth(e.x + Math.cos(i * 1.047 + 0.3) * 38, e.y + Math.sin(i * 1.047 + 0.3) * 25, 7, 0.6);
+    Snd.play('crash');
+  }
   a.arm = 0;
   a.thru = 0;
   yield 0.18;
@@ -38590,14 +38734,16 @@ ART.bull = function* (e, m, t, a) {
   yield 0.12;
 };
 ART.mill = function* (e, m, t, a) {
-  const B1 = blowOf(e, MV.mill1),
+  const B1 = blowOf(e, kn(e, 'heavy.c2') ? MV.skMill : MV.mill1),
     B2 = blowOf(e, MV.mill2),
-    len = 1.7;
+    legs = kn(e, 'heavy.c1'),
+    len = legs ? 2.3 : 1.7;
   play(e, 'artMill', 0.22, 0.3, len + 0.4, 0.34);
   yield* land(e);
   e.mv = B1;
   a.arm = 0.3;
   a.thru = 1;
+  const pull = kn(e, 'heavy.c2') ? drawIn(e, e, 128, len + 0.1, m.c, 210, 30) : null;
   let next = 0,
     snd = 0,
     n = 0;
@@ -38605,7 +38751,7 @@ ART.mill = function* (e, m, t, a) {
     e.hotT = R.t;
     const s = e.kind === 'player' ? In.move() : null,
       T_ = s ? null : e.mTgt,
-      sp = 118;
+      sp = legs ? 156 : 118;
     if (s && s.m > 0.15) {
       moveIn(R.z, e, s.x * sp * dt, s.y * sp * 0.85 * dt, e.mode);
       e.mvA = R.t;
@@ -38628,8 +38774,9 @@ ART.mill = function* (e, m, t, a) {
       snd += 0.17;
       Snd.swing('heavy', n % 2 === 0);
     }
-    return !(u > 0.18 && pressed());
+    return !(u > (legs ? 0.13 : 0.18) && pressed());
   });
+  if (pull) pull.dur = Math.min(pull.dur, pull.t + 0.1);
   for (const b of ['light', 'heavy', 's1', 's2', 's3']) In.eat(b);
   reaim(e, 120);
   play(e, 'artMillE', 0.14, 0.34);
@@ -38647,6 +38794,14 @@ ART.mill = function* (e, m, t, a) {
   a.thru = 0;
   yield 0.24;
   e.mv = null;
+  if (legs) {
+    // the world has stopped turning; you never noticed that it had started
+    a.soft = 1;
+    yield 0.12;
+    a.soft = 2;
+    yield 0.1;
+    return;
+  }
   play(e, 'artDizzy', 0.62);
   for (let i = 0; i < 3; i++) later(i * 0.16, () => R.p && part(e.x + rnd.r(-7, 7), e.y, 33, { vz: 9, vx: rnd.r(-8, 8), c: '#ffe08a', l: 0.7, s: 2, gl: 1 }));
   yield 0.3;
@@ -38730,7 +38885,8 @@ function drawMast(g, X, Y, u, o) {
   g.globalAlpha = 1;
 }
 ART.mast = function* (e, m, t, a) {
-  const B = blowOf(e, MV.mast);
+  const net = kn(e, 'heavy.u'),
+    B = blowOf(e, net ? MV.skMast : MV.mast);
   t = bestLine(e, B, 230) || t;
   const d = t ? dist(e, t) : 90;
   ultOn(e, a, '#2a1420', 0.46);
@@ -38805,6 +38961,7 @@ ART.mast = function* (e, m, t, a) {
       if (i % 2) quake(x, y, 30, m.c, 6);
       breakProps(x, y, 30);
     }
+    if (net) soon(e, 0.34, () => netOver(e, e.x + Math.cos(e.aim) * 26, e.y + Math.sin(e.aim) * 22, e.aim, 190, 46, 3));
     yield 0.4;
     // it was old wood
     R.zoomT = 1;
@@ -38925,45 +39082,51 @@ ARTS.spear = [
   { nm: 'Thirty Fathoms', art: 'fathom', ic: 'sfathom', far: 220, c: '#bfe6ff', pose: 'guard', d: 'One goes up. Thirty come down.' },
 ];
 ART.heron = function* (e, m, t, a) {
-  const B = blowOf(e, MV.heron);
-  play(e, 'artHeron', 0.27, 0.44);
-  Snd.play('hush');
-  e.vx = e.vy = 0;
-  for (let i = 0; i < 6; i++) {
-    const q = rnd() * TAU;
-    part(e.x + Math.cos(q) * 34, e.y + Math.sin(q) * 22, 14, { k: 1, vx: -Math.cos(q) * 120, vy: -Math.sin(q) * 80, c: m.c, l: 0.26, s: 1.2, gl: 1 });
+  const more = kn(e, 'spear.a1');
+  for (let go = more ? 0 : 1; go < 2; go++) {
+    const quick = more && go,
+      B = blowOf(e, quick ? MV.skHeron : MV.heron);
+    play(e, 'artHeron', quick ? 0.18 : 0.27, 0.44);
+    Snd.play('hush');
+    e.vx = e.vy = 0;
+    for (let i = 0; i < 6; i++) {
+      const q = rnd() * TAU;
+      part(e.x + Math.cos(q) * 34, e.y + Math.sin(q) * 22, 14, { k: 1, vx: -Math.cos(q) * 120, vy: -Math.sin(q) * 80, c: m.c, l: 0.26, s: 1.2, gl: 1 });
+    }
+    yield quick ? 0.11 : 0.19;
+    bestLine(e, B, 150) || reaim(e, 170);
+    yield* land(e);
+    Snd.swing('spear', 1);
+    Snd.play('dash');
+    const ca = Math.cos(e.aim),
+      sa = Math.sin(e.aim);
+    e.vx = ca * 300;
+    e.vy = sa * 250;
+    artHit(e, B);
+    if (kn(e, 'spear.a2')) pinDown(e, B, 2.2, m.c);
+    R.haz.push({ k: 'thrust', e, x: e.x, y: e.y, z: 0, dir: e.aim, rg: 142, wd: 26, t: 0, dur: 0.24, el: elOf(B) });
+    VFX.add({ k: 'lines', x: e.x + ca * 60, y: e.y + sa * 50, z: 13, a: e.aim, id: e.mvN, dur: 0.24, c: '#fff' });
+    // the air it went through closes again behind it, in rings
+    for (let i = 1; i < 4; i++)
+      VFX.add({
+        k: 'do',
+        x: e.x + ca * 38 * i,
+        y: e.y + sa * 32 * i,
+        z: 14,
+        dur: 0.2 + i * 0.05,
+        draw(g, X, Y, u) {
+          g.strokeStyle = m.c;
+          g.lineWidth = 2.4 * (1 - u);
+          g.globalAlpha = 1 - u;
+          g.beginPath();
+          g.ellipse(X, Y, 3 + u * 5, 7 + u * 13, Math.atan2(sa * 0.8, ca), 0, TAU);
+          g.stroke();
+        },
+      });
+    VFX.dust(e.x + ca * 14, e.y + sa * 11, 7, 80);
+    kick(e.aim, 7);
+    if (!go) yield 0.15;
   }
-  yield 0.19;
-  bestLine(e, B, 150) || reaim(e, 170);
-  yield* land(e);
-  Snd.swing('spear', 1);
-  Snd.play('dash');
-  const ca = Math.cos(e.aim),
-    sa = Math.sin(e.aim);
-  e.vx = ca * 300;
-  e.vy = sa * 250;
-  artHit(e, B);
-  R.haz.push({ k: 'thrust', e, x: e.x, y: e.y, z: 0, dir: e.aim, rg: 142, wd: 26, t: 0, dur: 0.24, el: elOf(B) });
-  VFX.add({ k: 'lines', x: e.x + ca * 60, y: e.y + sa * 50, z: 13, a: e.aim, id: e.mvN, dur: 0.24, c: '#fff' });
-  // the air it went through closes again behind it, in rings
-  for (let i = 1; i < 4; i++)
-    VFX.add({
-      k: 'do',
-      x: e.x + ca * 38 * i,
-      y: e.y + sa * 32 * i,
-      z: 14,
-      dur: 0.2 + i * 0.05,
-      draw(g, X, Y, u) {
-        g.strokeStyle = m.c;
-        g.lineWidth = 2.4 * (1 - u);
-        g.globalAlpha = 1 - u;
-        g.beginPath();
-        g.ellipse(X, Y, 3 + u * 5, 7 + u * 13, Math.atan2(sa * 0.8, ca), 0, TAU);
-        g.stroke();
-      },
-    });
-  VFX.dust(e.x + ca * 14, e.y + sa * 11, 7, 80);
-  kick(e.aim, 7);
   yield 0.2;
   a.soft = 1;
   yield 0.12;
@@ -38974,10 +39137,13 @@ ART.wheel = function* (e, m, t, a) {
   const B1 = blowOf(e, MV.wheel1),
     B2 = blowOf(e, MV.wheel2),
     len = 1.35,
-    ahead = dir => Math.abs(angDiff(e.aim, dir + Math.PI)) < 1.5;
+    round = kn(e, 'spear.b1'),
+    owe = kn(e, 'spear.b2'),
+    ahead = dir => round || Math.abs(angDiff(e.aim, dir + Math.PI)) < 1.5;
   play(e, 'artWheel', 0.14, 0.24, len + 0.3, 0.2);
   yield 0.12;
-  let quiet = 0;
+  let quiet = 0,
+    owed = 0;
   const wheel = VFX.add({ k: 'do', x: e.x, y: e.y, z: 20, dur: 9, h: 0, q: 0, r: 25, on: 0, c: m.c, draw: drawWheel }),
     hub = on => {
       const mir = e.an ? e.an.mir : 1,
@@ -38992,6 +39158,12 @@ ART.wheel = function* (e, m, t, a) {
       Snd.play(isShot ? 'clang' : 'block');
       VFX.block(v, dir, 1);
       gainBreath(isShot ? 5 : 3);
+      if (owe && owed < 6) {
+        owed++;
+        R.moveNote = null;
+        num(v.x, v.y, 44, 'Owed ' + owed, m.c);
+        VFX.add({ k: 'pop', x: v.x, y: v.y, z: 14, r: 20 + owed * 4, dur: 0.18, c: m.c });
+      }
     }
     if (isShot) return 'reflect';
     if (by.kind === 'foe' && !bulky(by)) {
@@ -39008,7 +39180,7 @@ ART.wheel = function* (e, m, t, a) {
     e.hotT = R.t;
     const s = e.kind === 'player' ? In.move() : null;
     if (s && s.m > 0.15) {
-      moveIn(R.z, e, s.x * 72 * dt, s.y * 61 * dt, e.mode);
+      moveIn(R.z, e, s.x * (round ? 106 : 72) * dt, s.y * (round ? 90 : 61) * dt, e.mode);
       e.mvA = R.t;
       if (!e.lock && s.m > 0.3) e.aim += clamp(angDiff(e.aim, Math.atan2(s.y, s.x)), -5 * dt, 5 * dt);
     }
@@ -39022,6 +39194,8 @@ ART.wheel = function* (e, m, t, a) {
     if ((snd -= dt) <= 0) {
       snd += 0.1;
       Snd.swing('spear', 0);
+      // a shaft that is on this side and on the other one as well
+      if (round) VFX.add({ k: 'ring', x: e.x, y: e.y, z: 12, r: 34, dur: 0.2, c: m.c });
     }
     if (often(26, dt)) {
       const q = rnd() * TAU;
@@ -39042,7 +39216,12 @@ ART.wheel = function* (e, m, t, a) {
   e.vx = Math.cos(e.aim) * 210;
   e.vy = Math.sin(e.aim) * 175;
   yield* land(e);
-  if (artHit(e, B2)) Snd.play('big');
+  const B3 = owed ? Object.assign({}, B2, { d: B2.d * (1 + 0.22 * owed), rg: B2.rg * (1 + 0.08 * owed), po: (B2.po || 1) * (1 + 0.1 * owed) }) : B2;
+  if (owed) {
+    slash(e, B3, e.aim);
+    shake(2 + owed);
+  }
+  if (artHit(e, B3)) Snd.play('big');
   VFX.dust(e.x, e.y, 8, 120);
   kick(e.aim, 6);
   yield 0.2;
@@ -39052,11 +39231,13 @@ ART.wheel = function* (e, m, t, a) {
   yield 0.1;
 };
 ART.harp = function* (e, m, t, a) {
-  const B1 = blowOf(e, MV.harp1),
-    B2 = blowOf(e, MV.harp2);
+  const rope = kn(e, 'spear.c1'),
+    along = kn(e, 'spear.c2'),
+    B1 = blowOf(e, MV.harp1),
+    B2 = blowOf(e, along ? MV.skHarp2 : MV.harp2);
   play(e, 'artHarp', 0.26, 0.5);
   yield 0.17;
-  t = reaim(e, 230) || t;
+  t = reaim(e, rope ? 330 : 230) || t;
   yield 0.08;
   Snd.swing('spear', 1);
   Snd.play('links');
@@ -39097,7 +39278,7 @@ ART.harp = function* (e, m, t, a) {
   });
   try {
     // out
-    yield* passing(0.34, (u, dt) => {
+    yield* passing(rope ? 0.51 : 0.34, (u, dt) => {
       const d = sp * dt;
       for (let i = 0; i < 3 && !v && !end; i++) {
         x += (ca * d) / 3;
@@ -39115,7 +39296,7 @@ ART.harp = function* (e, m, t, a) {
       line.tx = x;
       line.ty = y;
       if (often(40, dt)) part(x, y, 15, { c: m.c, l: 0.24, s: 1.4, gl: 1 });
-      return !(v || end || far > 214);
+      return !(v || end || far > (rope ? 322 : 214));
     });
     if (!v && !end) {
       // nobody home: hand over hand it comes back
@@ -39149,7 +39330,7 @@ ART.harp = function* (e, m, t, a) {
     const tx = () => (v && !v.gone ? v.x : x),
       ty = () => (v && !v.gone ? v.y : y),
       d0 = hypot(tx() - e.x, ty() - e.y),
-      T_ = clamp(d0 / 560, 0.12, 0.34);
+      T_ = clamp(d0 / 560, 0.12, rope ? 0.52 : 0.34);
     yield* passing(T_, (u, dt) => {
       const dx = tx() - e.x,
         dy = ty() - e.y,
@@ -39180,6 +39361,21 @@ ART.harp = function* (e, m, t, a) {
       kick(e.aim, 8);
       Snd.play('thud');
     }
+    if (along) {
+      // up they go, and so do you
+      e.vz = 266;
+      e.z = Math.max(e.z, 1);
+      e.air2 = 0;
+      e.jumps = 1;
+      a.fly = a.thru = 0;
+      bring(e, 54);
+      ringFx(e.x, e.y, 40, m.c);
+      Snd.play('jump2');
+      yield 0.14;
+      a.soft = 1;
+      yield 0.12;
+      return;
+    }
     // the kick carries you back out again
     const a0 = e.aim;
     yield* passing(0.2, (u, dt) => {
@@ -39206,7 +39402,8 @@ ART.fathom = function* (e, m, t, a) {
   const B1 = blowOf(e, MV.fath1),
     B2 = blowOf(e, MV.fath2),
     q = t && dist(e, t) < 210 ? { x: t.x, y: t.y } : { x: e.x + Math.cos(e.aim) * 90, y: e.y + Math.sin(e.aim) * 72 },
-    rad = 118;
+    rad = 118,
+    stay = kn(e, 'spear.u') ? [] : null;
   ultOn(e, a, '#0c2340', 0.5);
   /** One coming down on a spot, and standing there for a while. */
   const fall = (x, y, big) => {
@@ -39224,19 +39421,20 @@ ART.fathom = function* (e, m, t, a) {
         pike(g, X - c * h, Y - s * h, c, s, big ? 1.5 : 0.8);
       },
     });
-    later(0.21, () =>
-      VFX.add({
+    later(0.21, () => {
+      const s = VFX.add({
         k: 'do',
         x,
         y,
-        dur: big ? 0.6 : rnd.r(0.8, 1.5),
+        dur: big ? 0.6 : stay ? 12 : rnd.r(0.8, 1.5),
         draw(g, X, Y, u) {
           g.globalAlpha = u > 0.8 ? (1 - u) * 5 : 1;
           const w = sl + Math.sin(u * 90) * 0.05 * Math.max(0, 0.3 - u);
           pike(g, X + Math.sin(w) * 5, Y + 4, Math.sin(w), Math.cos(w), 0.8);
         },
-      }),
-    );
+      });
+      if (stay && !big) stay.push(s);
+    });
   };
   try {
     play(e, 'artSky', 0.26, 0.6);
@@ -39318,6 +39516,7 @@ ART.fathom = function* (e, m, t, a) {
       const w = (i / 7) * TAU;
       later(i * 0.012, () => teeth(s.x + Math.cos(w) * 46, s.y + Math.sin(w) * 34, 8, 0.6));
     }
+    if (stay) burstSpears(e, stay, blowOf(e, MV.skStay), m.c);
     yield 0.34;
     a.soft = 1;
     yield 0.2;
@@ -39455,9 +39654,48 @@ ART.gut = function* (e, m, t, a) {
     punch(0.05);
     Snd.play('thud');
     Snd.play('drum');
+    if (kn(e, 'fists.a2')) {
+      // it does not stop at the first one
+      artHit(e, blowOf(e, MV.skThru), null, undefined, undefined, new Set(hit));
+      for (let i = 0; i < 7; i++) ghostFist(e, m.c, 96 + i * 9);
+      VFX.add({ k: 'lines', x: e.x + ca * 70, y: e.y + sa * 58, z: 15, a: e.aim, id: e.mvN, dur: 0.24, c: '#fff' });
+      Snd.play('dash');
+    }
   }
   a.arm = 0;
-  yield 0.14;
+  if (n && kn(e, 'fists.a1')) {
+    // pressed again while they are still folded over it
+    let up = 0;
+    a.again = 's1';
+    yield* passing(0.26, u => {
+      if (onceMore(0)) up = 1;
+      return !(up || (u > 0.5 && pressed()));
+    });
+    a.again = '';
+    if (up) {
+      const U = blowOf(e, MV.skUp);
+      reaim(e, 60);
+      play(e, 'fir', 0.11, 0.4);
+      e.mv = U;
+      Snd.swing('fists', 1);
+      yield* land(e);
+      artHit(e, U);
+      e.vz = 268;
+      e.z = Math.max(e.z, 1);
+      e.air2 = 0;
+      e.jumps = 1;
+      bring(e, 56);
+      VFX.add({ k: 'cut', x: e.x + Math.cos(e.aim) * 14, y: e.y + Math.sin(e.aim) * 11, z: 34, a: -Math.PI / 2, r: 78, w: 7, dur: 0.28, c: m.c });
+      ringFx(e.x, e.y, 38, m.c);
+      kick(-Math.PI / 2, 9);
+      Snd.play('jump2');
+      Snd.play('big');
+      yield 0.16;
+      a.soft = 1;
+      yield 0.12;
+      return;
+    }
+  } else yield 0.14;
   a.soft = 1;
   yield 0.14;
   a.soft = 2;
@@ -39478,9 +39716,23 @@ ART.rope = function* (e, m, t, a) {
       Snd.play('hush');
       VFX.add({ k: 'pop', x: v.x, y: v.y, z: 14, r: 34, dur: 0.26, c: m.c });
     }
+    if (!isShot && kn(e, 'fists.b2') && by.kind !== 'thing' && dist(e, by) < 74)
+      later(0.03, () => {
+        // there was a hand free
+        if (by.dead || by.gone || e.dead) return;
+        const J = blowOf(e, MV.skBack),
+          a0 = e.aim;
+        e.aim = angTo(e, by);
+        for (let i = 0; i < 3; i++) ghostFist(e, m.c, dist(e, by) - 2);
+        e.aim = a0;
+        Snd.swing('fists', 0);
+        if (strike(e, by, J, e.x, e.y)) onPlayerHit(J, 1);
+      });
     return false;
   };
-  for (const [n, M, s] of [['artHookL', MV.rope1, -1], ['artHookR', MV.rope1, 1], ['artSmash', MV.rope3, -1]]) {
+  const L = [['artHookL', MV.rope1, -1], ['artHookR', MV.rope1, 1], ['artSmash', MV.rope3, -1]];
+  if (kn(e, 'fists.b1')) L.splice(2, 0, L[0], L[1]);
+  for (const [n, M, s] of L) {
     const last = M === MV.rope3,
       k = 1 + Math.min(3, slipped) * 0.3,
       B = Object.assign({}, blowOf(e, M), last ? { d: M.d * k, big: 1, chd: slipped ? 1 : 0 } : {});
@@ -39526,7 +39778,8 @@ ART.rope = function* (e, m, t, a) {
   yield 0.1;
 };
 ART.shake = function* (e, m, t, a) {
-  const B1 = blowOf(e, MV.shake1),
+  const up = kn(e, 'fists.c2'),
+    B1 = blowOf(e, up ? MV.skShake1 : MV.shake1),
     B2 = blowOf(e, MV.shake2);
   play(e, 'artShake', 0.4, 0.5);
   a.arm = 0.3;
@@ -39556,6 +39809,28 @@ ART.shake = function* (e, m, t, a) {
   Snd.play('stone');
   Snd.play('drum');
   a.arm = 0;
+  if (kn(e, 'fists.c1'))
+    soon(e, 0.26, () => {
+      groundRing(e, blowOf(e, MV.skShake2), x, y, 'stone');
+      quake(x, y, 60, m.c, 8);
+      Snd.play('stone');
+      Snd.play('drum');
+      for (const [r, s] of [[72, 0.2], [126, 0.36], [180, 0.52]]) for (let i = 0; i < 9; i++) later(s, () => teeth(x + Math.cos(i * 0.698 + r) * r, y + Math.sin(i * 0.698 + r) * r * 0.78, 6, 0.4));
+    });
+  if (up) {
+    // with everybody else
+    e.vz = 262;
+    e.z = Math.max(e.z, 1);
+    e.air2 = 0;
+    e.jumps = 1;
+    bring(e, 60);
+    ringFx(e.x, e.y, 44, m.c);
+    Snd.play('jump2');
+    yield 0.16;
+    a.soft = 1;
+    yield 0.12;
+    return;
+  }
   yield 0.24;
   a.soft = 1;
   yield 0.14;
@@ -39690,6 +39965,18 @@ ART.haul = function* (e, m, t, a) {
     quake(x, y, 50, m.c, 10);
     VFX.add({ k: 'cut', x, y, z: 60, a: -Math.PI / 2, r: 110, w: 9, dur: 0.34, c: m.c });
     for (let i = 1; i < 4; i++) ringFx(x, y, 30 + i * 28, i % 2 ? '#fff' : m.c);
+    if (kn(e, 'fists.u')) {
+      yield 0.16;
+      // on whoever is up there, but not on your own head
+      const up = foesIn(e, 130).filter(v => v.z > 4),
+        q = up.length ? { x: up.reduce((n, v) => n + v.x, 0) / up.length, y: up.reduce((n, v) => n + v.y, 0) / up.length } : { x: e.x + Math.cos(e.aim) * 58, y: e.y + Math.sin(e.aim) * 46 },
+        w = angTo(e, q),
+        d = clamp(dist(e, q), 56, 104),
+        hx = e.x + Math.cos(w) * d,
+        hy = e.y + Math.sin(w) * d;
+      R.focus = { x: lerp(e.x, hx, 0.7), y: lerp(e.y, hy, 0.7) - 22, art: 1 };
+      yield* bigHand(e, hx, hy, blowOf(e, MV.skHand), m.c);
+    }
     yield 0.4;
     a.soft = 1;
     yield 0.2;
@@ -39909,6 +40196,8 @@ ART.keg = function* (e, m, t, a) {
     sa = Math.sin(e.aim) * 0.85;
   let l = 18;
   while (l < d && !solid(R.z, e.x + ca * (l + 8), e.y + sa * (l + 8), 'swim')) l += 6;
+  const oil = kn(e, 'gun.a2');
+  let h2 = null;
   const h = { k: 'blast', own: e, m: Object.assign({}, B), x: e.x + ca * l, y: e.y + sa * l, t: 0, dur: 9, delay: 1.5, rad: 54, el: EL.kiln, lie: 'keg', rx: ca * (14 - l), ry: sa * (14 - l), rt: 0.3 };
   h.m.leave = (o, x, y) => {
     h.dur = h.t + 0.4;
@@ -39924,8 +40213,27 @@ ART.keg = function* (e, m, t, a) {
     }
     for (let i = 0; i < 7; i++) part(x + rnd.r(-14, 14), y + rnd.r(-8, 8), rnd.r(4, 18), { k: 2, vz: rnd.r(20, 46), vx: rnd.r(-20, 20), c: rnd() < 0.5 ? '#6b6474' : '#8a8494', l: rnd.r(0.6, 1.1), s: rnd.r(5, 9), dr: 1 });
     ringFx(x, y, 62, '#ffcf8a');
+    if (oil) {
+      burnGround(o, MV.skOil, x, y, 44, 4);
+    }
+    // the other one has heard it
+    if (h2 && !h2.done) h2.delay = h2.t + 0.16;
   };
   R.haz.push(h);
+  if (kn(e, 'gun.a1')) {
+    // beside somebody who is not standing at the first one, or else a little further on
+    const at = { team: e.team, kind: e.kind, x: h.x, y: h.y, rad: 0 },
+      v = foesIn(at, 118).find(q => dist(at, q) > 40),
+      w = v ? angTo(at, v) : e.aim,
+      far = v ? clamp(dist(at, v) - 6, 46, 92) : 62;
+    let q = 22;
+    while (q < far && !solid(R.z, h.x + Math.cos(w) * (q + 8), h.y + Math.sin(w) * (q + 8), 'swim')) q += 6;
+    const x2 = h.x + Math.cos(w) * q,
+      y2 = h.y + Math.sin(w) * q * 0.9,
+      boomed = h.m.leave;
+    h2 = { k: 'blast', own: e, m: Object.assign({}, B, { leave: (o, x, y) => { const k = h2; h2 = null; boomed(o, x, y); k.dur = k.t + 0.4; } }), x: x2, y: y2, t: 0, dur: 9, delay: 1.75, rad: 54, el: EL.kiln, lie: 'keg', rx: e.x + ca * 14 - x2, ry: e.y + sa * 14 - y2, rt: 0.36 };
+    R.haz.push(h2);
+  }
   Snd.play('thud');
   VFX.dust(e.x + ca * 14, e.y + sa * 14, 5, 60);
   yield 0.21;
@@ -39947,13 +40255,14 @@ ART.keg = function* (e, m, t, a) {
   yield 0.12;
 };
 ART.trick = function* (e, m, t, a) {
+  const N = kn(e, 'gun.b1') ? 8 : 5;
   let B = blowOf(e, MV.trick);
   play(e, 'artTrick', 0.36, 0.4);
   yield 0.08;
   Snd.play('metal');
   yield 0.22;
   if (e.steady > R.t) B = steadied(e, B);
-  reaim(e, 230);
+  reaim(e, N > 5 ? 275 : 230);
   yield* land(e);
   Snd.play('gun');
   muzzle(e, B, e.aim);
@@ -39964,9 +40273,9 @@ ART.trick = function* (e, m, t, a) {
     z = 19,
     last = null,
     n = 0;
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < N; i++) {
     const L = R.ents
-        .filter(v => hostile(e, v) && v !== last && !v.dead && v.st !== 'held' && v.kind !== 'thing' && hypot(v.x - x, v.y - y) < (i ? 135 : 235) && (i || Math.abs(angDiff(e.aim, angTo(e, v))) < 0.9))
+        .filter(v => hostile(e, v) && v !== last && !v.dead && v.st !== 'held' && v.kind !== 'thing' && hypot(v.x - x, v.y - y) < (i ? (N > 5 ? 165 : 135) : N > 5 ? 280 : 235) && (i || Math.abs(angDiff(e.aim, angTo(e, v))) < 0.9))
         .sort((p, q) => (times.get(p) || 0) * 400 + hypot(p.x - x, p.y - y) - (times.get(q) || 0) * 400 - hypot(q.x - x, q.y - y)),
       v = L[0];
     let x1, y1, z1;
@@ -39975,6 +40284,7 @@ ART.trick = function* (e, m, t, a) {
       y1 = v.y;
       z1 = v.z + 15;
     } else {
+      if (N > 5 && last && i === N - 1) break; // it ends in somebody, not in a stone
       // off a stone, and back
       const q = last ? angTo(e, last) + rnd.r(-0.8, 0.8) : e.aim + rnd.r(-0.3, 0.3),
         d = last ? 52 : 120;
@@ -39983,15 +40293,15 @@ ART.trick = function* (e, m, t, a) {
       z1 = 1;
       if (!last && i) break;
     }
-    tracer(x, y, z, x1, y1, z1, i > 2 ? '#ffb05a' : m.c, 2.4 + i * 0.4, 0.22);
+    tracer(x, y, z, x1, y1, z1, i > N - 3 ? '#ffb05a' : m.c, 2.4 + Math.min(4, i) * 0.4, 0.22);
     yield 0.028;
     if (v) {
       times.set(v, (times.get(v) || 0) + 1);
       n++;
-      const r = strike(e, v, Object.assign({}, B, { d: B.d * (1 + i * 0.12), big: i === 4 ? 1 : B.big || 0, ns: i < 4 ? 1 : 0 }), x, y, true);
+      const r = strike(e, v, Object.assign({}, B, { d: B.d * (1 + i * 0.12), big: i === N - 1 ? 1 : B.big || 0, ns: i < N - 1 ? 1 : 0 }), x, y, true);
       if (r && r !== 'reflect' && e.kind === 'player') onPlayerHit(B, 1);
     } else VFX.dust(x1, y1, 4, 40);
-    if (i < 4) {
+    if (i < N - 1) {
       Snd.play('ting');
       VFX.add({ k: 'star', x: x1, y: y1, z: z1, a: rnd() * 3, r: 13, n: 4, dur: 0.14, c: '#fff3c0', c2: m.c });
     }
@@ -40001,6 +40311,7 @@ ART.trick = function* (e, m, t, a) {
     z = z1;
     yield 0.045;
   }
+  if (n && kn(e, 'gun.b2')) boom(e, blowOf(e, MV.skLast), x, y, m.c);
   yield 0.12;
   a.soft = 1;
   yield 0.12;
@@ -40008,6 +40319,8 @@ ART.trick = function* (e, m, t, a) {
   yield 0.1;
 };
 ART.smoke = function* (e, m, t, a) {
+  const fog = kn(e, 'gun.c1') ? 1 : 0,
+    three = kn(e, 'gun.c2');
   play(e, 'artSmoke', 0.1, 0.46);
   yield 0.085;
   const x = e.x + Math.cos(e.aim) * 10,
@@ -40015,7 +40328,7 @@ ART.smoke = function* (e, m, t, a) {
   Snd.play('gun');
   Snd.play('steam');
   VFX.add({ k: 'flash', x, y, z: 5, a: Math.PI / 2, r: 12, dur: 0.1, c: '#ffe08a', c2: '#ff9a3c' });
-  R.haz.push({ k: 'smoke', own: e, m: MV.smoke, x: e.x + Math.cos(e.aim) * 20, y: e.y + Math.sin(e.aim) * 15, t: 0, dur: MV.smoke.dur, rad: MV.smoke.rg, el: EL.steel, tk: 0.2 });
+  R.haz.push({ k: 'smoke', own: e, m: MV.smoke, x: e.x + Math.cos(e.aim) * 20, y: e.y + Math.sin(e.aim) * 15, t: 0, dur: MV.smoke.dur * (1 + fog * 0.8), rad: MV.smoke.rg * (1 + fog * 0.5), el: EL.steel, tk: 0.2 });
   VFX.dust(x, y, 12, 120, '#cfc8da', 8);
   shake(3);
   e.inv = Math.max(e.inv, 0.42);
@@ -40034,7 +40347,8 @@ ART.smoke = function* (e, m, t, a) {
   e.aim = keep;
   a.gho = 0;
   a.thru = 0;
-  e.steady = R.t + 3.4;
+  e.steady = R.t + (three ? 7 : 3.4);
+  e.steadyN = three ? 3 : 1;
   reaim(e, 240);
   Snd.play('reload');
   VFX.dust(e.x, e.y, 5, 60);
@@ -40134,6 +40448,7 @@ ART.pace = function* (e, m, t, a) {
       shake(3);
       yield 0.058;
     }
+    if (kn(e, 'gun.u')) yield* thirteenth(e, m, F.filter(v => !v.dead && !v.gone), blowOf(e, MV.skLate));
     e.aim = aim;
     e.f = Math.cos(e.aim) >= 0 ? 1 : -1;
     R.dusk.d = R.dusk.t + 0.4;
@@ -40560,7 +40875,7 @@ function drawEcho(g, p, X, Y, now) {
 function echoHit(a, v, m) {
   later(ECHO_LAG, () => {
     if (!a.shadow || v.dead || v.gone || R.cine) return;
-    const q = Object.assign({}, m, { d: Math.max(0.12, m.d * 0.4), kb: 12, po: (m.po || 0.8) * 0.5, big: 0, lift: 0, stun: 0, quake: 0, crack: 0, ns: 1, echo: 1 });
+    const q = Object.assign({}, m, { d: Math.max(0.12, m.d * (a.shadow.k || 0.4)), kb: 12, po: (m.po || 0.8) * 0.5, big: 0, lift: 0, stun: 0, quake: 0, crack: 0, ns: 1, echo: 1 });
     if (!strike(a, v, q, a.shadow.x, a.shadow.y)) return;
     onPlayerHit(q, 1);
     VFX.add({ k: 'cut', x: v.x, y: v.y + 1, z: v.z + 14, a: rnd.r(-0.8, 0.8), r: 40, w: 2.4, dur: 0.16, c: '#9fe8ff' });
@@ -40845,7 +41160,13 @@ addStyle('twin', {
       // shut on them, and grinding
       const x = e.x + Math.cos(e.aim) * 21,
         y = e.y + Math.sin(e.aim) * 16;
-      yield* passing(0.24, (u, dt) => {
+      const more = kn(e, 'twin.a1') && got.length ? blowOf(e, MV.skCut) : null;
+      let left = 0.24,
+        cuts = 0;
+      if (more) a.again = 's1';
+      while (left > 0) {
+        const dt = yield;
+        left -= dt;
         for (const v of got)
           if (!v.dead && !bulky(v)) {
             v.vx = v.vy = 0;
@@ -40854,12 +41175,31 @@ addStyle('twin', {
           }
         if (often(got.length ? 70 : 26, dt)) part(x + rnd.r(-3, 3), y, 15 + rnd.r(-2, 4), { k: 1, vx: rnd.r(-130, 130), vy: rnd.r(-50, 50), vz: rnd.r(40, 170), g: 520, c: rnd() < 0.4 ? '#fff' : '#ffd98a', l: rnd.r(0.14, 0.3), s: 1.4, gl: 1 });
         if (got.length) shake(1.2);
-      });
+        if (!more || cuts > 4 || !(onceMore(0, 300) || In.hit('light', 300))) continue;
+        // and again, while you have them
+        cuts++;
+        left = 0.21;
+        play(e, 'artSnip', 0.05, 0.3, 0.6);
+        artHit(e, more);
+        Snd.play(cuts > 4 ? 'clang' : 'links');
+        Snd.swing('twin', 0);
+        R.moveNote = null;
+        if (cuts > 4 || cuts === 1) num(x, y, 52, cuts > 4 ? 'Enough!' : 'Snip snip', m.c);
+        VFX.add({ k: 'cut', x, y: y + 1, z: 14, a: cuts % 2 ? 0.7 : -0.7, r: 44, w: 3, dur: 0.18, c: m.c });
+        kick(e.aim, 2.4);
+      }
+      a.again = '';
       play(e, 'artSnap', 0.09, 0.4);
       e.mv = B2;
       yield* land(e);
       Snd.swing('twin', 1);
       const n = artHit(e, B2);
+      if (kn(e, 'twin.a2'))
+        for (const v of got) {
+          if (v.dead || v.gone) continue;
+          addFx(v, 'mark', 5, e);
+          num(v.x, v.y, 48, 'Marked', m.c);
+        }
       for (const q of [0.5, -0.5]) VFX.add({ k: 'cut', x, y: y + 1, z: 14, a: q, r: n ? 66 : 48, w: 4, dur: 0.24, c: m.c });
       if (n) {
         R.impact = Math.max(R.impact, 0.05);
@@ -40876,18 +41216,20 @@ addStyle('twin', {
       const B1 = blowOf(e, MV.swal1),
         B2 = blowOf(e, MV.swal2),
         aim0 = e.aim,
-        L = foesIn(e, 170).slice(0, 4),
-        n = Math.max(3, L.length),
+        flock = kn(e, 'twin.b1'),
+        home = kn(e, 'twin.b2'),
+        L = foesIn(e, flock ? 210 : 170).slice(0, flock ? 7 : 4),
+        n = Math.max(flock ? 5 : 3, L.length),
         P = [[e.x, e.y]],
         S = { t: 0 };
       if (t && L.includes(t)) L.splice(0, 0, ...L.splice(L.indexOf(t), 1));
       play(e, 'artSwalL', 0.1, 0.1);
       yield 0.06;
       a.thru = a.gho = a.fly = 1;
-      e.inv = Math.max(e.inv, 0.2 + n * 0.17);
+      e.inv = Math.max(e.inv, 0.2 + n * 0.17 + (home ? 0.5 : 0));
       // the line it leaves: thin, sharp at every turn
       VFX.add({
-        k: 'do', x: e.x, y: e.y, z: 0, dur: 0.4 + n * 0.17,
+        k: 'do', x: e.x, y: e.y, z: 0, dur: 0.4 + n * 0.17 + (home ? 0.4 : 0),
         draw(g, X, Y, u, h) {
           const q = P.concat([[e.x, e.y]]);
           for (let i = 1; i < q.length; i++) {
@@ -40919,6 +41261,31 @@ addStyle('twin', {
         if (seen.size) VFX.add({ k: 'cut', x: v ? v.x : e.x, y: (v ? v.y : e.y) + 1, z: 14, a: e.aim, r: last ? 80 : 56, w: 3, dur: 0.2, c: m.c });
         if (!last) yield 0.03;
       }
+      if (home) {
+        // back the way it came, and nobody has moved out of it
+        const B3 = blowOf(e, MV.skHome),
+          seen = new Set(),
+          way = L.filter(v => !v.dead && !v.gone).slice(0, 5).reverse().map(v => [v.x, v.y]);
+        way.push(P[0]);
+        yield 0.05;
+        Snd.play('whistle');
+        for (let i = 0; i < way.length; i++) {
+          const dx = way[i][0] - e.x,
+            dy = (way[i][1] - e.y) / 0.85,
+            d = hypot(dx, dy);
+          if (d < 4) continue;
+          e.aim = Math.atan2(dy, dx);
+          e.f = dx >= 0 ? 1 : -1;
+          play(e, i % 2 ? 'artSwalL' : 'artSwalR', 0.04, 0.1);
+          e.mv = B3;
+          Snd.swing('twin', i === way.length - 1);
+          yield* glide(e, d, clamp(d / 1150, 0.05, 0.2), () => {
+            e.z = 4;
+            artHit(e, B3, null, e.x, e.y, seen);
+          });
+          P.push([e.x, e.y]);
+        }
+      }
       e.z = e.vz = 0;
       a.thru = a.gho = a.fly = 0;
       play(e, 'twel', 0.05, 0.36);
@@ -40941,7 +41308,8 @@ addStyle('twin', {
       Snd.play('glass');
       yield* land(e);
       if (e.shadow) echoOver(e);
-      e.shadow = { t: 6, x: e.x, y: e.y, q: [], flip: false };
+      const long = kn(e, 'twin.c1');
+      e.shadow = { t: long ? 10 : 6, k: long ? 0.55 : 0.4, swap: kn(e, 'twin.c2') ? 1 : 0, x: e.x, y: e.y, q: [], flip: false };
       VFX.add({ k: 'pop', x: e.x, y: e.y, z: 14, r: 30, dur: 0.24, c: m.c });
       VFX.add({ k: 'lines', x: e.x, y: e.y - 6, z: 13, a: -Math.PI / 2, id: 3, dur: 0.24, c: m.c });
       Snd.play('dodge');
@@ -41056,6 +41424,7 @@ addStyle('twin', {
           e.z = z1 * (1 - u * u);
           if (often(60, dt)) VFX.streaks(e.x + rnd.r(-9, 9), e.y, e.z + 22, -Math.PI / 2, 1, 130, ['#fff', '#dfeaff'], 0.2, 0.2);
         });
+        const rain = kn(e, 'twin.u');
         e.mv = Object.assign({}, B2, { rg: 42 }); // the edge itself is no longer than it was
         yield* land(e);
         e.z = e.vz = 0;
@@ -41067,7 +41436,7 @@ addStyle('twin', {
             o.v.z = Math.min(o.v.z, 26);
             o.v.vz = 0;
           }
-        artHit(e, B2, null, x0, y0);
+        artHit(e, rain ? Object.assign({}, B2, { kb: 90 }) : B2, null, x0, y0);
         for (const q of [0.52, -0.52]) VFX.add({ k: 'cut', x: x0, y: y0 + 2, z: 10, a: q, r: 190, w: 9, dur: 0.44, c: '#dff3ff' });
         quake(x0, y0, 46, '#dfeaff', 12);
         for (let i = 1; i < 4; i++) ringFx(x0, y0, i * 42, '#dfeaff');
@@ -41077,6 +41446,7 @@ addStyle('twin', {
         Snd.play('crash');
         storm.dur = 0.001;
         plumes(x0, y0, 30, 34, '#f7faff', 150);
+        if (rain) moult(e, blowOf(e, MV.skMoult), x0, y0, 112, 4);
         a.soft = 1;
         yield 0.3;
         a.soft = 2;
@@ -41370,6 +41740,7 @@ function throwPlate(e, B1, B2, c) {
     seen = new Set(),
     late = new Set(),
     aim = e.aim,
+    all = kn(e, 'buckler.b1'),
     h = { k: 'fn', own: e, el: EL.steel, x: e.x + Math.cos(aim) * 10, y: e.y + Math.sin(aim) * 8, z: 13, t: 0, dur: 7, q: 0, n: 0, dry: 0, u: 0, back: 0, bt: 0 };
   /** Where to next? The nearest one who has not had it yet, or on along the line for a while. */
   const next = () => {
@@ -41383,7 +41754,7 @@ function throwPlate(e, B1, B2, c) {
         b = v;
       }
     }
-    if (h.n >= 6 || (!b && ++h.dry > 3)) return void (h.back = 1);
+    if (h.n >= (all ? 9 : 6) || (!b && ++h.dry > 3)) return void (h.back = 1);
     h.x0 = h.x;
     h.y0 = h.y;
     h.z0 = h.z;
@@ -41408,6 +41779,12 @@ function throwPlate(e, B1, B2, c) {
         e.plate = null;
         Snd.play('thunk');
         VFX.add({ k: 'pop', x: e.x, y: e.y, z: 14 + e.z, r: 20, dur: 0.18, c });
+        if (kn(e, 'buckler.b2')) {
+          gongRing(e, 82, c, e.z);
+          artHit(e, blowOf(e, MV.skCatch), null, e.x, e.y);
+          e.cd.buckler1 = Math.max(0, (e.cd.buckler1 || 0) - 2);
+          kick(-Math.PI / 2, 3);
+        }
         return false;
       }
       h.x += (dx / D) * v;
@@ -41427,7 +41804,7 @@ function throwPlate(e, B1, B2, c) {
     if (h.u >= 1) {
       h.n++;
       if (h.to) seen.add(h.to);
-      const m = Object.assign({}, B1, { d: B1.d * (1 - 0.07 * h.n) });
+      const m = Object.assign({}, B1, { d: B1.d * (all ? 1 : 1 - 0.07 * h.n) });
       let any = 0;
       if (h.to && strike(e, h.to, m, h.x0, h.y0)) any++;
       if (any && e.kind === 'player') onPlayerHit(m, any);
@@ -41667,7 +42044,7 @@ addStyle('buckler', {
       const B1 = blowOf(e, MV.knock1),
         B2 = blowOf(e, MV.knock2);
       a.arm = 0.5;
-      for (let i = 0; i < 2; i++) {
+      for (let i = 0; i < (kn(e, 'buckler.a1') ? 3 : 2); i++) {
         play(e, 'fbkx', i ? 0.1 : 0.14, 0.2);
         yield 0.05;
         yield* stepIn(e, t, 21, i ? 20 : 84, i ? 0.04 : 0.08);
@@ -41675,7 +42052,7 @@ addStyle('buckler', {
         const n = artHit(e, B1);
         bump(e, 18, m.c);
         Snd.play('thunk');
-        num(e.x + Math.cos(e.aim) * 22, e.y + Math.sin(e.aim) * 16, 34, 'Knock.', m.c);
+        num(e.x + Math.cos(e.aim) * 22, e.y + Math.sin(e.aim) * 16, 47, i > 1 ? 'Who is it?' : 'Knock.', m.c);
         if (n) kick(e.aim, 3);
         yield 0.1;
         reaim(e, 90);
@@ -41692,6 +42069,17 @@ addStyle('buckler', {
       bump(e, 28, '#fff');
       Snd.play('big');
       Snd.play('gong');
+      if (kn(e, 'buckler.a2')) {
+        // the door, and whatever it was fastened to
+        artHit(e, blowOf(e, MV.skHinge), null, undefined, undefined, new Set(foesIn(e, 44)));
+        const q = { x: e.x, y: e.y, z: e.z, aim: e.aim, look: e.look };
+        for (let i = 1; i < 5; i++)
+          later(i * 0.035, () => {
+            bump(Object.assign({}, q, { x: q.x + Math.cos(q.aim) * 27 * i, y: q.y + Math.sin(q.aim) * 23 * i }), 36 + i * 5, i % 2 ? m.c : '#fff');
+            VFX.dust(q.x + Math.cos(q.aim) * (27 * i + 20), q.y + Math.sin(q.aim) * (23 * i + 16), 4, 110);
+          });
+        Snd.play('crash');
+      }
       quake(e.x + Math.cos(e.aim) * 22, e.y + Math.sin(e.aim) * 16, 24, m.c, 6);
       kick(e.aim, 8);
       if (n) R.impact = Math.max(R.impact, 0.06);
@@ -41743,10 +42131,14 @@ addStyle('buckler', {
             g.globalAlpha = 1;
           },
         };
+      const walk = kn(e, 'buckler.c1');
+      let going = 0,
+        met = -9;
       play(e, 'bkfs');
       Snd.play('thunk');
       e.vx = e.vy = 0;
       a.on = (by, v, mv, dir, shot) => {
+        met = R.t;
         S.n = Math.min(8, S.n + (mv.big ? 2 : 1));
         S.k = 1;
         // it is always already there, whichever side they come from
@@ -41766,6 +42158,22 @@ addStyle('buckler', {
           S.on = Math.min(1, S.on + dt * 8);
           S.k = Math.max(0, S.k - dt * 5);
           e.vx = e.vy = 0;
+          if (walk) {
+            const s = In.move(),
+              on = s.m > 0.15;
+            if (on) {
+              moveIn(R.z, e, s.x * 66 * dt, s.y * 56 * dt, e.mode);
+              e.mvA = R.t;
+              if (R.t - met > 0.35) {
+                e.aim += clamp(angDiff(e.aim, Math.atan2(s.y, s.x)), -6 * dt, 6 * dt);
+                e.f = Math.cos(e.aim) >= -0.01 ? 1 : -1;
+              }
+            }
+            if (on !== !!going) {
+              going = on ? 1 : 0;
+              play(e, on ? 'bkwm' : 'bkfs');
+            }
+          }
           if (u > 0.16 && (pressed() || S.n >= 8)) return false;
         });
         for (const b of ['light', 'heavy', 's1', 's2', 's3']) In.eat(b);
@@ -41790,6 +42198,11 @@ addStyle('buckler', {
         quake(x, y, 20 + S.n * 3, m.c, 5 + S.n * 0.6);
         flash(0.12 + S.n * 0.04, m.c);
         num(e.x, e.y, 46, `Returned: ${S.n}`, m.c, 1);
+        if (kn(e, 'buckler.c2')) {
+          const Q = blowOf(e, MV.skSend),
+            n = Math.min(6, S.n);
+          for (let i = 0; i < n; i++) later(0.05 + i * 0.05, () => !e.dead && shot(e, Q, e.aim + (i - (n - 1) / 2) * 0.42, { dur: 1, z: 15 }));
+        }
         R.impact = Math.max(R.impact, 0.04 + S.n * 0.008);
         Snd.play('gong');
       }
@@ -41825,6 +42238,11 @@ addStyle('buckler', {
       };
       const along = v => (v.x - x0) * ca + ((v.y - y0) * sa) / 0.85,
         aside = v => Math.abs(-(v.x - x0) * sa + (v.y - y0) * ca);
+      // a captain does not get swept along like everybody else: the wall comes up against them, and grinds
+      const caps = foesIn(e, 330).filter(v => v.kind === 'boss'),
+        inWay_ = v => !v.dead && !v.gone && aside(v) < (N * GAP) / 2 + 10 && along(v) > S.d - 36,
+        stop = () => caps.reduce((n, v) => (inWay_(v) ? Math.min(n, along(v) - 10) : n), 1e9);
+      S.d = clamp(stop(), 16, 30);
       const place = () => {
         for (const q of row) {
           q.x = x0 + ca * S.d - sa * q.o;
@@ -41882,10 +42300,11 @@ addStyle('buckler', {
           const d0 = S.d;
           Snd.play('stone');
           yield* passing(0.15, (u, dt) => {
-            S.d = d0 + 27 * (u * (2 - u));
+            S.d = Math.max(S.d, Math.min(stop(), d0 + 27 * (u * (2 - u))));
             place();
             e.mvA = R.t;
-            moveIn(R.z, e, ca * 175 * dt, sa * 150 * dt, e.mode);
+            if (along(e) < S.d - 16) moveIn(R.z, e, ca * 175 * dt, sa * 150 * dt, e.mode);
+            for (const v of caps) if (inWay_(v) && along(v) < S.d + 18) moveIn(R.z, v, ca * 62 * dt, sa * 53 * dt, v.mode);
             R.focus.x = x0 + ca * (S.d + 10);
             R.focus.y = y0 + sa * (S.d + 10) * 0.85;
             for (const v of inWay) {
@@ -41922,6 +42341,7 @@ addStyle('buckler', {
           if (aside(v) < (N * GAP) / 2 + 16 && s > S.d - 30 && s < S.d + 66 && strike(e, v, B2, v.x - ca * 30, v.y - sa * 24)) any++;
         }
         if (any) onPlayerHit(B2, any);
+        const both = kn(e, 'buckler.u');
         for (const q of row) {
           breakProps(q.x + ca * 24, q.y + sa * 20, 26);
           VFX.dust(q.x + ca * 30, q.y + sa * 24, 8, 130);
@@ -41934,6 +42354,13 @@ addStyle('buckler', {
         Snd.play('crash');
         Snd.play('gong');
         R.zoomT = 1;
+        if (both) {
+          const cap = caps.find(inWay_),
+            far = cap ? along(cap) + 52 : S.d + 104;
+          yield 0.16;
+          yield* farGates(e, m, { w, N, GAP, H, ca, sa, x: x0 + ca * far, y: y0 + sa * far * 0.85, S }, blowOf(e, MV.skGate));
+          play(e, 'bkws', 0.05, 0.4);
+        }
         a.soft = 1;
         yield* passing(0.3, () => {});
         yield* passing(0.3, u => (S.gone = u));
@@ -42226,7 +42653,7 @@ function clatter(x, y, a, n = 5) {
 }
 /** A wind with an edge to it: it goes its way through everybody, and pushes them along in front. o: r how wide, far, sp, c, up it stands as high as it is wide. */
 function gust(e, B, o) {
-  const a = e.aim,
+  const a = o.a === undefined ? e.aim : o.a,
     ca = Math.cos(a),
     sa = Math.sin(a) * 0.85,
     seen = new Set(),
@@ -42495,28 +42922,53 @@ addStyle('kicks', {
     *cart(e, m, t, a) {
       const B1 = blowOf(e, MV.cart1),
         B2 = blowOf(e, MV.cart2),
-        seen = [new Set(), new Set()];
+        twice = kn(e, 'kicks.a1'),
+        sail = kn(e, 'kicks.a2') ? blowOf(e, MV.skSail) : null;
       play(e, 'artCart', 0.13, 0.2, 0.62, 0.31);
       yield 0.06;
       a.thru = a.gho = 1;
       e.inv = Math.max(e.inv, 0.76);
       Snd.play('jump2');
       yield* land(e);
-      let k = -1;
-      e.mv = B1;
-      yield* glide(e, 186, 0.62, (u, dt) => {
-        const q = (u * 8) | 0;
-        if (q !== k) {
-          // hand, hand, foot, foot
-          k = q;
-          if (q % 4 > 1) {
-            Snd.play('heel');
-            clatter(e.x, e.y, e.aim, 6);
-            VFX.dust(e.x, e.y, 3, 60);
-          } else if (!(q % 4)) Snd.play('whirl');
-        }
-        artHit(e, B1, null, undefined, undefined, seen[u < 0.5 ? 0 : 1]);
-      });
+      for (let go = 0; go < 2; go++) {
+        const seen = [new Set(), new Set()];
+        let k = -1,
+          back = 0;
+        e.mv = B1;
+        if (twice && !go) a.again = 's1';
+        yield* glide(e, 186, 0.62, u => {
+          const q = (u * 8) | 0;
+          if (q !== k) {
+            // hand, hand, foot, foot
+            k = q;
+            if (q % 4 > 1) {
+              Snd.play('heel');
+              clatter(e.x, e.y, e.aim, 6);
+              VFX.dust(e.x, e.y, 3, 60);
+              if (sail) for (const s of [-1, 1]) gust(e, sail, { a: e.aim + (s * Math.PI) / 2, r: 19, far: 96, sp: 270, c: m.c });
+            } else if (!(q % 4)) Snd.play('whirl');
+          }
+          artHit(e, B1, null, undefined, undefined, seen[u < 0.5 ? 0 : 1]);
+          if (a.again && onceMore(0, 300)) {
+            back = 1;
+            a.again = '';
+          }
+        });
+        a.again = '';
+        if (!back) break;
+        // and the same way home
+        e.aim += Math.PI;
+        e.f = Math.cos(e.aim) >= -0.01 ? 1 : -1;
+        play(e, 'artCart', 0.04, 0.2, 0.62, 0.31);
+        e.inv = Math.max(e.inv, 0.76);
+        R.moveNote = null;
+        num(e.x, e.y, 46, 'And back', m.c);
+        VFX.add({ k: 'ring', x: e.x, y: e.y, z: 2, r: 34, dur: 0.24, c: '#fff' });
+        VFX.dust(e.x, e.y, 8, 110);
+        Snd.play('skid');
+        Snd.play('jump2');
+        yield 0.05;
+      }
       // the last foot does not put itself down, it comes down
       a.thru = 0;
       e.mv = null;
@@ -42544,17 +42996,20 @@ addStyle('kicks', {
       yield 0.14;
     },
     *wind(e, m, t, a) {
-      const B1 = blowOf(e, MV.wind1),
-        B2 = blowOf(e, MV.wind2);
-      for (let i = 0; i < 3; i++) {
-        const last = i > 1;
+      const lift = kn(e, 'kicks.b2'),
+        B1 = blowOf(e, lift ? MV.skKite : MV.wind1),
+        B2 = blowOf(e, lift ? MV.skKite2 : MV.wind2),
+        N = kn(e, 'kicks.b1') ? 5 : 3;
+      for (let n = 0; n < N; n++) {
+        const last = n === N - 1,
+          i = last ? 2 : n % 2;
         play(e, ['fk2', 'fk3', 'fkv'][i], [0.13, 0.15, 0.24][i], [0.2, 0.2, 0.42][i]);
-        if (i) reaim(e, 240);
+        if (n) reaim(e, 240);
         e.mv = last ? B2 : B1;
         yield* land(e);
         Snd.swing('kicks', last);
         Snd.play(last ? 'wind' : 'whirl');
-        gust(e, last ? B2 : B1, { r: [23, 26, 40][i], far: [190, 210, 270][i], sp: [310, 330, 350][i], c: m.c, up: last });
+        gust(e, last ? B2 : B1, { r: [23, 26, 40][i], far: [190, 210, 270][i], sp: [310, 330, 350][i], c: m.c, up: last || lift });
         VFX.dust(e.x + Math.cos(e.aim) * 14, e.y + Math.sin(e.aim) * 11, last ? 9 : 4, last ? 110 : 60);
         kick(e.aim, last ? 6 : 2.4);
         if (last) shake(3);
@@ -42570,7 +43025,8 @@ addStyle('kicks', {
       const B0 = blowOf(e, MV.stair0),
         B1 = blowOf(e, MV.stair1),
         B2 = blowOf(e, MV.stair2),
-        S = SC.major || [0, 2, 4, 5, 7, 9, 11];
+        S = SC.major || [0, 2, 4, 5, 7, 9, 11],
+        steps = kn(e, 'kicks.c1') ? 9 : 6;
       play(e, 'fkn', 0.15, 0.1);
       yield 0.04;
       yield* stepIn(e, t, 19, 96, 0.1);
@@ -42579,9 +43035,9 @@ addStyle('kicks', {
       Snd.play('thunk');
       VFX.dust(e.x, e.y, 6, 70);
       a.fly = a.thru = 1;
-      e.inv = Math.max(e.inv, 1.1);
+      e.inv = Math.max(e.inv, 0.5 + steps * 0.1);
       e.mv = B1;
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < steps; i++) {
         const z0 = e.z;
         play(e, i % 2 ? 'artStepL' : 'artStepR', 0.06, 0.08);
         airStep(e, m.c);
@@ -42610,6 +43066,7 @@ addStyle('kicks', {
       e.air2 = 0;
       e.jumps = 1;
       a.fly = a.thru = 0;
+      if (kn(e, 'kicks.c2')) downAgain(e, m.c);
       a.soft = 2;
       yield 0.16;
       e.mv = null;
@@ -42775,7 +43232,8 @@ addStyle('kicks', {
         Snd.play('splash');
         Snd.play('water');
         const t1 = R.t;
-        yield* passing(0.62, (u, dt) => {
+        if (kn(e, 'kicks.u')) yield* seaShuts(e, m, { walls, x0, y0, ca, sa, t1, N, GAP }, blowOf(e, MV.skShut));
+        else yield* passing(0.62, (u, dt) => {
           for (const q of walls) q.up = Math.sin(Math.PI * Math.min(1, clamp((R.t - t1 - q.dl) / 0.56, 0, 1)) ** 0.62);
           S.gone = Math.max(0, u * 2 - 1);
           if (u > 0.3) a.soft = 1;
@@ -43256,8 +43714,9 @@ function clang(x, y, n = 8) {
 function moorAnchor(e, x, y, B1, B2, c) {
   const w = (e.look && e.look.wpn) || {},
     cc = w.cc || '#9aa3b2',
-    RAD = 100,
-    LIFE = 4.8,
+    good = kn(e, 'anchor.c1'),
+    RAD = good ? 130 : 100,
+    LIFE = good ? 7.2 : 4.8,
     W = RIG.nrm([0.26 * (Math.cos(e.aim) < 0 ? -1 : 1), 0.1, -1]),
     SC = 2.1, // it takes up more room than one would think
     l = 10.4 * (w.z || 1) * SC,
@@ -43378,8 +43837,16 @@ function moorAnchor(e, x, y, B1, B2, c) {
       h.a = angTo(e, h);
       h.z = 4;
       let n = 0;
-      for (const v of foesIn({ team: e.team, kind: e.kind, x, y, rad: 0 }, 62))
-        if (strike(e, v, Object.assign({}, B2, { kb: -hypot(v.x - x, v.y - y) * 6 }), x, y)) n++;
+      const out = h.hard ? blowOf(e, MV.skWeigh) : B2;
+      for (const v of foesIn({ team: e.team, kind: e.kind, x, y, rad: 0 }, h.hard ? RAD : 62))
+        if ((!h.hard || held.has(v) || hypot(v.x - x, v.y - y) < 62) && strike(e, v, Object.assign({}, out, { kb: -hypot(v.x - x, v.y - y) * (h.hard ? 3 : 6) }), x, y)) n++;
+      if (h.hard) {
+        for (let i = 0; i < 9; i++) teeth(x + Math.cos(i * 0.698) * 40, y + Math.sin(i * 0.698) * 26, 9, 0.7);
+        VFX.add({ k: 'pop', x, y, z: 12, r: 70, dur: 0.24, c: '#fff' });
+        for (const r of [60, RAD]) ringFx(x, y, r, c);
+        R.impact = Math.max(R.impact, 0.06);
+        Snd.play('big');
+      }
       held.clear();
       if (n && e.kind === 'player') onPlayerHit(B2, n);
       quake(x, y, 34, c, 8);
@@ -43403,6 +43870,16 @@ function moorAnchor(e, x, y, B1, B2, c) {
       q.x = h.x += (dx / D) * v;
       q.y = h.y += (dy / D) * v;
     }
+    return true;
+  };
+  /** Asked for before it has had enough. */
+  h.early = () => {
+    if (h.st > 0 || h.t < 0.3) return false;
+    h.st = 1;
+    h.bt = 0.14;
+    h.hard = 1;
+    Snd.play('charged');
+    Snd.play('links');
     return true;
   };
   e.plate = h;
@@ -43487,7 +43964,7 @@ addStyle('anchor', {
   last: 'an4',
   /** Once you know what you are doing, the last blow of a string does not stop where it lands. */
   beyond(p) {
-    const m = elWep({ an: 'an4', k: 'circle', d: 0.8, rg: 18, kb: 60, po: 1 }),
+    const m = elWep(MV.beyond),
       a = p.aim,
       x = p.x,
       y = p.y,
@@ -43721,7 +44198,18 @@ addStyle('anchor', {
         seen = new Set();
       let st = 0, // 0 on its way out, 1 it has bitten or run out of chain, 2 on its way back, 3 home
         fast = null, // somebody the anchor will not move
-        far = 184;
+        far = kn(e, 'anchor.a1') ? 290 : 184;
+      const many = kn(e, 'anchor.a1') ? 6 : 3,
+        crash = (x, y) => {
+          if (!kn(e, 'anchor.a2')) return;
+          artHit(e, blowOf(e, MV.skCrash), null, x, y, new Set([...got, fast]));
+          for (const r of [58, 96]) ringFx(x, y, r, r > 60 ? m.c : '#fff');
+          quake(x, y, 60, m.c, 10);
+          for (let i = 0; i < 7; i++) teeth(x + Math.cos(i * 0.9) * 52, y + Math.sin(i * 0.9) * 32, 8, 0.6);
+          VFX.dust(x, y, 14, 190);
+          R.impact = Math.max(R.impact, 0.06);
+          Snd.play('crash');
+        };
       play(e, 'artCast', 0.24, 0.3);
       yield 0.1;
       Snd.swing('anchor', 1);
@@ -43759,7 +44247,7 @@ addStyle('anchor', {
             clang(h.x, h.y, 9);
             breakProps(h.x, h.y, 18);
           }
-          if (fast || wall || got.length > 3 || h.d >= far) st = 1;
+          if (fast || wall || got.length > many || h.d >= far) st = 1;
           for (const v of got) if (hookable(v)) onHook(v, h.x + ca * 4, h.y + sa * 4, dt);
         } else if (st === 1) {
           h.sag *= Math.exp(-dt * 16);
@@ -43804,6 +44292,7 @@ addStyle('anchor', {
           Snd.swing('anchor', 1);
           yield* land(e);
           artHit(e, B3);
+          crash(e.x, e.y);
           Snd.play('iron');
           clang(fast.x, fast.y, 14);
           shake(6);
@@ -43831,6 +44320,7 @@ addStyle('anchor', {
             yield* passing(0.1, (u, dt) => got.forEach((v, i) => hookable(v) && onHook(v, e.x + ca * 27 - sa * (i - (got.length - 1) / 2) * 9, e.y + sa * 22 + ca * (i - (got.length - 1) / 2) * 7, dt)));
             yield* land(e);
             artHit(e, B2);
+            crash(e.x + ca * 22, e.y + sa * 17);
             Snd.play('iron');
             VFX.add({ k: 'ring', x: e.x + ca * 22, y: e.y + sa * 17, z: 6, r: 44, dur: 0.3, c: m.c });
             kick(-Math.PI / 2, 7);
@@ -43847,10 +44337,11 @@ addStyle('anchor', {
       yield 0.14;
     },
     *lead(e, m, t, a) {
-      const B1 = blowOf(e, MV.lead1),
-        B2 = blowOf(e, MV.lead2),
+      const wide = kn(e, 'anchor.b1') ? 18 : 0,
+        B1 = blowOf(e, MV.lead1),
+        B2 = blowOf(e, wide ? MV.skLead : MV.lead2),
         z = (e.look && e.look.wpn && e.look.wpn.z) || 1,
-        LONG = 2.5,
+        LONG = wide ? 3.3 : 2.5,
         last = new Map(),
         rim = () => a.ch + 10.5 * z + 5,
         ring = {
@@ -43886,7 +44377,7 @@ addStyle('anchor', {
       };
       let half = 0;
       try {
-        yield* passing(LONG, (u, dt) => {
+        const round = (u, dt) => {
           const s = e.kind === 'player' ? In.move() : null,
             T_ = s ? null : e.mTgt,
             sp = 82,
@@ -43904,7 +44395,7 @@ addStyle('anchor', {
           const q0 = a.q,
             dq = dt * lerp(11, 17, Math.min(1, u * 3));
           a.q = q0 + dq;
-          a.ch = 8 + 42 * w * w * (3 - 2 * w);
+          a.ch = 8 + (42 + wide) * w * w * (3 - 2 * w);
           ring.on = Math.min(1, u * 5);
           // whoever is at the end of it when it comes past
           const r = rim();
@@ -43928,8 +44419,16 @@ addStyle('anchor', {
             Snd.swing('anchor', 0);
           }
           return !(u > 0.2 && pressed());
-        });
+        };
+        yield* passing(LONG, round);
         for (const b of ['light', 'heavy', 's1', 's2', 's3']) In.eat(b);
+        if (kn(e, 'anchor.b2')) {
+          // all of it wound in, and everybody with it
+          Snd.play('cable');
+          num(e.x, e.y, 50, 'Come here', m.c);
+          drawIn(e, e, rim() + 56, 0.42, m.c, 520, 40);
+          yield* passing(0.34, (u, dt) => void round(1, dt));
+        }
         a.on = null;
         reaim(e, 130);
         play(e, 'an3', 0.17, 0.42);
@@ -43940,7 +44439,7 @@ addStyle('anchor', {
         Snd.swing('anchor', 1);
         yield* land(e);
         artHit(e, B2);
-        VFX.add({ k: 'ring', x: e.x, y: e.y, z: 6, r: 92, dur: 0.34, c: m.c });
+        VFX.add({ k: 'ring', x: e.x, y: e.y, z: 6, r: 92 + wide, dur: 0.34, c: m.c });
         VFX.add({ k: 'ring', x: e.x, y: e.y, z: 6, r: 70, dur: 0.28, c: '#fff' });
         VFX.dust(e.x, e.y, 12, 200);
         Snd.play('iron');
@@ -43970,7 +44469,7 @@ addStyle('anchor', {
       artHit(e, B0, null, s.x, s.y);
       quake(s.x, s.y, 30, m.c, 8);
       clang(s.x, s.y, 14);
-      ringFx(s.x, s.y, 100, m.c);
+      ringFx(s.x, s.y, kn(e, 'anchor.c1') ? 130 : 100, m.c);
       Snd.play('iron');
       Snd.play('big');
       Snd.play('cable');
@@ -44122,9 +44621,11 @@ addStyle('anchor', {
         if (n) onPlayerHit(B2, n);
         shake(10);
         for (let i = 1; i < 4; i++) VFX.add({ k: 'ring', x: s.x, y: s.y, z: 120, r: i * 40, dur: 0.36, c: i % 2 ? '#fff' : m.c });
-        a.soft = 1;
-        R.zoomT = 0.9;
+        const two = kn(e, 'anchor.u');
+        if (!two) a.soft = 1;
+        if (!two) R.zoomT = 0.9;
         yield* passing(0.24, u => (S.h = 170 + 460 * u));
+        if (two) yield* itsSister(e, m, s, { air, deep, W, ringUp, cc, SC, S }, blowOf(e, MV.skSister));
         S.on = 0;
         a.soft = 2;
         yield 0.16;
@@ -44164,6 +44665,1764 @@ Object.assign(ICONS, {
   ahold: ['M12 6.4v11M8.4 9.4h7.2M5.8 13.4c.6 3 3 4.6 6.2 4.6s5.6-1.6 6.2-4.6', '#M12 2.4a2.1 2.1 0 1 0 0 4.2 2.1 2.1 0 1 0 0-4.2', 'M1.6 21.4c2.4-1 5-1.4 10.4-1.4s8 .4 10.4 1.4', 'M2.4 6l3 2M21.6 6l-3 2'],
   abower: ['M12 1.4v4M6 1.4v3M18 1.4v3', '#M10.6 6h2.8v11.4h-2.8z', '#M7.4 8.6h9.2v2.2H7.4z', '#M2.6 12.6l4.6 1.8-1.6 1c1.4 2.6 3.6 3.8 6.4 3.8s5-1.2 6.4-3.8l-1.6-1 4.6-1.8c-.4 6-4.4 9.8-9.4 9.8S3 18.6 2.6 12.6z'],
 });
+</script>
+<script>/* PROTOTYPE - NOT FOR PRODUCTION
+   Saltwake: what a captain learns on the way. Thirteen trees of eight: one for each fighting style, one each for the body,
+   the breaths, the shards and the ship. Nothing in them is a number that quietly goes up; every one changes what happens
+   when a button is pressed. Points are never stored, only counted: levels, captains beaten, last lessons and deeds. */
+'use strict';
+
+/** `r` comes first, a, b and c are three branches of two, and `u` is the crown. A style's branches belong to its techniques. */
+const TREES = {
+  blade: {
+    r: ['Broken Water', 'wave', 'The last cut of a string sends three waves of wind on ahead. From mastery 6 they run further.'],
+    a1: ['Spring Tide', 'rise', 'Turn of the Tide goes round a third time and throws people higher.'],
+    a2: ['Ebb First', 'pull', 'Before Turn of the Tide rises, the water draws everybody near toward you.'],
+    b1: ['Out Again', 'jump', 'Press Flying Fish again before you have landed and it leaps once more, at somebody else.'],
+    b2: ['Splashdown', 'ring', 'Flying Fish lands with a ring of water that throws people off their feet.'],
+    c1: ['Deep Water', 'eye', 'Still Water waits twice as long for a blow, and its answer reaches much further.'],
+    c2: ['Both Banks', 'swap', 'If nobody takes the bait, Still Water cuts there and back again.'],
+    u: ['The Tenth Tide', 'anine', 'Whoever still stands after Nine Tides staggers, and a tenth goes through the strongest of them.'],
+  },
+  heavy: {
+    r: ['Aftershock', 'ishake', 'After the last blow of a string the ground breaks a second time, wider than the first.'],
+    a1: ['Long Crack', 'line', 'The crack from Anchor Drop runs almost twice as far.'],
+    a2: ["Crow's Foot", 'crawl', 'The crack from Anchor Drop splits in three.'],
+    b1: ['No Brakes', 'charge', 'Bull Walk goes half as far again and turns as fast as you do.'],
+    b2: ['Dead End', 'ring', 'Where Bull Walk ends the ground jumps, and everybody around you is thrown off their feet.'],
+    c1: ['Sea Legs', 'hmill', 'Millwheel turns longer and travels faster, and you are not dizzy afterwards.'],
+    c2: ['Maelstrom', 'pull', 'While Millwheel turns it draws people in.'],
+    u: ['And the Rigging', 'grid', 'After the mast comes the net: whoever survives Bring Down the Mast is held under it for three seconds.'],
+  },
+  spear: {
+    r: ['Through the Eye', 'beam', 'The last thrust of a string goes on as a line of light, through everybody in the way.'],
+    a1: ['Once More', 'sheron', "Heron's Bill strikes twice."],
+    a2: ['Pinned', 'lock', "Whoever is caught by the far half of Heron's Bill is pinned where they stand for two seconds."],
+    b1: ['Weathercock', 'swheel', 'Turnstile stops blows from every side, and you walk faster behind it.'],
+    b2: ['What You Owe', 'arc', 'Every blow Turnstile stops makes its last cut stronger and wider.'],
+    c1: ['More Rope', 'sharp', 'Harpoon flies half as far again.'],
+    c2: ['Come Along', 'rise', 'The kick at the end of Harpoon sends people up, and you go with them.'],
+    u: ['The Thirty Stay', 'sfathom', 'The spears of Thirty Fathoms stay in the ground and burst, one after another.'],
+  },
+  fists: {
+    r: ['Loaded Air', 'arc', 'The last punch of a string carries on through the air and throws back everybody ahead.'],
+    a1: ['Up You Come', 'rise', 'Press Gut Punch again as it lands: an uppercut follows and takes you both up.'],
+    a2: ['Through the Wall', 'line', 'Gut Punch goes right through: everybody behind your opponent feels it too.'],
+    b1: ['One Round More', 'irope', 'Rope-a-Dope has two more hooks before the big one.'],
+    b2: ['And for You', 'combo', 'Whoever misses you during Rope-a-Dope gets a quick one back.'],
+    c1: ['Second Wave', 'ring', 'Ground Shaker sends a second ring after the first, and it runs much further.'],
+    c2: ['With Them', 'jump', 'Ground Shaker throws you up together with everybody else, ready to go on up there.'],
+    u: ['The Hundred and First', 'ihaul', 'After Hundred-Hand Haul one more hand comes down on the spot. It is a large one.'],
+  },
+  gun: {
+    r: ['Ricochet', 'chainm', 'The last shot of a string goes on to as many as three more people.'],
+    a1: ['Two for One', 'gkeg', 'Powder Keg comes with a second keg, which goes up with the first.'],
+    a2: ['Lamp Oil', 'flask', 'Where a Powder Keg has gone up the ground burns for four seconds.'],
+    b1: ['Eight Stops', 'gtrick', 'Trick Shot calls on eight people instead of five, and from further away.'],
+    b2: ['Last Stop', 'round', 'The last stop of a Trick Shot bursts.'],
+    c1: ['Harbour Fog', 'gsmoke', 'Smoke and Step leaves a cloud half as big again that hangs nearly twice as long.'],
+    c2: ['Three in the Chamber', 'gun', 'After Smoke and Step three shots are steadied instead of one.'],
+    u: ['The Thirteenth Pace', 'gpace', 'After Twelve Paces there is one more shot, for the strongest. Anybody close to falling falls.'],
+  },
+  twin: {
+    r: ['Five Feathers', 'astorm', 'The last cut of a string looses five steel feathers that find their own way.'],
+    a1: ['Keep Cutting', 'asnip', 'Keep pressing while Scissor holds somebody: up to five more cuts.'],
+    a2: ['Marked', 'eye', 'Whoever Scissor lets go of is marked: for five seconds everything hurts them a fifth more.'],
+    b1: ['The Whole Flock', 'aswal', 'Swallow visits up to seven people and passes at least five times.'],
+    b2: ['Home Again', 'turn', 'Swallow ends where it began: you fly back through all of them.'],
+    c1: ['Longer Shadow', 'aboth', 'Both of You lasts ten seconds, and the other one hits harder.'],
+    c2: ['Better Them Than Me', 'swap', 'The first blow meant for you finds your shadow instead, and you stand where it stood.'],
+    u: ['Moulting Season', 'rain', 'For four seconds more feathers keep coming down where Feather Storm was.'],
+  },
+  buckler: {
+    r: ['Ring the House', 'bell', 'The last blow of a string rings the shield: people near you are stunned and shots turn round.'],
+    a1: ['Who Is It', 'bknock', 'Door Knocker knocks a third time.'],
+    a2: ['Hinges and All', 'door', 'The last knock also throws whoever stands behind the door.'],
+    b1: ['Round the Table', 'bskip', 'Skipping Plate calls on up to nine people and loses nothing on the way.'],
+    b2: ['Caught It', 'ring', 'When the Skipping Plate comes back to your arm it rings: people around you are stunned, and it can be thrown again sooner.'],
+    c1: ['Walking Door', 'bstop', 'You can walk behind Full Stop.'],
+    c2: ['Return to Sender', 'proj', 'Every blow Full Stop has swallowed flies out again when it ends, and finds somebody.'],
+    u: ['Both Gates', 'bwall', 'Behind them a second row of gates gets up, and shuts the other way.'],
+  },
+  kicks: {
+    r: ['Tailwind', 'wave', 'The last kick of a string sends a gust on ahead.'],
+    a1: ['And Back', 'kcart', 'Press Cartwheel again while it turns and you come straight back.'],
+    a2: ['Loose Sails', 'swap', 'Each time a foot comes round in Cartwheel, wind goes out to both sides.'],
+    b1: ['Five Kicks', 'kwind', 'Following Wind has five kicks instead of three.'],
+    b2: ['Kite Weather', 'rise', 'The gusts of Following Wind lift people off the ground.'],
+    c1: ['Three More Steps', 'kstair', 'Stair to Nowhere has nine steps.'],
+    c2: ['Down the Same Way', 'dive', 'Come down hard from the stair and the landing throws everybody around you.'],
+    u: ['And Close', 'kway', 'The sea you parted with Make Way closes again over whoever is still in it.'],
+  },
+  anchor: {
+    r: ['Dredge', 'crawl', 'The last swing of a string always tears up the ground ahead, and drags what stood there toward you.'],
+    a1: ['Longer Chain', 'ahaul', 'Haul Away reaches half as far again and brings in up to seven people.'],
+    a2: ['Special Delivery', 'crate', 'Whatever Haul Away brings in arrives with a crash that throws everybody around you.'],
+    b1: ['Wider Circle', 'alead', 'Swing the Lead goes round further out, and longer.'],
+    b2: ['Wind In', 'pull', 'Before the last turn Swing the Lead draws everybody in.'],
+    c1: ['Good Holding', 'ahold', 'Holding Ground holds half as long again, and its chains reach further.'],
+    c2: ['Weigh Anchor', 'rise', 'Press Holding Ground again to tear the anchor out early, with twice the force.'],
+    u: ['Its Sister', 'abower', 'There is a second Best Bower. It comes down right after the first.'],
+  },
+  body: {
+    r: ['Second Wind', 'dodge', 'Dodges and slides cost a third less stamina.'],
+    a1: ['Clear Head', 'heart', 'A perfect dodge heals you a little and takes a second off everything you are waiting for.'],
+    a2: ['Not Where You Were', 'clone', 'A perfect dodge leaves your shape behind, and it bursts.'],
+    b1: ['Hands Off', 'ring', 'A parry throws everybody near you back and stuns them.'],
+    b2: ['Getting the Hang', 'guard', 'For two seconds after a parry the next one is twice as easy.'],
+    c1: ['Downhill', 'slide', 'Slides go further and throw people higher.'],
+    c2: ['Bad Landing', 'dive', 'Coming down hard sends a ring through the ground.'],
+    u: ['Not Today', 'sun', 'Once a minute a blow that would finish you does not. It throws everybody back instead.'],
+  },
+  breath: {
+    r: ['Deep Lungs', 'breath', 'A finisher gives back a third of your breath.'],
+    a1: ['Longer Stillness', 'timestop', 'Still Breath lasts two seconds longer.'],
+    a2: ['When It Moves Again', 'combo', 'What you strike during Still Breath is struck again, half as hard, when the world moves on.'],
+    b1: ['Ring of Iron', 'ring', 'Every blow Iron Breath turns away sends out a ring of force.'],
+    b2: ['Iron Hands', 'break', 'During Iron Breath your blows break guards.'],
+    c1: ['Twice as Loud', 'bell', 'Loud Breath comes twice, and the second time it reaches half as far again.'],
+    c2: ['Quiet, All of You', 'talk', 'Loud Breath sweeps shots out of the air and cuts even a captain off in the middle of a blow.'],
+    u: ['One Breath, Then Another', 'gust', 'For eight seconds after one breath a different one costs nothing, and the button moves on to it by itself.'],
+  },
+  shard: {
+    r: ['Resonance', 'shard', "Every hit with your weapon shortens the wait for your shard's powers."],
+    a1: ['Echo', 'clone', 'Every third power comes twice, the second time at half strength.'],
+    a2: ['Louder Echo', 'peal', 'Every second power comes twice, not only every third.'],
+    b1: ['Brand', 'eye', 'Powers leave a brand on people. A heavy blow sets it off, and so does the last of a string.'],
+    b2: ['It Spreads', 'chainm', 'A brand that goes off leaps on to the next people along.'],
+    c1: ['Two Voices', 'swap', "A second shard's gift works as well. You choose which on the Shards page."],
+    c2: ['Paid in Full', 'coin', 'Shards no longer ask their toll.'],
+    u: ['Full Peal', 'bell', 'The great peal comes twice.'],
+  },
+  sea: {
+    r: ['Good Hands', 'wheel', 'Your ship turns a fifth faster, and can go hard over again after three seconds.'],
+    a1: ['Hot Barrels', 'cannon', 'The guns are ready again a third sooner.'],
+    a2: ['Raking Fire', 'line', 'Shot that goes in at the bow or the stern runs the length of the ship: twice the damage.'],
+    b1: ['Ram', 'charge', 'Your bow does far more harm to other ships, and hardly any to your own.'],
+    b2: ['Two Hands on the Wheel', 'swap', 'You can go hard over twice in a row.'],
+    c1: ['Patch as You Go', 'heart', 'Bracing mends the hull.'],
+    c2: ['Long Hooks', 'pull', 'You can board from half as far away again.'],
+    u: ['Third Broadside', 'round', 'Every third broadside is fired twice.'],
+  },
+};
+
+/** Something the captain has learned. Whoever only borrows a technique never has any of it. */
+const kn = (e, id) => e.kind === 'player' && G.sk[id] === 1;
+/** The button of a technique that is still running, pressed once more. */
+const onceMore = (i, ms = 400) => In.hit(i > 2 ? 'ult' : 's' + (i + 1), ms);
+
+const SKILL = (() => {
+  const SLOTS = ['r', 'a1', 'a2', 'b1', 'b2', 'c1', 'c2', 'u'],
+    COST = { r: 1, a1: 1, a2: 2, b1: 1, b2: 2, c1: 1, c2: 2, u: 3 },
+    OTHER = {
+      body: { n: 'Body', ic: 'dodge', c: '#ffb36a', d: 'Dodging, parrying, sliding, landing: whatever you are holding.' },
+      breath: { n: 'Breaths', ic: 'breath', c: '#d8f4ff', d: 'What there is to do with a full chest.' },
+      shard: { n: 'Shards', ic: 'shard', c: '#b9a2ff', d: 'For whatever is ringing in your pocket, whichever it is.' },
+      sea: { n: 'Seamanship', ic: 'wheel', c: '#7fd0c4', d: 'The ship under you, her guns and her hooks.' },
+    },
+    ORDER = Object.keys(TREES),
+    tree = id => id.slice(0, id.indexOf('.')),
+    slot = id => id.slice(id.indexOf('.') + 1),
+    real = id => !!(TREES[tree(id)] && TREES[tree(id)][slot(id)]),
+    cost = id => COST[slot(id)] || 0,
+    has = id => G.sk[id] === 1,
+    of = (g, k) => SLOTS.filter(s => g.sk[k + '.' + s] === 1),
+    spent = (g = G) => Object.keys(g.sk).reduce((n, id) => n + cost(id), 0);
+
+  /** Where the points come from. */
+  function sources(g = G) {
+    return {
+      level: Math.max(0, (g.lvl | 0) - 1),
+      captains: Object.keys(g.boss || {}).filter(b => BOSS[b] && !BOSS[b].master && g.boss[b].beat > 0).length,
+      lessons: Object.values((g.flags && g.flags.last) || {}).filter(q => q && q.beat).length,
+      deeds: typeof DEEDS === 'undefined' ? 0 : DEEDS.points(g),
+    };
+  }
+  const total = (g = G) => Object.values(sources(g)).reduce((a, b) => a + b, 0),
+    free = (g = G) => total(g) - spent(g);
+
+  const what = k => (OTHER[k] ? OTHER[k] : { n: STYLE[k].n, ic: k === 'gun' ? 'gun' : ICONS[k] ? k : 'blade', c: ARTS[k][0].c, d: STYLE[k].blurb }),
+    known = k => !STYLE[k] || !STYLE[k].late || (G.mast[k] | 0) > 0 || G.weps.some(w => WEAPONS[w.id] && WEAPONS[w.id].k === k);
+  /** Does it still hang on something, once other things have been taken back? */
+  function stands(g, id) {
+    const k = tree(id),
+      s = slot(id),
+      on = q => g.sk[k + '.' + q] === 1;
+    if (s === 'r') return true;
+    if (!on('r')) return false;
+    if (s[1] === '2') return on(s[0] + '1');
+    if (s === 'u') return of(g, k).filter(q => q !== 'u').length >= 4;
+    return true;
+  }
+  /** What is missing for this one, in words, or '' if only the points decide. */
+  function needs(id) {
+    const k = tree(id),
+      s = slot(id),
+      T_ = TREES[k],
+      B = Object.keys(G.breaths || {});
+    if (!known(k)) return `Nobody has taught you ${STYLE[k].n.toLowerCase()} yet`;
+    if (s !== 'r' && !has(k + '.r')) return `Needs ${T_.r[0]}`;
+    if (s[1] === '2' && !has(k + '.' + s[0] + '1')) return `Needs ${T_[s[0] + '1'][0]}`;
+    if (STYLE[k] && s !== 'r') {
+      const i = 'abcu'.indexOf(s[0]);
+      if ((G.mast[k] | 0) < ART_LV[i]) return `Needs ${STYLE[k].n.toLowerCase()} mastery ${ART_LV[i]}, where ${ARTS[k][i].nm} comes from`;
+    }
+    if (k === 'breath') {
+      const b = { a: 'still', b: 'iron', c: 'loud' }[s[0]];
+      if (b && !G.breaths[b]) return `Needs ${BREATH[b].n}`;
+      if (!B.length) return 'Needs a breath to work with';
+      if (s === 'u' && B.length < 2) return 'Needs a second breath';
+    }
+    if (k === 'shard') {
+      const n = Object.keys(G.shards).length;
+      if (!n) return 'Needs a bell-shard';
+      if (s === 'c1' && n < 2) return 'Needs a second bell-shard';
+      if (s === 'u' && !Object.values(G.shards).some(q => q.lv >= 3)) return 'Needs shard mastery 3, where the great peal comes from';
+    }
+    if (s === 'u' && of(G, k).length < 4) return `Needs any four others from this tree (you have ${of(G, k).length})`;
+    return '';
+  }
+  const can = id => real(id) && !has(id) && !needs(id) && free() >= cost(id);
+  function learn(id) {
+    if (!can(id)) return false;
+    G.sk[id] = 1;
+    derive();
+    return true;
+  }
+  /** What would go with it if this one were given back, itself included. */
+  function hangs(id) {
+    const g = { sk: Object.assign({}, G.sk) },
+      out = [id];
+    delete g.sk[id];
+    for (let more = 1; more; ) {
+      more = 0;
+      for (const q of Object.keys(g.sk))
+        if (tree(q) === tree(id) && !stands(g, q)) {
+          delete g.sk[q];
+          out.push(q);
+          more = 1;
+        }
+    }
+    return out;
+  }
+  function back(id) {
+    if (!has(id)) return [];
+    const L = hangs(id);
+    for (const q of L) delete G.sk[q];
+    if (!G.sk['shard.c1']) G.shard2 = null;
+    derive();
+    return L;
+  }
+  function reset(k) {
+    for (const id of Object.keys(G.sk)) if (!k || tree(id) === k) delete G.sk[id];
+    if (!G.sk['shard.c1']) G.shard2 = null;
+    derive();
+  }
+  /** A save from another version: nothing unknown, nothing hanging in the air, nothing that was never earned. */
+  function mend(g) {
+    if (!g.sk || typeof g.sk !== 'object') g.sk = {};
+    for (const id of Object.keys(g.sk)) if (!real(id) || g.sk[id] !== 1) delete g.sk[id];
+    for (let more = 1; more; ) {
+      more = 0;
+      for (const id of Object.keys(g.sk))
+        if (!stands(g, id)) {
+          delete g.sk[id];
+          more = 1;
+        }
+    }
+    if (free(g) < 0) g.sk = {};
+    if (g.shard2 && (!g.sk['shard.c1'] || !g.shards[g.shard2] || g.shard2 === g.shard)) g.shard2 = null;
+  }
+  /** Some techniques look for people further off once they reach further. */
+  const REACH = { spear2: 'spear.c1', anchor0: 'anchor.a1' },
+    reach = (p, k, i) => (REACH[k + i] && kn(p, REACH[k + i]) ? 1.5 : 1);
+  return { SLOTS, COST, ORDER, tree, slot, real, cost, has, of, spent, sources, total, free, what, known, needs, can, learn, hangs, back, reset, mend, reach };
+})();
+/** Is this shard's gift at work: the bound one's, or that of the second voice. */
+const gift = k => !!G && (G.shard === k || (G.shard2 === k && G.sk['shard.c1'] === 1));
+/** Is this shard asking its toll? Only the bound one does, and not from somebody who has paid. */
+const toll = k => !!G && G.shard === k && G.sk['shard.c2'] !== 1;
+
+/* ---------- the blows ---------- */
+Object.assign(MV, {
+  beyond: { an: 'an4', k: 'circle', d: 0.8, rg: 18, kb: 60, po: 1 },
+  skTide1: Object.assign({}, MV.tide1, { lift: 284, tall: 110 }),
+  skTide2: Object.assign({}, MV.tide2, { lift: 230, tall: 120 }),
+  skSplash: { an: 'artFishL', k: 'ring', d: 0.9, rg: 100, sp: 260, kb: 110, lift: 150, po: 1.6 },
+  skDraw2: Object.assign({}, MV.draw2, { rg: 172 }),
+  skTenth: { an: 'bl1', k: 'circle', d: 3, rg: 20, kb: 160, po: 4, big: 1, tall: 300 },
+  skDead: { an: 'artBullE', k: 'ring', d: 1, rg: 112, sp: 280, kb: 90, lift: 210, po: 2 },
+  skMill: Object.assign({}, MV.mill1, { d: 0.4, po: 0.6 }),
+  skMast: Object.assign({}, MV.mast, { kb: 20 }),
+  skHeron: Object.assign({}, MV.heron, { d: 1.5, po: 2.2 }),
+  skHarp2: Object.assign({}, MV.harp2, { lift: 262, kb: 40 }),
+  skStay: { an: 'artCall', k: 'circle', d: 0.5, rg: 24, kb: 40, lift: 110, po: 0.6, tall: 60 },
+  skUp: { an: 'fir', k: 'circle', off: 16, d: 1.7, rg: 38, kb: 30, lift: 286, po: 2.4, big: 1, tall: 60 },
+  skThru: { an: 'artGut', k: 'line', d: 1.2, rg: 142, wd: 34, kb: 210, po: 1.8 },
+  skBack: { an: 'fi1', k: 'arc', d: 0.7, rg: 60, a: 120, kb: 70, po: 1.4, stun: 0.35 },
+  skShake1: Object.assign({}, MV.shake1, { lift: 270, kb: 20, rg: 56 }),
+  skShake2: Object.assign({}, MV.shake2, { d: 0.8, rg: 216, sp: 330, lift: 190 }),
+  skHand: { an: 'artSkyP', k: 'circle', d: 3, rg: 82, kb: 60, po: 6, big: 1, tall: 260 },
+  skOil: { an: 'artKeg', k: 'zone', d: 0.22, kb: 0, el: 'kiln', po: 0.2 },
+  skLast: { an: 'artTrick', k: 'circle', d: 1.6, rg: 42, kb: 260, po: 2.6, big: 1, el: 'kiln', hk: 'blunt' },
+  skLate: { an: 'artPaceF', k: 'proj', d: 3.2, kb: 320, po: 3, big: 1, el: 'shot', sp: 480, shp: 'ball' },
+  skCut: { an: 'artSnip', k: 'arc', d: 0.42, rg: 40, a: 150, kb: 0, po: 0.5, ns: 1, plain: 1 },
+  skHome: { an: 'artSwalR', k: 'circle', d: 0.9, rg: 30, kb: 40, po: 1.2 },
+  skMoult: { an: 'tw1', k: 'circle', d: 0.22, rg: 112, kb: 0, po: 0.3, ns: 1, plain: 1, tall: 120 },
+  skHinge: { an: 'fbkh', k: 'line', d: 1.3, rg: 132, wd: 46, kb: 360, po: 2.4, big: 1, hk: 'blunt' },
+  skCatch: { an: 'bk1', k: 'circle', d: 0.5, rg: 74, kb: 100, po: 1.2, stun: 0.65, hk: 'blunt' },
+  skSend: { an: 'fbkh', k: 'proj', d: 0.6, kb: 60, po: 0.9, sp: 330, rad: 8, home: 1, shp: 'spark', life: 1, ns: 1, el: 'light' },
+  skGate: Object.assign({}, MV.wall2, { d: 2.6, kb: 300 }),
+  /** A pull on the chain of an anchor that is standing out there. */
+  skTug: { an: 'artTug', k: 'do', d: 0, kb: 0, w: 0.13, r: 0.26, fn: e => e.plate && e.plate.early && e.plate.early() },
+  skSail: { an: 'fk2', k: 'circle', d: 0.45, rg: 19, kb: 110, po: 0.7, ns: 1 },
+  skKite: Object.assign({}, MV.wind1, { kb: 70, lift: 170 }),
+  skKite2: Object.assign({}, MV.wind2, { kb: 190, lift: 230 }),
+  skShut: { an: 'fkh', k: 'line', d: 2.6, rg: 310, wd: 130, kb: 60, lift: 190, po: 5, big: 1, tall: 200 },
+  skDown: { an: 'fkh', k: 'ring', d: 1.5, rg: 124, sp: 340, kb: 40, lift: 210, po: 2.2, big: 1 },
+  skLand: { an: 'fkh', k: 'ring', d: 0.8, rg: 98, sp: 320, kb: 150, po: 1.4 },
+  skTrip: Object.assign({}, MV.trip, { d: 1, rg: 17, kb: 90, lift: 262 }),
+  skShape: { an: 'bl1', k: 'circle', d: 1.2, rg: 52, kb: 130, po: 1.6, hk: 'cut' },
+  skHands: { an: 'fi3', k: 'circle', d: 0.35, rg: 64, kb: 330, po: 0.8, el: 'fist', hk: 'blunt' },
+  skToday: { an: 'skToday', k: 'do', d: 0, kb: 0, w: 0.46, r: 0.5, fn: e => stillHere(e) },
+  skHere: { an: 'fi3', k: 'circle', d: 0.6, rg: 132, kb: 420, po: 1.4, big: 1, el: 'fist', hk: 'blunt' },
+  skAgain: { an: 'bl1', k: 'circle', d: 1, rg: 20, kb: 0, po: 0.7, ns: 1, plain: 1, echo: 1, hk: 'cut' },
+  skIron: { an: 'fi3', k: 'ring', d: 0.6, rg: 96, sp: 330, kb: 190, po: 1.2, el: 'metal', hk: 'blunt' },
+  skCrash: { an: 'anj', k: 'circle', d: 1.3, rg: 92, kb: 260, lift: 120, po: 2.6, big: 1 },
+  skLead: Object.assign({}, MV.lead2, { rg: 110 }),
+  skWeigh: Object.assign({}, MV.moor2, { d: 3.2, lift: 230, po: 6, big: 1 }),
+  skSister: Object.assign({}, MV.bower1, { d: 3, rg: 122, kb: 190, lift: 200 }),
+  skWave: { an: 'bl3', k: 'wave', d: 0.8, kb: 70, po: 0.8, sp: 270, rad: 13, plain: 1 },
+  skAfter: { an: 'hv3', k: 'circle', d: 1, rg: 66, kb: 40, lift: 170, po: 2, big: 1 },
+  skEye: { an: 'sp3', k: 'line', d: 0.8, rg: 172, wd: 16, kb: 120, po: 1, plain: 1 },
+  skAir: { an: 'fi3', k: 'arc', d: 0.8, rg: 96, a: 74, kb: 340, po: 1.2, plain: 1 },
+  skRico: { an: 'gu3', k: 'line', d: 0.8, rg: 130, wd: 10, kb: 60, po: 0.6, el: 'shot', ns: 1 },
+  skFive: { an: 'tw4', k: 'proj', d: 0.22, kb: 20, po: 0.3, sp: 300, rad: 7, home: 1, shp: 'feather', life: 0.9, ns: 1 },
+  skRing: { an: 'bk4', k: 'circle', d: 0.6, rg: 78, kb: 120, po: 1.2, stun: 0.6 },
+  skTail: { an: 'fk4', k: 'circle', d: 0.8, rg: 26, kb: 170, po: 1 },
+});
+VFX.BITS.feather = (g, x, y, r, a, E, n, h) => {
+  const c = Math.cos(a),
+    s = Math.sin(a);
+  if (typeof plume === 'function') plume(g, x - c * r * 1.6, y - s * r * 1.6, a, r * 3.4, '#f4f8ff', 1, 0.12);
+  VFX.lens(g, x - c * r * 4.4, y - s * r * 4.4, x - c * r, y - s * r, r * 0.6, '#cfe4ff', 0.5, 0.8);
+};
+
+/** Everybody light enough to be moved is drawn toward a place for a while, and the ground shows which way things are going. */
+function drawIn(e, at, r, dur, c, sp = 260, gap = 24) {
+  const who = { team: e.team, kind: e.kind, x: at.x, y: at.y, rad: 0 };
+  const H = {
+    k: 'fn', own: e, el: EL.tide, x: at.x, y: at.y, z: 0, t: 0, dur,
+    fn(h, dt) {
+      if (dt <= 0) return true;
+      who.x = h.x = at.x;
+      who.y = h.y = at.y;
+      for (const v of foesIn(who, r)) {
+        const d = dist(v, h);
+        if (!hookable(v) || d <= gap) continue;
+        const k = Math.min(d - gap, sp * (0.4 + (0.6 * d) / r) * dt) / d;
+        moveIn(R.z, v, (h.x - v.x) * k, (h.y - v.y) * k, v.mode);
+      }
+      return true;
+    },
+    draw() {},
+    under(g, x, y, h) {
+      const k = Math.min(1, h.t * 9) * clamp((h.dur - h.t) * 7, 0, 1);
+      g.lineCap = 'round';
+      for (let i = 0; i < 11; i++) {
+        // each stroke starts outside, turns inward and is gone before it gets to the middle
+        const u = (h.t * 1.7 + i * 0.373) % 1,
+          q = r * (1 - u * 0.88),
+          a = i * 2.4 + u * 2.6 + h.t * 2;
+        g.globalAlpha = k * 0.85 * Math.sin(u * Math.PI);
+        g.strokeStyle = i % 3 ? c : '#fff';
+        g.lineWidth = 0.8 + (1 - u) * 1.5;
+        g.beginPath();
+        g.ellipse(x, y, q, q * 0.62, 0, a, a + 0.62);
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+    },
+  };
+  R.haz.push(H);
+  return H;
+}
+/**
+ * The rigging of a ship comes down over a strip of ground that begins at (x, y) and runs along `a`. Whoever is under it
+ * stays under it, and it shows where they are.
+ */
+function netOver(e, x, y, a, len, wd, s) {
+  const c = Math.cos(a),
+    n = Math.sin(a),
+    I = Math.round(len / 17),
+    J = 5,
+    got = new Set(),
+    who = { team: e.team, kind: e.kind, x: x + (c * len) / 2, y: y + (n * 0.85 * len) / 2, rad: 0 },
+    slip_ = (i, j) => (hash2(i * 7 + 3, j * 13 + 5) - 0.5) * 5;
+  R.haz.push({
+    k: 'fn', own: e, el: EL.steel, x: who.x, y: who.y, z: 0, t: 0, dur: s + 0.6,
+    fn(h, dt) {
+      if (dt <= 0 || h.t < 0.26) return true;
+      const left = s + 0.26 - h.t;
+      if (!h.down) {
+        h.down = 1;
+        Snd.play('cable');
+        Snd.play('thud');
+        for (let i = 0; i < 7; i++) VFX.dust(x + c * len * (i / 6), y + n * 0.85 * len * (i / 6), 3, 60);
+      }
+      if (left <= 0) return true;
+      for (const v of foesIn(who, len * 0.62)) {
+        const dx = v.x - x,
+          dy = (v.y - y) / 0.85,
+          u = dx * c + dy * n,
+          w = -dx * n + dy * c;
+        if (u < -8 || u > len + 8 || Math.abs(w) > wd + 4 || v.z > 14) continue;
+        if (!got.has(v)) {
+          got.add(v);
+          Snd.play('links');
+          // a captain who is on their knees anyway takes longer to get out of it
+          if (v.kind !== 'boss') v.vx = v.vy = 0;
+          else if (v.st === 'stagger') v.stT += 1.4;
+          else addPoise(v, v.poMax * 0.45, e);
+        }
+        addFx(v, 'root', Math.min(left, 0.2), e);
+        addFx(v, 'stun', Math.min(left, 0.2), e);
+      }
+      return true;
+    },
+    draw(g, X, Y, u, h) {
+      const k = Math.min(1, h.t / 0.26),
+        up = (1 - k * k) * 96,
+        P = [];
+      for (let i = 0; i <= I; i++)
+        for (let j = 0; j <= J; j++) {
+          const l = (i / I - 0.5) * len + slip_(i, j),
+            w = (j / J - 0.5) * 2 * wd + slip_(j + 40, i);
+          let z = up + (up > 1 ? Math.sin(i * 1.3 + j * 2 + h.t * 20) * 5 : 0);
+          if (up < 30)
+            for (const v of got) {
+              if (v.gone) continue;
+              const dx = v.x - h.x - c * l + n * w,
+                dy = (v.y - h.y) / 0.85 - n * l - c * w;
+              z = Math.max(z, (v.z + (v.st === 'knock' || v.st === 'dead' ? 9 : 25)) * Math.exp(-(dx * dx + dy * dy) / 130));
+            }
+          P.push([X + c * l - n * w, Y + (n * l + c * w) * 0.85 - z]);
+        }
+      const at = (i, j) => P[i * (J + 1) + j];
+      g.globalAlpha = clamp((h.dur - h.t) * 4, 0, 1) * Math.min(1, k * 2);
+      g.lineJoin = 'round';
+      for (const [col, w] of [['#2a1a26', 2.4], ['#d8b888', 1.1]]) {
+        g.strokeStyle = col;
+        g.lineWidth = w;
+        g.beginPath();
+        for (let i = 0; i < I; i++)
+          for (let j = 0; j <= J; j++)
+            for (const q of [1, -1])
+              if (at(i + 1, j + q) && j + q >= 0 && j + q <= J) {
+                g.moveTo(...at(i, j));
+                g.lineTo(...at(i + 1, j + q));
+              }
+        // the rope it is sewn to
+        for (const j of [0, J]) for (let i = 0; i < I; i++) i ? g.lineTo(...at(i + 1, j)) : (g.moveTo(...at(0, j)), g.lineTo(...at(1, j)));
+        for (const i of [0, I]) for (let j = 0; j < J; j++) j ? g.lineTo(...at(i, j + 1)) : (g.moveTo(...at(i, 0)), g.lineTo(...at(i, 1)));
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+    },
+  });
+}
+/** Thirty spears that are still standing go off one after another, from the outside in. Nobody has to take more than three of them. */
+function burstSpears(e, L, B, c) {
+  const n = new Map(),
+    z = R.z;
+  L.slice().reverse().forEach((s, i) =>
+    later(0.55 + i * 0.075, () => {
+      s.dur = 0;
+      if (R.z !== z || e.dead) return;
+      let hit = 0;
+      for (const v of foesIn({ team: e.team, kind: e.kind, x: s.x, y: s.y, rad: 0 }, B.rg)) {
+        if ((n.get(v) | 0) > 2 || v.z > 60) continue;
+        n.set(v, (n.get(v) | 0) + 1);
+        if (strike(e, v, B, s.x, s.y)) hit++;
+      }
+      if (hit) onPlayerHit(B, hit);
+      VFX.add({ k: 'star', x: s.x, y: s.y, z: 13, a: rnd() * 3, r: 23, n: 7, dur: 0.2, c: '#fff', c2: c });
+      VFX.add({ k: 'ring', x: s.x, y: s.y, z: 1, r: 30, dur: 0.26, c });
+      for (let j = 0; j < 5; j++) part(s.x, s.y, rnd.r(6, 26), { vx: rnd.r(-110, 110), vy: rnd.r(-70, 70), vz: rnd.r(60, 190), g: 480, c: rnd.pick(['#8a6240', '#b98a5a', '#dfe9f5', c]), l: rnd.r(0.3, 0.6), s: rnd.r(1.4, 3) });
+      Snd.play(i % 3 ? 'ting' : 'crash');
+      shake(1.6);
+    }),
+  );
+}
+/** Whoever was caught by the far half of a thrust has a spear through their coat, and the ground behind it. */
+function pinDown(e, B, s, c) {
+  inShape(e, { k: 'line', rg: B.rg, wd: B.wd }, e.x, e.y, e.aim, v => {
+    if (v.kind === 'thing' || v.dead || v.st === 'held' || dist(e, v) < B.rg * 0.5) return;
+    const boss = v.kind === 'boss',
+      dir = Math.cos(e.aim) < 0 ? -1 : 1;
+    if (boss) addPoise(v, v.poMax * 0.3, e);
+    else {
+      addFx(v, 'root', s, e);
+      v.vx = v.vy = v.vz = 0;
+      v.z = 0;
+      v.st = 'hurt';
+      v.t = 0;
+      v.hurtT = 0.7;
+    }
+    num(v.x, v.y, 44, 'Pinned', c);
+    Snd.play('thunk');
+    VFX.add({
+      k: 'do', x: v.x, y: v.y + 1, dur: boss ? 0.8 : s,
+      draw(g, X, Y, u, o) {
+        if (v.gone || (!boss && !(v.fx.root > 0))) return void (o.dur = 0);
+        const w = Math.sin(R.t * 34) * 0.05 * Math.max(0, 0.25 - u) * 4,
+          q = 0.62 * dir + w;
+        g.globalAlpha = u > 0.9 ? (1 - u) * 10 : 1;
+        pike(g, X + v.x - o.x + 9 * dir, Y + v.y - o.y + 2, Math.sin(q), Math.cos(q), 1);
+        g.globalAlpha = 1;
+      },
+    });
+  });
+}
+/** Every shot in the air round a place turns round and belongs to whoever turned it. */
+function turnShots(e, x, y, r) {
+  let n = 0;
+  for (const h of R.haz) {
+    if (h.k !== 'shot' || !h.own || !hostile(h.own, e) || hypot(h.x - x, h.y - y) > r) continue;
+    const o = h.own,
+      v = hypot(h.vx, h.vy) * 1.4 || 260;
+    h.dir = o.dead || o.gone || o.x === undefined ? h.dir + Math.PI : angTo(h, o);
+    h.vx = Math.cos(h.dir) * v;
+    h.vy = Math.sin(h.dir) * v;
+    h.own = e;
+    h.t = 0;
+    h.far = 1;
+    h.hits = new Set();
+    VFX.add({ k: 'pop', x: h.x, y: h.y, z: h.z, r: 12, dur: 0.16, c: '#ffe08a' });
+    n++;
+  }
+  if (n) Snd.play('ting');
+  return n;
+}
+/** Something that goes off a moment later in the same place, unless the world has changed in between. */
+function soon(e, s, f) {
+  const z = R.z;
+  later(s, () => {
+    if (R.z === z && !e.dead && !e.gone) f();
+  });
+}
+VFX.BITS.spark = (g, x, y, r, a, E, n) => {
+  const c = Math.cos(a),
+    s = Math.sin(a);
+  VFX.lens(g, x - c * r * 4.6, y - s * r * 4.6, x, y, r * 0.8, '#fff3c0', 0.7, 0.85);
+  VFX.star(g, x, y, r * 1.25, 4, (n || R.t) * 9, 0.42, '#ffd98a');
+  VFX.star(g, x, y, r * 0.8, 4, (n || R.t) * 9, 0.42, '#fff');
+};
+/**
+ * A blow that finds somebody else instead of the captain. It is asked last, when nothing else has stopped the blow.
+ */
+function spared(a, v, m, dir) {
+  const E = v.shadow;
+  if (!E || !E.swap || !(m.d > 0) || m.k === 'zone') return false;
+  E.swap = 0;
+  const x = v.x,
+    y = v.y,
+    q = solid(R.z, E.x, E.y, v.mode) ? freeSpot(R.z, E.x, E.y) : E,
+    nx = q.x,
+    ny = q.y;
+  VFX.add({ k: 'lines', x: (x + nx) / 2, y: (y + ny) / 2, z: 14, a: Math.atan2(ny - y, nx - x), id: (R.t * 60) | 0, dur: 0.22, c: '#9fe8ff' });
+  for (const [px, py] of [[x, y], [nx, ny]]) VFX.add({ k: 'pop', x: px, y: py, z: 14, r: 30, dur: 0.24, c: '#9fe8ff' });
+  v.x = nx;
+  v.y = ny;
+  v.vx = v.vy = 0;
+  E.x = x;
+  E.y = y;
+  v.inv = Math.max(v.inv, 0.5);
+  num(nx, ny, 44, 'Not me', '#9fe8ff');
+  if (typeof plumes === 'function') plumes(x, y, 14, 8, '#bfefff', 60);
+  slowmo(0.3, 0.22);
+  Snd.play('glass');
+  Snd.play('dodge');
+  return true;
+}
+/** Feathers go on coming down where the storm was. */
+function moult(e, B, x, y, r, s) {
+  const P = Array.from({ length: 40 }, (_, i) => ({ a: i * 2.39996, q: Math.sqrt((i + 0.5) / 40) * r, t: (i * 0.618) % 1, l: rnd.r(12, 18) }));
+  R.haz.push({
+    k: 'fn', own: e, el: EL.steel, x, y, z: 0, t: 0, dur: s, tk: 0,
+    fn(h, dt) {
+      if (dt <= 0 || (h.tk += dt) < 0.3) return true;
+      h.tk = 0;
+      let n = 0;
+      for (const v of foesIn({ team: e.team, kind: e.kind, x, y, rad: 0 }, r)) {
+        if (v.z > 110 || !strike(e, v, B, v.x, v.y)) continue;
+        n++;
+        VFX.add({ k: 'cut', x: v.x, y: v.y + 1, z: v.z + 15, a: rnd.r(0.9, 2.2), r: 30, w: 2, dur: 0.14, c: '#dfeaff' });
+      }
+      if (n) onPlayerHit(B, 1);
+      return true;
+    },
+    under(g, X, Y, h) {
+      const k = clamp((h.dur - h.t) * 2, 0, 1) * Math.min(1, h.t * 3);
+      g.strokeStyle = '#eaf3ff';
+      for (const [q, a] of [[1, 0.7], [0.72, 0.4], [0.44, 0.25]]) {
+        g.globalAlpha = a * k;
+        g.lineWidth = 1.2;
+        g.beginPath();
+        g.ellipse(X, Y, r * q, r * q * 0.76, 0, h.t * 0.8 + q * 9, h.t * 0.8 + q * 9 + 5);
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+    },
+    draw(g, X, Y, u, h) {
+      const f = clamp((h.dur - h.t) * 2, 0, 1) * Math.min(1, h.t * 3);
+      for (const p of P) {
+        const k = (p.t + h.t * 0.85) % 1,
+          w = h.t * 4.4 + p.a * 3;
+        const x_ = X + Math.cos(p.a) * p.q + Math.sin(w) * 8,
+          y_ = Y + Math.sin(p.a) * p.q * 0.74 - (1 - k) * 124,
+          a_ = Math.PI / 2 + Math.cos(w) * 0.7,
+          al = f * Math.min(1, (1 - k) * 9, k * 7);
+        plume(g, x_ - Math.cos(a_) * 1.2, y_ - Math.sin(a_) * 1.2, a_, p.l + 2.6, '#2c4a72', 0.8 * al);
+        plume(g, x_, y_, a_, p.l, '#fbfdff', al);
+      }
+    },
+  });
+}
+/** After the stair: come down hard before the wind has forgotten you, and it comes down too. */
+function downAgain(e, c) {
+  e.stairT = R.t + 3;
+  R.haz.push({
+    k: 'fn', own: e, el: EL.wind, x: e.x, y: e.y, z: 0, t: 0, dur: 3,
+    fn(h, dt) {
+      h.x = e.x;
+      h.y = e.y;
+      if (e.dead || !e.stairT || (h.t > 0.2 && e.z <= 0)) return false;
+      if (often(26, dt)) part(e.x + rnd.r(-7, 7), e.y, e.z + rnd.r(-2, 5), { vz: rnd.r(-60, -20), c: rnd() < 0.5 ? '#fff' : c, l: 0.35, s: 1.3, gl: 1 });
+      return true;
+    },
+    draw(g, X, Y) {
+      if (e.z < 6) return;
+      g.strokeStyle = c;
+      g.lineWidth = 1.4;
+      for (let i = 0; i < 3; i++) {
+        const u = (R.t * 1.6 + i / 3) % 1;
+        g.globalAlpha = 0.8 * (1 - u);
+        g.beginPath();
+        g.ellipse(X, Y - e.z * (1 - u), 5 + 9 * u, 2 + 3.6 * u, 0, 0, TAU);
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+    },
+  });
+}
+/** A plunge has just hit the ground. */
+function hardLanding(p) {
+  if (p.stairT > R.t && kn(p, 'kicks.c2')) {
+    groundRing(p, elWep(MV.skDown), p.x, p.y, 'wind');
+    for (const r of [60, 124]) ringFx(p.x, p.y, r, r > 100 ? '#9fe6d8' : '#fff');
+    VFX.dust(p.x, p.y, 14, 200);
+    R.impact = Math.max(R.impact, 0.06);
+    Snd.play('crash');
+    Snd.play('wind');
+    shake(9);
+  } else if (kn(p, 'body.c2')) {
+    groundRing(p, elWep(MV.skLand), p.x, p.y, 'stone');
+    VFX.dust(p.x, p.y, 10, 170);
+    Snd.play('stone');
+    shake(5);
+  }
+  p.stairT = 0;
+}
+/* ---------- the body ---------- */
+/** How long a parry makes the next one easier. */
+const HANG = 2.2;
+/** A perfect dodge clears the head: a little health, and a second off everything there is to wait for. */
+function clearHead(p) {
+  heal(p, p.max * 0.05);
+  for (const k in p.cd) if (p.cd[k] > 0) p.cd[k] = Math.max(0, p.cd[k] - 1);
+}
+/** The captain as one colour with a dark edge round it, in whatever they are doing at the moment. */
+function shadeOf(p, c) {
+  const s = PUP.ghost(p, c),
+    d = PUP.ghost(p, '#17121f'),
+    k = mkCanvas(s.w + 2, s.h + 2),
+    g = k.getContext('2d');
+  for (const [x, y] of [[0, 1], [2, 1], [1, 0], [1, 2]]) g.drawImage(d.c, 0, 0, d.w, d.h, x, y, d.w, d.h);
+  g.drawImage(s.c, 0, 0, s.w, s.h, 1, 1, s.w, s.h);
+  PUP.drop(s);
+  PUP.drop(d);
+  return { c: k, w: k.width, h: k.height, ox: s.ox + 1, oy: s.oy + 1, K: s.K };
+}
+function putShade(g, s, X, Y, a) {
+  if (!s || !s.w || a <= 0) return;
+  g.globalAlpha = a;
+  PUP.put(g, s, X, Y);
+  g.globalAlpha = 1;
+}
+function dropShade(s) {
+  if (!s) return;
+  s.c.width = s.w = 0;
+}
+/** The same, but standing ready. */
+function likeness(p, c) {
+  const an = p.an,
+    was = an.p,
+    S = STANCE[styleOf(p.look)];
+  if (S) an.p = Float32Array.from(was, (v, i) => (i < S.length ? S[i] : v));
+  const s = shadeOf(p, c);
+  an.p = was;
+  return s;
+}
+/** Where you were a moment ago somebody very like you is still standing. It will not last. */
+function leaveShape(p) {
+  const x = p.dgX,
+    y = p.dgY,
+    s = likeness(p, '#d9f6ff'),
+    B = elWep(MV.skShape);
+  R.haz.push({
+    k: 'fn', own: p, el: EL.glass, x, y, z: 0, t: 0, dur: 2,
+    fn(h) {
+      if (h.t < 0.42) return true;
+      dropShade(s);
+      const n = strikeArea(p, B, x, y, B.rg);
+      if (n) onPlayerHit(B, n);
+      VFX.add({ k: 'pop', x, y, z: 14, r: 44, dur: 0.24, c: '#fff' });
+      ringFx(x, y, B.rg + 8, '#bfefff');
+      for (let i = 0; i < 18; i++) {
+        const a = rnd() * TAU,
+          v = rnd.r(60, 190);
+        part(x, y, rnd.r(4, 28), { k: 1, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.7, vz: rnd.r(10, 120), g: 300, c: i % 2 ? '#fff' : '#9fdcff', l: rnd.r(0.3, 0.6), s: rnd.r(1.2, 2.4), gl: 1 });
+      }
+      for (let i = 0; i < 3; i++) VFX.add({ k: 'cut', x, y, z: 15, a: i * 1.05 + 0.4, r: 40, w: 2.4, dur: 0.18, c: '#dff6ff' });
+      Snd.play('glass');
+      shake(3);
+      return false;
+    },
+    draw(g, X, Y, u, h) {
+      const q = h.t / 0.42;
+      putShade(g, s, X + (q > 0.6 ? rnd.r(-1, 1) : 0), Y, 0.86 - 0.34 * Math.abs(Math.sin(h.t * (18 + q * 26))));
+    },
+  });
+}
+/** A parry with the whole arm behind it: anybody else who was thinking of joining in is not there any more. */
+function handsOff(p) {
+  const B = elWep(MV.skHands);
+  let n = 0;
+  for (const v of foesIn(p, B.rg)) {
+    const reel = v.st === 'stagger' ? v.stT - v.t : 0; // whoever was turned aside is still off balance afterwards
+    if (v.z > 60 || !strike(p, v, B, p.x, p.y)) continue;
+    n++;
+    if (v.dead) continue;
+    addFx(v, 'stun', 0.9);
+    if (reel > 0) setStagger(v, reel);
+  }
+  if (n) onPlayerHit(B, n);
+  ringFx(p.x, p.y, B.rg, '#ffe9c0');
+  VFX.add({ k: 'ring', x: p.x, y: p.y, z: 12, r: B.rg * 0.8, dur: 0.22, c: '#fff' });
+  VFX.dust(p.x, p.y, 10, 170);
+  Snd.play('whirl');
+}
+/** Once a minute a blow that would finish the captain does not. Returns true if it did not. */
+function notToday(p) {
+  if (!kn(p, 'body.u') || p.notToday > R.t || p.dead) return false;
+  p.notToday = R.t + 60;
+  p.hp = Math.max(1, p.max * 0.15);
+  p.inv = 2.6;
+  p.blinkT = R.t + p.inv;
+  p.fx = {};
+  p.stam = 100;
+  p.tired = 0;
+  p.vx = p.vy = 0;
+  if (p.art) dropArt(p);
+  p.hold = 0;
+  p.after = null;
+  slowmo(0.22, 0.75);
+  hitstop(0.12);
+  punch(0.12);
+  flash(0.35, '#ffdf9a');
+  Snd.play('toll');
+  R.impact = Math.max(R.impact, 0.1);
+  R.impA = [p];
+  num(p.x, p.y, 66, 'Not today', '#ffe08a', 1);
+  // nothing that was already on its way arrives
+  R.haz = R.haz.filter(h => !(h.k === 'shot' && h.own.team !== p.team && hypot(h.x - p.x, h.y - p.y) < 190));
+  const wet = R.z.kind === 'reef' || typeAt(R.z, p.x, p.y) <= T.SHAL;
+  if (p.z > 4 || wet || p.cl) {
+    if (p.st !== 'idle' && !p.cl) {
+      p.st = 'idle';
+      p.t = 0;
+      p.mv = null;
+    }
+    soon(p, 0.12, () => stillHere(p));
+  } else {
+    p.z = p.vz = 0;
+    startMove(p, MV.skToday);
+  }
+  return true;
+}
+/** The answer to that blow: up from one knee with both arms wide, and everybody else goes somewhere else. */
+function stillHere(p) {
+  const B = MV.skHere;
+  let n = 0;
+  for (const v of foesIn(p, B.rg)) {
+    if (!strike(p, v, B, p.x, p.y)) continue;
+    n++;
+    if (v.dead) continue;
+    if (v.kind === 'boss') {
+      v.str = null;
+      if (v.st === 'atk') {
+        v.st = 'hurt';
+        v.hurtN = 1;
+        v.hurtT = 0.7;
+        v.t = 0;
+        v.mv = null;
+        v.hold = 0;
+        v.after = null;
+      }
+      const a = angTo(p, v);
+      v.vx = Math.cos(a) * 300;
+      v.vy = Math.sin(a) * 220;
+    } else addFx(v, 'stun', 1.2);
+  }
+  if (n) onPlayerHit(B, n);
+  for (const [r, c] of [[54, '#fff'], [96, '#ffe08a'], [B.rg + 10, '#ffb347']]) ringFx(p.x, p.y, r, c);
+  VFX.add({ k: 'pop', x: p.x, y: p.y, z: 16, r: 62, dur: 0.3, c: '#fff3d0' });
+  VFX.decal(p.x, p.y, 34);
+  VFX.dust(p.x, p.y, 20, 240);
+  burst(p.x, p.y, 16, ['#ffe08a', '#fff'], 22, 170, { g: -30, gl: 1 });
+  Snd.play('roar');
+  Snd.play('crash');
+  shake(9);
+  kick(-Math.PI / 2, 5);
+}
+Object.assign(ANIM, {
+  /* on one knee with a hand on the ground, and up again as if there had never been any question */
+  skToday: at4([
+    [0.35, { r: [-1, 0, -7.4], t: [44, 0, 14], h: [0, 26], R: [18, -78, 1], L: [-30, -46, 0.66], W: [70, -30], g: 0, a: [-6.4, 2, 0, 84], b: [4.8, -2.2, 0, 0], ex: 2 }],
+    [0.8, { r: [-0.6, 0, -7.8], t: [48, 0, 18], h: [0, 12], R: [18, -80, 1], L: [-34, -50, 0.6], W: [70, -34], g: 0, a: [-6.4, 2, 0, 84], b: [4.8, -2.2, 0, 0], ex: 2 }],
+    [1, { r: [-0.6, 0, -8.2], t: [50, 0, 20], h: [0, -14], R: [22, -80, 1], L: [-40, -54, 0.6], W: [74, -34], g: 0, a: [-6.4, 2, 0, 84], b: [4.8, -2.2, 0, 0], ex: 1 }],
+    [2, { r: [0.4, 0, 1.2], t: [-18, 0, 0], h: [0, -26], R: [84, 26, 1], L: [-84, 26, 1], W: [96, 30], g: 0, a: [-3, 3.6, 0, 8], b: [3, -3.4, 0, 0], ex: 1 }],
+    [2.7, { r: [0.4, 0, 0.6], t: [-16, 0, 0], h: [0, -24], R: [88, 20, 1], L: [-88, 20, 1], W: [98, 24], g: 0, a: [-3, 3.6, 0, 0], b: [3, -3.4, 0, 0], ex: 1 }],
+    [3, { r: [0.2, 0, -0.6], t: [-4, 0, 0], h: [0, -6], R: [80, -26, 0.9], L: [-80, -26, 0.9], W: [80, -20], g: 0, a: [-2.8, 3.2, 0, 0], b: [2.8, -3, 0, 0] }],
+  ]),
+});
+/* ---------- the shards ---------- */
+/** Does the next power come twice? */
+const echoNext = p => kn(p, 'shard.a1') && (p.ecN | 0) + 1 >= (kn(p, 'shard.a2') ? 2 : 3);
+/** Every power counts itself as it lands, and every so many it does not leave it at that. */
+function echoes(p, m, t) {
+  if (echoNext(p)) {
+    p.ecN = 0;
+    echoPower(p, m, t, 0.5);
+  } else p.ecN = (p.ecN | 0) + 1;
+}
+/**
+ * A power that comes a second time, from the place where it was first said. What is standing there has the captain's shape
+ * and the shard's colour, and it does the same thing again with k of the strength: at whoever is nearest by then.
+ */
+function echoPower(p, m, t, k) {
+  const E = elOf(m),
+    big = k >= 1,
+    side = Math.cos(p.aim) >= 0 ? 1 : -1,
+    at = freeSpot(R.z, p.x - Math.sin(p.aim) * side * 22, p.y + Math.abs(Math.cos(p.aim)) * 17, p.mode, 40),
+    from = [p.x - at.x, p.y - at.y],
+    x = at.x,
+    y = at.y,
+    wait = big ? 0.95 : 0.46,
+    M = Object.assign({}, m, { on: null, heal: 0, d: (m.d || 0) * k, tall: m.lift ? 110 : m.tall }), // it finds them in the air as well
+    q = Object.assign(Object.create(p), {
+      x, y, z: 0, f: p.f, aim: p.aim, st: 'atk', t: 0, mv: M, wd: 0, hits: new Set(), fx: {}, vx: 0, vy: 0,
+      hold: 0, after: null, art: null, buff: null, shadow: 0, atk: p.atk, max: p.max, mTgt: null,
+    });
+  let s = null,
+    out = 0,
+    go = 0;
+  R.haz.push({
+    k: 'fn', own: q, el: E, x, y, z: 0, t: 0, dur: 9,
+    fn(h, dt) {
+      if (!s && h.t > 0.07 && !p.dead) s = shadeOf(p, E.c); // in the middle of the gesture
+      if (!go) {
+        if (h.t < wait) return true;
+        go = h.t;
+        const v = t && !t.dead && !t.gone && dist(q, t) < 230 ? t : nearestFoe(q, 210);
+        if (v) {
+          q.mTgt = v;
+          q.aim = angTo(q, v);
+          // what is done with the hands is done close by: it goes over to them first
+          const gap = dist(q, v) - (/^(arc|line|circle)$/.test(m.k) ? m.rg * 0.6 : 1e3);
+          if (gap > 0) {
+            VFX.add({ k: 'lines', x, y, z: 13, a: q.aim, dur: 0.24, c: E.c });
+            for (let i = 0; i < 6; i++) moveIn(R.z, q, (Math.cos(q.aim) * gap) / 6, (Math.sin(q.aim) * gap) / 6, q.mode);
+          }
+        }
+        if (big) num(p.x, p.y, 62, 'And again!', E.c, 1);
+        else useNote(`${m.nm}, again`, E.c);
+        ringFx(x, y, big ? 90 : 46, E.c);
+        burst(x, y, 12, [E.c, '#fff'], big ? 26 : 12, big ? 170 : 100, { g: -20, gl: 1 });
+        if (big) {
+          flash(0.4, E.c);
+          shake(7);
+          Snd.play('bell');
+        }
+        out = h.t + 0.1 + (m.k === 'beam' ? m.dur : 0);
+        if (m.heal) heal(p, p.max * m.heal * k);
+        switch (m.k) {
+          case 'buff':
+            // it goes back into the one it came from
+            if (p.buff && p.buff.armor === (m.armor || 0)) p.buff.t += (m.dur || 0) * k;
+            if (m.haste) p.hasteT = (p.hasteT || 0) + m.dur * k;
+            if (m.might) p.mightT = (p.mightT || 0) + m.dur * k;
+            VFX.streaks(x, y, 16, angTo(q, p), 10, 200, [E.c, '#fff'], 1.6, 0.3);
+            ringFx(p.x, p.y, 34, E.c);
+            break;
+          case 'form':
+            if (p.formT > 0) {
+              p.formT += m.dur * k;
+              p.mightT = (p.mightT || 0) + m.dur * k;
+              puff(p.x, p.y, E.c);
+            }
+            break;
+          case 'timestop':
+            R.hush = Math.max(R.hush, 0) + m.dur * k;
+            ringFx(x, y, 260, E.c);
+            break;
+          case 'ally':
+            q.atk = p.atk * k;
+            fireMove(q, Object.assign({}, M, { n: Math.ceil(m.n * k) }));
+            break;
+          case 'orbit':
+            fireMove(p, Object.assign({}, M, { rg: m.rg * 1.7 }));
+            break;
+          case 'leap': {
+            const c = freeSpot(R.z, v ? v.x : x + Math.cos(q.aim) * m.rg * 0.6, v ? v.y : y + Math.sin(q.aim) * m.rg * 0.5);
+            q.lp = { x1: c.x, y1: c.y, d: 0.62 };
+            out = 1e9;
+            break;
+          }
+          case 'charge':
+            out = 1e9;
+            Snd.play('dash');
+            break;
+          default:
+            fireMove(q, M);
+        }
+        return true;
+      }
+      const u = h.t - go;
+      if (q.lp) {
+        const L = q.lp,
+          w = Math.min(1, u / L.d);
+        q.x = lerp(x, L.x1, w);
+        q.y = lerp(y, L.y1, w);
+        q.z = Math.sin(w * Math.PI) * 74;
+        if (w >= 1) {
+          q.z = 0;
+          q.lp = null;
+          out = h.t + 0.1;
+          const r = M.rad || 50,
+            n = strikeArea(q, M, q.x, q.y, r);
+          if (n) onPlayerHit(M, n);
+          quake(q.x, q.y, r, E.c, 7);
+          burst(q.x, q.y, 0, [VFX.grit(q.x, q.y), E.c], 20, 170);
+          Snd.play('big');
+        }
+      } else if (m.k === 'charge' && out > 1e8) {
+        const hit = moveIn(R.z, q, Math.cos(q.aim) * m.sp * dt, Math.sin(q.aim) * m.sp * 0.85 * dt, q.mode);
+        inShape(q, { k: 'circle', rg: q.rad + 8 }, q.x, q.y, 0, v => {
+          if (q.hits.has(v)) return;
+          q.hits.add(v);
+          if (strike(q, v, M)) onPlayerHit(M, 1);
+        });
+        if (often(26, dt)) part(q.x, q.y, rnd.r(0, 14), { k: 1, vx: -Math.cos(q.aim) * 90, vy: -Math.sin(q.aim) * 70, c: E.c, l: 0.3, s: 1.6, gl: 1 });
+        if (m.trail && (q.trl = (q.trl || 0) + dt) > 0.07) {
+          q.trl = 0;
+          R.haz.push({ k: 'zone', own: q, m: Object.assign({}, M, { k: 'zone', d: 0.25 * k, kb: 0, big: 0 }), x: q.x, y: q.y, t: 0, dur: 1.8, rad: 12, el: E, tick: 0.3, arm: 0.15 });
+        }
+        if (hit || u >= m.dur) out = h.t + 0.05;
+      }
+      h.x = q.x;
+      h.y = q.y;
+      if (h.t < out + 0.26) return true;
+      dropShade(s);
+      return false;
+    },
+    draw(g, X, Y, u, h) {
+      // one step to the side, and there are two of them
+      const w = go ? 0 : 1 - smooth(clamp((h.t - 0.07) / 0.2, 0, 1));
+      putShade(g, s, X + from[0] * w, Y + from[1] * w - q.z, go ? 0.92 * clamp(1 - (h.t - out) / 0.26, 0, 1) : 0.78 + 0.16 * Math.sin(h.t * 30));
+    },
+  });
+}
+/** Powers leave something of the shard on whoever they strike. */
+function brandOn(v, c) {
+  v.fx.brand = 6;
+  v.brC = c;
+}
+function branded(p, v, m) {
+  if (m.pw === 1 && m.d && !v.dead && kn(p, 'shard.b1')) brandOn(v, m.el);
+}
+const BRAND = {}; // the bursts, one for every kind of shard
+/** Something heavy has found the brand. */
+function setOff(p, v) {
+  const k = v.brC in EL ? v.brC : 'light',
+    E = EL[k],
+    B = BRAND[k] || (BRAND[k] = { an: 'bl1', k: 'circle', d: 1.3, rg: 46, kb: 170, po: 1.3, big: 1, pw: 2, el: k, hk: 'blunt' });
+  v.fx.brand = 0;
+  v.brN = R.t + 2.5;
+  soon(p, 0.13, () => {
+    const { x, y } = v,
+      n = strikeArea(p, B, x, y, B.rg);
+    if (n) onPlayerHit(B, n);
+    VFX.add({ k: 'pop', x, y, z: 14, r: 46, dur: 0.24, c: E.c });
+    ringFx(x, y, B.rg + 10, E.c);
+    burst(x, y, 14, [E.c, E.c2 || '#fff', '#fff'], 26, 190, { gl: 1 });
+    for (let i = 0; i < 4; i++) VFX.add({ k: 'cut', x, y, z: 14, a: i * 0.79 + 0.3, r: 44, w: 2.6, dur: 0.2, c: i % 2 ? '#fff' : E.c });
+    Snd.play(E.s);
+    shake(4);
+    if (!kn(p, 'shard.b2')) return;
+    // and on to the next people along
+    for (const w of foesIn({ team: p.team, kind: p.kind, x, y, rad: 0 }, B.rg + 26)) {
+      if (w === v || w.dead || w.brN > R.t) continue;
+      brandOn(w, k);
+      R.haz.push({ k: 'bolt', x, y: y - 14, x1: w.x, y1: w.y - 14, t: 0, dur: 0.24, el: E });
+    }
+  });
+}
+/** What it looks like while it waits: a small shard of whatever it was, on the chest. */
+function drawBrand(g, x, c, sc, e, now) {
+  const E = EL[e.brC] || EL.light,
+    u = e.fx.brand,
+    a = u < 1.2 ? 0.35 + 0.6 * Math.abs(Math.sin(now * 13)) : 1,
+    r = (3.7 + Math.sin(now * 6) * 0.4) * sc,
+    gem = (k, col) => {
+      g.fillStyle = col;
+      g.beginPath();
+      g.moveTo(x, c - r * 1.3 * k);
+      g.lineTo(x + r * 0.85 * k, c);
+      g.lineTo(x, c + r * 1.3 * k);
+      g.lineTo(x - r * 0.85 * k, c);
+      g.closePath();
+      g.fill();
+    };
+  g.globalAlpha = a * 0.34;
+  g.fillStyle = E.c;
+  g.beginPath();
+  g.arc(x, c, r * 1.9, 0, TAU);
+  g.fill();
+  g.globalAlpha = a;
+  gem(1.4, '#17121f');
+  gem(1, E.c);
+  gem(0.48, '#fff');
+  g.globalAlpha = 1;
+}
+/** The technique that is worth pressing again at this very moment: 's1', 's2', 's3' or nothing. */
+function pressAgain() {
+  const p = R.p;
+  if (!p || !artsOn() || R.sail) return '';
+  if (p.art && p.art.again) return p.art.again;
+  const q = p.plate;
+  return q && q.early && q.st === 0 && kn(p, 'anchor.c2') && foesIn({ team: p.team, kind: p.kind, x: q.x, y: q.y, rad: 0 }, 70).length ? 's3' : '';
+}
+
+/* ---------- the breaths ---------- */
+/** What the body does with each of them. The first two have worked before it moves; the shout comes with the mouth. */
+const BREATHE = {
+  still: { an: 'brStill', k: 'do', d: 0, kb: 0, w: 0.13, r: 0.36, fn: () => {} },
+  iron: { an: 'brIron', k: 'do', d: 0, kb: 0, w: 0.13, r: 0.34, fn: e => (VFX.dust(e.x, e.y, 7, 80), Snd.play('stone'), shake(2)) },
+  loud: { an: 'brLoud', k: 'do', d: 0, kb: 0, w: 0.22, r: 0.42, fn: e => loudBreath(e) },
+};
+/** Is the breath on the button one that costs nothing just now? */
+const breathFree = () => !!R.p && R.p.brT > R.t && !!R.p.brS && kn(R.p, 'breath.u') && !R.p.brS.has(G.breath);
+/** One breath makes room for the next: for a while every other one is free, once, and the button offers it. */
+function breathed(p, k, paid) {
+  if (!kn(p, 'breath.u')) return;
+  if (paid || !p.brS) {
+    p.brT = R.t + 8;
+    p.brS = new Set([k]);
+    p.brHome = k;
+  } else p.brS.add(k);
+  const n = Object.keys(G.breaths).find(b => !p.brS.has(b));
+  if (n) G.breath = n;
+  else breathHome(p);
+  UI.hud(1);
+}
+/** Back to the breath this began with. */
+function breathHome(p) {
+  if (G.breaths[p.brHome]) G.breath = p.brHome;
+  p.brHome = null;
+  p.brT = 0;
+  UI.hud(1);
+}
+/** A finisher gives back a third of the gauge. */
+function deepLungs(p) {
+  if (!kn(p, 'breath.r')) return;
+  p.br = Math.min(TUNE.breathMax, (p.br || 0) + TUNE.breathMax / 3);
+  num(p.x, p.y, 58, 'And breathe', '#c9f3ff');
+}
+/** Who was struck while the world stood still, and what they are still owed for it. */
+const owed = new Map();
+function owe(v, d) {
+  const q = owed.get(v) || { d: 0, n: 0 };
+  q.d += d / 2;
+  q.n++;
+  owed.set(v, q);
+}
+/** The world goes on, and every cut that was made in the meantime opens a second time. */
+function movesAgain() {
+  const p = R.p,
+    L = [...owed];
+  owed.clear();
+  if (!L.length || R.cine || p.dead) return;
+  let any = 0;
+  L.forEach(([v, q], i) => {
+    if (v.dead || v.gone || !R.ents.includes(v)) return;
+    any = 1;
+    const n = Math.min(q.n, 6),
+      B = Object.assign({}, elWep(MV.skAgain), { d: q.d / n / p.atk });
+    for (let j = 0; j < n; j++)
+      soon(p, 0.08 + j * 0.075 + i * 0.03, () => {
+        if (v.dead || v.gone || !strike(p, v, j < n - 1 ? B : Object.assign({}, B, { big: 1, ns: 0, kb: 90 }), v.x, v.y)) return;
+        onPlayerHit(B, 1);
+        const a = 0.5 + j * 1.9;
+        VFX.add({ k: 'cut', x: v.x, y: v.y + 1, z: v.z + 16, a, r: 40, w: 2.6, dur: 0.2, c: '#c9f3ff' });
+      });
+  });
+  if (!any) return;
+  flash(0.22, '#c9f3ff');
+  ringFx(p.x, p.y, 210, '#c9f3ff');
+  num(p.x, p.y, 60, 'And now', '#c9f3ff', 1);
+  Snd.play('ting');
+  Snd.play('glass');
+}
+/** Iron rings when it is struck, and with some people everybody feels it. */
+function ironRing(p) {
+  if (!kn(p, 'breath.b1') || p.irT > R.t) return;
+  p.irT = R.t + 0.24;
+  soon(p, 0.01, () => {
+    groundRing(p, MV.skIron, p.x, p.y, 'metal');
+    VFX.add({ k: 'ring', x: p.x, y: p.y, z: 14, r: 34, dur: 0.2, c: '#fff' });
+    Snd.play('gong');
+  });
+}
+/** Loud Breath, once or twice. */
+function loudBreath(p) {
+  const adv = (G.mast.breath | 0) >= 5;
+  shoutOut(p, 150, adv);
+  if (kn(p, 'breath.c1')) soon(p, 0.5, () => shoutOut(p, 225, adv));
+}
+function shoutOut(p, r, adv) {
+  const cut = kn(p, 'breath.c2');
+  Snd.play('roar');
+  shake(10);
+  for (let i = 1; i < 5; i++) ringFx(p.x, p.y, i * r * 0.24, i % 2 ? '#ffd0d0' : '#fff');
+  flash(0.3);
+  R.impact = 0.06;
+  if (cut)
+    R.haz = R.haz.filter(h => {
+      if (h.k !== 'shot' || h.own.team === p.team || hypot(h.x - p.x, h.y - p.y) > r) return true;
+      VFX.streaks(h.x, h.y, h.z, angTo(p, h), 6, 170, [h.el.c, '#fff'], 1.4, 0.24);
+      return false;
+    });
+  for (const v of R.ents) {
+    if (!hostile(p, v) || dist(p, v) >= r || v.kind === 'thing') continue;
+    if (v.kind === 'boss') {
+      if (cut) cutOff(v);
+      addPoise(v, v.poMax * (adv ? 0.4 : 0.15), p);
+    } else if (v.lvl < G.lvl - 3) die(v, p, MV.bl1);
+    else {
+      addFx(v, 'stun', 2.4);
+      setStagger(v, 2.4);
+    }
+  }
+}
+/** Whatever a captain was in the middle of, they have forgotten it. (A teacher's own lesson is not to be shouted down.) */
+function cutOff(v) {
+  if (v.st !== 'atk' || (v.mv && v.mv.hard && v.B && v.B.master)) return;
+  v.st = 'hurt';
+  v.hurtN = 1;
+  v.hurtT = 0.8;
+  v.t = 0;
+  v.mv = v.str = v.after = null;
+  v.hold = v.autoParry = 0;
+  num(v.x, v.y, 60, 'Interrupted!', '#ffe08a', 1);
+  Snd.play('clang');
+}
+Object.assign(ANIM, {
+  /* in through the nose, two fingers before the lips, and out along the back of the hand */
+  brStill: at4([
+    [1, { r: [-0.6, 0, 0.8], t: [-8, 0, 0], h: [0, -8], R: [18, 22, 0.58], L: [-20, -52, 0.8], W: [60, 60], g: 0, a: [-2, 2.2, 0, 6], b: [2, -2.2, 0, 0], ex: 3 }],
+    [2, { r: [0.4, 0, -2.2], t: [8, 0, 10], h: [0, 10], R: [54, -8, 1], L: [-46, -40, 0.8], W: [64, -6], g: 0, a: [-3, 2.6, 0, 8], b: [3, -2.6, 0, 0], ex: 3 }],
+    [2.6, { r: [0.4, 0, -2.6], t: [9, 0, 12], h: [0, 12], R: [66, -16, 1], L: [-50, -42, 0.8], W: [74, -12], g: 0, a: [-3, 2.6, 0, 8], b: [3, -2.6, 0, 0], ex: 3 }],
+    [3, { r: [0.2, 0, -1.8], t: [6, 0, 8], h: [0, 4], R: [60, -30, 0.9], L: [-46, -40, 0.8], W: [60, -20], g: 0, a: [-3, 2.6, 0, 6], b: [3, -2.6, 0, 0] }],
+  ]),
+  /* arms crossed in front of the chest, then both fists down to the hips and both feet through the floor */
+  brIron: at4([
+    [1, { r: [-0.4, 0, 1], t: [6, 0, 0], h: [0, 12], R: [-26, 24, 0.6], L: [26, 24, 0.6], W: [30, 80], g: 0, a: [-0.6, 2, 4, 0], b: [1, -2.2, 0, 0], ex: 3 }],
+    [2, { r: [0, 0, -4], t: [-4, 0, 0], h: [0, 2], R: [74, -58, 0.62], L: [-74, -58, 0.62], W: [30, 24], g: 0, a: [-1.6, 4.8, 0, 0], b: [1.6, -4.8, 0, 0], ex: 1 }],
+    [2.7, { r: [0, 0, -4.4], t: [-6, 0, 0], h: [0, 0], R: [78, -60, 0.6], L: [-78, -60, 0.6], W: [32, 28], g: 0, a: [-1.6, 4.8, 0, 0], b: [1.6, -4.8, 0, 0], ex: 1 }],
+    [3, { r: [0, 0, -3], t: [0, 0, 0], h: [0, 2], R: [66, -46, 0.7], L: [-66, -46, 0.7], W: [34, 10], g: 0, a: [-2, 4, 0, 0], b: [2, -4, 0, 0] }],
+  ]),
+  /* everything in, all the way back, and out over the whole island */
+  brLoud: at4([
+    [0.9, { r: [-1.4, 0, 0.6], t: [-26, 0, 0], h: [0, -14], R: [112, 0, 0.8], L: [-112, 0, 0.8], W: [120, 20], g: 0, a: [-3.4, 2.4, 0, 8], b: [2.6, -2.2, 0, 0], ex: 3 }],
+    [1, { r: [-1.6, 0, 0.8], t: [-28, 0, 0], h: [0, -16], R: [116, 4, 0.8], L: [-116, 4, 0.8], W: [122, 24], g: 0, a: [-3.4, 2.4, 0, 8], b: [2.6, -2.2, 0, 0], ex: 3 }],
+    [2, { r: [2.2, 0, -3.4], t: [34, 0, 0], h: [0, -30], R: [146, -24, 1], L: [-146, -24, 1], W: [150, -20], g: 0, a: [-4.2, 3, 0, 28], b: [4.4, -2.8, 0, 0], ex: 1 }],
+    [2.75, { r: [2.6, 0, -3.8], t: [38, 0, 0], h: [0, -32], R: [150, -20, 1], L: [-150, -20, 1], W: [152, -16], g: 0, a: [-4.2, 3, 0, 30], b: [4.4, -2.8, 0, 0], ex: 1 }],
+    [3, { r: [0.8, 0, -2], t: [16, 0, 0], h: [0, -10], R: [100, -46, 0.9], L: [-100, -46, 0.9], W: [104, -36], g: 0, a: [-3.4, 2.6, 0, 10], b: [3.4, -2.6, 0, 0] }],
+  ]),
+});
+/** The two halves of the sea stand there a moment longer than water should. Then they remember. */
+function* seaShuts(e, m, o, B) {
+  const { walls, x0, y0, ca, sa, t1, N, GAP } = o,
+    F = foesIn({ team: e.team, kind: e.kind, x: x0 + ca * 150, y: y0 + sa * 150, rad: 0 }, 260),
+    at = v => ((v.x - x0) * ca + ((v.y - y0) * sa) / 0.7225),
+    off = v => -(v.x - x0) * (sa / 0.85) + ((v.y - y0) * ca) / 0.8;
+  for (const q of walls) {
+    q.x0 = q.x;
+    q.y0 = q.y;
+    const d = 20 + ((q.id / 2) | 0) * GAP,
+      w = (q.id % 2 ? 1 : -1) * 5;
+    q.x1 = x0 + ca * d - (sa / 0.85) * w;
+    q.y1 = y0 + sa * d + ca * w * 0.8;
+    q.lean0 = q.lean;
+    q.hi0 = q.hi;
+  }
+  yield* passing(0.55, (u, dt) => {
+    for (const q of walls) {
+      q.up = clamp((R.t - t1 - q.dl) / 0.14, 0, 1) * (1 + 0.06 * Math.sin(R.t * 14 + q.id));
+      q.hi = lerp(q.hi0, Math.max(q.hi0, 34), u);
+    }
+    if (often(80, dt)) {
+      const q = rnd.pick(walls);
+      part(q.x + rnd.r(-14, 14), q.y, q.hi * q.up, { vx: rnd.r(-20, 20), vz: rnd.r(20, 90), g: 260, c: rnd() < 0.5 ? '#f4fffb' : '#8fe0dc', l: 0.6, s: rnd.r(1.2, 2.4) });
+    }
+  });
+  Snd.play('water');
+  shake(4);
+  yield* passing(0.2, (u, dt) => {
+    const k = u * u;
+    for (const q of walls) {
+      q.x = lerp(q.x0, q.x1, k);
+      q.y = lerp(q.y0, q.y1, k);
+      q.up = 1 + 0.3 * u;
+      q.lean = q.lean0 * (1 - 2 * u);
+    }
+    // it takes back what it was made to give up
+    for (const v of F) {
+      const w = off(v);
+      if (v.dead || v.gone || !hookable(v) || at(v) < -20 || at(v) > N * GAP + 40 || Math.abs(w) > 150) continue;
+      const s = Math.min(1, dt * 11);
+      moveIn(R.z, v, (sa / 0.85) * w * s, -ca * w * 0.8 * s, 'swim');
+    }
+  });
+  R.impact = 0.11;
+  flash(0.5, '#eafff8');
+  hitstop(0.08);
+  let any = 0;
+  for (const v of foesIn(e, 340)) {
+    const u = at(v),
+      w = off(v);
+    if (u > -14 && u < N * GAP + 24 && Math.abs(w) < 66 + v.rad && strike(e, v, B, v.x - ca * 8, v.y - sa * 8)) any++;
+  }
+  if (any) onPlayerHit(B, any);
+  for (let i = 0; i < N; i++) {
+    const x = x0 + ca * (18 + i * GAP),
+      y = y0 + sa * (18 + i * GAP);
+    breakProps(x, y, 30);
+    VFX.splash(x, y, 4);
+    for (let j = 0; j < 4; j++) part(x + rnd.r(-16, 16), y + rnd.r(-6, 6), rnd.r(10, 50), { vx: rnd.r(-80, 80), vy: rnd.r(-30, 30), vz: rnd.r(90, 240), g: 380, c: rnd() < 0.5 ? '#f4fffb' : '#8fe0dc', l: 0.8, s: rnd.r(1.6, 3.2) });
+  }
+  VFX.add({ k: 'cut', x: x0 + ca * 150, y: y0 + sa * 150, z: 6, a: Math.atan2(sa, ca), r: 310, w: 13, dur: 0.44, c: '#dffcf4' });
+  for (let i = 1; i < 4; i++) ringFx(x0 + ca * 150, y0 + sa * 150, i * 52, i % 2 ? '#fff' : m.c);
+  kick(Math.PI / 2, 12);
+  shake(12);
+  Snd.play('big');
+  Snd.play('crash');
+  Snd.play('splash');
+  e.art.soft = 1;
+  yield* passing(0.42, u => {
+    for (const q of walls) q.up = 1.3 * (1 - u) ** 1.5;
+  });
+}
+/** There are two of them, and they are never far apart. */
+function* itsSister(e, m, s, o, B) {
+  const { air, deep, W, ringUp, cc, SC, S } = o,
+    F = foesIn({ team: e.team, kind: e.kind, x: s.x, y: s.y, rad: 0 }, 260);
+  let b = null,
+    bn = 0;
+  for (const v of F) {
+    // where it will meet the most people, and a captain counts for several
+    const n = F.filter(q => dist(q, v) < 90).length + (v.kind === 'boss' ? 3 : 0);
+    if (n > bn) {
+      bn = n;
+      b = v;
+    }
+  }
+  const q = b ? freeSpot(R.z, b.x, b.y) : s,
+    H = { h: 620, st: 0, jolt: 0, a: 0 },
+    big = mkThing({
+      what: 'bower', x: q.x, y: q.y, rad: 0, ours: false, hp: 1e9, inv: 1e9,
+      draw(g, X, Y) {
+        const k = clamp(1 - H.h / 620, 0, 1),
+          j = H.jolt * Math.sin(R.t * 60) * 1.6,
+          y = Y - H.h,
+          rx = X + j - W[0] * ringUp;
+        if (H.a > 0) {
+          g.fillStyle = `rgba(10,8,26,${(0.16 + 0.34 * k) * H.a})`;
+          g.beginPath();
+          g.ellipse(X, Y, 26 + 40 * k, 12 + 20 * k, 0, 0, TAU);
+          g.fill();
+        }
+        if (H.h > 600) return;
+        if (y - ringUp > -40) drawChain(g, rx, y - ringUp + 4 * SC * 0.2 + (H.st === 1 ? 13 : 0), rx + 3, -30, cc, { sc: SC * 0.8 });
+        PUP.put(g, H.st === 1 ? deep : air, X + j, y);
+      },
+    });
+  try {
+    S.on = 0;
+    R.focus = { x: (e.x + q.x * 2) / 3, y: (e.y + q.y * 2) / 3 - 26, art: 1 };
+    R.zoomT = 0.72;
+    Snd.play('whistle');
+    play(e, 'artTug', 0.13, 0.3);
+    yield* passing(0.24, u => (H.a = u));
+    yield* passing(0.22, u => (H.h = 600 * (1 - u ** 2.2)));
+    H.h = 0;
+    H.st = 1;
+    H.jolt = 1;
+    R.impact = 0.11;
+    R.impA = null;
+    flash(0.6, '#dfe9ff');
+    shake(16);
+    kick(Math.PI / 2, 14);
+    hitstop(0.12);
+    for (const n of ['iron', 'cannon', 'big', 'gong']) Snd.play(n);
+    artHit(e, B, null, q.x, q.y);
+    for (let i = 1; i < 5; i++) ringFx(q.x, q.y, i * 38, i % 2 ? '#fff' : m.c);
+    quake(q.x, q.y, 74, m.c, 12);
+    for (let i = 0; i < 9; i++) {
+      const w = (i / 9) * TAU;
+      VFX.dust(q.x + Math.cos(w) * 52, q.y + Math.sin(w) * 38, 4, 170);
+      teeth(q.x + Math.cos(w) * 66, q.y + Math.sin(w) * 44, 10, 0.8);
+    }
+    clang(q.x, q.y, 26);
+    breakProps(q.x, q.y, 110);
+    e.art.soft = 1;
+    yield* passing(0.4, u => (H.jolt = 1 - u));
+    H.st = 2;
+    Snd.play('cable');
+    VFX.dust(q.x, q.y, 12, 150);
+    R.zoomT = 0.9;
+    yield* passing(0.34, u => {
+      H.h = 620 * u * u;
+      H.a = 1 - u;
+    });
+  } finally {
+    big.gone = true;
+  }
+}
+/** The other gates of the harbour: they stand up on the far side of everybody, and they shut this way. */
+function* farGates(e, m, o, B) {
+  const { w, N, GAP, H, ca, sa, S } = o,
+    slot = PUP.mkSlot(),
+    open = -0.95 * ca * ca * (ca < 0 ? -1 : 1),
+    T_ = { tilt: 0, sig: -1 },
+    row = [];
+  const face = () => {
+    if (T_.sig !== T_.tilt) FIG.giant(slot, w, Math.atan2(-sa, -ca) + open * (1 - T_.tilt / 90), (T_.sig = T_.tilt));
+    return slot;
+  };
+  for (let i = 0; i < N; i++) {
+    const q = (i - (N - 1) / 2) * GAP;
+    row.push(
+      mkThing({
+        what: 'gate', x: o.x - sa * q, y: o.y + ca * q * 0.8, rad: 0, ours: false, hp: 1e9, inv: 1e9, up: 0, dl: Math.abs(q) / 420,
+        draw(g, X, Y, t) {
+          if (t.up <= 0) return;
+          const k = t.up < 1 ? 1 - (1 - t.up) ** 3 * Math.cos(t.up * 5) : 1,
+            hid = (1 - Math.min(1, k)) * H;
+          g.globalAlpha = 1 - S.gone;
+          g.fillStyle = 'rgba(16,12,34,.34)';
+          g.beginPath();
+          g.ellipse(X - ca * T_.tilt * 0.26, Y - sa * T_.tilt * 0.12, 13 + Math.abs(sa) * 11 + T_.tilt * 0.1, 7 + Math.abs(ca) * 4, 0, 0, TAU);
+          g.fill();
+          PUP.put(g, face(), X, Y + hid, 1, hid + 0.01);
+          g.globalAlpha = 1;
+        },
+      }),
+    );
+  }
+  try {
+    R.focus = { x: o.x - ca * 52, y: o.y - sa * 44, art: 1 };
+    for (const q of row) {
+      VFX.decal(q.x, q.y, 15);
+      VFX.dust(q.x, q.y, 6, 70);
+    }
+    Snd.play('stone');
+    Snd.play('gong');
+    shake(6);
+    yield* passing(0.34, (u, dt) => {
+      for (const q of row) q.up = clamp((u * 0.34 - q.dl * 0.7) / 0.2, 0, 1);
+      if (often(40, dt)) {
+        const q = rnd.pick(row);
+        part(q.x + rnd.r(-14, 14), q.y + 2, 2, { vx: rnd.r(-40, 40), vz: rnd.r(60, 150), g: 380, c: rnd.pick(['#8a7a6a', '#c9b89a', '#5f5348']), l: 0.5, s: rnd.r(1.5, 3) });
+      }
+    });
+    for (const q of row) q.up = 1;
+    yield 0.1;
+    Snd.play('charged');
+    yield* passing(0.18, u => (T_.tilt = Math.round(90 * u * u)));
+    T_.tilt = 90;
+    R.impact = 0.1;
+    let any = 0;
+    for (const v of foesIn(e, 420)) {
+      const dx = v.x - o.x,
+        dy = (v.y - o.y) / 0.85,
+        s = dx * ca + dy * sa,
+        d = Math.abs(-dx * sa + dy * ca);
+      if (d < (N * GAP) / 2 + 16 && s > -78 && s < 30 && strike(e, v, B, v.x + ca * 30, v.y + sa * 24)) any++;
+    }
+    if (any) onPlayerHit(B, any);
+    for (const q of row) {
+      breakProps(q.x - ca * 24, q.y - sa * 20, 26);
+      VFX.dust(q.x - ca * 30, q.y - sa * 24, 8, 130);
+    }
+    quake(o.x - ca * 24, o.y - sa * 20, 60, m.c, 14);
+    for (let i = 1; i < 4; i++) ringFx(o.x - ca * 24, o.y - sa * 20, i * 46, i % 2 ? '#fff' : m.c);
+    flash(0.45, '#fff3d6');
+    kick(Math.PI / 2, 12);
+    shake(12);
+    Snd.play('big');
+    Snd.play('crash');
+    Snd.play('gong');
+  } finally {
+    // they go together with the first ones
+    for (const q of row)
+      q.step = () => {
+        if (S.gone >= 1 || !e.art) {
+          q.gone = true;
+          if (q === row[0]) PUP.drop(slot);
+        }
+      };
+  }
+}
+/** Ground that burns for a while: the flames stand on it one behind the other, and light the night. */
+function burnGround(e, m, x, y, r, s) {
+  R.haz.push({ k: 'zone', own: e, m, x, y, t: 0, dur: s, rad: r, el: EL.kiln, tick: 0.35, arm: 0.15 });
+  Snd.play('fire');
+  for (let i = 0; i < 11; i++) {
+    const w = i * 2.39996,
+      q = r * 0.92 * Math.sqrt((i + 0.4) / 11),
+      h = 11 + ((i * 7) % 5) * 2.2,
+      f = 0.8 + (i % 4) * 0.13,
+      t0 = R.t + i * 0.02;
+    mkThing({
+      what: 'blaze', x: x + Math.cos(w) * q, y: y + Math.sin(w) * q * 0.8, rad: 0, hp: 1e9, inv: 1e9, noShade: 1, glow: i % 3 ? 0 : 46, glowA: 0.5,
+      step(o) {
+        if (R.t - t0 > s + 0.1) o.gone = true;
+      },
+      draw(g, X, Y) {
+        const t = R.t - t0,
+          k = clamp(t * 7, 0, 1) * clamp((s - t) * 2.2, 0, 1);
+        if (k <= 0) return;
+        for (const [c, a, b] of [['#c8371f', 1, 1], ['#ff8a2e', 0.72, 0.76], ['#ffe08a', 0.4, 0.46]]) {
+          const H = h * k * b * (0.86 + 0.2 * Math.sin(t * 13 * f + i)),
+            W = h * 0.34 * a * k,
+            sw = Math.sin(t * 9 * f + i * 1.7) * 2.6 * b;
+          g.fillStyle = c;
+          g.beginPath();
+          g.moveTo(X - W, Y - W * 0.5);
+          g.quadraticCurveTo(X - W * 1.1, Y - H * 0.5, X + sw, Y - H);
+          g.quadraticCurveTo(X + W * 1.3 + sw * 0.3, Y - H * 0.42, X + W, Y - W * 0.5);
+          g.quadraticCurveTo(X, Y + W * 0.5, X - W, Y - W * 0.5);
+          g.fill();
+        }
+      },
+    });
+  }
+}
+/** Something goes up where it stands. */
+function boom(e, B, x, y, c) {
+  artHit(e, B, null, x, y);
+  flash(0.22, '#ffcf8a');
+  shake(7);
+  kick(Math.atan2(y - e.y, x - e.x), 5);
+  Snd.play('cannon');
+  VFX.add({ k: 'pop', x, y, z: 11, r: B.rg * 1.15, dur: 0.24, c: '#fff' });
+  ringFx(x, y, B.rg * 1.2, c);
+  VFX.decal(x, y, B.rg * 0.6, 'scorch');
+  for (let i = 0; i < 16; i++) {
+    const q = rnd() * TAU,
+      v = rnd.r(60, 210);
+    part(x, y, 10, i % 3 ? { k: 3, vx: Math.cos(q) * v, vy: Math.sin(q) * v * 0.7, vz: rnd.r(40, 180), g: 260, c: rnd.pick(['#ffb347', '#ff7b2e', '#ffe08a']), l: rnd.r(0.25, 0.6), s: rnd.r(1.5, 3), gl: 1 } : { k: 2, vx: Math.cos(q) * 24, vy: Math.sin(q) * 14, vz: rnd.r(20, 46), c: rnd() < 0.5 ? '#6b6474' : '#8a8494', l: rnd.r(0.5, 1), s: rnd.r(4, 8), dr: 1 });
+  }
+}
+/** Knuckles down, and the wrist goes up out of the picture. */
+const handArt = col =>
+  pic('bighand' + col, 104, 132, 8, b => {
+    const dk = css(shade(col, -0.34)),
+      md = css(shade(col, -0.14)),
+      hi = css(mixC(col, '#ffffff', 0.5)),
+      ink = '#3a1a2a';
+    b.path(md, 'M-17 -132 L17 -132 L15 -66 L-15 -66 Z').path(hi, 'M-14 -132 L-7 -132 L-7 -84 L-12 -84 Z');
+    // the back of the hand
+    b.path(dk, 'M-16 -72 C-32 -62 -37 -46 -37 -22 L37 -22 C37 -46 32 -62 16 -72 Z');
+    b.path(col, 'M-14 -72 C-29 -62 -34 -46 -34 -22 L30 -22 C30 -46 27 -60 14 -72 Z');
+    b.path(hi, 'M-14 -68 C-25 -60 -30 -46 -30 -32 L-24 -32 C-23 -46 -18 -58 -8 -68 Z');
+    // the cuff
+    b.path('#7d2f3c', 'M-22 -90 L22 -90 L19 -72 L-19 -72 Z').path('#c0504a', 'M-19 -89 L14 -89 L12 -74 L-17 -74 Z').path('#f0c86a', 'M-23 -93 L23 -93 L23 -88 L-23 -88 Z');
+    // four fingers, folded away underneath
+    for (let i = 0; i < 4; i++) {
+      const x = -27.5 + i * 18.3,
+        y = -15 + (i === 1 ? 2 : i === 3 ? -3 : 0);
+      b.disc(x, y, 10.4, ink, 16.5).disc(x, y, 9.4, dk, 15.4).disc(x - 0.8, y - 1.4, 8.4, col, 13.4).disc(x - 2.6, y - 6, 4, hi, 5.2);
+    }
+    for (let i = 0; i < 3; i++) b.line(ink, 1.6, -18.4 + i * 18.3, -46, -18.4 + i * 18.3, -20);
+    // and the thumb, along the side
+    b.path(ink, 'M-37 -56 C-52 -48 -52 -22 -42 -12 C-34 -8 -30 -18 -33 -28 Z').path(col, 'M-38 -53 C-49 -46 -49 -24 -41 -15 C-36 -12 -33 -19 -35.5 -28 Z').path(hi, 'M-41 -46 C-47 -40 -47 -30 -44 -24 C-42 -30 -42 -38 -38 -45 Z');
+  });
+/** Twelve were counted. The one after that is for the strongest who is left, and for whoever is as good as down. */
+function* thirteenth(e, m, L, B) {
+  const v = L.slice().sort((p, q) => q.hp - p.hp)[0];
+  if (!v) return;
+  const weak = w => w.hp < w.max * (w.kind === 'boss' ? 0.08 : 0.25);
+  yield 0.24;
+  num(e.x, e.y, 48, 'Thirteen', m.c, 1);
+  Snd.play('reload');
+  e.aim = angTo(e, v);
+  e.f = Math.cos(e.aim) >= -0.02 ? 1 : -1;
+  play(e, 'artPaceF', 0.42, 0.5);
+  R.focus = { x: lerp(e.x, v.x, 0.62), y: lerp(e.y, v.y, 0.62), art: 1 };
+  R.zoomT = 1.35;
+  const mark = VFX.add({
+    k: 'do', x: v.x, y: v.y, z: 16, dur: 2,
+    draw(g, X, Y, u, o) {
+      const p = clamp(o.t / 0.4, 0, 1),
+        r = lerp(54, 11, p * (2 - p));
+      o.x = v.x;
+      o.y = v.y;
+      g.globalAlpha = p;
+      for (const [c, w] of [['#1b1330', 4], ['#ff5a3c', 2]]) {
+        g.strokeStyle = c;
+        g.lineWidth = w;
+        g.beginPath();
+        g.arc(X, Y, r, 0, TAU);
+        for (let j = 0; j < 4; j++) {
+          const b = (j * TAU) / 4 + p * 0.8;
+          g.moveTo(X + Math.cos(b) * r * 0.5, Y + Math.sin(b) * r * 0.5);
+          g.lineTo(X + Math.cos(b) * r * 1.6, Y + Math.sin(b) * r * 1.6);
+        }
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+    },
+  });
+  yield* land(e);
+  yield 0.03;
+  mark.dur = 0;
+  R.impact = 0.1;
+  R.zoomT = 1.1;
+  for (const w of L) {
+    if (w.dead || w.gone || (w !== v && !weak(w))) continue;
+    const q = angTo(e, w);
+    muzzle(e, B, q);
+    tracer(e.x + Math.cos(q) * 18, e.y + Math.sin(q) * 14, 18, w.x, w.y, w.z + 15, '#ff8a4c', w === v ? 7 : 4, 0.34);
+    if (weak(w)) w.hp = Math.min(w.hp, 1);
+    w.inv = 0;
+    const r = strike(e, w, B, e.x, e.y, true);
+    if (r && r !== 'reflect' && e.kind === 'player') onPlayerHit(B, 1);
+    if (w === v && w.kind === 'boss' && !w.dead) addPoise(w, w.poMax * 0.5, e);
+  }
+  flash(0.4, '#fff3d0');
+  shake(9);
+  kick(e.aim, 10);
+  Snd.play('gun');
+  Snd.play('cannon');
+  yield 0.3;
+}
+/** First its shadow, then the hand itself, and whoever was still on the way up is on the way down. */
+function* bigHand(e, x, y, B, c) {
+  const W = e.kind === 'player' ? curWep() : {},
+    s = handArt((W.look && W.look.c) || '#e8dcc4'),
+    D = 0.32,
+    F = 0.15,
+    END = 1.15;
+  VFX.add({
+    k: 'do', x, y, dur: END,
+    draw(g, X, Y, u, o) {
+      const t = o.t,
+        k = clamp(t / (D + F), 0, 1);
+      if (t < D + F) {
+        g.globalAlpha = 0.5 * k;
+        g.fillStyle = '#1b1330';
+        g.beginPath();
+        g.ellipse(X, Y, 12 + 44 * k, 6 + 22 * k, 0, 0, TAU);
+        g.fill();
+        g.globalAlpha = 1;
+      }
+      if (t < D) return;
+      const q = clamp((t - D) / F, 0, 1),
+        after = t - D - F,
+        sq = after < 0 ? 1.1 : 1 - 0.18 * Math.max(0, 1 - after / 0.14);
+      g.globalAlpha = clamp((END - t) * 4, 0, 1);
+      g.save();
+      g.translate(X, Y + 7 - (1 - q * q) * 270);
+      g.scale(1 + (1 - sq) * 0.7, sq);
+      putPic(g, s, 0, 0);
+      g.restore();
+      g.globalAlpha = 1;
+    },
+  });
+  Snd.play('whistle');
+  yield D + F;
+  artHit(e, B, null, x, y);
+  for (const v of foesIn({ team: e.team, kind: e.kind, x, y, rad: 0 }, B.rg)) {
+    if (v.z < 6 || v.dead || bulky(v) || v.kind === 'boss') continue;
+    v.st = 'air';
+    v.t = v.bnc = v.vx = v.vy = 0;
+    v.vz = -560;
+    v.spk = 1;
+  }
+  R.impact = 0.13;
+  flash(0.6, '#ffe9b0');
+  hitstop(0.13);
+  shake(17);
+  kick(Math.PI / 2, 15);
+  quake(x, y, 92, c, 12);
+  Snd.play('big');
+  Snd.play('cannon');
+  Snd.play('stone');
+  for (let i = 1; i < 4; i++) ringFx(x, y, 40 + i * 30, i % 2 ? '#fff' : c);
+  // only where they can be seen: behind the hand they would stand in front of it
+  for (let i = 0; i < 8; i++) later(i * 0.01, () => teeth(x + Math.cos(i * 0.52 - 0.25) * 64, y + Math.sin(i * 0.52 - 0.25) * 34 + 5, 9, 0.7));
+}
+/** A ring that runs along the ground from a place and strikes everybody once. */
+function groundRing(e, m, x, y, el) {
+  R.haz.push({ k: 'ring', own: e, m, x, y, t: 0, r: 10, dur: m.rg / m.sp, el: EL[el] || elOf(m), hits: new Set() });
+}
+
+/* ---------- what the last blow of a string leaves behind ---------- */
+const ENDING = {
+  blade: {
+    go(p) {
+      const B = elWep(MV.skWave),
+        far = (G.mast.blade | 0) >= 6 ? 190 : 130,
+        hits = new Set();
+      for (let i = -1; i < 2; i++) shot(p, Object.assign({}, B, { pierce: 1 }), p.aim + i * 0.34, { shp: 'wave', z: 5, dur: far / B.sp, hits });
+      Snd.play('dash');
+    },
+  },
+  heavy: {
+    go(p) {
+      const x = p.x + Math.cos(p.aim) * 30,
+        y = p.y + Math.sin(p.aim) * 24;
+      soon(p, 0.28, () => {
+        const B = elWep(MV.skAfter);
+        artHit(p, B, null, x, y);
+        quake(x, y, 54, '#ffcf8a', 8);
+        for (let i = 0; i < 5; i++) teeth(x + Math.cos(i * 1.257 + 0.4) * 46, y + Math.sin(i * 1.257 + 0.4) * 29, 9, 0.7);
+        Snd.play('stone');
+        Snd.play('big');
+      });
+    },
+  },
+  spear: {
+    go(p) {
+      const B = elWep(MV.skEye),
+        ca = Math.cos(p.aim),
+        sa = Math.sin(p.aim) * 0.85;
+      artHit(p, B);
+      R.haz.push({ k: 'thrust', e: p, x: p.x, y: p.y, z: 0, dir: p.aim, rg: B.rg, wd: 20, t: 0, dur: 0.26, el: elOf(B) });
+      for (let i = 0; i < 4; i++) VFX.add({ k: 'star', x: p.x + ca * (60 + i * 34), y: p.y + sa * (60 + i * 34), z: 14, r: 13 - i * 2, dur: 0.2 + i * 0.05, c: '#fff' });
+      kick(p.aim, 4);
+      Snd.play('ting');
+    },
+  },
+  fists: {
+    go(p) {
+      const B = elWep(MV.skAir),
+        a = p.aim;
+      artHit(p, B);
+      VFX.add({
+        k: 'do', x: p.x, y: p.y, z: 12, dur: 0.3,
+        draw(g, X, Y, u) {
+          const q = Math.atan2(Math.sin(a) * 0.62, Math.cos(a)),
+            r = 26 + 76 * (1 - (1 - u) * (1 - u));
+          for (let i = 0; i < 3; i++) VFX.crescent(g, X, Y, r * (1 - i * 0.17), 0.62, q - 0.62 + i * 0.1, q + 0.62 - i * 0.1, r * (0.24 - i * 0.05), i ? '#ffd9a0' : '#fff', (0.9 - i * 0.24) * (1 - u));
+        },
+      });
+      VFX.dust(p.x + Math.cos(a) * 34, p.y + Math.sin(a) * 28, 8, 130);
+      kick(a, 5);
+      Snd.play('dash');
+      Snd.play('thud');
+    },
+  },
+  /** The ball does not know that it has already been useful. */
+  gun: {
+    arm(p) {
+      const old = p.mv.got,
+        seen = new Set();
+      let n = 3;
+      p.mv = Object.assign({}, p.mv, {
+        got(a, v) {
+          if (old) old(a, v);
+          if (seen.has(v)) return;
+          seen.add(v);
+          if (n === 3) {
+            n--;
+            hopOn(p, v, seen, 3);
+          }
+        },
+      });
+    },
+  },
+  twin: {
+    go(p) {
+      const B = elWep(MV.skFive);
+      for (let i = 0; i < 5; i++) shot(p, B, p.aim + (i - 2) * 0.42, { dur: 0.9, z: 14 });
+      if (typeof plumes === 'function') plumes(p.x + Math.cos(p.aim) * 16, p.y + Math.sin(p.aim) * 12, 14, 7, '#f7faff', 70);
+      Snd.play('dash');
+    },
+  },
+  buckler: {
+    go(p) {
+      gongRing(p, 88);
+      artHit(p, elWep(MV.skRing), null, p.x, p.y);
+      turnShots(p, p.x, p.y, 96);
+    },
+  },
+  kicks: {
+    go(p) {
+      gust(p, elWep(MV.skTail), { r: 26, far: 190, sp: 330, c: '#cfeaff' });
+      Snd.play('wind');
+    },
+  },
+  anchor: {
+    go(p) {
+      STYLE.anchor.beyond(p);
+      soon(p, 0.1, () => drawIn(p, { x: p.x + Math.cos(p.aim) * 34, y: p.y + Math.sin(p.aim) * 28 }, 104, 0.42, '#ffcf8a', 330, 14));
+    },
+  },
+};
+/** What this captain's strings end in, if they have learned it. */
+const ends = p => (kn(p, artKey(p) + '.r') ? ENDING[artKey(p)] : null);
+/** From one to the next: a shot that has gone through somebody looks for the nearest one it has not met yet. */
+function hopOn(p, v, seen, n) {
+  if (!n) return;
+  const o = foesIn({ team: p.team, kind: p.kind, x: v.x, y: v.y, rad: 0 }, 130).find(q => !seen.has(q));
+  if (!o) return;
+  seen.add(o);
+  soon(p, 0.07, () => {
+    if (o.dead || o.gone) return;
+    const B = elWep(MV.skRico),
+      s = q => 14 * (q.look ? q.look.scale || 1 : 1) + q.z;
+    tracer(v.x, v.y, s(v), o.x, o.y, s(o), '#ffd98a', 3, 0.2);
+    VFX.add({ k: 'star', x: v.x, y: v.y, z: s(v), r: 9, dur: 0.14, c: '#fff' });
+    Snd.play('ting');
+    if (strike(p, o, B, v.x, v.y)) onPlayerHit(B, 1);
+    hopOn(p, o, seen, n - 1);
+  });
+}
 </script>
 <script>/* PROTOTYPE - NOT FOR PRODUCTION
    Saltwake up and down: ladders and the lookouts at the top of them, and what lies on the sea floor close to the shore. */
@@ -45074,7 +47333,8 @@ function updSail(dt) {
   if (mv.m > 0.15) {
     const a = Math.atan2(mv.y * 1.2, mv.x),
       d = angDiff(s.dir, a);
-    s.dir += clamp(d, -st.turn * dt * (R.gust > 0 ? 2.2 : 1), st.turn * dt * (R.gust > 0 ? 2.2 : 1));
+    const r = st.turn * dt * (R.gust > 0 ? 2.2 : 1) * (kn(R.p, 'sea.r') ? 1.2 : 1);
+    s.dir += clamp(d, -r, r);
     want = mv.m * (Math.abs(d) > 1.9 ? 0.35 : 1);
   }
   const wa = S.legend ? 1 : Math.cos(angDiff(s.dir, G.wind)),
@@ -45084,7 +47344,11 @@ function updSail(dt) {
   s.v += (want * top - s.v) * Math.min(1, dt * (want ? 0.9 : 0.5));
   if (R.gust > 0) R.gust -= dt;
   if (R.ropes > 0) R.ropes -= dt;
-  R.gustCd = Math.max(0, (R.gustCd || 0) - dt);
+  if (R.gustCd > 0 && (R.gustCd -= dt) <= 0) {
+    // one is back; the next one starts coming
+    R.gustN = Math.max(0, (R.gustN | 0) - 1);
+    R.gustCd = R.gustN ? gustWait() : 0;
+  }
   const hit = moveIn(WORLD, s, Math.cos(s.dir) * s.v * dt, Math.sin(s.dir) * s.v * 0.82 * dt, 'ship');
   if (hit && s.v > 45 && !(R.bump > R.t)) {
     R.bump = R.t + 1;
@@ -45120,9 +47384,10 @@ function updSail(dt) {
   }
   s.rl = Math.max(0, (s.rl || 0) - dt);
   if (In.hit('light')) broadside();
-  if (In.hit('dodge') && !(R.gustCd > 0)) {
+  if (In.hit('dodge') && !gustLeft()) {
     R.gust = 0.9;
-    R.gustCd = 5;
+    R.gustN = (R.gustN | 0) + 1;
+    if (!(R.gustCd > 0)) R.gustCd = gustWait();
     Snd.play('wind');
     useNote('Hard over!', '#eafff2');
   }
@@ -45134,6 +47399,7 @@ function updSail(dt) {
   }
   R.brace = In.down('guard');
   if (R.brace) s.v *= 1 - 0.5 * dt;
+  if (R.brace && s.hp < st.hp && s.hp > 0 && kn(R.p, 'sea.c1')) patchUp(s, st, dt);
   if (In.hit('use')) interact();
   if (s.hp <= 0) sinkMe();
   for (const id in WORLD.info) {
@@ -45149,14 +47415,31 @@ function updSail(dt) {
     }
   }
 }
-/** The nearest ship within r of yours, or, with 0, within a rope's throw: longer hulls keep further apart. */
-const nearVessel = (r, fn) => {
+/** Going hard over: how long until it can be done again, and how often in a row. */
+const gustWait = () => (kn(R.p, 'sea.r') ? 3 : 5),
+  gustLeft = () => ((R.gustN | 0) < (kn(R.p, 'sea.b2') ? 2 : 1) ? 0 : R.gustCd || 0);
+/** Seconds between two broadsides. */
+const loadTime = () => 2.3 * (hasRole('Gunner') ? 0.85 : 1) * (kn(R.p, 'sea.a1') ? 2 / 3 : 1);
+/** Is the next broadside one of those that are fired twice? */
+const twiceNext = () => kn(R.p, 'sea.u') && (R.salvos | 0) % 3 === 2;
+/** Everybody holds on to something with one hand and hammers with the other. */
+function patchUp(s, st, dt) {
+  s.hp = Math.min(st.hp, s.hp + st.hp * 0.022 * dt);
+  if ((R.patchT = (R.patchT || 0) - dt) > 0) return;
+  R.patchT = 0.34;
+  const l = SHIPS[s.cls].len;
+  Snd.play('thunk');
+  burst(s.x + rnd.r(-0.7, 0.7) * l, s.y + rnd.r(-3, 3), rnd.r(6, 13), ['#c98f52', '#8a5a34', '#ffe9c0'], 6, 46);
+  if ((R.patchN = (R.patchN | 0) + 1) % 4 === 0) num(s.x, s.y, 44, '+' + Math.max(1, Math.round(st.hp * 0.022 * 0.34 * 4)), '#9df5a5');
+}
+/** The nearest ship within r of yours, or, with 0, within a rope's throw (`far` times one): longer hulls keep further apart. */
+const nearVessel = (r, fn, far = 1) => {
   let b = null,
     bd = Infinity;
   for (const v of G.fleet) {
     if (v.gone || v.sinking || (fn && !fn(v))) continue;
     const d = dist(v, G.ship);
-    if (d < bd && d < (r || 54 + (SHIPS[v.cls].len + SHIPS[G.ship.cls].len) * 0.75)) {
+    if (d < bd && d < (r || (54 + (SHIPS[v.cls].len + SHIPS[G.ship.cls].len) * 0.75) * far)) {
       bd = d;
       b = v;
     }
@@ -45166,10 +47449,22 @@ const nearVessel = (r, fn) => {
 /** Fire whichever side bears on the nearest target. Guns only point sideways: position is the skill. */
 function broadside() {
   const s = G.ship;
-  if (s.rl > 0) {
-    return;
-  }
-  const st = myShipStat(),
+  if (s.rl > 0) return;
+  s.rl = loadTime();
+  const twice = twiceNext();
+  R.salvos = (R.salvos | 0) + 1;
+  salvo();
+  if (!twice) return;
+  later(0.42, () => {
+    if (!R.sail || R.cine || s.hp <= 0) return;
+    num(s.x, s.y, 52, 'And again!', '#ffe08a', 1);
+    salvo();
+  });
+}
+/** Every gun on one side, one after the other. */
+function salvo() {
+  const s = G.ship,
+    st = myShipStat(),
     S = SHIPS[s.cls],
     t = nearVessel(290) || (R.eel && dist(R.eel, s) < 290 ? R.eel : null);
   let side = 1;
@@ -45179,7 +47474,6 @@ function broadside() {
     a = beam + off,
     rng = t ? clamp(dist(s, t), 60, 260) : 170,
     lead = t && t.v ? { x: (Math.cos(t.dir) * t.v * rng) / 260, y: ((Math.sin(t.dir) * t.v * rng) / 260) * 0.8 } : { x: 0, y: 0 };
-  s.rl = 2.3 * (hasRole('Gunner') ? 0.85 : 1);
   const am = AMMO[s.ammo || 'round'];
   for (let i = 0; i < st.guns; i++) {
     const u = st.guns > 1 ? i / (st.guns - 1) - 0.5 : 0,
@@ -45246,6 +47540,7 @@ function updBalls(dt) {
             if (v.gone || v.sinking || h.vs === v) continue;
             if (hypot(v.x - h.x, (v.y - h.y) * 1.2) < S0(v.cls)) {
               hit = true;
+              if (h.my && kn(R.p, 'sea.a2') && Math.abs(Math.cos(angDiff(v.dir, Math.atan2(h.y1 - h.y0, h.x1 - h.x0)))) > 0.78) rake(v, h);
               dmgVessel(v, h);
               break;
             }
@@ -45270,6 +47565,22 @@ function updBalls(dt) {
         }
       }
     }
+}
+/** In at one end and out at the other, and everything on the way comes along. */
+function rake(v, h) {
+  h.d *= 2;
+  const l = SHIPS[v.cls].len,
+    c = Math.cos(v.dir),
+    s = Math.sin(v.dir),
+    q = Math.cos(angDiff(v.dir, Math.atan2(h.y1 - h.y0, h.x1 - h.x0))) > 0 ? 1 : -1;
+  for (let i = 0; i < 12; i++) {
+    const u = (i / 11 - 0.5) * 1.5 * l * q;
+    later(i * 0.022, () => burst(v.x + c * u, v.y + s * u * 0.82, 9, ['#c98f52', '#6b4a33', '#ffe9c0', '#fff'], 5, 120));
+  }
+  VFX.add({ k: 'cut', x: v.x, y: v.y, z: 10, a: Math.atan2(s * 0.82, c), r: l * 1.1, w: 4, dur: 0.24, c: '#ffe9c0' });
+  Snd.play('crash');
+  if (!(v.rakeT > R.t)) num(v.x, v.y, 56, 'Raked!', '#ffe08a', 1);
+  v.rakeT = R.t + 0.8;
 }
 function hurtShip(d) {
   if (R.cine) return;
@@ -45582,8 +47893,20 @@ function thump(v, nx, ny, x, y) {
   burst(x, y, war ? 14 : 5, ['#e4f6f2', '#8a5a34', '#c98f52'], 8, 80);
   s.v *= 0.4;
   if (war) {
-    dmgVessel(v, { d: q * (0.35 + k) * (1 + G.lvl * 0.06), my: 1 });
-    s.hp -= q * (0.4 - k * 0.2);
+    const ram = kn(R.p, 'sea.b1');
+    dmgVessel(v, { d: q * (0.35 + k) * (1 + G.lvl * 0.06) * (ram ? 2.6 : 1), my: 1 });
+    s.hp -= q * (0.4 - k * 0.2) * (ram ? 0.2 : 1);
+    if (ram) {
+      // she was built for this
+      num(x, y, 40, 'Rammed!', '#ffe08a', 1);
+      R.impact = Math.max(R.impact, 0.06);
+      hitstop(0.1);
+      punch(0.06);
+      ringFx(x, y, 70, '#fff');
+      for (let i = 0; i < 3; i++) burst(x, y, 6 + i * 6, ['#c98f52', '#6b4a33', '#ffe9c0', '#fff'], 14, 210);
+      v.v = (v.v || 0) * 0.3;
+      Snd.play('big');
+    }
   } else toast(rnd.pick(['Mind your bow!', 'They fend you off with an oar and a few words']));
 }
 function hail(v) {
@@ -46279,7 +48602,7 @@ function arrive(v) {
 const RANKS = [1000, 5000, 12000, 25000, 50000, 90000, 150000, 250000, 400000, 700000];
 /** Raise the price. Crossing a threshold reprints your poster and brings better hunters. */
 function addBounty(v, why) {
-  v = Math.round((v * (G.shard === 'inkwell' ? 1.15 : 1)) / 10) * 10;
+  v = Math.round((v * (toll('inkwell') ? 1.15 : 1)) / 10) * 10;
   const a = G.bounty;
   G.bounty += v;
   G.heat = Math.min(100, G.heat + v / (80 + G.bounty / 60));
@@ -48515,15 +50838,16 @@ const UI = {
         this.showWay(1);
         break;
       case 'bind':
+        if (G.shard2 === v) G.shard2 = G.shard; // they change places
         G.shard = v;
         G.set = 's';
-        R.p.cd = {};
         derive();
         this.touch();
         this.body(1);
         break;
       case 'breath':
         G.breath = v;
+        if (R.p) R.p.brHome = null;
         this.body(1);
         break;
       case 'title':
@@ -48885,7 +51209,7 @@ Object.assign(UI, {
     setT(H.thp, `${Math.ceil(hp)}/${Math.round(mx)}`);
     setC(H.bhp.parentNode, 'low', hp < mx * 0.28);
     const reef = R.z.kind === 'reef',
-      st = sail ? 1 - (R.gustCd || 0) / 5 : reef ? p.air / 100 : (p.stam === undefined ? 100 : p.stam) / 100;
+      st = sail ? 1 - gustLeft() / gustWait() : reef ? p.air / 100 : (p.stam === undefined ? 100 : p.stam) / 100;
     setB(H.bst, st);
     setC(H.bst.parentNode, 'air', reef);
     setC(H.bst.parentNode, 'low', st < 0.25 || (!sail && !reef && !!p.tired));
@@ -49059,24 +51383,26 @@ Object.assign(UI, {
   keys() {
     const p = R.p,
       s = G.ship,
+      again = pressAgain() || 0,
+      two = !artsOn() && echoNext(p),
       kk = R.sail
         ? [
-            ['J', 'Fire', 'cannon', (s.rl || 0) / 2.3],
+            ['J', 'Fire', 'cannon', (s.rl || 0) / loadTime(), '', twiceNext() ? 'x2' : ''],
             ['K', AMMO[s.ammo || 'round'].n, s.ammo || 'round', 0],
-            ['L', 'Hard over', 'wheel', (R.gustCd || 0) / 5],
+            ['L', 'Hard over', 'wheel', gustLeft() / gustWait()],
             ['I', 'Brace', 'guard', 0],
           ]
         : R.feat && R.feat.K.only
           ? []
           : powers()
-            .map(q => q.open && ['UOPY'[q.i], q.nm, q.ic, q.left / q.full, q.c])
+            .map(q => q.open && ['UOPY'[q.i], q.nm, q.ic, q.left / q.full, q.c, again === ['s1', 's2', 's3'][q.i] ? 'cue' : two && q.i < 3 ? 'x2' : ''])
             .concat([
               G.shard && (artsOn() ? ['T', SHARDS[G.shard].n, 'shard', 0, EL[SHARDS[G.shard].el].c] : ['T', 'Techniques', G.wk(), 0, '#e9b44a']),
-              G.breath && ['H', BREATH[G.breath].n, 'breath', 1 - p.br / breathCost(), '#c9f3ff'],
+              G.breath && ['H', BREATH[G.breath].n, 'breath', p.br >= breathCost() ? 0 : 1 - p.br / breathCost(), '#c9f3ff'],
             ])
             .filter(Boolean),
       e = this.h.skills;
-    setH(e, kk.map(k => `<div style="--c:${k[4] || 'var(--paper)'}"><kbd>${k[0]}</kbd>${icon(k[2])}<span>${esc(k[1])}</span><u></u></div>`).join(''));
+    setH(e, kk.map(k => `<div${k[5] ? ` class="${k[5]}"` : ''} style="--c:${k[4] || 'var(--paper)'}"><kbd>${k[0]}</kbd>${icon(k[2])}<span>${esc(k[1])}</span><u></u></div>`).join(''));
     kk.forEach((k, i) => {
       const u = e.children[i].lastChild,
         v = Math.round(clamp(k[3], 0, 1) * 40) / 40;
@@ -69323,7 +71649,7 @@ const PAD = {
     // deep water turns dodge into a dive, and a sprint turns block into a slide
     this.wet = !R.sail && R.z === WORLD && p.z <= 0 && typeAt(R.z, p.x, p.y) === T.DEEP ? (p.under ? 2 : 1) : 0;
     this.sl = !R.sail && !this.wet && R.z.kind !== 'reef' && p.run > 0.5;
-    const cue = LESSON.cue() || FEAT.cue() || LAST.cue();
+    const cue = LESSON.cue() || FEAT.cue() || LAST.cue() || pressAgain();
     if (this.cq !== cue) {
       this.cq = cue;
       for (const b in this.el) this.el[b].e.classList.toggle('cue', b === cue);
@@ -69334,11 +71660,19 @@ const PAD = {
       this.sync();
     }
     if (R.sail) {
-      set('light', s.rl || 0, 2.3);
-      set('dodge', R.gustCd || 0, 5);
+      set('light', s.rl || 0, loadTime());
+      set('dodge', gustLeft(), gustWait());
+      const tw = twiceNext();
+      if (this.tw !== tw) this.el.light.e.classList.toggle('x2', (this.tw = tw));
       set('heavy', 0, 0);
       set('guard', 0, 0);
       return;
+    }
+    if (this.tw) this.el.light.e.classList.toggle('x2', (this.tw = false));
+    const two = !artsOn() && echoNext(p);
+    if (this.two !== two) {
+      this.two = two;
+      for (const b of ['s1', 's2', 's3']) this.el[b].e.classList.toggle('x2', two);
     }
     set('light', 0, 0);
     set('dodge', 0, 0, 0, p.tired);
@@ -69825,7 +72159,7 @@ const VIEW = (() => {
           if (q.tt === 'crystal' || q.tt === 'shroom') lt(q.x, q.y - 16, 40, 0.5, lightSpr);
         } else if (o.k === 'e') {
           const e = o.o;
-          if (e.kind === 'player') lt(e.x, e.y - 14, G.shard === 'lantern' ? 130 : 84, 0.7 * lamp);
+          if (e.kind === 'player') lt(e.x, e.y - 14, gift('lantern') ? 130 : 84, 0.7 * lamp);
           else if (e.kind === 'thing') e.glow > 0 && lt(e.x, e.y - 14 - e.z, e.glow, e.glowA || 0.9 * lamp);
           else if (e.kind === 'boss') lt(e.x, e.y - 18, 110, 0.75 * lamp, lightSpr);
           else if (e.cre === 'wisp' || e.cre === 'jelly' || e.type === 'puppet') lt(e.x, e.y - 12, 44, 0.9, lightSpr);
@@ -69929,7 +72263,18 @@ const VIEW = (() => {
       sc = e.look ? e.look.scale || 1 : 1;
     let x = e.x - X;
     if (x < -90 || y < -40 || x > VW + 90 || y > VH + 130) return;
-    const fl = e.flash > 0 ? 1 : e.st === 'stagger' && ((now * 9) | 0) % 2 ? 0xffe08a : e.fx.chill > 0 && e.kind !== 'player' ? 0x9fd8f0 : 0,
+    if (e.hangT > now && !e.dead) {
+      // the next parry comes easier for as long as this ring lasts
+      const u = Math.min(1, (e.hangT - now) / HANG);
+      g.globalAlpha = 0.85 * Math.min(1, u * 5);
+      g.lineWidth = 1.3;
+      g.strokeStyle = '#ffe08a';
+      g.beginPath();
+      g.ellipse(x, e.y - Y, 13, 6.2, 0, -Math.PI / 2, -Math.PI / 2 + TAU * u);
+      g.stroke();
+      g.globalAlpha = 1;
+    }
+    const fl = e.flash > 0 ? 1 : e.st === 'stagger' && ((now * 9) | 0) % 2 ? 0xffe08a : e.fx.chill > 0 && e.kind !== 'player' ? 0x9fd8f0 : e.buff && e.buff.iron ? 0x8f9dbd : 0,
       s = e.cre ? BEAST.sprite(e, e.cre, fl, beastOpt(e)) : PUP.sprite(e, fl);
     if (e.jolt > 0) x += (flick ? 1 : -1) * (R.stop > 0 ? 1.5 : 0.5);
     else if (e.hld && e.chg > 0.4) x += (flick ? 0.5 : -0.5) * (e.chg > 0.9 ? 1 : 0.5); // straining to hold it back
@@ -69998,6 +72343,17 @@ const VIEW = (() => {
         const a = now * 6 + i * 2.1;
         VFX.star(g, x + Math.cos(a) * 9 * sc, y - 33 * sc + Math.sin(a) * 3, 3, 5, a, 0.45, '#ffe08a');
       }
+    if (e.fx.mark > 0) {
+      // two cuts that do not close: everything finds them
+      const a = e.fx.mark < 1.2 ? 0.35 + 0.6 * Math.abs(Math.sin(now * 13)) : 0.95,
+        r = (8 + Math.sin(now * 7) * 0.7) * sc,
+        c = y - 17 * sc;
+      for (const s of [1, -1]) {
+        VFX.lens(g, x - r * s, c - r, x + r * s, c + r, 3.6, '#43c9f0', a, 0.6);
+        VFX.lens(g, x - r * s * 0.9, c - r * 0.9, x + r * s * 0.9, c + r * 0.9, 1.5, '#fff', a, 0.6);
+      }
+    }
+    if (e.fx.brand > 0) drawBrand(g, x, y - 17 * sc, sc, e, now);
   }
 
   /* ---------- ships ---------- */
@@ -71289,7 +73645,7 @@ function nearList() {
   if (R.sail) {
     // whatever the button says is what it does: each offer carries its own deed
     const L = [],
-      v = nearVessel(0, x => (x.hp < x.max * 0.4 || x.crew < 40 || x.sail < 30) && (x.combat || vHostile(x))),
+      v = nearVessel(0, x => (x.hp < x.max * 0.4 || x.crew < 40 || x.sail < 30) && (x.combat || vHostile(x)), kn(R.p, 'sea.c2') ? 1.5 : 1),
       s = R.sight && dist(R.sight, p) < 70 && R.sight,
       f = nearVessel(0, x => !vHostile(x) && !x.met),
       land = () => {
@@ -71559,7 +73915,7 @@ function wreckChoir() {
   });
 }
 const price = v =>
-  Math.round(v * (G.shard === 'ursine' ? 1.1 : 1) * (fed('paperwick') ? 0.86 : 1) * (R.isl && G.isl[R.isl].own === 'player' ? 0.8 : 1) * (1 - clamp(G.rep.free || 0, 0, 60) / 300));
+  Math.round(v * (toll('ursine') ? 1.1 : 1) * (fed('paperwick') ? 0.86 : 1) * (R.isl && G.isl[R.isl].own === 'player' ? 0.8 : 1) * (1 - clamp(G.rep.free || 0, 0, 60) / 300));
 /** The market stall, or the pack of a peddler met on the road. */
 const stall = (e, line) =>
   TRADE.store({ n: e ? `${e.n}, ${ISLES[TRADE.isl()].n} market` : undefined, look: e && e.look, line, chat: e && (() => talkTo(e, 1)) });
@@ -71897,7 +74253,7 @@ function step(dt) {
     sd *= R.slow;
     if (R.slowT <= 0) R.slow = 1;
   }
-  if (R.still > 0) R.still -= dt;
+  if (R.still > 0 && (R.still -= dt) <= 0) movesAgain();
   if (R.hush > 0 && (R.hush -= dt) <= 0) R.calm = 0; // `calm`: foes held for an ultimate, not by a bell
   R.t += sd;
   const cine = !!R.cine;
@@ -71964,7 +74320,7 @@ function step(dt) {
       h.vy *= 0.92;
       h.z = Math.max(0, h.z - 30 * sd);
       const d = hypot(h.x - R.p.x, h.y - R.p.y),
-        m = G.shard === 'magpie' ? 170 : 58;
+        m = gift('magpie') ? 170 : 58;
       if (h.t > 0.35 && d < m) {
         const a = angTo(h, R.p);
         h.x += Math.cos(a) * 230 * sd;
@@ -72095,8 +74451,11 @@ function save() {
   else if (R.back && R.back.x) G.pos = { x: R.back.x, y: R.back.y, sail: !!R.back.sail };
   const f = G.fleet;
   G.fleet = f.filter(v => !v.sinking).map(v => Object.assign({}, v, { look: undefined, tgt: undefined }));
+  const b = G.breath;
+  if (R.p.brHome) G.breath = R.p.brHome; // the one the button has moved on to is only lent
   const ok = Store.set('save', G);
   G.fleet = f;
+  G.breath = b;
   return ok;
 }
 /**
@@ -72140,6 +74499,7 @@ function mendSave(s) {
   if (!ISLES[s.home]) s.home = 'brinehook';
   for (const k of Object.keys(s.quests)) if (!QUESTS[k] && !(s.quests[k] && s.quests[k].def)) delete s.quests[k];
   if (s.pos && !(isFinite(s.pos.x) && isFinite(s.pos.y))) s.pos = null;
+  SKILL.mend(s);
   return s;
 }
 const WORLD_OK = i => i === undefined || i === null || !!ISLES[i];
@@ -72179,6 +74539,9 @@ function newG(o) {
     shard: null,
     breaths: {},
     breath: null,
+    sk: {}, // what has been learned (js/skills.js)
+    skSeen: 0, // how many points the captain has been told about
+    shard2: null,
     crew: [],
     bonds: {},
     ship: {

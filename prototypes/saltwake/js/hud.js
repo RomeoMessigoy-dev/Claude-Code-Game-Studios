@@ -125,7 +125,7 @@ Object.assign(UI, {
     setT(H.thp, `${Math.ceil(hp)}/${Math.round(mx)}`);
     setC(H.bhp.parentNode, 'low', hp < mx * 0.28);
     const reef = R.z.kind === 'reef',
-      st = sail ? 1 - (R.gustCd || 0) / 5 : reef ? p.air / 100 : (p.stam === undefined ? 100 : p.stam) / 100;
+      st = sail ? 1 - gustLeft() / gustWait() : reef ? p.air / 100 : (p.stam === undefined ? 100 : p.stam) / 100;
     setB(H.bst, st);
     setC(H.bst.parentNode, 'air', reef);
     setC(H.bst.parentNode, 'low', st < 0.25 || (!sail && !reef && !!p.tired));
@@ -299,24 +299,26 @@ Object.assign(UI, {
   keys() {
     const p = R.p,
       s = G.ship,
+      again = pressAgain() || 0,
+      two = !artsOn() && echoNext(p),
       kk = R.sail
         ? [
-            ['J', 'Fire', 'cannon', (s.rl || 0) / 2.3],
+            ['J', 'Fire', 'cannon', (s.rl || 0) / loadTime(), '', twiceNext() ? 'x2' : ''],
             ['K', AMMO[s.ammo || 'round'].n, s.ammo || 'round', 0],
-            ['L', 'Hard over', 'wheel', (R.gustCd || 0) / 5],
+            ['L', 'Hard over', 'wheel', gustLeft() / gustWait()],
             ['I', 'Brace', 'guard', 0],
           ]
         : R.feat && R.feat.K.only
           ? []
           : powers()
-            .map(q => q.open && ['UOPY'[q.i], q.nm, q.ic, q.left / q.full, q.c])
+            .map(q => q.open && ['UOPY'[q.i], q.nm, q.ic, q.left / q.full, q.c, again === ['s1', 's2', 's3'][q.i] ? 'cue' : two && q.i < 3 ? 'x2' : ''])
             .concat([
               G.shard && (artsOn() ? ['T', SHARDS[G.shard].n, 'shard', 0, EL[SHARDS[G.shard].el].c] : ['T', 'Techniques', G.wk(), 0, '#e9b44a']),
-              G.breath && ['H', BREATH[G.breath].n, 'breath', 1 - p.br / breathCost(), '#c9f3ff'],
+              G.breath && ['H', BREATH[G.breath].n, 'breath', p.br >= breathCost() ? 0 : 1 - p.br / breathCost(), '#c9f3ff'],
             ])
             .filter(Boolean),
       e = this.h.skills;
-    setH(e, kk.map(k => `<div style="--c:${k[4] || 'var(--paper)'}"><kbd>${k[0]}</kbd>${icon(k[2])}<span>${esc(k[1])}</span><u></u></div>`).join(''));
+    setH(e, kk.map(k => `<div${k[5] ? ` class="${k[5]}"` : ''} style="--c:${k[4] || 'var(--paper)'}"><kbd>${k[0]}</kbd>${icon(k[2])}<span>${esc(k[1])}</span><u></u></div>`).join(''));
     kk.forEach((k, i) => {
       const u = e.children[i].lastChild,
         v = Math.round(clamp(k[3], 0, 1) * 40) / 40;

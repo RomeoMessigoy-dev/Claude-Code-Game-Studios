@@ -229,7 +229,7 @@ const PAD = {
     // deep water turns dodge into a dive, and a sprint turns block into a slide
     this.wet = !R.sail && R.z === WORLD && p.z <= 0 && typeAt(R.z, p.x, p.y) === T.DEEP ? (p.under ? 2 : 1) : 0;
     this.sl = !R.sail && !this.wet && R.z.kind !== 'reef' && p.run > 0.5;
-    const cue = LESSON.cue() || FEAT.cue() || LAST.cue();
+    const cue = LESSON.cue() || FEAT.cue() || LAST.cue() || pressAgain();
     if (this.cq !== cue) {
       this.cq = cue;
       for (const b in this.el) this.el[b].e.classList.toggle('cue', b === cue);
@@ -240,11 +240,19 @@ const PAD = {
       this.sync();
     }
     if (R.sail) {
-      set('light', s.rl || 0, 2.3);
-      set('dodge', R.gustCd || 0, 5);
+      set('light', s.rl || 0, loadTime());
+      set('dodge', gustLeft(), gustWait());
+      const tw = twiceNext();
+      if (this.tw !== tw) this.el.light.e.classList.toggle('x2', (this.tw = tw));
       set('heavy', 0, 0);
       set('guard', 0, 0);
       return;
+    }
+    if (this.tw) this.el.light.e.classList.toggle('x2', (this.tw = false));
+    const two = !artsOn() && echoNext(p);
+    if (this.two !== two) {
+      this.two = two;
+      for (const b of ['s1', 's2', 's3']) this.el[b].e.classList.toggle('x2', two);
     }
     set('light', 0, 0);
     set('dodge', 0, 0, 0, p.tired);
