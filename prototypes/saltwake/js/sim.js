@@ -36,6 +36,7 @@ function tickSim(dt) {
     R.titleT = 1;
     checkTitles();
     LAST.check();
+    SKILL.tell();
   }
 }
 function checkTitles() {

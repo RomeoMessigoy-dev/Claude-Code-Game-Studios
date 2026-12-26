@@ -172,6 +172,16 @@ const SKILL = (() => {
   }
   const total = (g = G) => Object.values(sources(g)).reduce((a, b) => a + b, 0),
     free = (g = G) => total(g) - spent(g);
+  /** New points are mentioned once, wherever they came from, and not in the middle of a fight. */
+  function tell() {
+    UI.points();
+    const t = total(),
+      n = t - (G.flags.skTold | 0);
+    if (n <= 0 || UI.hot > 0 || fightOn()) return;
+    const old = G.flags.skTold | 0;
+    G.flags.skTold = t;
+    toast(`${old ? (n === 1 ? 'A skill point' : n + ' skill points') : n === 1 ? 'Your first skill point' : n + ' skill points to spend'}${old > 2 ? '' : ': menu, Captain, Skills'}`);
+  }
 
   const what = k => (OTHER[k] ? OTHER[k] : { n: STYLE[k].n, ic: k === 'gun' ? 'gun' : ICONS[k] ? k : 'blade', c: ARTS[k][0].c, d: STYLE[k].blurb }),
     known = k => !STYLE[k] || !STYLE[k].late || (G.mast[k] | 0) > 0 || G.weps.some(w => WEAPONS[w.id] && WEAPONS[w.id].k === k);
@@ -192,7 +202,7 @@ const SKILL = (() => {
       s = slot(id),
       T_ = TREES[k],
       B = Object.keys(G.breaths || {});
-    if (!known(k)) return `Nobody has taught you ${STYLE[k].n.toLowerCase()} yet`;
+    if (!known(k)) return 'Nobody has taught you this yet';
     if (s !== 'r' && !has(k + '.r')) return `Needs ${T_.r[0]}`;
     if (s[1] === '2' && !has(k + '.' + s[0] + '1')) return `Needs ${T_[s[0] + '1'][0]}`;
     if (STYLE[k] && s !== 'r') {
@@ -268,7 +278,7 @@ const SKILL = (() => {
   /** Some techniques look for people further off once they reach further. */
   const REACH = { spear2: 'spear.c1', anchor0: 'anchor.a1' },
     reach = (p, k, i) => (REACH[k + i] && kn(p, REACH[k + i]) ? 1.5 : 1);
-  return { SLOTS, COST, ORDER, tree, slot, real, cost, has, of, spent, sources, total, free, what, known, needs, can, learn, hangs, back, reset, mend, reach };
+  return { SLOTS, COST, ORDER, tell, tree, slot, real, cost, has, of, spent, sources, total, free, what, known, needs, can, learn, hangs, back, reset, mend, reach };
 })();
 /** Is this shard's gift at work: the bound one's, or that of the second voice. */
 const gift = k => !!G && (G.shard === k || (G.shard2 === k && G.sk['shard.c1'] === 1));

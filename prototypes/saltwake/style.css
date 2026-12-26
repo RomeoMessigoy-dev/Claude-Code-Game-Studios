@@ -1916,6 +1916,294 @@ canvas.f {
 .rungs .ok b {
   color: var(--paper);
 }
+.it .ti > h3 {
+  flex: 1;
+  margin: 0;
+}
+.it .ti > button {
+  min-height: 40px;
+  padding: 5px 12px;
+}
+.it .ti > button .ic {
+  margin-right: 5px;
+  color: var(--brass);
+}
+/* the rope board */
+.trees {
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.trees button {
+  position: relative;
+  min-width: 0;
+  min-height: 44px;
+  gap: 3px;
+  padding: 2px;
+}
+.trees button > .ic {
+  font-size: 22px;
+}
+.trees .no b {
+  position: absolute;
+  right: 3px;
+  bottom: 1px;
+  line-height: 1;
+}
+.trees b .ic {
+  font-size: 12px;
+}
+.tree {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.rig {
+  position: relative;
+  height: clamp(268px, 33vh, 420px);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #11313f;
+  box-shadow: inset 0 0 0 2px #0a1822;
+}
+.rig canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.nd {
+  position: absolute;
+  width: 50px;
+  height: 50px;
+  min-height: 0;
+  margin: -25px 0 0 -25px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 25px;
+  line-height: 0;
+  color: #b9ced6;
+  background: #1b4a5f;
+  box-shadow:
+    0 0 0 3px #7f9ba6,
+    0 0 0 5px #0a1822;
+}
+.nd:active {
+  transform: scale(0.94);
+  box-shadow:
+    0 0 0 3px #7f9ba6,
+    0 0 0 5px #0a1822;
+}
+.nd.u {
+  width: 58px;
+  height: 58px;
+  margin: -29px 0 0 -29px;
+  font-size: 30px;
+}
+.nd.no {
+  color: #55727e;
+  background: #102b38;
+  box-shadow:
+    0 0 0 3px #3b5562,
+    0 0 0 5px #0a1822;
+}
+.nd.can {
+  color: var(--paper);
+  background: #21586f;
+  box-shadow:
+    0 0 0 3px var(--c),
+    0 0 0 5px #0a1822;
+}
+.nd.can::before {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 2px solid var(--c);
+  animation: beckon 1.9s ease-out infinite;
+}
+@keyframes beckon {
+  0% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.42);
+  }
+}
+.nd.on {
+  color: #14232c;
+  background: var(--c);
+  box-shadow:
+    inset 0 -4px 0 #0a182238,
+    0 0 0 3px var(--brass),
+    0 0 0 5px #0a1822;
+}
+.nd.sel {
+  outline: 3px solid #fff;
+  outline-offset: 5px;
+}
+.nd.pop {
+  animation: pop 0.5s cubic-bezier(0.2, 1.7, 0.4, 1);
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.6);
+  }
+  45% {
+    transform: scale(1.3);
+  }
+}
+.nd i {
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  transform: translateX(-50%);
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  font: 700 12px/16px var(--f);
+  color: var(--brass);
+  background: #0a1822;
+}
+.nd.no i {
+  color: #7f9ba6;
+}
+.rig .nm,
+.rig .pts {
+  position: absolute;
+  top: 9px;
+  left: 12px;
+  max-width: 33%;
+  text-shadow: 0 1px 0 #0a1822;
+  pointer-events: none;
+}
+.rig .nm b {
+  display: block;
+  font: 700 20px/1 var(--h);
+  color: var(--c);
+}
+.rig .nm small {
+  font-size: 13px;
+  color: #a9c3cb;
+}
+.rig .pts {
+  left: auto;
+  right: 13px;
+  display: grid;
+  justify-items: end;
+  font-size: 13px;
+  color: #a9c3cb;
+}
+.rig .pts b {
+  font: 700 27px/1 var(--h);
+  color: var(--brass);
+}
+.rig .mv {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  min-height: 40px;
+  padding: 4px 10px;
+  font-size: 13px;
+  background: #0d2836d9;
+}
+.rig.slim .mv {
+  width: 40px;
+  padding: 0;
+  font-size: 0;
+}
+.rig.slim .mv .ic {
+  margin: 0;
+  font-size: 19px;
+}
+.rig .mv .ic {
+  margin-right: 5px;
+  color: var(--brass);
+}
+.nod {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 4px 13px;
+  align-items: start;
+  min-height: 150px;
+}
+.nod canvas {
+  grid-row: 1/3;
+}
+.nod p {
+  margin: 1px 0 9px;
+  line-height: 1.32;
+}
+.nod p .ic {
+  font-size: 13px;
+  vertical-align: -1px;
+}
+.nod button + small {
+  display: inline-block;
+  margin: 0 0 0 9px;
+}
+.vs4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 8px 0 10px;
+}
+.vs4 div {
+  font-size: 13px;
+  line-height: 1.2;
+  color: #a9c3cb;
+}
+.vs4 b {
+  display: block;
+  font-size: 24px;
+  color: var(--brass);
+}
+/* there is something to spend */
+.mk {
+  position: relative;
+}
+#menu .mk {
+  position: absolute;
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  font: 700 12px/18px var(--f);
+  text-align: center;
+  color: #2a0f0a;
+  background: var(--coral);
+}
+#menu nav button,
+#menu .seg button {
+  position: relative;
+}
+#menu nav .mk {
+  top: 1px;
+  left: calc(50% + 8px);
+}
+#menu .seg .mk {
+  top: 3px;
+  right: 3px;
+}
+#t_menu.mk::after {
+  content: '';
+  position: absolute;
+  right: -1px;
+  top: -1px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--coral);
+  box-shadow: 0 0 0 2px #0a1822;
+  animation: beat 1.6s ease-in-out infinite;
+}
+@keyframes beat {
+  50% {
+    transform: scale(1.28);
+  }
+}
 .pw {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -3329,6 +3617,62 @@ canvas.f {
   #body {
     padding-left: 16px;
   }
+  .trees {
+    grid-template-columns: repeat(13, 1fr);
+  }
+  .trees button {
+    min-height: 42px;
+  }
+  .trees button > .ic {
+    font-size: 20px;
+  }
+  .trees b {
+    font-size: 13px;
+  }
+  .tree {
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  }
+  .rig {
+    height: 204px;
+  }
+  .nd {
+    width: 46px;
+    height: 46px;
+    margin: -23px 0 0 -23px;
+    font-size: 23px;
+  }
+  .nd.u {
+    width: 54px;
+    height: 54px;
+    margin: -27px 0 0 -27px;
+  }
+  .rig .nm,
+  .rig .pts {
+    max-width: 25%;
+  }
+  .rig .nm b {
+    font-size: 17px;
+  }
+  .nod {
+    grid-template-columns: 62px 1fr;
+    gap: 4px 10px;
+    padding: 9px 11px;
+    max-height: 204px;
+    overflow: auto;
+    touch-action: pan-y;
+  }
+  .nod canvas {
+    grid-row: 1;
+  }
+  .nod .bd {
+    grid-column: 1/-1;
+  }
+  .nod b {
+    font-size: 17px;
+  }
+  .nod p {
+    font-size: 14px;
+  }
   #tedit {
     grid-template-columns: 1fr 1fr;
     width: min(560px, calc(100vw - 20px));
@@ -3389,6 +3733,21 @@ canvas.f {
   #body {
     padding: 20px 34px 40px;
   }
+  .trees {
+    grid-template-columns: repeat(13, 1fr);
+    max-width: 920px;
+  }
+  .tree {
+    grid-template-columns: minmax(0, 560px) minmax(260px, 350px);
+    align-items: start;
+    gap: 10px;
+  }
+  .rig {
+    height: clamp(340px, 52vh, 470px);
+  }
+  .tree + details {
+    max-width: 920px;
+  }
 }
 /* during a conversation messages sit on its shoulder, never on its words */
 .talking #toasts {
@@ -3415,7 +3774,10 @@ canvas.f {
   .bar i,
   .act.fin,
   .tb.cue,
-  .tb.fin {
+  .tb.fin,
+  .nd,
+  .nd.can::before,
+  #t_menu.mk::after {
     animation: none !important;
   }
 }

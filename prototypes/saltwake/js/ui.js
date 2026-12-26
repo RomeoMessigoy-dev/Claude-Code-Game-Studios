@@ -383,6 +383,33 @@ const UI = {
         this.touch();
         this.body(1);
         break;
+      case 'voice':
+        G.shard2 = G.shard2 === v ? null : v;
+        derive();
+        this.body(1);
+        break;
+      case 'tree':
+        if (this.tab !== 'skill') {
+          this.tree = v;
+          this.node = null;
+          this.menu('skill');
+          break;
+        }
+      // falls through
+      case 'node':
+      case 'learn':
+      case 'unlearn':
+      case 'moves':
+        this.skill(a, v);
+        break;
+      case 'reskill':
+        // asked twice, because putting it all back together takes a while
+        if (el.dataset.sure) this.skill(a, v);
+        else {
+          el.dataset.sure = 1;
+          el.textContent = 'Press again to take all of it back';
+        }
+        break;
       case 'breath':
         G.breath = v;
         if (R.p) R.p.brHome = null;

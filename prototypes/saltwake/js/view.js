@@ -1169,7 +1169,7 @@ const VIEW = (() => {
     const q = R.dusk;
     q.t += dt;
     const a = q.a * clamp(q.t / 0.18, 0, 1) * clamp((q.d - q.t) / 0.25, 0, 1);
-    if (q.t >= q.d || R.cine) {
+    if (q.t >= q.d || (R.cine && !q.cine)) {
       R.dusk = null;
       return;
     }

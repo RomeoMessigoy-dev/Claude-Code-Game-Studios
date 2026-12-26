@@ -1957,6 +1957,294 @@ canvas.f {
 .rungs .ok b {
   color: var(--paper);
 }
+.it .ti > h3 {
+  flex: 1;
+  margin: 0;
+}
+.it .ti > button {
+  min-height: 40px;
+  padding: 5px 12px;
+}
+.it .ti > button .ic {
+  margin-right: 5px;
+  color: var(--brass);
+}
+/* the rope board */
+.trees {
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.trees button {
+  position: relative;
+  min-width: 0;
+  min-height: 44px;
+  gap: 3px;
+  padding: 2px;
+}
+.trees button > .ic {
+  font-size: 22px;
+}
+.trees .no b {
+  position: absolute;
+  right: 3px;
+  bottom: 1px;
+  line-height: 1;
+}
+.trees b .ic {
+  font-size: 12px;
+}
+.tree {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.rig {
+  position: relative;
+  height: clamp(268px, 33vh, 420px);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #11313f;
+  box-shadow: inset 0 0 0 2px #0a1822;
+}
+.rig canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.nd {
+  position: absolute;
+  width: 50px;
+  height: 50px;
+  min-height: 0;
+  margin: -25px 0 0 -25px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 25px;
+  line-height: 0;
+  color: #b9ced6;
+  background: #1b4a5f;
+  box-shadow:
+    0 0 0 3px #7f9ba6,
+    0 0 0 5px #0a1822;
+}
+.nd:active {
+  transform: scale(0.94);
+  box-shadow:
+    0 0 0 3px #7f9ba6,
+    0 0 0 5px #0a1822;
+}
+.nd.u {
+  width: 58px;
+  height: 58px;
+  margin: -29px 0 0 -29px;
+  font-size: 30px;
+}
+.nd.no {
+  color: #55727e;
+  background: #102b38;
+  box-shadow:
+    0 0 0 3px #3b5562,
+    0 0 0 5px #0a1822;
+}
+.nd.can {
+  color: var(--paper);
+  background: #21586f;
+  box-shadow:
+    0 0 0 3px var(--c),
+    0 0 0 5px #0a1822;
+}
+.nd.can::before {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 2px solid var(--c);
+  animation: beckon 1.9s ease-out infinite;
+}
+@keyframes beckon {
+  0% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.42);
+  }
+}
+.nd.on {
+  color: #14232c;
+  background: var(--c);
+  box-shadow:
+    inset 0 -4px 0 #0a182238,
+    0 0 0 3px var(--brass),
+    0 0 0 5px #0a1822;
+}
+.nd.sel {
+  outline: 3px solid #fff;
+  outline-offset: 5px;
+}
+.nd.pop {
+  animation: pop 0.5s cubic-bezier(0.2, 1.7, 0.4, 1);
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.6);
+  }
+  45% {
+    transform: scale(1.3);
+  }
+}
+.nd i {
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  transform: translateX(-50%);
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  font: 700 12px/16px var(--f);
+  color: var(--brass);
+  background: #0a1822;
+}
+.nd.no i {
+  color: #7f9ba6;
+}
+.rig .nm,
+.rig .pts {
+  position: absolute;
+  top: 9px;
+  left: 12px;
+  max-width: 33%;
+  text-shadow: 0 1px 0 #0a1822;
+  pointer-events: none;
+}
+.rig .nm b {
+  display: block;
+  font: 700 20px/1 var(--h);
+  color: var(--c);
+}
+.rig .nm small {
+  font-size: 13px;
+  color: #a9c3cb;
+}
+.rig .pts {
+  left: auto;
+  right: 13px;
+  display: grid;
+  justify-items: end;
+  font-size: 13px;
+  color: #a9c3cb;
+}
+.rig .pts b {
+  font: 700 27px/1 var(--h);
+  color: var(--brass);
+}
+.rig .mv {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  min-height: 40px;
+  padding: 4px 10px;
+  font-size: 13px;
+  background: #0d2836d9;
+}
+.rig.slim .mv {
+  width: 40px;
+  padding: 0;
+  font-size: 0;
+}
+.rig.slim .mv .ic {
+  margin: 0;
+  font-size: 19px;
+}
+.rig .mv .ic {
+  margin-right: 5px;
+  color: var(--brass);
+}
+.nod {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 4px 13px;
+  align-items: start;
+  min-height: 150px;
+}
+.nod canvas {
+  grid-row: 1/3;
+}
+.nod p {
+  margin: 1px 0 9px;
+  line-height: 1.32;
+}
+.nod p .ic {
+  font-size: 13px;
+  vertical-align: -1px;
+}
+.nod button + small {
+  display: inline-block;
+  margin: 0 0 0 9px;
+}
+.vs4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 8px 0 10px;
+}
+.vs4 div {
+  font-size: 13px;
+  line-height: 1.2;
+  color: #a9c3cb;
+}
+.vs4 b {
+  display: block;
+  font-size: 24px;
+  color: var(--brass);
+}
+/* there is something to spend */
+.mk {
+  position: relative;
+}
+#menu .mk {
+  position: absolute;
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  font: 700 12px/18px var(--f);
+  text-align: center;
+  color: #2a0f0a;
+  background: var(--coral);
+}
+#menu nav button,
+#menu .seg button {
+  position: relative;
+}
+#menu nav .mk {
+  top: 1px;
+  left: calc(50% + 8px);
+}
+#menu .seg .mk {
+  top: 3px;
+  right: 3px;
+}
+#t_menu.mk::after {
+  content: '';
+  position: absolute;
+  right: -1px;
+  top: -1px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--coral);
+  box-shadow: 0 0 0 2px #0a1822;
+  animation: beat 1.6s ease-in-out infinite;
+}
+@keyframes beat {
+  50% {
+    transform: scale(1.28);
+  }
+}
 .pw {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -3370,6 +3658,62 @@ canvas.f {
   #body {
     padding-left: 16px;
   }
+  .trees {
+    grid-template-columns: repeat(13, 1fr);
+  }
+  .trees button {
+    min-height: 42px;
+  }
+  .trees button > .ic {
+    font-size: 20px;
+  }
+  .trees b {
+    font-size: 13px;
+  }
+  .tree {
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  }
+  .rig {
+    height: 204px;
+  }
+  .nd {
+    width: 46px;
+    height: 46px;
+    margin: -23px 0 0 -23px;
+    font-size: 23px;
+  }
+  .nd.u {
+    width: 54px;
+    height: 54px;
+    margin: -27px 0 0 -27px;
+  }
+  .rig .nm,
+  .rig .pts {
+    max-width: 25%;
+  }
+  .rig .nm b {
+    font-size: 17px;
+  }
+  .nod {
+    grid-template-columns: 62px 1fr;
+    gap: 4px 10px;
+    padding: 9px 11px;
+    max-height: 204px;
+    overflow: auto;
+    touch-action: pan-y;
+  }
+  .nod canvas {
+    grid-row: 1;
+  }
+  .nod .bd {
+    grid-column: 1/-1;
+  }
+  .nod b {
+    font-size: 17px;
+  }
+  .nod p {
+    font-size: 14px;
+  }
   #tedit {
     grid-template-columns: 1fr 1fr;
     width: min(560px, calc(100vw - 20px));
@@ -3430,6 +3774,21 @@ canvas.f {
   #body {
     padding: 20px 34px 40px;
   }
+  .trees {
+    grid-template-columns: repeat(13, 1fr);
+    max-width: 920px;
+  }
+  .tree {
+    grid-template-columns: minmax(0, 560px) minmax(260px, 350px);
+    align-items: start;
+    gap: 10px;
+  }
+  .rig {
+    height: clamp(340px, 52vh, 470px);
+  }
+  .tree + details {
+    max-width: 920px;
+  }
 }
 /* during a conversation messages sit on its shoulder, never on its words */
 .talking #toasts {
@@ -3456,7 +3815,10 @@ canvas.f {
   .bar i,
   .act.fin,
   .tb.cue,
-  .tb.fin {
+  .tb.fin,
+  .nd,
+  .nd.can::before,
+  #t_menu.mk::after {
     animation: none !important;
   }
 }
@@ -4419,6 +4781,9 @@ const ICONS = {
   orbit: ['M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6z', 'M3 15.5C-1 9 14-.5 21 8.5c4 6-10 15.5-18 7z', '#M20.5 5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z'],
   form: ['#M12 11.5c3 0 6.5 3.8 6.5 7 0 2.2-1.8 3-3.5 3-1.2 0-1.8-.6-3-.6s-1.8.6-3 .6c-1.7 0-3.5-.8-3.5-3 0-3.2 3.5-7 6.5-7zM4.5 8.5c1.3 0 2.3 1.3 2.3 3s-1 2.8-2.3 2.8-2.3-1.2-2.3-2.8 1-3 2.3-3zM19.5 8.5c1.3 0 2.3 1.3 2.3 3s-1 2.8-2.3 2.8-2.3-1.2-2.3-2.8 1-3 2.3-3zM9 2.5c1.3 0 2.3 1.5 2.3 3.4S10.3 9 9 9 6.7 7.7 6.7 5.9 7.7 2.5 9 2.5zM15 2.5c1.3 0 2.3 1.5 2.3 3.4S16.3 9 15 9s-2.3-1.3-2.3-3.1S13.7 2.5 15 2.5z'],
   timestop: ['M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z', 'M12 7v5.5l3.5 2.5'],
+  bell: ['#M12 3.2c3.7 0 5.3 2.6 5.3 6.2 0 3.6.9 4.8 2.4 6.2v1.6H4.3v-1.6c1.5-1.4 2.4-2.6 2.4-6.2 0-3.6 1.6-6.2 5.3-6.2z', '#M9.6 18.8h4.8a2.4 2.4 0 0 1-4.8 0z', 'M3 10.4C2.3 8 2.7 5.6 4.1 3.8M21 10.4c.7-2.4.3-4.8-1.1-6.6'],
+  crate: ['M3.8 4h16.4v16H3.8z', 'M4 9.3h16M4 14.7h16M8.6 14.7 15.4 9.3'],
+  gust: ['M2.6 7.6h9.2a2.7 2.7 0 1 0-2.6-3.5', 'M21.4 16.4h-9.2a2.7 2.7 0 1 0 2.6 3.5', 'M3 12h13', '#M15.4 8.6 21 12l-5.6 3.4z'],
   peal: ['#M12 1.5c.9 0 1.5.7 1.5 1.5v.8c3.2.7 5 3.3 5 6.7 0 4 1 5.5 2.5 7V19H3v-1.5c1.5-1.5 2.5-3 2.5-7 0-3.4 1.8-6 5-6.7V3c0-.8.6-1.5 1.5-1.5zM9.5 20.5h5c0 1.3-1 2.3-2.5 2.3s-2.5-1-2.5-2.3z'],
 };
 ICONS.chain2 = ICONS.chain;
@@ -44840,6 +45205,16 @@ const SKILL = (() => {
   }
   const total = (g = G) => Object.values(sources(g)).reduce((a, b) => a + b, 0),
     free = (g = G) => total(g) - spent(g);
+  /** New points are mentioned once, wherever they came from, and not in the middle of a fight. */
+  function tell() {
+    UI.points();
+    const t = total(),
+      n = t - (G.flags.skTold | 0);
+    if (n <= 0 || UI.hot > 0 || fightOn()) return;
+    const old = G.flags.skTold | 0;
+    G.flags.skTold = t;
+    toast(`${old ? (n === 1 ? 'A skill point' : n + ' skill points') : n === 1 ? 'Your first skill point' : n + ' skill points to spend'}${old > 2 ? '' : ': menu, Captain, Skills'}`);
+  }
 
   const what = k => (OTHER[k] ? OTHER[k] : { n: STYLE[k].n, ic: k === 'gun' ? 'gun' : ICONS[k] ? k : 'blade', c: ARTS[k][0].c, d: STYLE[k].blurb }),
     known = k => !STYLE[k] || !STYLE[k].late || (G.mast[k] | 0) > 0 || G.weps.some(w => WEAPONS[w.id] && WEAPONS[w.id].k === k);
@@ -44860,7 +45235,7 @@ const SKILL = (() => {
       s = slot(id),
       T_ = TREES[k],
       B = Object.keys(G.breaths || {});
-    if (!known(k)) return `Nobody has taught you ${STYLE[k].n.toLowerCase()} yet`;
+    if (!known(k)) return 'Nobody has taught you this yet';
     if (s !== 'r' && !has(k + '.r')) return `Needs ${T_.r[0]}`;
     if (s[1] === '2' && !has(k + '.' + s[0] + '1')) return `Needs ${T_[s[0] + '1'][0]}`;
     if (STYLE[k] && s !== 'r') {
@@ -44936,7 +45311,7 @@ const SKILL = (() => {
   /** Some techniques look for people further off once they reach further. */
   const REACH = { spear2: 'spear.c1', anchor0: 'anchor.a1' },
     reach = (p, k, i) => (REACH[k + i] && kn(p, REACH[k + i]) ? 1.5 : 1);
-  return { SLOTS, COST, ORDER, tree, slot, real, cost, has, of, spent, sources, total, free, what, known, needs, can, learn, hangs, back, reset, mend, reach };
+  return { SLOTS, COST, ORDER, tell, tree, slot, real, cost, has, of, spent, sources, total, free, what, known, needs, can, learn, hangs, back, reset, mend, reach };
 })();
 /** Is this shard's gift at work: the bound one's, or that of the second voice. */
 const gift = k => !!G && (G.shard === k || (G.shard2 === k && G.sk['shard.c1'] === 1));
@@ -48296,6 +48671,7 @@ function tickSim(dt) {
     R.titleT = 1;
     checkTitles();
     LAST.check();
+    SKILL.tell();
   }
 }
 function checkTitles() {
@@ -50845,6 +51221,33 @@ const UI = {
         this.touch();
         this.body(1);
         break;
+      case 'voice':
+        G.shard2 = G.shard2 === v ? null : v;
+        derive();
+        this.body(1);
+        break;
+      case 'tree':
+        if (this.tab !== 'skill') {
+          this.tree = v;
+          this.node = null;
+          this.menu('skill');
+          break;
+        }
+      // falls through
+      case 'node':
+      case 'learn':
+      case 'unlearn':
+      case 'moves':
+        this.skill(a, v);
+        break;
+      case 'reskill':
+        // asked twice, because putting it all back together takes a while
+        if (el.dataset.sure) this.skill(a, v);
+        else {
+          el.dataset.sure = 1;
+          el.textContent = 'Press again to take all of it back';
+        }
+        break;
       case 'breath':
         G.breath = v;
         if (R.p) R.p.brHome = null;
@@ -51521,6 +51924,7 @@ const PAGES = {
   ],
   name: [
     ['name', 'Captain'],
+    ['skill', 'Skills'],
     ['title', 'Titles'],
     ['rep', 'Standing'],
   ],
@@ -51557,6 +51961,7 @@ Object.assign(UI, {
     $('mh').textContent = pl === 'crew' ? G.crewName : pl === 'ship' ? G.ship.name : pl === 'name' ? G.name : PLACES.find(p => p[0] === pl)[1];
     if (was !== pl) this.sel = null;
     this.body();
+    this.points();
   },
   close() {
     this.open = false;
@@ -51565,7 +51970,9 @@ Object.assign(UI, {
     In.clear();
     PAD.sync();
     this.hud(1);
+    this.points();
     save();
+    if (this.crown) this.crowned();
   },
   /** Draw the current page. With `keep`, stay where the reader was, folded parts included. */
   body(keep) {
@@ -51581,6 +51988,7 @@ Object.assign(UI, {
     if (op) b.querySelectorAll('details[data-k]').forEach(d => (d.open = op.includes(d.dataset.k)));
     this['d_' + this.tab] && this['d_' + this.tab](b);
     b.scrollTop = y;
+    if (P) this.points();
   },
 
   /* ---- map ---- */
@@ -51871,7 +52279,7 @@ Object.assign(UI, {
       .map(q => `<button data-a="way:${q}">${way[q][0]}</button>`)
       .join('')}</div><p>${S.blurb}</p><dl class="gb"><dt>${icon('compass')}</dt><dd>${S.play}</dd><dt class="up">${icon('buff')}</dt><dd>${S.good}</dd><dt class="dn">${icon('break')}</dt><dd>${S.bad}</dd></dl><div class="stats">${['Power', 'Speed', 'Reach']
       .map((n, i) => `<span>${n}</span>${meter(Title.RATE[k][i] * 100, 'var(--brass)', `${n} ${Math.round(Title.RATE[k][i] * 100)} of 100`)}<em></em>`)
-      .join('')}</div></div><div class="it"><h3>What practice brings</h3><ul class="rungs">${rungs
+      .join('')}</div></div><div class="it"><div class="ti"><h3>What practice brings</h3><button data-a="tree:${k}">${icon('rise')}Skills</button></div><ul class="rungs">${rungs
       .map(([n, ic, t, d, c]) => `<li class="${l >= n && ok ? 'ok' : ''}" ${c ? `style="--c:${c}"` : ''}><i>${n || ''}</i>${icon(ic)}<span><b>${esc(t)}</b>${esc(d)}</span></li>`)
       .join('')}</ul></div><div class="it"><div class="ti">${icon('breath')}<b>Breath</b><span class="tag">Mastery ${G.mast.breath | 0}</span></div>${meter(((G.mx.breath || 0) / (30 + (G.mast.breath | 0) * 26)) * 100)}<p>Grows from parries and perfect dodges.</p></div></div>`;
   },
@@ -51905,7 +52313,8 @@ Object.assign(UI, {
   },
   p_shard() {
     const o = Object.keys(G.shards).sort((a, b) => (b === G.shard) - (a === G.shard));
-    return `<p class="dim">${o.length} of ${Object.keys(SHARDS).length} found. One may be bound at a time. They grow by being used, and wake at mastery 10.</p><div class="cols">${
+    const two = G.sk['shard.c1'] === 1 && o.length > 1;
+    return `<p class="dim">${o.length} of ${Object.keys(SHARDS).length} found. One may be bound at a time${two ? ', and a second one lends you its gift' : ''}. They grow by being used, and wake at mastery 10.</p><div class="cols">${
       o
         .map(k => {
           const S = SHARDS[k],
@@ -51916,7 +52325,7 @@ Object.assign(UI, {
             .map((m, i) => [m, [1, 2, 4][i]])
             .concat([[S.u, 3, 1]])
             .map(([m, l, u]) => `<span class="${v.lv >= l ? '' : 'no'}" style="--c:${EL[m.el || S.el].c}">${icon(v.lv >= l ? (u ? 'peal' : powerIcon(m)) : 'lock')}<small>${esc(m.nm)}${v.lv >= l ? '' : `<br>at mastery ${l}`}</small></span>`)
-            .join('')}</div><button class="${on ? 'on' : ''}" data-a="bind:${k}">${on ? 'Bound to you' : 'Bind this one'}</button><details data-k="s${k}"><summary>What it does to you</summary><p>${S.d}</p><p>${S.pass}</p><p class="warn">Toll: ${S.toll}</p></details></div>`;
+            .join('')}</div><div class="row"><button class="${on ? 'on' : ''}" data-a="bind:${k}">${on ? 'Bound to you' : 'Bind this one'}</button>${two && !on ? `<button class="${G.shard2 === k ? 'on' : ''}" data-a="voice:${k}" aria-pressed="${G.shard2 === k}">${G.shard2 === k ? 'Second voice' : 'As second voice'}</button>` : ''}</div><details data-k="s${k}"><summary>What it does to you</summary><p>${S.d}</p><p>${S.pass}</p><p class="warn">Toll: ${S.toll}</p></details></div>`;
         })
         .join('') || '<p>None yet. Captains carry them. Sometimes one falls out of the sky.</p>'
     }</div>`;
@@ -52007,7 +52416,7 @@ Object.assign(UI, {
     const V = G.rival,
       S = G.st,
       p = R.p;
-    return `<div class="cols"><div class="it hero"><canvas class="f" id="mep"></canvas><div><small>${G.title ? esc(titleName(G.title)) : 'No title yet'}</small><b>Level ${G.lvl}</b>${meter((G.xp / TUNE.xp(G.lvl)) * 100, '#ffce5a')}<small>${fmt(G.xp)} of ${fmt(TUNE.xp(G.lvl))} to the next</small></div><div class="stats"><span>Health</span>${meter((p.hp / p.max) * 100, '#ee6a4c')}<em>${Math.ceil(p.hp)}/${Math.round(p.max)}</em><span>Price</span>${meter(Math.min(100, Math.sqrt(G.bounty / 5e5) * 100), '#ff9d86')}<em>${fmt(G.bounty)}</em><span>Notice</span>${meter(G.heat, '#ff9d86')}<em>${G.heat > 60 ? 'fierce' : G.heat > 25 ? 'warm' : 'cool'}</em></div></div><div class="it cr1"><canvas class="f" id="riv"></canvas><div><b>${esc(V.n)}</b><small>Your rival, level ${V.lvl}, ${V.temper}</small><small>${V.met ? `You lead ${V.l} to ${V.w}` : 'You have not met. They have heard of you.'}</small></div>${V.mood > 40 ? '<p>Almost a friend.</p>' : V.mood < -40 ? '<p>Holds a grudge.</p>' : ''}</div></div><h3>The tally</h3><div class="tally">${[
+    return `<div class="cols"><div class="it hero"><canvas class="f" id="mep"></canvas><div><small>${G.title ? esc(titleName(G.title)) : 'No title yet'}</small><b>Level ${G.lvl}</b>${meter((G.xp / TUNE.xp(G.lvl)) * 100, '#ffce5a')}<small>${fmt(G.xp)} of ${fmt(TUNE.xp(G.lvl))} to the next</small></div>${SKILL.free() > 0 ? `<button class="go" data-a="tab:skill">${SKILL.free()} skill ${SKILL.free() === 1 ? 'point' : 'points'} to spend</button>` : ''}<div class="stats"><span>Health</span>${meter((p.hp / p.max) * 100, '#ee6a4c')}<em>${Math.ceil(p.hp)}/${Math.round(p.max)}</em><span>Price</span>${meter(Math.min(100, Math.sqrt(G.bounty / 5e5) * 100), '#ff9d86')}<em>${fmt(G.bounty)}</em><span>Notice</span>${meter(G.heat, '#ff9d86')}<em>${G.heat > 60 ? 'fierce' : G.heat > 25 ? 'warm' : 'cool'}</em></div></div><div class="it cr1"><canvas class="f" id="riv"></canvas><div><b>${esc(V.n)}</b><small>Your rival, level ${V.lvl}, ${V.temper}</small><small>${V.met ? `You lead ${V.l} to ${V.w}` : 'You have not met. They have heard of you.'}</small></div>${V.mood > 40 ? '<p>Almost a friend.</p>' : V.mood < -40 ? '<p>Holds a grudge.</p>' : ''}</div></div><h3>The tally</h3><div class="tally">${[
       ['Beaten', fmt(S.kills)],
       ['Captains', S.captains],
       ['Ships sunk', S.sunk],
@@ -52250,6 +52659,480 @@ function drawChart(c, V, sel) {
   g.fill();
   g.stroke();
 }
+</script>
+    <script>'use strict';
+/* PROTOTYPE - NOT FOR PRODUCTION
+ * Saltwake: the rope board. One tree at a time. What has been learned hangs on a tight rope, everything else on a slack one,
+ * and learning something pulls the rope tight in front of you. */
+(() => {
+  /** Column and height of every knot, `r` at the foot and the crown at the top. On a wide board the whole thing lies down. */
+  const SPOT = { r: [0, 1], a1: [1, 0], b1: [1, 1], c1: [1, 2], a2: [2, 0], b2: [2, 1], c2: [2, 2], u: [3, 1] },
+    LINES = ['r a1', 'r b1', 'r c1', 'a1 a2', 'b1 b2', 'c1 c2', 'a2 u', 'b2 u', 'c2 u'].map(q => q.split(' '));
+  /** What a branch belongs to, where it is not a technique. */
+  const BRANCH = {
+    body: { r: 'Dodges and slides', a: 'Perfect dodges', b: 'Parries', c: 'Slides and landings', u: 'The very last moment' },
+    breath: { r: 'Finishers', a: 'Still Breath', b: 'Iron Breath', c: 'Loud Breath', u: 'All of them' },
+    shard: { r: 'Every hit', a: 'Echoes', b: 'Brands', c: 'Gifts and tolls', u: 'The great peal' },
+    sea: { r: 'The helm', a: 'The guns', b: 'Bow and helm', c: 'Hull and hooks', u: 'The guns' },
+  };
+  const belongs = (k, s) => (BRANCH[k] ? BRANCH[k][s[0]] : s === 'r' ? 'The last blow of a string' : ARTS[k]['abcu'.indexOf(s[0])].nm);
+  /** What the captain does next to the words: animation, wind-up, recovery, held for, once round in. */
+  const SHOWN = {
+    blade: { a: ['artTide', 0.2, 0.34, 0.6, 0.3], b: ['artFish', 0.14, 0.2, 0.4, 0.4], c: ['artDraw', 0.12, 0.5], u: ['artDraw', 0.08, 0.42] },
+    heavy: { a: ['artDrop', 0.46, 0.5], b: ['artBullE', 0.24, 0.42], c: ['artMill', 0.22, 0.3, 1.02, 0.34], u: ['artMastD', 0.34, 0.62] },
+    spear: { a: ['artHeron', 0.27, 0.44], b: ['artWheel', 0.14, 0.24, 1, 0.2], c: ['artHarp', 0.26, 0.5], u: ['artSky', 0.3, 0.6] },
+    fists: { a: ['artGut', 0.19, 0.42], b: ['artSmash', 0.25, 0.42], c: ['artShake', 0.4, 0.5], u: ['artHaul', 0.1, 0.3, 1.2, 0.12] },
+    gun: { a: ['artKeg', 0.24, 0.3], b: ['artTrick', 0.36, 0.4], c: ['artSmoke', 0.12, 0.46], u: ['artPaceF', 0.17, 0.5, 0.744, 0.124] },
+    twin: { a: ['artSnip', 0.2, 0.3, 0.3], b: ['artSwalL', 0.14, 0.3], c: ['artBoth', 0.2, 0.36], u: ['twh', 0.5, 0.5] },
+    buckler: { a: ['fbkh', 0.24, 0.42], b: ['bkt', 0.2, 0.32], c: ['bkel', 0.19, 0.4], u: ['bkw', 0.4, 0.3, 0.8] },
+    kicks: { a: ['artCart', 0.13, 0.2, 0.62, 0.31], b: ['fkv', 0.24, 0.34], c: ['fks', 0.14, 0.34], u: ['fkh', 0.5, 0.6] },
+    anchor: { a: ['artCast', 0.24, 0.34], b: ['artTow', 0.1, 0.16, 1.2, 0.2], c: ['artMoor', 0.32, 0.4], u: ['artUp', 0.36, 0.5, 0.5] },
+    body: { r: ['roll'], a: ['roll'], b: ['parry'], c: ['slide'], u: ['skToday', 0.46, 0.5] },
+    breath: { r: ['brStill', 0.3, 0.6], a: ['brStill', 0.3, 0.6], b: ['brIron', 0.3, 0.6], c: ['brLoud', 0.3, 0.6], u: ['brLoud', 0.3, 0.6] },
+    shard: { r: ['cast', 0.3, 0.4], a: ['cast', 0.3, 0.4], b: ['cast', 0.3, 0.4], c: ['raise', 0.4, 0.6], u: ['raise', 0.4, 0.6] },
+    sea: { r: ['helm'], a: ['icPoint'], b: ['helm'], c: ['haul'], u: ['cheer'] },
+  };
+  const shown = (k, s) => (SHOWN[k] && SHOWN[k][s[0]]) || [MV[STYLE[k].l[STYLE[k].l.length - 1]].an, 0.24, 0.42];
+
+  const HEMP = ['#f0d59a', '#c99b57', '#9a6c36'],
+    OLD = ['#4d6b78', '#3b5562', '#2e444f'];
+  /** One rope, strand by strand. `lit` is how far along it already carries weight. */
+  function rope(g, A, B, sag, lit, c) {
+    const n = Math.ceil(hypot(B[0] - A[0], B[1] - A[1]) * 1.15),
+      L = [],
+      three = [HEMP, HEMP, [c, mixC(c, 0x2a1a20, 0.3), mixC(c, 0x2a1a20, 0.55)].map(css)];
+    for (let i = 0; i <= n; i++) {
+      const u = i / n;
+      L.push([lerp(A[0], B[0], u), lerp(A[1], B[1], u) + 4 * sag * u * (1 - u)]);
+    }
+    g.fillStyle = '#0a1822';
+    for (const [x, y] of L) g.fillRect(Math.round(x) - 3, Math.round(y) - 2, 6, 6);
+    for (let i = 0; i < n; i++) {
+      const dx = L[i + 1][0] - L[i][0],
+        dy = L[i + 1][1] - L[i][1],
+        d = hypot(dx, dy) || 1,
+        on = i / n < lit;
+      for (let j = -2; j < 2; j++) {
+        const s = Math.floor((i + j * 2 + 40) / 5), // three strands laid round one another, one of them coloured
+          pal = on ? three[s % 3] : OLD;
+        g.fillStyle = pal[(i + j * 2 + 40) % 5 === 0 ? 2 : j < 0 ? 0 : 1];
+        g.fillRect(Math.round(L[i][0] - (dy / d) * j - 0.5), Math.round(L[i][1] + (dx / d) * j), 1.6, 1.6);
+      }
+    }
+  }
+
+  /** The board behind the buttons, for as long as the page is open. */
+  function board(box, k) {
+    const cv = box.querySelector('canvas'),
+      g = cv.getContext('2d'),
+      c = SKILL.what(k).c,
+      knots = {},
+      at = {},
+      pull = {},
+      bits = [];
+    box.querySelectorAll('.nd').forEach(b => (knots[b.dataset.s] = b));
+    let W = 0,
+      H = 0,
+      back = null,
+      t = 0;
+    function lay() {
+      const w = box.clientWidth,
+        h = box.clientHeight;
+      if (!w || !h || (w === W && h === H)) return;
+      W = cv.width = w;
+      H = cv.height = h;
+      const down = W > H * 1.45,
+        P = down ? 38 : 37;
+      box.classList.toggle('slim', down && W < 372);
+      for (const s in SPOT) {
+        const [l, q] = SPOT[s];
+        at[s] = down ? [P + (l * (W - 2 * P - 4)) / 3, H * (0.185 + 0.315 * q)] : [W * (0.165 + 0.335 * q), H - P - (l * (H - 2 * P)) / 3];
+        knots[s].style.left = at[s][0] + 'px';
+        knots[s].style.top = at[s][1] + 'px';
+      }
+      // painted planks
+      back = mkCanvas(W, H);
+      const b = back.getContext('2d');
+      for (let x = 0, i = 0; x < W; x += 34, i++) {
+        const q = hash2(i, 7);
+        b.fillStyle = css(mixC(0x173f50, 0x11313f, q));
+        b.fillRect(x, 0, 34, H);
+        for (let j = 0; j < 9; j++) {
+          b.fillStyle = hash2(i, j + 20) > 0.5 ? '#1c4759' : '#0f2c39';
+          b.fillRect(x + 3 + Math.floor(hash2(i, j) * 27), Math.floor(hash2(j, i + 3) * H), 1, 8 + Math.floor(hash2(j, i) * 40));
+        }
+        b.fillStyle = '#0b212c';
+        b.fillRect(x, 0, 2, H);
+        b.fillStyle = '#20505f';
+        b.fillRect(x + 2, 0, 1, H);
+        for (const y of [7, H - 10]) {
+          b.fillStyle = '#0b212c';
+          b.fillRect(x + 15, y, 4, 4);
+          b.fillStyle = '#7f9ba6';
+          b.fillRect(x + 15, y, 2, 2);
+        }
+      }
+    }
+    const has = s => SKILL.has(k + '.' + s),
+      tight = (a, b) => has(a) && has(b);
+    function draw() {
+      if (!back) return;
+      g.drawImage(back, 0, 0);
+      const L = LINES.map((q, i) => ({ q, i, on: tight(q[0], q[1]) })).sort((a, b) => a.on - b.on);
+      for (const { q, i, on } of L) {
+        const A = at[q[0]],
+          B = at[q[1]],
+          loose = 13 + (i % 3) * 3,
+          p = pull[q.join()],
+          u = p ? t - p.t : 9;
+        let sag = on ? 0 : loose * (1 + 0.07 * Math.sin(t * 1.5 + i * 2.1)),
+          lit = on ? 1 : 0;
+        if (u < 1.6) {
+          if (on) {
+            sag = loose * Math.exp(-u * 6) * Math.cos(u * 30);
+            lit = clamp(u / 0.22, 0, 1);
+          } else sag = loose * (1 - Math.exp(-u * 5) * Math.cos(u * 13));
+        }
+        rope(g, A, B, sag, lit, c);
+      }
+      for (const b of bits) {
+        g.fillStyle = b.c;
+        g.fillRect(Math.round(b.x), Math.round(b.y), b.s, b.s);
+      }
+    }
+    return {
+      /** Every knot as it stands now. */
+      mark() {
+        const n = SKILL.free();
+        for (const s in knots) {
+          const id = k + '.' + s,
+            b = knots[s],
+            on = SKILL.has(id),
+            need = on ? '' : SKILL.needs(id),
+            can = !on && !need && n >= SKILL.cost(id);
+          b.className = `nd ${s} ${on ? 'on' : can ? 'can' : need ? 'no' : ''} ${UI.node === s ? 'sel' : ''}`;
+          b.setAttribute('aria-pressed', UI.node === s);
+          b.setAttribute('aria-label', `${TREES[k][s][0]}, ${on ? 'learned' : need ? need : `costs ${SKILL.cost(id)}`}`);
+          b.innerHTML = icon(TREES[k][s][1]) + (on ? '' : `<i>${SKILL.cost(id)}</i>`);
+        }
+        const N = SKILL.of(G, k).length;
+        box.querySelector('.nm small').textContent = `${N} of ${SKILL.SLOTS.length} learned`;
+        box.querySelector('.pts').innerHTML = `<b>${n}</b>${n === 1 ? 'point' : 'points'}`;
+      },
+      /** Something has just been learned or given back. */
+      tug(L, on) {
+        for (const [a, b] of LINES) if (L.includes(k + '.' + a) || L.includes(k + '.' + b)) if (tight(a, b) === on) pull[a + ',' + b] = { t };
+        if (!on) return;
+        const s = SKILL.slot(L[0]);
+        knots[s].classList.add('pop');
+        for (let i = 0; i < 26; i++) {
+          const a = (i / 26) * TAU,
+            v = 70 + hash2(i, 5) * 120;
+          bits.push({ x: at[s][0] + Math.cos(a) * 22, y: at[s][1] + Math.sin(a) * 22, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 50, t: 0.35 + hash2(i, 9) * 0.45, s: i % 3 ? 2 : 3, c: i % 2 ? c : i % 4 ? '#fff' : '#ffe08a' });
+        }
+      },
+      tick(dt) {
+        t += dt;
+        lay();
+        for (let i = bits.length; i--; ) {
+          const b = bits[i];
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          b.vy += 320 * dt;
+          b.vx *= Math.exp(-dt * 2.4);
+          if ((b.t -= dt) <= 0) bits.splice(i, 1);
+        }
+        draw();
+      },
+      drop() {
+        if (back) back.width = 0;
+        cv.width = 0;
+      },
+    };
+  }
+
+  /** The captain on the card, doing the thing that is being talked about. */
+  function figure() {
+    let slot = null,
+      t = 0,
+      was = '',
+      acc = 1;
+    return {
+      tick(dt, cv, k, s) {
+        const [nm, w, r, hold = 0, loop = 0] = shown(k, s);
+        if (was !== k + s) {
+          was = k + s;
+          t = -0.35;
+          acc = 1;
+        }
+        t += dt;
+        if ((acc += dt) < 0.032) return;
+        acc = 0;
+        const A = ANIM[nm] || {},
+          len = A.loop ? 1e9 : w ? w + hold + r : A.d || 1;
+        if (t > len + 1.1) t = -0.25;
+        const n = 104,
+          g = cv.getContext('2d'),
+          armed = !/^(body|breath|sea)$/.test(k) || s === 'u' || (k === 'body' && s[0] !== 'c'),
+          L = STYLE[k] ? Object.assign({}, G.look, { wpn: UI.wepFor(k).look }) : G.look,
+          still = t < 0 || t > len;
+        if (cv.width !== n) cv.width = cv.height = n;
+        figure.L = STYLE[k] ? (figure.k === k && figure.of === G.look ? figure.L : L) : G.look;
+        figure.k = k;
+        figure.of = G.look;
+        slot = PUP.still(slot, figure.L, still && !A.loop ? (armed ? 'ready' : 'idle') : nm, { k: 2, t: Math.max(0, still ? t + 9 : t), th: 0.35, armed, phase: w ? strikePhase(Math.max(0, t), w, r, hold, loop) : undefined });
+        g.clearRect(0, 0, n, n);
+        g.fillStyle = 'rgba(10,24,34,.35)';
+        g.beginPath();
+        g.ellipse(46, 91, 20, 5, 0, 0, TAU);
+        g.fill();
+        const u = w ? (t - w) / 0.36 : 9;
+        if (u > 0 && u < 1) {
+          g.strokeStyle = SKILL.what(k).c;
+          g.globalAlpha = 1 - u;
+          g.lineWidth = 3 - u * 2;
+          g.beginPath();
+          g.ellipse(46, 91, 16 + u * 44, 5 + u * 14, 0, 0, TAU);
+          g.stroke();
+          g.globalAlpha = 1;
+        }
+        g.drawImage(slot.c, 0, 0, slot.w, slot.h, Math.round(46 - slot.ox), Math.round(92 - slot.oy), slot.w, slot.h);
+      },
+      drop() {
+        PUP.drop(slot);
+      },
+    };
+  }
+
+  const first = k => SKILL.SLOTS.find(s => SKILL.can(k + '.' + s)) || SKILL.SLOTS.find(s => !SKILL.has(k + '.' + s)) || 'u';
+  Object.assign(UI, {
+    p_skill() {
+      const k = TREES[this.tree] ? this.tree : (this.tree = G.wk()),
+        W = SKILL.what(k),
+        S = SKILL.sources();
+      if (!SPOT[this.node]) this.node = first(k);
+      G.skSeen = SKILL.total();
+      for (const d of [...$('toasts').children]) if (/skill point/.test(d._s)) d.remove(); // read, and in the way of the button
+      return `<div class="ways trees" role="group" aria-label="What to get better at">${SKILL.ORDER.map(q => {
+        const y = SKILL.known(q),
+          V = SKILL.what(q),
+          n = SKILL.of(G, q).length;
+        return `<button data-a="tree:${q}" class="${q === k ? 'on' : ''} ${y ? '' : 'no'}" aria-pressed="${q === k}" aria-label="${V.n}${y ? `, ${n} learned` : ', not learned yet'}">${icon(V.ic)}<b>${y ? n || '' : icon('lock')}</b></button>`;
+      }).join('')}</div><div class="tree"><div class="rig" style="--c:${W.c}"><canvas></canvas><div class="nm"><b>${W.n}</b><small></small></div><div class="pts"></div>${STYLE[k] ? `<button class="mv" data-a="moves:${k}">${icon('play')}Its moves</button>` : ''}${SKILL.SLOTS.map(
+        s => `<button data-a="node:${s}" data-s="${s}" class="nd"></button>`,
+      ).join('')}</div><div class="it nod" aria-live="polite"><canvas class="f"></canvas><div class="hd"></div><div class="bd"></div></div></div><details class="it" data-k="pts"><summary><b>Where points come from</b></summary><div class="vs4"><div><b>${S.level}</b>Levels</div><div><b>${S.captains}</b>Captains beaten</div><div><b>${S.lessons}</b>Last lessons</div><div><b>${S.deeds}</b>Deeds</div></div><p>Taking something back costs nothing, and you have its points again at once.</p><button data-a="reskill:1" ${SKILL.spent() ? '' : 'disabled'}>Take everything back</button></details>`;
+    },
+    d_skill(b) {
+      const k = this.tree,
+        B = board(b.querySelector('.rig'), k),
+        F = figure(),
+        cv = b.querySelector('.nod canvas');
+      this.rig = B;
+      B.mark();
+      this.nodeCard();
+      let last = 0;
+      const go = now => {
+        if (!cv.isConnected) {
+          B.drop();
+          F.drop();
+          return;
+        }
+        const dt = clamp((now - (last || now)) / 1000, 0, 0.05);
+        last = now;
+        if (!document.hidden) {
+          B.tick(dt);
+          F.tick(dt, cv, k, this.node);
+        }
+        requestAnimationFrame(go);
+      };
+      B.tick(0);
+      F.tick(0, cv, k, this.node);
+      requestAnimationFrame(go);
+    },
+    /** What the chosen knot is, what it needs and what can be done about it. */
+    nodeCard() {
+      const k = this.tree,
+        s = this.node,
+        id = k + '.' + s,
+        [n, , d] = TREES[k][s],
+        c = SKILL.cost(id),
+        on = SKILL.has(id),
+        need = on ? '' : SKILL.needs(id),
+        more = on ? SKILL.hangs(id).filter(q => q !== id) : [],
+        el = $('body').querySelector('.nod .bd'),
+        was = el.contains(document.activeElement),
+        pts = q => `${q} ${q === 1 ? 'point' : 'points'}`;
+      let foot = '';
+      if (on) {
+        if (id === 'shard.c1' && G.shard2) foot += `<p class="dim">At the moment: ${SHARDS[G.shard2].n}. ${SHARDS[G.shard2].pass}</p><button data-a="tab:shard">Choose another</button> `;
+        foot += `<button data-a="unlearn:${id}">Take it back</button>`;
+        if (more.length) foot += `<small>${more.map(q => TREES[k][SKILL.slot(q)][0]).join(' and ')} ${more.length > 1 ? 'go' : 'goes'} with it.</small>`;
+      } else if (!SKILL.known(k)) foot = `<p class="dim">${icon('lock')} ${esc(need)}.</p>${SCHOOL.HOME[k] ? `<button class="${G.track === 's_' + k ? 'on' : ''}" data-a="school:${k}">${G.track === 's_' + k ? 'Following this' : 'Go and find out'}</button>` : ''}`;
+      else if (need) foot = `<p class="dim">${icon('lock')} ${esc(need)}.</p>`;
+      else foot = SKILL.free() >= c ? `<button class="go" data-a="learn:${id}">Learn (${pts(c)})</button>` : `<button disabled>${c === 1 ? 'Costs 1 point' : `Costs ${pts(c)}`}</button><small>${SKILL.free() ? `You have ${SKILL.free()}.` : 'The next level brings one.'}</small>`;
+      el.previousElementSibling.innerHTML = `<b>${esc(n)}</b><small>${esc(belongs(k, s))}</small>`;
+      el.innerHTML = `<p>${esc(d)}</p>${foot}`;
+      if (was) (el.querySelector('button:not([disabled])') || $('body')).focus({ preventScroll: true });
+    },
+    /** Everything that can be pressed on this page. */
+    skill(a, v) {
+      if (a === 'tree') {
+        this.tree = v;
+        this.node = null;
+        this.body(1);
+        return;
+      }
+      if (a === 'moves') {
+        this.sty = v;
+        this.menu('mast');
+        return;
+      }
+      if (a === 'node') this.node = v;
+      if (a === 'learn' && SKILL.learn(v)) {
+        Snd.play('taut' + SKILL.cost(v));
+        this.rig.mark();
+        this.rig.tug([v], true);
+        if (v === 'shard.c1' && !G.shard2) {
+          // the best of the others lends its gift until somebody else is asked
+          const o = Object.keys(G.shards)
+            .filter(q => q !== G.shard)
+            .sort((x, y) => G.shards[y].lv - G.shards[x].lv);
+          G.shard2 = o[0] || null;
+          derive();
+        }
+        if (SKILL.slot(v) === 'u') this.crown = v;
+      } else if (a === 'unlearn') {
+        const L = SKILL.back(v);
+        if (L.includes(this.crown)) this.crown = null;
+        Snd.play('slack');
+        this.rig.mark();
+        this.rig.tug(L, false);
+      } else if (a === 'reskill') {
+        SKILL.reset();
+        this.crown = null;
+        Snd.play('slack');
+        this.body(1);
+        return;
+      } else this.rig.mark();
+      this.nodeCard();
+      const w = $('body').querySelector(`[data-a="tree:${this.tree}"] b`),
+        q = $('body').querySelector('[data-a="reskill:1"]');
+      w.textContent = SKILL.of(G, this.tree).length || '';
+      q.disabled = !SKILL.spent();
+      q.textContent = 'Take everything back';
+      delete q.dataset.sure;
+      this.points();
+    },
+    /** The small number that says there is something to spend: on the menu button until it has been looked at, inside the menu for as long as it is true. */
+    points() {
+      const n = G ? SKILL.free() : 0;
+      setC($('t_menu'), 'mk', n > 0 && SKILL.total() > (G.skSeen | 0));
+      if (!this.open) return;
+      for (const b of $('menu').querySelectorAll('nav [data-a="tab:name"], .seg [data-a="tab:skill"]')) {
+        let i = b.querySelector('.mk');
+        if (n > 0 && !i) b.append((i = Object.assign(document.createElement('i'), { className: 'mk' })));
+        if (i) {
+          i.textContent = n;
+          i.hidden = n <= 0;
+        }
+      }
+    },
+    /** The crown of a tree, celebrated as soon as the menu is closed and there is room for it. */
+    crowned() {
+      const id = this.crown,
+        k = SKILL.tree(id),
+        W = SKILL.what(k),
+        [n] = TREES[k].u,
+        p = R.p,
+        line = `${W.n}, all the way up`,
+        w = G.wk();
+      this.crown = null;
+      if (R.cine || this.talking) return;
+      if (R.sail || R.feat || R.brawl || p.st !== 'idle' || p.z > 0 || p.mode !== 'swim' || this.danger() || R.z.kind === 'reef') {
+        toast(`${n}. ${line}`, 'big');
+        return;
+      }
+      runCine(function* () {
+        const lights = SKILL.of(G, k).length,
+          left = p.f < 0;
+        UI.bars(true);
+        R.focus = p;
+        R.zoomT = 1.95;
+        p.vx = p.vy = 0;
+        R.dusk = { t: 0, d: 0.35 + lights * 0.12 + 0.8, c: css(mixC(W.c, 0x071220, 0.86)), a: 0.66, cine: 1 };
+        p.pose = (k === w && ARTS[k][3].pose) || (k === 'breath' ? 'brStill' : k === 'shard' ? 'cast' : 'ready');
+        p.at = 0;
+        p.mvN++;
+        yield 0.35;
+        // one light for everything learned on the way here, home to the hand
+        for (let i = 0; i < lights; i++) {
+          const a0 = (i / lights) * TAU - 0.6,
+            r0 = 62 + (i % 3) * 12;
+          VFX.add({
+            k: 'do',
+            dur: 0.92,
+            x: p.x,
+            y: p.y + 1,
+            z: 0,
+            draw(g, X, Y, u) {
+              const q = 1 - smooth(u),
+                a = a0 + (1 - q) * 4.6,
+                H = handAt(p);
+              for (let j = 0; j < 5; j++) {
+                const w = clamp(q + j * 0.035, 0, 1),
+                  b = a - j * 0.13,
+                  x = X + lerp(H[0], Math.cos(b) * r0, w),
+                  y = Y + lerp(H[1], -15 - Math.sin(b) * r0 * 0.5, w);
+                const s = 3.6 - j * 0.55;
+                g.globalAlpha = Math.min(1, u * 6) * (1 - j * 0.16);
+                g.fillStyle = W.c;
+                if (!j) g.fillRect(x - 3, y - 1, 6, 2), g.fillRect(x - 1, y - 3, 2, 6);
+                g.fillRect(x - s / 2, y - s / 2, s, s);
+                g.fillStyle = '#fff';
+                g.fillRect(x - s / 4, y - s / 4, s / 2, s / 2);
+              }
+              g.globalAlpha = 1;
+            },
+          });
+          Snd.play('mote' + (i % 8));
+          yield 0.12;
+        }
+        yield 0.72;
+        p.pose = k === 'breath' ? 'brLoud' : k === 'shard' ? 'raise' : AS.win[w] || 'win';
+        p.th = left ? Math.PI - 0.8 : 0.8; // half toward whoever is watching
+        p.at = 0;
+        p.mvN++;
+        Snd.play('bell');
+        Snd.play('level');
+        flash(0.55, W.c);
+        shake(6);
+        burst(p.x, p.y, 26, [W.c, '#fff', '#ffe08a'], 34, 190, { g: -30, gl: 1 });
+        for (let i = 0; i < 3; i++) ringFx(p.x, p.y, 34 + i * 26, i % 2 ? '#ffffff' : W.c);
+        UI.card({ a: n, b: line, fin: 1 });
+        yield 2.1;
+        UI.card(null);
+        if (R.dusk) R.dusk.d = Math.min(R.dusk.d, R.dusk.t + 0.25); // somebody was in a hurry
+        p.pose = null;
+        p.th = undefined;
+      }, { can: 1 });
+    },
+  });
+  // a rope pulled tight: the more it cost, the more notes it has
+  for (const n of [1, 2, 3])
+    SFX['taut' + n] = S => {
+      S.noise(0.07, 900, 0.1, 3, 'bandpass', 2600);
+      S.tone(98, 147, 0.09, 'triangle', 0.2);
+      S.tone(294, 292, 0.5, 'triangle', 0.1, 0.07);
+      S.tone(441, 440, 0.55, 'sine', 0.07, 0.12);
+      if (n > 1) S.tone(587, 586, 0.6, 'sine', 0.07, 0.19);
+      if (n > 2) S.tone(881, 880, 0.9, 'sine', 0.07, 0.27);
+    };
+  SFX.slack = S => {
+    S.tone(220, 98, 0.22, 'triangle', 0.13);
+    S.noise(0.16, 700, 0.06, 1, 'lowpass', 260, 0.05);
+  };
+  [0, 2, 4, 7, 9, 12, 14, 16].forEach((q, i) => (SFX['mote' + i] = S => S.tone(523 * 2 ** (q / 12), 522 * 2 ** (q / 12), 0.3, 'sine', 0.07)));
+})();
 </script>
     <script>/* PROTOTYPE - NOT FOR PRODUCTION
    Saltwake rooms: what is behind every door, who is in there at this hour, and getting in and out again.
@@ -73076,7 +73959,7 @@ const VIEW = (() => {
     const q = R.dusk;
     q.t += dt;
     const a = q.a * clamp(q.t / 0.18, 0, 1) * clamp((q.d - q.t) / 0.25, 0, 1);
-    if (q.t >= q.d || R.cine) {
+    if (q.t >= q.d || (R.cine && !q.cine)) {
       R.dusk = null;
       return;
     }

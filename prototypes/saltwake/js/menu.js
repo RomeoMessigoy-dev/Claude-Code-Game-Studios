@@ -25,6 +25,7 @@ const PAGES = {
   ],
   name: [
     ['name', 'Captain'],
+    ['skill', 'Skills'],
     ['title', 'Titles'],
     ['rep', 'Standing'],
   ],
@@ -61,6 +62,7 @@ Object.assign(UI, {
     $('mh').textContent = pl === 'crew' ? G.crewName : pl === 'ship' ? G.ship.name : pl === 'name' ? G.name : PLACES.find(p => p[0] === pl)[1];
     if (was !== pl) this.sel = null;
     this.body();
+    this.points();
   },
   close() {
     this.open = false;
@@ -69,7 +71,9 @@ Object.assign(UI, {
     In.clear();
     PAD.sync();
     this.hud(1);
+    this.points();
     save();
+    if (this.crown) this.crowned();
   },
   /** Draw the current page. With `keep`, stay where the reader was, folded parts included. */
   body(keep) {
@@ -85,6 +89,7 @@ Object.assign(UI, {
     if (op) b.querySelectorAll('details[data-k]').forEach(d => (d.open = op.includes(d.dataset.k)));
     this['d_' + this.tab] && this['d_' + this.tab](b);
     b.scrollTop = y;
+    if (P) this.points();
   },
 
   /* ---- map ---- */
@@ -375,7 +380,7 @@ Object.assign(UI, {
       .map(q => `<button data-a="way:${q}">${way[q][0]}</button>`)
       .join('')}</div><p>${S.blurb}</p><dl class="gb"><dt>${icon('compass')}</dt><dd>${S.play}</dd><dt class="up">${icon('buff')}</dt><dd>${S.good}</dd><dt class="dn">${icon('break')}</dt><dd>${S.bad}</dd></dl><div class="stats">${['Power', 'Speed', 'Reach']
       .map((n, i) => `<span>${n}</span>${meter(Title.RATE[k][i] * 100, 'var(--brass)', `${n} ${Math.round(Title.RATE[k][i] * 100)} of 100`)}<em></em>`)
-      .join('')}</div></div><div class="it"><h3>What practice brings</h3><ul class="rungs">${rungs
+      .join('')}</div></div><div class="it"><div class="ti"><h3>What practice brings</h3><button data-a="tree:${k}">${icon('rise')}Skills</button></div><ul class="rungs">${rungs
       .map(([n, ic, t, d, c]) => `<li class="${l >= n && ok ? 'ok' : ''}" ${c ? `style="--c:${c}"` : ''}><i>${n || ''}</i>${icon(ic)}<span><b>${esc(t)}</b>${esc(d)}</span></li>`)
       .join('')}</ul></div><div class="it"><div class="ti">${icon('breath')}<b>Breath</b><span class="tag">Mastery ${G.mast.breath | 0}</span></div>${meter(((G.mx.breath || 0) / (30 + (G.mast.breath | 0) * 26)) * 100)}<p>Grows from parries and perfect dodges.</p></div></div>`;
   },
@@ -409,7 +414,8 @@ Object.assign(UI, {
   },
   p_shard() {
     const o = Object.keys(G.shards).sort((a, b) => (b === G.shard) - (a === G.shard));
-    return `<p class="dim">${o.length} of ${Object.keys(SHARDS).length} found. One may be bound at a time. They grow by being used, and wake at mastery 10.</p><div class="cols">${
+    const two = G.sk['shard.c1'] === 1 && o.length > 1;
+    return `<p class="dim">${o.length} of ${Object.keys(SHARDS).length} found. One may be bound at a time${two ? ', and a second one lends you its gift' : ''}. They grow by being used, and wake at mastery 10.</p><div class="cols">${
       o
         .map(k => {
           const S = SHARDS[k],
@@ -420,7 +426,7 @@ Object.assign(UI, {
             .map((m, i) => [m, [1, 2, 4][i]])
             .concat([[S.u, 3, 1]])
             .map(([m, l, u]) => `<span class="${v.lv >= l ? '' : 'no'}" style="--c:${EL[m.el || S.el].c}">${icon(v.lv >= l ? (u ? 'peal' : powerIcon(m)) : 'lock')}<small>${esc(m.nm)}${v.lv >= l ? '' : `<br>at mastery ${l}`}</small></span>`)
-            .join('')}</div><button class="${on ? 'on' : ''}" data-a="bind:${k}">${on ? 'Bound to you' : 'Bind this one'}</button><details data-k="s${k}"><summary>What it does to you</summary><p>${S.d}</p><p>${S.pass}</p><p class="warn">Toll: ${S.toll}</p></details></div>`;
+            .join('')}</div><div class="row"><button class="${on ? 'on' : ''}" data-a="bind:${k}">${on ? 'Bound to you' : 'Bind this one'}</button>${two && !on ? `<button class="${G.shard2 === k ? 'on' : ''}" data-a="voice:${k}" aria-pressed="${G.shard2 === k}">${G.shard2 === k ? 'Second voice' : 'As second voice'}</button>` : ''}</div><details data-k="s${k}"><summary>What it does to you</summary><p>${S.d}</p><p>${S.pass}</p><p class="warn">Toll: ${S.toll}</p></details></div>`;
         })
         .join('') || '<p>None yet. Captains carry them. Sometimes one falls out of the sky.</p>'
     }</div>`;
@@ -511,7 +517,7 @@ Object.assign(UI, {
     const V = G.rival,
       S = G.st,
       p = R.p;
-    return `<div class="cols"><div class="it hero"><canvas class="f" id="mep"></canvas><div><small>${G.title ? esc(titleName(G.title)) : 'No title yet'}</small><b>Level ${G.lvl}</b>${meter((G.xp / TUNE.xp(G.lvl)) * 100, '#ffce5a')}<small>${fmt(G.xp)} of ${fmt(TUNE.xp(G.lvl))} to the next</small></div><div class="stats"><span>Health</span>${meter((p.hp / p.max) * 100, '#ee6a4c')}<em>${Math.ceil(p.hp)}/${Math.round(p.max)}</em><span>Price</span>${meter(Math.min(100, Math.sqrt(G.bounty / 5e5) * 100), '#ff9d86')}<em>${fmt(G.bounty)}</em><span>Notice</span>${meter(G.heat, '#ff9d86')}<em>${G.heat > 60 ? 'fierce' : G.heat > 25 ? 'warm' : 'cool'}</em></div></div><div class="it cr1"><canvas class="f" id="riv"></canvas><div><b>${esc(V.n)}</b><small>Your rival, level ${V.lvl}, ${V.temper}</small><small>${V.met ? `You lead ${V.l} to ${V.w}` : 'You have not met. They have heard of you.'}</small></div>${V.mood > 40 ? '<p>Almost a friend.</p>' : V.mood < -40 ? '<p>Holds a grudge.</p>' : ''}</div></div><h3>The tally</h3><div class="tally">${[
+    return `<div class="cols"><div class="it hero"><canvas class="f" id="mep"></canvas><div><small>${G.title ? esc(titleName(G.title)) : 'No title yet'}</small><b>Level ${G.lvl}</b>${meter((G.xp / TUNE.xp(G.lvl)) * 100, '#ffce5a')}<small>${fmt(G.xp)} of ${fmt(TUNE.xp(G.lvl))} to the next</small></div>${SKILL.free() > 0 ? `<button class="go" data-a="tab:skill">${SKILL.free()} skill ${SKILL.free() === 1 ? 'point' : 'points'} to spend</button>` : ''}<div class="stats"><span>Health</span>${meter((p.hp / p.max) * 100, '#ee6a4c')}<em>${Math.ceil(p.hp)}/${Math.round(p.max)}</em><span>Price</span>${meter(Math.min(100, Math.sqrt(G.bounty / 5e5) * 100), '#ff9d86')}<em>${fmt(G.bounty)}</em><span>Notice</span>${meter(G.heat, '#ff9d86')}<em>${G.heat > 60 ? 'fierce' : G.heat > 25 ? 'warm' : 'cool'}</em></div></div><div class="it cr1"><canvas class="f" id="riv"></canvas><div><b>${esc(V.n)}</b><small>Your rival, level ${V.lvl}, ${V.temper}</small><small>${V.met ? `You lead ${V.l} to ${V.w}` : 'You have not met. They have heard of you.'}</small></div>${V.mood > 40 ? '<p>Almost a friend.</p>' : V.mood < -40 ? '<p>Holds a grudge.</p>' : ''}</div></div><h3>The tally</h3><div class="tally">${[
       ['Beaten', fmt(S.kills)],
       ['Captains', S.captains],
       ['Ships sunk', S.sunk],
