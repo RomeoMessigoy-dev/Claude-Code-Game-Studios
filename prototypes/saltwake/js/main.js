@@ -46,7 +46,7 @@ function nearList() {
   for (const e of R.ents)
     if (e.kind === 'npc' && !e.hidden && !e.dead && !e.gone && !e.leaving && !(e.scare > 0) && !(e.petT > R.t)) {
       // in a crowd, whoever your business is with
-      const d = dist(e, p) - (e === W ? 14 : 0);
+      const d = dist(e, p) - (e === W ? 14 : e.school && !e.on ? 9 : 0);
       if (d < wd) {
         wd = d;
         who = e;

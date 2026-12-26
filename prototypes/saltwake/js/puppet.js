@@ -101,6 +101,8 @@ const PUP = (() => {
 
   /* ---------- guards and bearing ---------- */
   const over = (sty, o) => pose3(STANCE[sty], o);
+  /** One hand to the ribs, for whoever limps. */
+  const LIMP = pose3(REST, { L: [46, -36, 0.44] }).slice(13, 17);
   const GUARD = {
     none: over('none', { r: [-1, 0, -2.2], t: [14, 0, 0], h: [0, 6], R: [-8, 26, 0.5], L: [8, 20, 0.5], a: [-3, 2, 0, 6], b: [2.4, -2, 0, 0] }),
     blade: over('blade', { r: [-1, 0, -2], t: [8, 0, 10], h: [0, 4], R: [34, 8, 0.7], W: [-74, 50], L: [-10, 20, 0.72], a: [-3, 2, 0, 6], b: [2.8, -2, 0, 0] }),
@@ -384,6 +386,16 @@ const PUP = (() => {
         lerpP(ga, rel, base, an.rdy);
         gait(ga, an.ph, vv, an.way, an.rdy, G);
         if (!e.D) MOTION.runArms(an, ga, rel, sty, vv, (e.square && e.lock) || (e.kind !== 'player' && e.alert && e.tgt) ? 0 : 1, dt, G);
+        if (e.limp) {
+          // off the bad leg as soon as it touches, and a hand on whatever hurts
+          const q = Math.max(0, Math.cos((an.ph - 0.18) * TAU));
+          ga[2] -= 0.5 + 1.9 * q;
+          ga[4] += 13;
+          ga[5] += 11 * q;
+          ga[8] += 12;
+          ga[25] *= 0.45;
+          for (let i = 0; i < 4; i++) ga[13 + i] = LIMP[i];
+        }
         const k = an.mv * an.mv * (3 - 2 * an.mv);
         lerpP(tp, tp, ga, k);
       }

@@ -326,7 +326,8 @@ const VIEW = (() => {
   }
   let flick = 0;
   let loadPic = null;
-  function drawLoad(g, x, y) {
+  function drawLoad(g, x, y, k) {
+    if (k === 'bowl') return FEAT.bowl(g, x, y - 3);
     if (!loadPic) {
       loadPic = mkCanvas(26, 22);
       const q = loadPic.getContext('2d');
@@ -385,9 +386,9 @@ const VIEW = (() => {
       // a crate in the arms is behind them when they walk away from us, and in front when they come
       const th = e.carry && e.an ? e.an.th : 0,
         away = e.carry && Math.sin(th) < -0.3;
-      if (away) drawLoad(g, x + Math.cos(th) * 7, y - 13);
+      if (away) drawLoad(g, x + Math.cos(th) * 7, y - 13, e.carry);
       PUP.put(g, s, x, y);
-      if (e.carry && !away) drawLoad(g, x + Math.cos(th) * 7, y - 10 + Math.sin(th) * 2);
+      if (e.carry && !away) drawLoad(g, x + Math.cos(th) * 7, y - 10 + Math.sin(th) * 2, e.carry);
     }
     g.globalAlpha = 1;
     if (e.cl && e.cl.q && e.z > e.cl.h - 2) {
@@ -911,7 +912,7 @@ const VIEW = (() => {
     const s = propPic(q),
       H_ = THING[q.k] || NONE,
       bob = H_.bob ? Math.round(Math.sin(R.t * 1.5 + q.x * 0.21 + q.y * 0.13) * H_.bob * 2) / 2 : 0,
-      x = Math.round((q.x - X) * 2) / 2,
+      x = Math.round((q.x - X + (q.jolt > R.t ? Math.sin((q.jolt - R.t) * 74) * (q.jolt - R.t) * 9 : 0)) * 2) / 2,
       y = Math.round((q.y - Y) * 2) / 2 + bob,
       tall = q.k === 'bld' || q.k === 'tree' || (s.h > 52 && !H_.noShade && q.k !== 'flagpole' && q.k !== 'lamp2'),
       hide = tall && !R.sail && p.y < q.y && (covers(s, p.x - q.x, p.y - q.y - 10) || covers(s, p.x - q.x, p.y - q.y - 24));
@@ -1162,7 +1163,7 @@ const VIEW = (() => {
       R.wide = s.v > (R.wide ? 20 : 46) || !!R.eel || G.fleet.some(v => v.combat && !v.sinking && dist(v, s) < 420);
     }
     // pulling back means drawing more of the world; only closing in is left to the browser's scaler
-    const base = R.sail ? (R.wide ? 286 : 222) : z.kind === 'reef' ? 215 : R.boss && !R.boss.dead && !R.boss.peace ? 228 : p.st === 'perch' ? 290 : z.view || 190;
+    const base = R.sail ? (R.wide ? 286 : 222) : z.kind === 'reef' ? 215 : R.boss && !R.boss.dead && !R.boss.peace ? 228 : p.st === 'perch' ? 290 : (R.feat && R.feat.K.view) || z.view || 190;
     zoomTo(R.zoomT < 1 ? Math.min(330, Math.max(base, Math.round(190 / R.zoomT))) : base, dt);
     R.zoom = lerp(R.zoom, Math.max(1, R.zoomT), 1 - Math.exp(-7 * dt));
     let lx0 = 0,
@@ -1551,7 +1552,7 @@ const VIEW = (() => {
         if (e.hidden || e.dead || e.gone || e.kind === 'player') continue;
         const D = dist(e, R.p);
         e.lab = D;
-        if ((e.kind === 'npc' && D < 62 && !e.pet) || (e.elite && e.kind === 'foe' && D < 190)) near.push(e);
+        if ((e.kind === 'npc' && D < 62 && !e.pet && !R.feat && !R.brawl) || (e.elite && e.kind === 'foe' && D < 190)) near.push(e);
         if (e.kind === 'npc' && D < 260 && !R.feat && !R.brawl && (e === W || e.rid || (e.school && SCHOOL.fresh(e)) || (e.d && e.d.job === 'elder' && QUESTS['i_' + e.isl] && !G.quests['i_' + e.isl])))
           show(txt('!', 24, '#ffe08a'), sx(e.x), sy(e.y - (D < 62 ? 52 : 42) * ((e.look && e.look.scale) || 1) + Math.sin(R.t * 4) * 2));
       }
@@ -1588,7 +1589,7 @@ const VIEW = (() => {
     }
     g.imageSmoothingEnabled = true;
     if (R.trial && talk) LESSON.draw(show, sx, sy, txt, d);
-    if (R.feat && talk) FEAT.draw(show, sx, sy, txt, d);
+    if (R.feat && talk) FEAT.draw(show, sx, sy, txt, d, sign);
     if (R.moveNote && R.moveNote.t > 0 && !R.cine) show(txt(R.moveNote.s, 18, R.moveNote.c), sx(R.p.x), sy(R.p.y - R.p.z - 47), 1, clamp(R.moveNote.t * 4, 0, 1));
     // who is about to strike from outside the picture
     if (talk) {

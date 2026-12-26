@@ -264,7 +264,7 @@ function movePlayer(p, dt, mvv, o) {
     slow = o.foe && !(p.run > 0.45) && !(p.lock && !p.square), // turn your back on them and you may run
     // and so you may straight at them, with the stick all the way over; round them it stays footwork
     at = slow && go && mvv.m > 0.8 && (!p.lock || (Math.abs(angDiff(angTo(p, p.lock), a)) < 0.62 && dist(p, p.lock) > 46));
-  p.run = go && (!slow || at) && p.st !== 'guard' ? (p.run || 0) + dt : 0;
+  p.run = go && (!slow || at) && p.st !== 'guard' && !p.carry ? (p.run || 0) + dt : 0;
   const top = p.run > 0.45,
     sp = go
       ? (slow ? TUNE.engaged * (q < 0 ? lerp(MOVE.side, MOVE.back, -q) : lerp(MOVE.side, 1, q)) : top ? TUNE.sprint : TUNE.walk) *

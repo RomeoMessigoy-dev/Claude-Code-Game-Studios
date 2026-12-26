@@ -286,6 +286,7 @@ Object.assign(UI, {
       setH(a.ic, icon(n.fin ? 'finish' : nearIcon(n)));
       setT(a.k, In.touch ? '' : n.fin ? 'K' : i ? 'F' : 'E');
       setC(a.e, 'fin', n.fin);
+      setC(a.e, 'leave', !!R.feat);
     });
   },
   /** Ability tiles along the bottom for keyboard play. */

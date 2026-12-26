@@ -644,6 +644,21 @@ input[type='range'] {
 .act .ic {
   font-size: 19px;
 }
+/* the way out of an exercise is there, and keeps out of it */
+.act.leave {
+  position: relative;
+  min-height: 38px;
+  padding: 5px 14px 5px 10px;
+  background: #0a1822b0;
+  color: var(--paper);
+  box-shadow: 0 0 0 1.5px #f3e8cf40;
+  font-size: 15px;
+}
+.act.leave::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+}
 .act kbd {
   font: 700 14px/20px var(--h);
   background: #2a1d14;

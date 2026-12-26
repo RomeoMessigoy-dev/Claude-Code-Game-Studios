@@ -147,6 +147,8 @@ function npcPlace(d, S, houses, h) {
     plaza = () => Object.assign({ a: 'talk' }, socialSpot(d, S)),
     eve = () => (d.i % 3 === 0 && h < 20 ? plaza() : inside('tavern', 'drink')),
     wet = foulWx();
+  // an exercise that needs the square for itself sends people indoors, as fast as they can go
+  if (R.feat && R.feat.K.scatter) return Object.assign(home(), { run: 1 });
   switch (d.job) {
     case 'merchant':
       return h >= 7.5 && h < 18.5 ? work('talk') : h >= 18.5 && h < 22 ? eve() : home();

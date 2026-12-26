@@ -1334,11 +1334,12 @@ const TOWNS = (() => {
         P.ps('slagheap', [[13, -11], [17, 17], [-10, -9]]);
         P.ps('pipes', [[-8.4, -5.6], [18, 6.4]]);
         P.ps('ingots', [[-6.4, 6.4], [6.2, 6.4], [-17, 4.4]]);
-        P.lamps(-7.6, -2, 6, -1.4, -7.6, 6.4, 6, 6.8, 11.2, -1.4, 11.2, 6, -12, 2.6, -16.4, 2.6, -1, 11, 11.2, 14);
+        P.lamps(-7.6, -2, 6, -1.4, -7.6, 6.4, 6, 6.8, 11.2, -1.4, 11.2, 8.2, -12, 2.6, -16.4, 2.6, -1, 11, 11.2, 14);
         P.ps('barrels', [[-9, 2.8], [17.8, -3.8]]);
         P.ps('crates', [[-17.4, -2.6], [-17.6, 6.4, { v: 1 }]]);
         P.p('cart', -8, 12.4, { v: 'coal' });
-        P.ps('bench', [[-3.6, 5.6], [3.4, 5.6]]);
+        // the south side of the square is a kitchen (js/soup.js): the benches stand back from the queue
+        P.ps('bench', [[-4.4, 4], [3.6, 4]]);
         P.p('trough', -6.8, -0.6);
         P.p('laundry', 15.6, 7);
         P.p('flagpole', 11.6, -4.4);
@@ -1350,8 +1351,8 @@ const TOWNS = (() => {
         P.at('smith', -11.8, 16.1, 'work', 1);
         P.at('fisher', -19.6, 9.6, 'fishing', -1);
         P.at('sailor', -23.6, 0.6);
-        P.at('gossip', 3.4, 6, 'sit');
-        P.at('elder', -3.6, 6, 'sit');
+        P.at('gossip', 3.6, 4.4, 'sit');
+        P.at('elder', -4.4, 4.4, 'sit');
         P.at('local', -1.6, -5.8, 'work', 1);
         P.at('tailor', 5.4, 14.8);
         P.at('doctor', -1.6, 14.8);

@@ -103,6 +103,11 @@ const FIG = (() => {
       case 'blade': {
         cap(P(-2.2), P(1.2), 0.62 * s, 0.62 * s, h, id);
         ball(P(-2.6), 0.8 * s, g, id);
+        if (w.lad) {
+          cap(P(0), P(13), 0.6 * s, 0.5 * s, c, id);
+          if (!stowed) ball(P(14.8, -0.5), 2.3 * s, c, id);
+          break;
+        }
         cap(P(1.6, -1.9), P(1.6, 1.9), 0.62 * s, 0.62 * s, g, id);
         if (w.cv) cap(P(1.6, 1.9), P(-1.6, 1.5), 0.36 * s, 0.36 * s, g, id);
         if (stowed) {
@@ -192,6 +197,19 @@ const FIG = (() => {
         cap(P(-1.4), P(1.8), 1.7 * s, 1.7 * s, ramp(w.c || '#a5764a'), id);
         ball(P(2.4), 1.45 * s, ramp('#fff6dc'), id);
         break;
+      case 'ladle':
+        cap(P(-4.4), P(11), 0.5 * s, 0.42 * s, h, id);
+        ball(P(12.6, -0.5), 2.05 * s, c, id);
+        ball(P(12.9, 0.75), 1.45 * s, ramp(w.c2 || '#c9783a'), id);
+        break;
+      case 'hat': {
+        // taken off, and held by the brim
+        const S = v3(W[1] * E[2] - W[2] * E[1], W[2] * E[0] - W[0] * E[2], W[0] * E[1] - W[1] * E[0]);
+        ell(P(1), W, E, S, 0.55 * s, 4.3 * s, 4.3 * s, ramp(w.c), id);
+        ball(P(2.1), 2.5 * s, ramp(w.c), id);
+        ell(P(1.5), W, E, S, 0.6 * s, 2.75 * s, 2.75 * s, ramp(w.g || '#d8a94a'), id);
+        break;
+      }
       case 'tool':
         cap(P(-2.6), P(7), 0.55 * s, 0.55 * s, h, id);
         cap(P(7, -2.6), P(7, 2.2), 1.35 * s, 1.35 * s, c, id);
@@ -493,7 +511,7 @@ const FIG = (() => {
       const { Fp, Sp } = A,
         U = A.U,
         B = J.N;
-      if (/tool|mug/.test(w.k)) return;
+      if (/tool|mug|ladle|bowl|hat/.test(w.k)) return;
       if (w.k === 'anchor') return o.lone ? undefined : slung(w, s, L.build || 1);
       if (w.k === 'twin') {
         // one over each shoulder, crossed
@@ -522,6 +540,17 @@ const FIG = (() => {
     if (o.empty) return;
     if (!o.flying) RIG.ground(1);
     if (w.k === 'anchor') return tackle(w, s, o), void RIG.ground(0);
+    if (w.k === 'bowl') {
+      // something hot in the left hand, and a spoon in the right
+      const H = J.haL,
+        C = v3(H[0] + A.F[0] * 0.8 * s, H[1] + A.F[1] * 0.8 * s, H[2] + 1.9 * s),
+        wood = ramp(w.c || '#b08250');
+      ell(C, A.F, A.S, A.U, 3 * s, 3 * s, 2.5 * s, wood, OFF, (f, x, u) => (u > 0.12 ? null : wood));
+      ell(v3(C[0], C[1], C[2] + 0.2 * s), A.F, A.S, A.U, 2.7 * s, 2.7 * s, 0.4 * s, ramp(w.c2 || '#d98a3a'), OFF);
+      cap(J.haR, add(J.haR, A.W, 3.4 * s), 0.36 * s, 0.3 * s, ramp('#d8c49a'), WPN);
+      ball(add(J.haR, A.W, 4 * s), 0.75 * s, ramp('#d8c49a'), WPN);
+      return void RIG.ground(0);
+    }
     if (w.k === 'whip') whip(w, J.haR, A.W, A.E, s, o, WPN);
     else weapon(w, J.haR, A.W, A.E, s, WPN);
     if (w.book) {

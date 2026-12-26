@@ -3,22 +3,25 @@
    and each of them has something the matter that is not about fighting. The deeds themselves are in feats.js. */
 'use strict';
 
-/* The four stories, told in steps like any other. The event is always `school`, with k (whose) and s (which part). */
-for (const [k, isl, n, d, r, s] of [
-  [
-    'twin', 'tombola', 'The Near Misses',
-    'Two knife throwers on Tombola share an act, a board and a mother, and have not spoken to each other since spring.',
-    { xp: 340, coin: 160 },
-    [['met', 'Find the knife throwers of Tombola'], ['word', 'Carry a few words between two people who are not speaking', 3], ['feat', 'Stand at the knife board'], ['spar', 'Face the Gannets, a knife in each hand']],
-  ],
-])
-  QUESTS['s_' + k] = { n, k: 'art', sty: k, isl, d, r, s: s.map(([s, t, n]) => st(t, 'school', { n: n || 1, m: { k, s }, go: isl, spot: 'school' })) };
-
 const SCHOOL = (() => {
-  /** Where each is taught. */
-  const HOME = { twin: 'tombola' };
-  const ISL_OF = {};
-  for (const k in HOME) ISL_OF[HOME[k]] = k;
+  /** Where each is taught, and the other way about; then the teachers themselves, as handed to add(). */
+  const HOME = {},
+    ISL_OF = {},
+    BY = {};
+  /**
+   * Take on a teacher of the style k: isl where they live; n, d, r, steps their story, told in steps like any other (the event is
+   * always `school`, with k whose and s which part); hint what a master says of them, rumour what a tavern does, shun what the
+   * nearest hideout does; sow(z, isl) makes room for them, cast(spot) puts them there, talk(e) speaks for them, wants(e) says
+   * who is next; tips; and prop, label(q), use(q) for what of theirs can be looked at.
+   */
+  function add(k, o) {
+    HOME[k] = o.isl;
+    ISL_OF[o.isl] = k;
+    BY[k] = o;
+    TALK_[k] = o.talk;
+    QUESTS[qid(k)] = { n: o.n, k: 'art', sty: k, isl: o.isl, d: o.d, r: o.r, s: o.steps.map(([s, t, n]) => st(t, 'school', { n: n || 1, m: { k, s }, go: o.isl, spot: 'school' })) };
+  }
+  const TALK_ = {};
   const qid = k => 's_' + k;
   /** How far along: 'new' before anybody has spoken to them, then the name of the step, then 'done'. */
   const stage = k => {
@@ -45,10 +48,7 @@ const SCHOOL = (() => {
     return !!s && dist(s, R.p) < r;
   };
   /** What the people from the nearest hideout think of the neighbours. */
-  const SHUN = {
-    twin: ['Not the KNIFE people.', 'Leave it. That board is over there.', 'I am not going near those two.'],
-  };
-  const shun = () => rnd.pick(SHUN[ISL_OF[R.isl]] || ['Leave it.']);
+  const shun = () => rnd.pick((BY[ISL_OF[R.isl]] || {}).shun || ['Leave it.']);
 
   /* ---------- saying things ---------- */
   /** A conversation that runs from line to line: [who, what they say, ...answers]. Every answer leads on, and `done` is told the last one. */
@@ -128,12 +128,22 @@ const SCHOOL = (() => {
   /** Everybody of a school back where the story has them. */
   function restage(k) {
     R.ents = R.ents.filter(e => !e.school);
-    if (R.isl === HOME[k] && R.z === WORLD) CAST[k](spot(k));
+    if (R.isl === HOME[k] && R.z === WORLD) BY[k].cast(spot(k));
   }
   /** Filled in when somebody comes ashore. */
   function populate(id) {
-    const k = ISL_OF[id];
-    if (k && R.z === WORLD && spot(k)) CAST[k](spot(k));
+    const k = ISL_OF[id],
+      s = k && R.z === WORLD && spot(k);
+    if (!s) return;
+    // whoever only stands about in that town stands about somewhere else
+    for (const e of R.ents)
+      if ((e.kind === 'npc' || e.guard) && !e.d && !e.post && !e.pet && hypot(e.x - s.bx, e.y - s.by) < 95) {
+        const a = Math.atan2(e.y - s.by, e.x - s.bx),
+          q = freeSpot(WORLD, s.bx + Math.cos(a) * 110, s.by + Math.sin(a) * 110);
+        e.x = e.hx = q.x;
+        e.y = e.hy = q.y;
+      }
+    BY[k].cast(s);
   }
   /** A fight for the sake of it, with the people of a school. `L` who takes part, `o` what follows. */
   function spar(k, n, L, o) {
@@ -191,15 +201,9 @@ const SCHOOL = (() => {
   }
 
   /* ---------- finding them ---------- */
-  const HINT = {
-    twin: 'Two knives? Go and see the Gannets, on Tombola. Go and see BOTH of them. That is the difficult part.',
-  };
-  /** What is said in taverns about people nobody has introduced you to yet. */
-  const RUMOUR = {
-    twin: 'There is a knife board on Tombola with nobody standing at it. They still throw. You can hear it from the pier.',
-  };
   const unmet = () => Object.keys(HOME).filter(k => stage(k) === 'new' || stage(k) === 'met');
-  const rumours = () => unmet().map(k => RUMOUR[k]);
+  /** What is said in taverns about people nobody has introduced you to yet. */
+  const rumours = () => unmet().map(k => BY[k].rumour);
   /** Asking a master who teaches what they do not. */
   function others(e) {
     const L = unmet();
@@ -212,7 +216,7 @@ const SCHOOL = (() => {
         ...L.map(k => ({
           ic: k,
           t: STYLE[k].n,
-          f: () => UI.talk({ n: e.n, t: 'Master-at-arms', look: e.look, s: HINT[k], o: [{ t: stage(k) === 'new' ? 'I will find them' : 'I am looking for them', f: () => follow(k) }, { t: 'Who else?', f: () => others(e) }, { t: 'Another day' }] }),
+          f: () => UI.talk({ n: e.n, t: 'Master-at-arms', look: e.look, s: BY[k].hint, o: [{ t: stage(k) === 'new' ? 'I will find them' : 'I am looking for them', f: () => follow(k) }, { t: 'Who else?', f: () => others(e) }, { t: 'Another day' }] }),
         })),
         { t: L.length ? 'Another day' : 'I will try to live up to it' },
       ],
@@ -315,34 +319,36 @@ const SCHOOL = (() => {
     z.nav = null;
     return { x: X, y: Y };
   }
-  const SOW = {
-    twin(z, id) {
-      const q = clearing(z, id, 8, 6, 4);
-      if (!q) return;
-      const c = lay(z, id, q, 8, 6, T.SAND, 4),
-        by = c.y - 40;
-      put(z, id, 'knifeboard', c.x, by, { act: 'school' });
-      z.info[id].spots.school = { x: c.x, y: by + 34, bx: c.x, by };
-    },
-  };
   /** Called once, when all the islands are up. Uses no luck that they use, so nothing else on any map has moved. */
   function sow(z) {
-    for (const k in HOME) SOW[k](z, HOME[k]);
+    for (const k in HOME) BY[k].sow(z, HOME[k]);
+  }
+
+  /* ---------- scenes with several people in them ---------- */
+  /** Everybody at once: runs parts of a scene side by side until the last of them is done. */
+  function* together(L) {
+    for (let on = 1; on; ) {
+      on = 0;
+      for (const g of L) if (!g.next().done) on = 1;
+      if (on) yield FR;
+    }
+  }
+  /** Somebody goes along a way, [x, y] by [x, y], after waiting a while. */
+  function* along(e, way, sp, wait = 0) {
+    for (let t = 0; t < wait && !(R.cine && R.cine.skip); t += FR) yield FR;
+    for (const [x, y] of way) yield* walkIn(e, x, y, sp);
   }
 
   /* ==================================================== the Near Misses ==================================================== */
   const KNIFE = { k: 'blade', c: '#e3eaf3', l: 10.5, cv: 0.2, h: '#8a3b4a', g: '#e9b44a' };
   const GILL = { id: 'gill', n: 'Gill Gannet', t2: 'She throws from the left', look: OF({ skin: '#e0b088', hair: 'bun', hairC: '#a8583a', outfit: 'vest', topC: '#c0304a', top2: '#f3ead6', pants: '#2b2740', boots: '#3a2a22', face: 'fierce', acc: 'earring', build: 0.95, sash: '#e9b44a', wpn: KNIFE }) },
     FINN = { id: 'finn', n: 'Finn Gannet', t2: 'He throws from the right', look: OF({ skin: '#e0b088', hair: 'swept', hairC: '#a8583a', beard: 'moustache', outfit: 'vest', topC: '#2f8f9a', top2: '#f3ead6', pants: '#2b2740', boots: '#3a2a22', face: 'calm', scale: 1.04, sash: '#e9b44a', wpn: KNIFE }) };
-  const CAST = {
-    twin(s) {
-      const done = stage('twin') === 'done',
-        gone = done || stage('twin') === 'spar',
-        a = person('twin', GILL, s.bx - (gone ? 24 : 46), s.by + (gone ? 66 : 60), { f: gone ? 1 : -1, act: 'knToss' }),
-        b = person('twin', FINN, s.bx + (gone ? 20 : 46), s.by + (gone ? 68 : 60), { f: gone ? -1 : 1, act: 'knWhet', holdW: 1 });
-      a.step = tossing(a, a.step);
-    },
-  };
+  function gannets(s) {
+    const gone = stage('twin') === 'done' || stage('twin') === 'spar',
+      a = person('twin', GILL, s.bx - (gone ? 24 : 46), s.by + (gone ? 66 : 60), { f: gone ? 1 : -1, act: 'knToss' }),
+      b = person('twin', FINN, s.bx + (gone ? 20 : 46), s.by + (gone ? 68 : 60), { f: gone ? -1 : 1, act: 'knWhet', holdW: 1 });
+    a.step = tossing(a, a.step);
+  }
   /** A knife thrown up and caught, again and again, by somebody thinking about something else. */
   function tossing(e, step) {
     const air = mkThing({
@@ -372,8 +378,48 @@ const SCHOOL = (() => {
     };
   }
 
-  const TALK_ = {
-    twin(e) {
+  add('twin', {
+    isl: 'tombola',
+    n: 'The Near Misses',
+    d: 'Two knife throwers on Tombola share an act, a board and a mother, and have not spoken to each other since spring.',
+    r: { xp: 340, coin: 160 },
+    steps: [['met', 'Find the knife throwers of Tombola'], ['word', 'Carry a few words between two people who are not speaking', 3], ['feat', 'Stand at the knife board'], ['spar', 'Face the Gannets, a knife in each hand']],
+    hint: 'Two knives? Go and see the Gannets, on Tombola. Go and see BOTH of them. That is the difficult part.',
+    rumour: 'There is a knife board on Tombola with nobody standing at it. They still throw. You can hear it from the pier.',
+    shun: ['Not the KNIFE people.', 'Leave it. That board is over there.', 'I am not going near those two.'],
+    tips: [
+      ['Keep your hands going. A pair gets quicker for as long as nobody stops you, and slow again the moment they do.', 'Two knives, one breath. We never managed it either.'],
+      ['You cannot hold a door with knives. Do not try to block it. Step past it and be behind it.', 'She means dodge. She has always had trouble with short words.'],
+      ['Light, light, then heavy, and you go in like a bird after a fish. One more light first, and both of them go out and come back.', 'They always come back. We have checked.'],
+    ],
+    sow(z, id) {
+      const q = clearing(z, id, 8, 6, 4);
+      if (!q) return;
+      const c = lay(z, id, q, 8, 6, T.SAND, 4),
+        by = c.y - 40;
+      put(z, id, 'knifeboard', c.x, by, { act: 'school' });
+      z.info[id].spots.school = { x: c.x, y: by + 34, bx: c.x, by };
+    },
+    cast: gannets,
+    wants(e) {
+      const s = stage('twin');
+      if (s === 'word') return e.who === (!G.done['s_twin.m'] ? 'gill' : count('twin') === 1 ? 'gill' : 'finn');
+      return s === 'spar' || s === 'feat' || e.who === 'gill';
+    },
+    prop: 'knifeboard',
+    label: () => (stage('twin') === 'feat' ? 'Stand at the board' : 'Look at the board'),
+    use() {
+      if (stage('twin') === 'feat') return stand();
+      const done = stage('twin') === 'done';
+      return UI.talk({
+        n: 'The knife board',
+        s: done
+          ? 'The outline is fresh again, and there is a second one started inside it, about your size. There is not a mark in either.'
+          : 'Somebody has painted a white outline on it, hands on hips. It has been painted over again, and again over that, until the line stands out as thick as a thumb. All round it the wood is cut to splinters. There is not one mark inside.',
+        o: [done && { ic: 'twin', t: 'Stand at the board', f: () => stand(1) }, { t: 'Step back' }].filter(Boolean),
+      });
+    },
+    talk(e) {
       const s = stage('twin'),
         g = GILL,
         f = FINN,
@@ -498,19 +544,12 @@ const SCHOOL = (() => {
         ],
       });
     },
-  };
-  /** What a teacher has to say about it, once you have been through it. */
-  const TIPS = {
-    twin: [
-      ['Keep your hands going. A pair gets quicker for as long as nobody stops you, and slow again the moment they do.', 'Two knives, one breath. We never managed it either.'],
-      ['You cannot hold a door with knives. Do not try to block it. Step past it and be behind it.', 'She means dodge. She has always had trouble with short words.'],
-      ['Light, light, then heavy, and you go in like a bird after a fish. One more light first, and both of them go out and come back.', 'They always come back. We have checked.'],
-    ],
-  };
+  });
+  /** What a teacher has to say about it, once you have been through it; and what the other one, `who`, has to add. */
   let tipN = 0;
-  function advice(e, k) {
-    const L = TIPS[k][tipN++ % TIPS[k].length],
-      o = R.ents.find(q => q.school === k && q !== e && !q.gone);
+  function advice(e, k, who) {
+    const L = BY[k].tips[tipN++ % BY[k].tips.length],
+      o = R.ents.find(q => q.school === k && q !== e && !q.gone && (!who || q.who === who));
     chat(o ? [[e, L[0]], [o, L[1], 'I will remember that']] : [[e, L[0] + ' ' + L[1], 'I will remember that']]);
   }
   /** Take your place at the board: the first time for the story, and after that for as long as the buttons last. */
@@ -692,30 +731,11 @@ const SCHOOL = (() => {
   FOES.gannet = Object.assign({}, FOES.cutpurse, { n: 'Knife thrower', hp: 1, look: GILL.look });
 
   /* ---------- things of theirs that can be looked at ---------- */
-  const label = q => (q.k === 'knifeboard' ? (stage('twin') === 'feat' ? 'Stand at the board' : 'Look at the board') : 'Look');
-  function use(q) {
-    if (q.k === 'knifeboard') {
-      if (stage('twin') === 'feat') return stand();
-      const done = stage('twin') === 'done';
-      return UI.talk({
-        n: 'The knife board',
-        s: done
-          ? 'The outline is fresh again, and there is a second one started inside it, about your size. There is not a mark in either.'
-          : 'Somebody has painted a white outline on it, hands on hips. It has been painted over again, and again over that, until the line stands out as thick as a thumb. All round it the wood is cut to splinters. There is not one mark inside.',
-        o: [done && { ic: 'twin', t: 'Stand at the board', f: () => stand(1) }, { t: 'Step back' }].filter(Boolean),
-      });
-    }
-  }
+  const whose = q => Object.values(BY).find(o => o.prop === q.k);
+  const label = q => (whose(q) ? whose(q).label(q) : 'Look');
+  const use = q => whose(q) && whose(q).use(q);
   /** Is this the one to talk to next? */
-  function wants(k, e) {
-    if (e.school !== k) return false;
-    if (k === 'twin') {
-      const s = stage('twin');
-      if (s === 'word') return e.who === (!G.done['s_twin.m'] ? 'gill' : count('twin') === 1 ? 'gill' : 'finn');
-      return s === 'spar' || s === 'feat' || e.who === 'gill';
-    }
-    return true;
-  }
+  const wants = (k, e) => e.school === k && !!BY[k].wants(e);
   /** Somebody with something on their mind whom you have never spoken to. */
   const fresh = e => e.school && stage(e.school) === 'new' && wants(e.school, e);
 
@@ -744,5 +764,5 @@ const SCHOOL = (() => {
     ] },
   });
 
-  return { HOME, here, shun, stage, count, follow, meet, spot, sow, populate, restage, cast, wants, fresh, label, use, others, rumours, chat, arm, raise, clearing, TALK_ };
+  return { HOME, TALK_, add, here, shun, stage, count, tell, follow, meet, spot, sow, put, clearing, lay, populate, restage, person, cast, wants, fresh, label, use, others, rumours, chat, hand, arm, raise, spar, busy, advice, together, along };
 })();
