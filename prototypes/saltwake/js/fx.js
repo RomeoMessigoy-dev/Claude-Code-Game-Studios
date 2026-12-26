@@ -40,7 +40,9 @@ const VFX = (() => {
     }
   }
   /** Rolling dust or smoke. */
-  function dust(x, y, n = 5, sp = 40, c = '#d9c8a4', s = 5) {
+  /** The colour of whatever is lying loose there. */
+  const grit = (x, y) => (R.z ? GRIT[under(x, y)] || GRIT.stone : GRIT.dirt);
+  function dust(x, y, n = 5, sp = 40, c = grit(x, y), s = 5) {
     const t = R.z && typeAt(R.z, x, y);
     if (t <= 1) c = '#e4f6f2';
     for (let i = 0; i < n; i++) {
@@ -1290,5 +1292,5 @@ const VFX = (() => {
     part(e.x + bx * 3, e.y + by * 2, 0.5, { k: 2, vx: bx * rnd.r(6, 16), vy: by * rnd.r(6, 16), vz: rnd.r(6, 14), c, l: 0.35, s: hard ? 3.4 : 2.2, dr: 3 });
     if (hard && (u === 'sand' || u === 'snow' || u === 'grass' || u === 'ash')) for (let i = 0; i < 2; i++) part(e.x + bx * 2, e.y, 1, { vx: bx * rnd.r(16, 46) + rnd.r(-8, 8), vy: by * rnd.r(10, 30), vz: rnd.r(26, 58), g: 240, c: u === 'grass' ? '#7f9a56' : c, l: 0.36, s: 1.2 });
   }
-  return { BITS, SPAN, dot, part, burst, dust, streaks, stepParts, drawParts, disc, decal, drawDecals, add, ring, stepFx, drawFx, star, crescent, lens, bolt, follow, drawTrail, hit, block, parry, drawWarn, drawGlint, drawHaz, ambient, footfall, melee, slip, splash, under };
+  return { BITS, SPAN, dot, part, burst, dust, streaks, stepParts, drawParts, disc, decal, drawDecals, add, ring, stepFx, drawFx, star, crescent, lens, bolt, follow, drawTrail, hit, block, parry, drawWarn, drawGlint, drawHaz, ambient, footfall, melee, slip, splash, under, grit };
 })();

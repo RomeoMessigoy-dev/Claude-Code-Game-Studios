@@ -38,7 +38,11 @@ const BEAST = (() => {
         run = q.m,
         bob = Math.cos(q.ph * TAU * 2) * 0.7 * run,
         cr = w * (1 - z) * 2.4,
-        ex = z * 4;
+        ex = z * 4,
+        // sitting: haunches down, chest up, front legs straight, the tail laid round (0..1, so that it sits down and gets up)
+        r = q.rest * (1 - run),
+        hw = q.howl * (1 - run),
+        to = r ? (a, b) => a.map((v, i) => v + (b[i] - v) * r) : a => a;
       const legs = [
         [6, 2.1, 0],
         [6, -2.1, 0.5],
@@ -50,28 +54,31 @@ const BEAST = (() => {
           fr = i < 2,
           fx = f + x + (z ? (fr ? 5 : -5) * z : 0),
           up = u + (z ? 3 * z : 0),
-          hip = [f * (fr ? 1 : 0.95), s, 8.4 - cr],
-          kn = [f + x * 0.4 + (fr ? 1.1 : -1.6), s, 4.4 - cr * 0.5 + up * 0.7];
+          hip = to([f * (fr ? 1 : 0.95), s, 8.4 - cr], fr ? [4.2, s * 0.86, 9.6] : [-3, s * 1.3, 4.4]),
+          kn = to([f + x * 0.4 + (fr ? 1.1 : -1.6), s, 4.4 - cr * 0.5 + up * 0.7], fr ? [5, s * 0.86, 5] : [1.4, s * 1.75, 4.5]),
+          ft = to([fx - 0.4, s, 0.9 + up], fr ? [5.1, s * 0.86, 0.9] : [-1.2, s * 1.7, 0.9]);
         C(hip, kn, fr ? 1.7 : 2.2, 1.2, i % 2 ? d : c, 1 + i);
-        C(kn, [fx - 0.4, s, 0.9 + up], 1.15, 0.85, d, 1 + i);
-        O([fx + 0.5, s, 0.8 + up], 1.05, d, 1 + i);
+        C(kn, ft, 1.15, 0.85, d, 1 + i);
+        O(to([fx + 0.5, s, 0.8 + up], fr ? [6, s * 0.86, 0.8] : [1.4, s * 1.7, 0.8]), 1.05, d, 1 + i);
       });
-      E([4.4 + ex * 0.4, 0, 9.6 - cr + bob], 4.6, 3.3, 3.9, c, 5, (f, s, u) => (u < -0.45 ? l : u > 0.55 ? d : c));
-      E([-3.6, 0, 9.4 - cr * 0.6 - bob], 5.4, 2.8, 3.2, c, 5, (f, s, u) => (u < -0.55 ? l : u > 0.6 ? d : c));
-      for (let i = 0; i < 4; i++) O([5.4 - i * 2.2, 0, 12.6 - cr - i * 0.4 + bob], 1.5 - i * 0.12, d, 5);
-      const wag = Math.sin(q.t * (run ? 9 : 3)) * 1.4;
-      C([-8, 0, 10 - cr], [-13, wag, 11.5 + w * 2], 1.5, 1.9, d, 6);
-      C([-13, wag, 11.5 + w * 2], [-16.6, wag * 1.6, 10.4 + w * 3], 1.8, 0.4, d, 6);
-      const hx = 10 + ex,
-        hz = 13.4 - cr * 1.5 + bob * 0.6;
-      C([6, 0, 11.4 - cr], [hx - 1, 0, hz], 2.8, 2.6, c, 5);
+      if (r) C(to([-3.6, 0, 9.4], [-2.4, 0, 6.6]), to([4.4, 0, 9.6], [2.4, 0, 11.4]), 2.8 + r * 0.7, 2.8 + r * 0.6, c, 5);
+      E(to([4.4 + ex * 0.4, 0, 9.6 - cr + bob], [3, 0, 11.4]), 4.6 - r * 0.9, 3.3, 3.9 + r * 0.6, c, 5, (f, s, u) => (u < -0.45 || (r > 0.5 && f > 0.5) ? l : u > 0.55 ? d : c));
+      E(to([-3.6, 0, 9.4 - cr * 0.6 - bob], [-3.6, 0, 4.9]), 5.4 - r, 2.8 + r * 0.8, 3.2 + r, c, 5, (f, s, u) => (u < -0.55 ? l : u > 0.6 ? d : c));
+      for (let i = 0; i < 4; i++) O(to([5.4 - i * 2.2, 0, 12.6 - cr - i * 0.4 + bob], [1.2 - i * 2.2, 0, 14.4 - i * 2.4]), 1.5 - i * 0.12, d, 5);
+      const wag = Math.sin(q.t * (run ? 9 : 3)) * 1.4,
+        t1 = to([-13, wag, 11.5 + w * 2], [-10, 3.6 + wag * 0.4, 1.9]);
+      C(to([-8, 0, 10 - cr], [-6.8, 0, 2.8]), t1, 1.5, 1.9, d, 6);
+      C(t1, to([-16.6, wag * 1.6, 10.4 + w * 3], [-6.6, 7 + wag * 0.7, 1.4]), 1.8, 0.4, d, 6);
+      const hx = lerp(10 + ex, 6.2, r) - hw * 1.4,
+        hz = lerp(13.4 - cr * 1.5 + bob * 0.6, 18.4, r) + hw * 0.8;
+      C(to([6, 0, 11.4 - cr], [3.4, 0, 13]), [hx - 1, 0, hz], 2.8, 2.6, c, 5);
       E([hx, 0, hz], 3.1, 2.8, 2.7, c, 7, (f, s, u) => (u < -0.5 ? l : c));
-      C([hx + 1.6, 0, hz - 0.7], [hx + 5.4, 0, hz - 1.2 + z * 0.6], 1.6, 1.05, l, 7);
+      C([hx + 1.6 - hw * 0.6, 0, hz - 0.7 + hw * 1.7], [hx + 5.4 - hw * 2.4, 0, hz - 1.2 + z * 0.6 + hw * 6], 1.6, 1.05, l, 7);
       if (w > 0.3 || z) {
         C([hx + 1.4, 0, hz - 2], [hx + 4.6, 0, hz - 3.2 - w], 1, 0.6, ramp('#8a2f3a'), 7);
         O([hx + 4.6, 0.6, hz - 2], 0.4, WHT, 12);
       }
-      O([hx + 5.8, 0, hz - 0.8], 0.75, INK, 12);
+      O([hx + 5.8 - hw * 2.9, 0, hz - 0.8 + hw * 6.4], 0.75, INK, 12);
       for (const s of [1, -1]) {
         C([hx - 1, s * 1.7, hz + 1.8], [hx - 1.8 - w, s * 2.1, hz + 4.6 - w], 1.1, 0.3, d, 8);
         eye([hx + 2.1, s * 1.5, hz + 0.6], 0.62, '#ffd23f');
@@ -345,7 +352,7 @@ const BEAST = (() => {
     },
   };
   /* ---------- posing ---------- */
-  const q = { ph: 0, t: 0, m: 0, a: 0, c: 0, d: 0, rest: 0, graze: 0, glide: 0 };
+  const q = { ph: 0, t: 0, m: 0, a: 0, c: 0, d: 0, rest: 0, graze: 0, glide: 0, howl: 0 };
   /** Draw a beast facing `th` into the buffer. */
   function draw(kind, th, o, sc = 1, roll = 0, up = 0) {
     k = sc;
@@ -390,6 +397,7 @@ const BEAST = (() => {
     if (e.st === 'atk' || e.st === 'charging') want = PUP.ground(Math.cos(e.aim), Math.sin(e.aim));
     else if (tg) want = PUP.ground(tg.x - e.x, tg.y - e.y);
     else if (mv) want = PUP.ground(dx, dy);
+    else if (e.th !== undefined) want = e.th; // it is looking at something
     else if (e.f && Math.cos(an.th) * e.f < -0.2) want = e.f < 0 ? Math.PI - 0.4 : 0.4;
     let w = want - an.th;
     w -= TAU * Math.round(w / TAU);
@@ -408,6 +416,7 @@ const BEAST = (() => {
     q.rest = o.rest || 0;
     q.graze = o.graze || 0;
     q.glide = o.glide || 0;
+    q.howl = o.howl || 0;
     const sq = now - (e.sqT || -9); // since somebody landed on it
     q.sq = sq < 0.7 ? Math.exp(-6 * sq) * Math.cos(19 * sq) : 0;
     const roll = e.dead ? Math.min(1, e.t * 4) * 1.5 : e.st === 'knock' || e.st === 'air' ? Math.sin(e.t * 9) * 0.6 : e.st === 'stagger' ? Math.sin(now * 9) * 0.16 : e.st === 'hurt' ? 0.22 : 0;
@@ -426,6 +435,7 @@ const BEAST = (() => {
     q.rest = o.rest || 0;
     q.graze = o.graze || 0;
     q.glide = o.glide || 0;
+    q.howl = o.howl || 0;
     q.sq = o.sq || 0;
     begin(o.k || 2, 176, 236);
     draw(kind, o.th || 0, q, o.sc || 1);

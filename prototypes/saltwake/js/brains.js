@@ -289,7 +289,7 @@ function aiFoe(e, dt) {
   }
   if (e.st === 'guard') return foeGuard(e, dt);
   if (e.st !== 'idle' || e.straw) return;
-  if (e.peace) return idleWander(e, dt);
+  if (e.peace) return e.ringAt && R.brawl ? PLAY.onlooker(e, dt) : idleWander(e, dt);
   if (e.blind > R.t) {
     // not a hand in front of their face, and it stings
     if (!e.cre) e.act = 'cough';

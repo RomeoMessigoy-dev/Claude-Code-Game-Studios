@@ -364,7 +364,7 @@ const VIEW = (() => {
       afterimages(g, e, X, Y, now);
       VFX.drawTrail(g, e, X, Y, 0, now);
     }
-    const t = e.z <= 0 && e.look && !e.dead ? typeAt(R.z, e.x, e.y) : 9,
+    const t = e.z <= 0 && e.look && !e.dead && !e.aboard ? typeAt(R.z, e.x, e.y) : 9,
       wet = R.z.kind === 'world' && t <= 1;
     if (e.dead) g.globalAlpha = clamp((2.4 - e.t) * 1.6, 0, 1);
     else if (e.blinkT > now && e.st !== 'exec' && ((now * 16) | 0) % 2) g.globalAlpha = 0.45;
@@ -382,7 +382,8 @@ const VIEW = (() => {
       g.beginPath();
       g.ellipse(x, y, r, r * 0.36, 0, 0, TAU);
       g.stroke();
-    } else {
+    } else if (e.sink > 0) PUP.put(g, s, x, y + e.sink, 1, e.sink); // somebody coming up out of a hatch
+    else {
       // a crate in the arms is behind them when they walk away from us, and in front when they come
       const th = e.carry && e.an ? e.an.th : 0,
         away = e.carry && Math.sin(th) < -0.3;
@@ -1269,7 +1270,7 @@ const VIEW = (() => {
     if (ashore) {
       g.fillStyle = 'rgba(16,12,34,.34)';
       for (const e of R.ents)
-        if (!e.hidden && !e.gone && !e.noShade && !(z.kind === 'world' && e.z <= 0 && typeAt(z, e.x, e.y) <= 1)) {
+        if (!e.hidden && !e.gone && !e.noShade && !e.aboard && !(z.kind === 'world' && e.z <= 0 && typeAt(z, e.x, e.y) <= 1)) {
           const r = (e.shade || 8.5) * (e.look ? e.look.scale || 1 : e.big || 1) * (1 - Math.min(0.55, e.z / 200)) * (e.dead ? clamp(2 - e.t, 0, 1) : 1);
           g.beginPath();
           g.ellipse(e.x - X, e.y - Y, r, r * 0.42, 0, 0, TAU);

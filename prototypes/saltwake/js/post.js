@@ -727,6 +727,7 @@ const POST = (() => {
         y = s.by + 32;
       Object.assign(m, { x: x + 30, y, hx: x + 30, hy: y, f: -1, th: undefined, act: null, look: SHOD });
       Object.assign(p, { x: x - 30, y, f: 1, vx: 0, vy: 0, th: undefined });
+      SCHOOL.clearFor({ x, y });
       PLAY.gather({ x, y });
       R.focus = { x, y: y - 4 };
       yield 0.15;

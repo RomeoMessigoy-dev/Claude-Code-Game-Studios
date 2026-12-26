@@ -12,14 +12,15 @@ const SCHOOL = (() => {
    * Take on a teacher of the style k: isl where they live; n, d, r, steps their story, told in steps like any other (the event is
    * always `school`, with k whose and s which part); hint what a master says of them, rumour what a tavern does, shun what the
    * nearest hideout does; sow(z, isl) makes room for them, cast(spot) puts them there, talk(e) speaks for them, wants(e) says
-   * who is next; tips; and prop, label(q), use(q) for what of theirs can be looked at.
+   * who is next; tips; and prop (one or several), label(q), use(q) for what of theirs can be looked at. A step is
+   * [name, what to do, how often, where if not at the school].
    */
   function add(k, o) {
     HOME[k] = o.isl;
     ISL_OF[o.isl] = k;
     BY[k] = o;
     TALK_[k] = o.talk;
-    QUESTS[qid(k)] = { n: o.n, k: 'art', sty: k, isl: o.isl, d: o.d, r: o.r, s: o.steps.map(([s, t, n]) => st(t, 'school', { n: n || 1, m: { k, s }, go: o.isl, spot: 'school' })) };
+    QUESTS[qid(k)] = { n: o.n, k: 'art', sty: k, isl: o.isl, d: o.d, r: o.r, s: o.steps.map(([s, t, n, at]) => st(t, 'school', { n: n || 1, m: { k, s }, go: o.isl, spot: at || 'school' })) };
   }
   const TALK_ = {};
   const qid = k => 's_' + k;
@@ -104,7 +105,7 @@ const SCHOOL = (() => {
   /* ---------- people ---------- */
   /** Somebody of a school: stands where they are put, and walks to `go` when they are given one. */
   function person(k, w, x, y, o) {
-    const e = mkEnt(Object.assign({ kind: 'npc', team: 'neutral', post: 1, brave: 1, school: k, who: w.id, n: w.n, t2: w.t2, look: w.look, x, y, hx: x, hy: y, spd: 60, on: () => TALK_[k](e), f: 1 }, o));
+    const e = mkEnt(Object.assign({ kind: 'npc', team: 'neutral', post: 1, brave: 1, school: k, who: w.id, n: w.n, t2: w.t2, look: w.look, x, y, hx: x, hy: y, spd: 60, main: !(o && o.on), on: () => TALK_[k](e), f: 1 }, o));
     const own = e.step;
     e.step = (e, dt) => {
       if (dt <= 0) return;
@@ -748,7 +749,7 @@ const SCHOOL = (() => {
   FOES.gannet = Object.assign({}, FOES.cutpurse, { n: 'Knife thrower', hp: 1, look: GILL.look });
 
   /* ---------- things of theirs that can be looked at ---------- */
-  const whose = q => Object.values(BY).find(o => o.prop === q.k);
+  const whose = q => Object.values(BY).find(o => [].concat(o.prop).includes(q.k));
   const label = q => (whose(q) ? whose(q).label(q) : 'Look');
   const use = q => whose(q) && whose(q).use(q);
   /** Is this the one to talk to next? */
@@ -781,5 +782,5 @@ const SCHOOL = (() => {
     ] },
   });
 
-  return { HOME, TALK_, add, here, shun, stage, count, tell, follow, meet, spot, sow, put, clearing, lay, populate, restage, person, cast, wants, fresh, label, use, others, rumours, chat, hand, arm, raise, spar, putBack, busy, advice, together, along };
+  return { HOME, TALK_, add, here, shun, stage, count, tell, follow, meet, spot, sow, put, clearing, lay, populate, restage, person, cast, wants, fresh, label, use, others, rumours, chat, hand, arm, raise, spar, clearFor, putBack, busy, advice, together, along };
 })();

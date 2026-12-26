@@ -446,7 +446,8 @@ const PLAY = (() => {
   /** Places to stand and see, all round the fight, except between it and whoever is looking at the picture; and somebody for each. */
   function ringside(C = middle()) {
     const L = [],
-      who = R.ents.filter(e => e.kind === 'npc' && (e.d || e.rid) && !e.post && !e.hidden && !e.pet && !e.school && e.st !== 'down' && dist(e, C) < 280).sort((a, b) => dist(a, C) - dist(b, C));
+      // the watch comes to look as well, like anybody else
+      who = R.ents.filter(e => ((e.kind === 'npc' && (e.d || e.rid) && !e.post && !e.hidden && !e.pet && !e.school && e.st !== 'down') || (e.kind === 'foe' && e.guard === 1 && e.peace && e.st === 'idle')) && dist(e, C) < 280).sort((a, b) => dist(a, C) - dist(b, C));
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * TAU + 0.26;
       if (Math.sin(a) > 0.8) continue;
@@ -585,7 +586,10 @@ const PLAY = (() => {
   }
   /** Everybody who stopped to watch goes back to what they were doing. */
   function dismiss() {
-    for (const e of R.ents) e.ringAt = null;
+    for (const e of R.ents) {
+      if (e.ringAt && e.kind === 'foe') Object.assign(e, { act: null, th: undefined });
+      e.ringAt = null;
+    }
     for (const e of R.ents)
       if (e.was) {
         e.act = e.was.act;
@@ -2009,7 +2013,7 @@ const PLAY = (() => {
   function lamps() {
     const gone = Object.keys(G.done).filter(k => /^left\./.test(k)).length,
       lit = once('lamp');
-    line('The lamp tree', lit ? 'Yours is the one on the left. It has settled in.' : 'Forty-one lamps. One for everyone the ice has kept. There is a box of new ones at the foot of it, and matches, and nobody watching.', [
+    line('The lamp tree', lit ? 'Yours is the one on the left. It has settled in.' : `${['spar', 'done'].includes(SCHOOL.stage('anchor')) ? 'Forty-one lamps, and three that have been put out again.' : 'Forty-four lamps. Three of them are new.'} One for everyone the ice has kept. There is a box at the foot of it, and matches, and nobody watching.`, [
       !lit && { ic: 'sun', t: 'Light one for somebody you lost', f: () => light('You say the name. It is a good name. The flame stands up straight.', 14) },
       !lit && gone && { ic: 'crew', t: 'Light one for whoever left your crew', f: () => light('Wherever they are. Whatever they said.', 10) },
       !lit && { ic: 'sun', t: 'Light one for nobody in particular', f: () => light('Somebody will need it.', 6) },

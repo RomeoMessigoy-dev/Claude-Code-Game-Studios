@@ -1398,7 +1398,7 @@ function splat(e) {
   const v = hypot(e.vx, e.vy);
   e.vx *= -0.3;
   e.vy *= -0.3;
-  VFX.dust(e.x, e.y, 8, 90, '#d8cdbb', 7);
+  VFX.dust(e.x, e.y, 8, 90, undefined, 7);
   VFX.add({ k: 'pop', x: e.x, y: e.y, z: e.z + 12, r: 26, dur: 0.2, c: '#ffe9c0' });
   Snd.play('stone');
   shake(4);
@@ -1635,7 +1635,7 @@ function updFighter(e, dt) {
           n = strikeArea(e, e.mv, e.x, e.y, r);
         if (n && e.kind === 'player') onPlayerHit(e.mv, n);
         quake(e.x, e.y, r, elOf(e.mv).c, 9);
-        burst(e.x, e.y, 0, ['#cbb89a', elOf(e.mv).c], 26, 190);
+        burst(e.x, e.y, 0, [VFX.grit(e.x, e.y), elOf(e.mv).c], 26, 190);
         kick(Math.PI / 2, 8);
         Snd.play('big');
       }
@@ -1857,7 +1857,7 @@ function landed(e, v) {
     const m = MV.plunge,
       n = strikeArea(e, m, e.x, e.y, m.rg);
     quake(e.x, e.y, m.rg, '#fff', 7);
-    burst(e.x, e.y, 0, ['#cbb89a', '#fff'], 18, 160);
+    burst(e.x, e.y, 0, [VFX.grit(e.x, e.y), '#fff'], 18, 160);
     kick(Math.PI / 2, 7);
     punch(0.05);
     Snd.play('big');

@@ -142,6 +142,8 @@ function solid(z, x, y, mode) {
   if (mode === 'fly') return t === T.VOID || t === T.WALL;
   if (mode === 'ship') return !(t === T.DEEP || t === T.SHAL) || (t === T.SHAL && typeAt(z, x + 14, y) > 1 && typeAt(z, x - 14, y) > 1);
   if (BLOCK[t]) return true;
+  // water that is shut for the moment: too thick to swim in, and too thin to walk on
+  if (z.shut && t <= T.SHAL && x > z.shut[0] && x < z.shut[2] && y > z.shut[1] && y < z.shut[3]) return true;
   if ((mode === 'walk' && t === T.DEEP) || (mode === 'dry' && t <= 1)) return true;
   const a = solidsAt(z, x >> 4, y >> 4);
   if (a)

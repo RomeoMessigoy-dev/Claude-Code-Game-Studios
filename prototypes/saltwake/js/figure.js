@@ -232,6 +232,16 @@ const FIG = (() => {
         bar(P(9.6, 0.4), P(9.6, 4), 1, 2.6, v3(W[0] * s, W[1] * s, W[2] * s), c, id);
         break;
       case 'broom':
+        if (w.snuff) {
+          // a long pole with a small brass hat on the end of it, to put over a flame
+          cap(P(-12), P(20), 0.5 * s, 0.42 * s, h, id);
+          const T_ = P(20),
+            d = hypot(W[0], W[1]) || 1,
+            q = v3(T_[0] + (W[0] / d) * 2.6 * s, T_[1] + (W[1] / d) * 2.6 * s, T_[2] + 0.4 * s);
+          cap(T_, q, 0.42 * s, 0.42 * s, g, id);
+          cap(q, v3(q[0], q[1], q[2] - 2.6 * s), 0.5 * s, 1.7 * s, g, id);
+          break;
+        }
         cap(P(-10), P(10), 0.55 * s, 0.55 * s, h, id);
         bar(P(9), P(14.5), 1, 2.6, e3, ramp(w.c || '#d9b45a'), id);
         break;
