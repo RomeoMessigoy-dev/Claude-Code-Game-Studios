@@ -371,7 +371,7 @@ function castAnchor(e, o, run) {
         r = ringOf(w, h.a),
         x0 = e.x + ox + H[0],
         x1 = h.x + ox + r[0],
-        y1 = h.y + oy + r[1];
+        y1 = h.y + oy + r[1] + (q.heave || 0) - (hook.heave || 0); // what one end lies on may be higher than what the other does
       g.strokeStyle = 'rgba(16,12,34,.2)';
       g.lineWidth = 2;
       g.beginPath();

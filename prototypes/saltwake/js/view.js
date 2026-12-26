@@ -230,6 +230,7 @@ const VIEW = (() => {
     lx.fillRect(0, 0, w, h);
     if (dark > 0.2) {
       lx.globalCompositeOperation = 'lighter';
+      const lamp = (R.set && R.set.lamp) || 1; // on snow, half of it is plenty
       const lt = (x, y, r, a, s = warmSpr) => {
         if (x + r < X || x - r > X + VW || y + r < Y || y - r > Y + VH) return;
         lx.globalAlpha = clamp(a * dark * 1.5, 0, 1);
@@ -251,9 +252,9 @@ const VIEW = (() => {
           if (q.tt === 'crystal' || q.tt === 'shroom') lt(q.x, q.y - 16, 40, 0.5, lightSpr);
         } else if (o.k === 'e') {
           const e = o.o;
-          if (e.kind === 'player') lt(e.x, e.y - 14, G.shard === 'lantern' ? 130 : 84, 0.7);
-          else if (e.kind === 'thing') e.glow > 0 && lt(e.x, e.y - 14 - e.z, e.glow, e.glowA || 0.9);
-          else if (e.kind === 'boss') lt(e.x, e.y - 18, 110, 0.75, lightSpr);
+          if (e.kind === 'player') lt(e.x, e.y - 14, G.shard === 'lantern' ? 130 : 84, 0.7 * lamp);
+          else if (e.kind === 'thing') e.glow > 0 && lt(e.x, e.y - 14 - e.z, e.glow, e.glowA || 0.9 * lamp);
+          else if (e.kind === 'boss') lt(e.x, e.y - 18, 110, 0.75 * lamp, lightSpr);
           else if (e.cre === 'wisp' || e.cre === 'jelly' || e.type === 'puppet') lt(e.x, e.y - 12, 44, 0.9, lightSpr);
         } else if (o.k === 'me' || o.k === 'v') {
           // a soft light over the deck, and the lantern at the stern
@@ -343,6 +344,7 @@ const VIEW = (() => {
   };
   function drawEnt(g, e, X, Y, now) {
     if (e.hidden || e.gone) return;
+    if (e.heave) Y += e.heave; // lifted, with whatever they are standing on
     if (e.kind === 'thing') {
       const x = e.x - X + (e.jolt > 0 ? (flick ? 1 : -1) : 0),
         y = e.y - Y - e.z;
@@ -1263,7 +1265,8 @@ const VIEW = (() => {
     R.impact = Math.max(0, R.impact - dt);
     GROUND.draw(g, z, X, Y, VW, VH);
     if (z.kind === 'reef') drawRays(g, X);
-    if (z === WORLD) drawWakes(g, X, Y);
+    const sea = z === WORLD && !z.over; // nobody sails through a floe
+    if (sea) drawWakes(g, X, Y);
     if (R.decals.length) VFX.drawDecals(g, X, Y);
     const place = R.set && SETS[R.set.k];
     if (R.set && R.set.water !== undefined) drawFlood(g, X, Y, R.set.water, R.set.murk);
@@ -1274,7 +1277,7 @@ const VIEW = (() => {
         if (!e.hidden && !e.gone && !e.noShade && !e.aboard && !(z.kind === 'world' && e.z <= 0 && typeAt(z, e.x, e.y) <= 1)) {
           const r = (e.shade || 8.5) * (e.look ? e.look.scale || 1 : e.big || 1) * (1 - Math.min(0.55, e.z / 200)) * (e.dead ? clamp(2 - e.t, 0, 1) : 1);
           g.beginPath();
-          g.ellipse(e.x - X, e.y - Y, r, r * 0.42, 0, 0, TAU);
+          g.ellipse(e.x - X, e.y - Y - (e.heave || 0), r, r * 0.42, 0, 0, TAU);
           g.fill();
         }
     }
@@ -1293,7 +1296,7 @@ const VIEW = (() => {
       put(q.flat ? q.y - 1e6 : q.up1 ? q.y + 1e5 : q.y, 'q', q);
     });
     if (ashore) for (const e of R.ents) if (!e.hidden) put(e.y + (e.dead ? -6 : 0), 'e', e);
-    if (z === WORLD) {
+    if (sea) {
       put(G.ship.y, 'me', G.ship);
       for (const v of G.fleet) if (!v.gone && Math.abs(v.x - R.cam.x) < VW && Math.abs(v.y - R.cam.y) < VH) put(v.y, 'v', v);
       if (R.eel) R.eel.seg.forEach((s, i) => put(s.y, 'eel', s, i));

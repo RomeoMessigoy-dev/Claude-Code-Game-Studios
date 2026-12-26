@@ -1863,6 +1863,7 @@ const THAW = (() => {
         { ic: 'ahaul', t: best ? `Bring it in (best: ${best} seconds)` : 'Bring it in', f: () => take(1) },
         { ic: 'fists', t: 'Spar, chains out', f: () => dance(1) },
         { ic: 'eye', t: 'Any advice?', f: () => advice(e, K, 'liv') },
+        ...LAST.offer(e, K),
         { t: 'Goodbye' },
       ],
     });
@@ -2135,5 +2136,5 @@ const THAW = (() => {
     ] },
   });
 
-  return { lamps };
+  return { lamps, ODA, GUNNAR, MAUD, LIV, HEDDA, PELT, floe, lamp };
 })();

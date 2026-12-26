@@ -22,7 +22,7 @@ const LAST = (() => {
   /**
    * Take on a last lesson of the style k. who asks for it; lvl; prize the weapon; q its entry in the logbook; ask what you say to
    * them [the first time, after that]; hour the clock is moved on to; where(spot) the middle of the place; from [x, y] where the
-   * captain begins and foe where they do; leash how far one can go before it counts as leaving (340); boss, duel, scene as for any captain; crowd(S) who watches; *end(e, first, S) how it
+   * captain begins and foe where they do; leash how far one can go before it counts as leaving (340), and off(S) for whoever has left sooner than that; far: there is nothing there otherwise, not even ground; boss, duel, scene as for any captain; crowd(S) who watches; *end(e, first, S) how it
    * is settled; say what they do {soon, lost, left, after}; news; sow(z, isl) what has to be built for it; clear which props are in
    * the way (a pattern); hold(S, p, dt, stick) what the captain can do here and nowhere else, and btn(S) the button for it.
    */
@@ -132,12 +132,41 @@ const LAST = (() => {
     // the evening takes its time, and nothing else gets to happen in it
     if (S.clock) G.time = S.clock += dt * 0.008;
     if (R.z !== S.z || R.isl !== S.isl || R.sail || R.boss !== S.e) return close();
-    if (S.e.felled || S.e.peace || dist(S, R.p) < (S.o.leash || 340)) return;
+    if (S.e.felled || S.e.peace || (dist(S, R.p) < (S.o.leash || 340) && !(S.o.off && S.o.off(S)))) return;
     const o = S.o,
-      who = cast.bind(null, o.who);
+      who = cast.bind(null, o.who),
+      bye = () => later(0.6, () => who() && R.p && dist(who(), R.p) < 200 && say(who(), o.say.back || 'Another time, then.', 3));
+    if (o.far) return away(S, bye);
     toast(o.say.left);
     close();
-    later(0.6, () => who() && R.p && dist(who(), R.p) < 200 && say(who(), o.say.back || 'Another time, then.', 3));
+    bye();
+  }
+  /** The captain is somewhere else now, and so is the picture. Only while it is dark. */
+  function put_(c) {
+    const p = R.p,
+      q = freeSpot(R.z, c.x, c.y);
+    Object.assign(p, { x: q.x, y: q.y, z: 0 });
+    R.focus = p;
+    R.zoomT = 1;
+    R.cam.x = q.x;
+    R.cam.y = q.y - 15;
+  }
+  /** Some places are a long way out, and nothing is left of them once the lesson is over: whoever walks off one has a way home first. */
+  function away(s, bye) {
+    const p = R.p;
+    runCine(function* () {
+      s.e.peace = true;
+      UI.fade(1);
+      yield 0.55;
+      const t = spot(s.k),
+        c = s.o.back(t);
+      close();
+      put_(c);
+      yield 0.25;
+      UI.fade(0);
+      toast(s.o.say.left);
+      bye();
+    });
   }
   /** Down, in a lesson: you wake up next to whoever put you there, and nothing has been lost but the lesson. */
   function lost(b) {
@@ -163,9 +192,8 @@ const LAST = (() => {
       const k = b.B.master,
         t = spot(k);
       close();
-      const c = o.back ? o.back(t) : { x: t.x + 20, y: t.y + 8 },
-        q = freeSpot(R.z, c.x, c.y);
-      Object.assign(p, { x: q.x, y: q.y, z: 0, hp: p.max * 0.7, inv: 1 });
+      put_(o.back ? o.back(t) : { x: t.x + 20, y: t.y + 8 });
+      Object.assign(p, { hp: p.max * 0.7, inv: 1 });
       yield 0.3;
       UI.fade(0);
       yield 0.4;
@@ -212,8 +240,7 @@ const LAST = (() => {
       c = o.back ? o.back(t) : { x: t.x + 20, y: t.y + 8 };
     rec(k).beat++;
     close();
-    const q = freeSpot(R.z, c.x, c.y);
-    Object.assign(R.p, { x: q.x, y: q.y, z: 0 });
+    put_(c);
     // back among people: nothing starts on its own for a moment
     R.p.inv = 1.5;
   }
@@ -4184,6 +4211,2041 @@ const LAST = (() => {
     yield 3;
     p.look = look0;
   }
+  /* =============================================== Holdfast: how it is done =============================================== */
+  Object.assign(ANIM, {
+    /* one pull, and everything in it */
+    odHeave: onceA(0.56,
+      [0, { r: [1.8, 0, -2.4], t: [20, 0, -10], h: [2, -8], R: [0, -4, 1], L: [12, -10, 0.97], a: [4.8, 1.9, 0, 0], b: [-3, -2, 0, 18], ex: 1 }],
+      [0.2, { r: [0.6, 0, -3.6], t: [6, 0, -4], h: [0, -8], R: [0, -10, 0.94], L: [12, -16, 0.9], a: [5, 1.9, 0, 0], b: [0, -2, 0, 0], ex: 2 }, 1],
+      [0.52, { r: [-4.2, 0, -4.6], t: [-36, 0, 6], h: [0, -14], R: [10, -30, 0.44], L: [22, -28, 0.54], a: [5.4, 2, 0, -14], b: [1.2, -2.2, 0, 0], ex: 1 }, 2],
+      [0.72, { r: [-4.4, 0, -4.8], t: [-38, 0, 8], h: [0, -18], R: [12, -32, 0.42], L: [22, -30, 0.52], a: [5.4, 2, 0, -14], b: [1.2, -2.2, 0, 0], ex: 1 }],
+      [1, { r: [-2.2, 0, -3], t: [-18, 0, 2], h: [0, -4], R: [6, -32, 0.56], L: [22, -30, 0.62], a: [5, 1.9, 0, 0], b: [0.2, -2, 0, 0], ex: 2 }]),
+    /* the slack is out of it, the knees are bent, and in a moment you will know why */
+    odBrace: { d: 0.46, loop: 1, k: [
+      [0, { r: [1.6, 0, -3.2], t: [20, 0, -10], h: [2, -8], R: [0, -5, 1], L: [12, -11, 0.97], a: [5, 2, 0, 0], b: [-3.2, -2.1, 0, 20], ex: 2 }],
+      [0.5, { r: [2, 0, -4], t: [25, 0, -13], h: [2, -13], R: [0, -2, 1], L: [12, -8, 0.98], a: [5, 2, 0, 0], b: [-3.4, -2.1, 0, 26], ex: 2 }],
+      [1, { r: [1.6, 0, -3.2], t: [20, 0, -10], h: [2, -8], R: [0, -5, 1], L: [12, -11, 0.97], a: [5, 2, 0, 0], b: [-3.2, -2.1, 0, 20], ex: 2 }],
+    ] },
+    /* across the ice, feet first, on what one sits on */
+    odDrag: { d: 0.34, loop: 1, k: [
+      [0, { r: [-5.2, 0, -10.3], t: [-28, 0, 8], h: [0, 16], R: [74, 30, 0.97], L: [-70, 54, 0.97], a: [5.8, 2.6, 3, -32], b: [5.2, -2.6, 4.8, -32], ex: 1 }],
+      [0.5, { r: [-5.2, 0, -9.8], t: [-21, 0, -8], h: [0, 20], R: [68, 56, 0.97], L: [-76, 26, 0.97], a: [5.2, 2.6, 5, -32], b: [5.8, -2.6, 2.8, -32], ex: 1 }],
+      [1, { r: [-5.2, 0, -10.3], t: [-28, 0, 8], h: [0, 16], R: [74, 30, 0.97], L: [-70, 54, 0.97], a: [5.8, 2.6, 3, -32], b: [5.2, -2.6, 4.8, -32], ex: 1 }],
+    ] },
+    /* and there one sits, and it goes on going round */
+    odDaze: { d: 1.5, loop: 1, k: [
+      [0, { r: [-4.6, 0, -10.6], t: [-6, 6, 0], h: [12, 8], R: [100, -50, 0.98], L: [-8, 46, 0.46], a: [5.8, 3, 0.2, -36], b: [5.6, -3, 0.2, -36], ex: 3 }],
+      [0.25, { r: [-4.6, 0, -10.6], t: [-10, 0, 4], h: [0, -6], R: [102, -50, 0.98], L: [-8, 48, 0.44], a: [5.8, 3, 0.2, -30], b: [5.6, -3, 0.2, -40], ex: 2 }],
+      [0.5, { r: [-4.6, 0, -10.6], t: [-6, -6, 0], h: [-12, 8], R: [100, -50, 0.98], L: [-8, 46, 0.46], a: [5.8, 3, 0.2, -36], b: [5.6, -3, 0.2, -36], ex: 3 }],
+      [0.75, { r: [-4.6, 0, -10.6], t: [-2, 0, -4], h: [0, 14], R: [98, -50, 0.98], L: [-8, 44, 0.48], a: [5.8, 3, 0.2, -40], b: [5.6, -3, 0.2, -30], ex: 2 }],
+      [1, { r: [-4.6, 0, -10.6], t: [-6, 6, 0], h: [12, 8], R: [100, -50, 0.98], L: [-8, 46, 0.46], a: [5.8, 3, 0.2, -36], b: [5.6, -3, 0.2, -36], ex: 3 }],
+    ] },
+    /* once round the middle, through, and pulled tight; and then again, because it is a knot */
+    odTie: { d: 1.15, loop: 1, k: [
+      [0, { r: [0, 0, -0.2], t: [11, 0, 0], h: [0, 24], R: [4, -46, 0.5], L: [-4, -48, 0.5], a: [0.6, 2, 0, 0], b: [-0.6, -2, 0, 0] }],
+      [0.24, { r: [0, 0, -0.2], t: [11, 0, 6], h: [4, 24], R: [18, -34, 0.54], L: [-2, -50, 0.5], a: [0.6, 2, 0, 0], b: [-0.6, -2, 0, 0] }],
+      [0.42, { r: [0, 0, -0.2], t: [11, 0, -6], h: [-4, 24], R: [2, -50, 0.5], L: [-18, -36, 0.54], a: [0.6, 2, 0, 0], b: [-0.6, -2, 0, 0] }],
+      [0.56, { r: [0.2, 0, -0.4], t: [13, 0, 0], h: [0, 22], R: [6, -44, 0.48], L: [-6, -44, 0.48], a: [0.6, 2, 0, 0], b: [-0.6, -2, 0, 0] }],
+      [0.68, { r: [-0.6, 0, -0.5], t: [4, 0, 0], h: [0, 16], R: [36, -28, 0.74], L: [-36, -28, 0.74], a: [0.6, 2, 0, 0], b: [-0.6, -2, 0, 0], ex: 2 }, 2],
+      [0.84, { r: [-0.5, 0, -0.4], t: [5, 0, 0], h: [0, 16], R: [34, -28, 0.7], L: [-34, -28, 0.7], a: [0.6, 2, 0, 0], b: [-0.6, -2, 0, 0] }],
+      [1, { r: [0, 0, -0.2], t: [11, 0, 0], h: [0, 24], R: [4, -46, 0.5], L: [-4, -48, 0.5], a: [0.6, 2, 0, 0], b: [-0.6, -2, 0, 0] }],
+    ] },
+    /* down on one knee, the palm of a hand flat on it, and nobody is to say a word */
+    odEar: { d: 3, loop: 1, k: [
+      [0, { r: [0.6, 0, -8.4], t: [46, 6, 10], h: [22, -4], R: [14, -66, 1], L: [-40, -40, 0.7], a: [4.4, 2.4, 0, 0], b: [-3.8, -2, 0.4, 62] }],
+      [0.5, { r: [0.8, 0, -8.7], t: [49, 8, 12], h: [26, 0], R: [14, -68, 1], L: [-40, -38, 0.7], a: [4.4, 2.4, 0, 0], b: [-3.8, -2, 0.4, 62], ex: 3 }],
+      [1, { r: [0.6, 0, -8.4], t: [46, 6, 10], h: [22, -4], R: [14, -66, 1], L: [-40, -40, 0.7], a: [4.4, 2.4, 0, 0], b: [-3.8, -2, 0.4, 62] }],
+    ] },
+    /* the long way round, let out as far as it goes */
+    odForty: at4([
+      [1, { r: [-1.6, 0, -3.2], t: [8, 0, 42], y: 36, h: [-10, 0], R: [60, -12, 1], L: [-90, 10, 0.86], W: [156, -8], ch: 14, a: [-4.6, 2.6, 0, 0], b: [4, -2.3, 0, 0], ex: 2 }],
+      [1.5, { r: [0.4, 0, -3.4], t: [16, 0, 16], y: 22, h: [0, 0], R: [46, -8, 1], L: [-110, 4, 0.8], W: [88, -4], ch: 54, a: [-4.4, 2.5, 0, 16], b: [4.6, -2.2, 0, 0], ex: 1 }],
+      [2, { r: [2.2, 0, -3.6], t: [22, 0, -10], y: 4, h: [0, -4], R: [14, -4, 1], L: [-130, -10, 0.8], W: [8, -2], ch: 74, a: [-4.8, 2.4, 0, 46], b: [5.4, -2.2, 0, 0], ex: 1 }],
+      [2.5, { r: [2.4, 0, -3.6], t: [20, 0, -26], y: -12, h: [6, -4], R: [-20, 0, 1], L: [-124, -14, 0.8], W: [-54, 0], ch: 74, a: [-4.6, 2.4, 0, 48], b: [5.4, -2.2, 0, 0], ex: 1 }],
+      [3, { r: [2, 0, -3.8], t: [16, 0, -34], y: -18, h: [10, 0], R: [-40, 0, 0.96], L: [-100, -14, 0.8], W: [-94, -2], ch: 58, a: [-4.4, 2.4, 0, 46], b: [5.2, -2.2, 0, 0] }],
+    ]),
+    /* up, and down with both feet, on the side of it that was lower already */
+    odTip: at4([
+      [1, { r: [0, 0, -6.2], t: [28, 0, 0], y: 0, h: [0, -14], R: [-46, -46, 0.9], L: [46, -46, 0.9], W: [60, -86], ch: 2, a: [0.8, 2.3, 0, 0], b: [-0.8, -2.3, 0, 0], ex: 2 }],
+      [1.45, { r: [0, 0, 1], t: [-10, 0, 0], y: 0, h: [0, 8], R: [70, 66, 1], L: [-70, 66, 1], W: [80, 20], ch: 6, a: [0, 2.1, 3, 40], b: [-1.2, -2.1, 4.4, 50], al: 17, ex: 1 }],
+      [2, { r: [0, 0, -6], t: [26, 0, 0], y: 0, h: [0, -10], R: [64, -26, 1], L: [-64, -26, 1], W: [70, -70], ch: 3, a: [1.2, 3.6, 0, 0], b: [-0.8, -3.6, 0, 0], ex: 1 }],
+      [3, { r: [0, 0, -5], t: [20, 0, 0], y: 0, h: [0, -8], R: [60, -34, 0.96], L: [-60, -34, 0.96], W: [70, -80], ch: 3, a: [1.2, 3.4, 0, 0], b: [-0.8, -3.4, 0, 0], ex: 1 }],
+    ]),
+    /* on her back on the ice, and quite a lot of the sea next to her */
+    odLie: { d: 2.4, loop: 1, k: [
+      [0, { r: [0, 0, 0], t: [2, 0, 0], h: [0, 0], R: [96, -30, 0.98], L: [-60, -60, 0.7], a: [0.6, 2.6, 0.4, 0], b: [0.4, -2.4, 0.4, 0], fl: -86, al: -11.4, ex: 2 }],
+      [0.5, { r: [0.5, 0, 0], t: [6, 0, 0], h: [4, 0], R: [96, -28, 0.98], L: [-58, -56, 0.7], a: [0.6, 2.6, 0.4, 0], b: [0.4, -2.4, 0.4, 0], fl: -86, al: -11.4, ex: 1 }],
+      [1, { r: [0, 0, 0], t: [2, 0, 0], h: [0, 0], R: [96, -30, 0.98], L: [-60, -60, 0.7], a: [0.6, 2.6, 0.4, 0], b: [0.4, -2.4, 0.4, 0], fl: -86, al: -11.4, ex: 2 }],
+    ] },
+    /* it is heavy, and it is held out as if it were a loaf of bread */
+    odGive: { d: 3, loop: 1, k: [
+      [0, { r: [-0.6, 0, -0.8], t: [-4, 0, 0], h: [0, 6], R: [10, -10, 0.88], W: [0, -86], g: 1, go: -2, ch: 1.6, a: [1.8, 2.2, 0, 0], b: [-1.8, -2.2, 0, 0] }],
+      [0.5, { r: [-0.6, 0, -0.6], t: [-5, 0, 0], h: [0, 2], R: [10, -8, 0.9], W: [0, -86], g: 1, go: -2, ch: 1.6, a: [1.8, 2.2, 0, 0], b: [-1.8, -2.2, 0, 0] }],
+      [1, { r: [-0.6, 0, -0.8], t: [-4, 0, 0], h: [0, 6], R: [10, -10, 0.88], W: [0, -86], g: 1, go: -2, ch: 1.6, a: [1.8, 2.2, 0, 0], b: [-1.8, -2.2, 0, 0] }],
+    ] },
+  });
+  /* =============================================== Holdfast: the ice, and what comes up under it =============================================== */
+  const { ODA, GUNNAR, MAUD, LIV, HEDDA, PELT, floe, lamp: lantern } = THAW,
+    ODA_ = ODA.n,
+    TACK = WEAPONS.kedge.look,
+    FIELD = [226, 108], // half the width and half the height of the ice out there,
+    BOAT = [112, 70, 8], // and of the part of it that comes loose, and how far south of the middle that lies
+    LINE_ = 122, // so much rope
+    XW = 330, // where a swell comes up, and where it is gone again
+    TIPS = 10; // what the floe does at its rim when it leans as far as it goes
+  /** The outline of a piece of ice, as so much more or less than an ellipse all the way round. */
+  const rimTable = L => Float32Array.from({ length: 256 }, (_, i) => 1 + L.reduce((q, [k, p, a]) => q + Math.sin((i / 256) * TAU * k + p) * a, 0)),
+    EDGE = rimTable([[3, 1, 0.05], [5, 2.4, 0.04], [9, 0.3, 0.03], [17, 1.2, 0.022], [31, 0.4, 0.012]]),
+    KEEL = rimTable([[4, 0.4, 0.035], [7, 1, 0.025], [15, 2, 0.015]]),
+    /** How far out a point is, counted from the middle of one of them: 1 is the rim. */
+    outOn = (T_, w, h, x, y) => {
+      x /= w;
+      y /= h;
+      const q = Math.sqrt(x * x + y * y);
+      return q < 0.7 ? q : q / T_[((Math.atan2(y, x) / TAU) * 256 + 256.5) & 255];
+    },
+    onField = (x, y) => outOn(EDGE, FIELD[0], FIELD[1], x, y),
+    onBoat = (x, y) => outOn(KEEL, BOAT[0], BOAT[1], x, y - BOAT[2]),
+    /** Is that in the water all round the loose floe? */
+    inGap = (s, x, y) => {
+      if (!s.gap) return false;
+      const q = onBoat(x, y);
+      return q > 1 && q < 1 + s.gap / 92;
+    };
 
-  return { add, offer, check, begin, tick, cue, lost, finish, sow, won, sign: floorSign, strikeUp, galopNote, marchNote, hold, btn, NEED, get on() { return S; } };
+  /* ---------- where ---------- */
+  const FAR = new Map();
+  /** Open water off Hollowpine with nothing in it, as near as there is any. */
+  function farIce(t) {
+    const z = WORLD,
+      c = z.info.hollowpine.spots.town,
+      k = c.x + '|' + c.y;
+    if (FAR.has(k)) return FAR.get(k);
+    const empty = (x, y) => {
+      for (const q of [0, 0.4, 0.75, 1.02])
+        for (let i = 0; i < 18; i++) if (tileAt(z, x + Math.cos((i / 18) * TAU) * (FIELD[0] + 40) * q, y + Math.sin((i / 18) * TAU) * (FIELD[1] + 50) * q) !== T.DEEP) return false;
+      let n = 0;
+      propsIn(z, x - 290, y - 170, x + 290, y + 220, () => n++);
+      return !n;
+    };
+    let best = null,
+      bd = 1e9;
+    for (let r = 380; r < 1300; r += 36)
+      for (let i = 0; i < 32; i++) {
+        const x = Math.round(c.x + Math.cos((i / 32) * TAU) * r),
+          y = Math.round(c.y + Math.sin((i / 32) * TAU) * r * 0.9),
+          d = hypot(x - t.x, y - t.y);
+        if (d >= bd || x < 400 || y < 340 || x > z.w * TS - 400 || y > z.h * TS - 340 || !empty(x, y)) continue;
+        bd = d;
+        best = { x, y };
+      }
+    best = best || { x: c.x - 700, y: c.y - 420 };
+    FAR.set(k, best);
+    return best;
+  }
+
+  /* ---------- a picture of it ---------- */
+  const SNOWS = [[0x6c, 0x96, 0xc0], [0x90, 0xb2, 0xd2], [0xa8, 0xc5, 0xde], [0xc0, 0xd8, 0xea]].map(([a, b, c]) => (0xff000000 | (c << 16) | (b << 8) | a) >>> 0),
+    LIP = 0xfffaf0e0,
+    FOOT = 0xffd4b496;
+  /** The same picture in one colour, or with a colour laid over it. */
+  const tinted = (c, col) => {
+    const q = mkCanvas(c.width, c.height),
+      g = q.getContext('2d');
+    g.drawImage(c, 0, 0);
+    g.globalCompositeOperation = 'source-atop';
+    g.fillStyle = col;
+    g.fillRect(0, 0, q.width, q.height);
+    return q;
+  };
+  /** Snow, drifts and bare ice inside an outline, two pixels to a unit, `deep` units thick at the side one can see. */
+  function sheetOf(w, h, inside, deep) {
+    const n = w * 2,
+      m = h * 2,
+      W = n * 2,
+      c = mkCanvas(W, m * 2 + 16),
+      g = c.getContext('2d'),
+      im = g.createImageData(W, m * 2),
+      d = new Uint32Array(im.data.buffer),
+      on = new Uint8Array(n * m);
+    for (let y = 0; y < m; y++) for (let x = 0; x < n; x++) on[y * n + x] = inside(x - w, y - h) ? 1 : 0;
+    for (let y = 0; y < m; y++)
+      for (let x = 0; x < n; x++) {
+        if (!on[y * n + x]) continue;
+        const q = nz(N3, x, y * 2) + nz(N1, x + 90, y * 2 + 40) * 0.3;
+        let v = SNOWS[q > 0.3 ? 3 : q > -0.12 ? 2 : q > -0.36 ? 1 : 0];
+        // where the wind has been there are scratches, all one way
+        if (q <= -0.36 && (x + y * 3) % 23 < 5 && hash2((x + y * 3) / 23, 7) > 0.4) v = SNOWS[2];
+        if (!y || !on[(y - 1) * n + x]) v = LIP;
+        else if (y === m - 1 || !on[(y + 1) * n + x]) v = FOOT;
+        const k = y * 2 * W + x * 2;
+        d[k] = d[k + 1] = d[k + W] = d[k + W + 1] = v >>> 0;
+      }
+    g.putImageData(im, 0, 0);
+    // the thickness of it, blue, and darker further down
+    const L = ['#7aa8cc', '#4f82b0', '#2c587e'].map(q => tinted(c, q));
+    g.globalCompositeOperation = 'destination-over';
+    for (let i = 1; i <= deep * 2; i++) g.drawImage(L[i < 3 ? 0 : i < deep * 2 - 1 ? 1 : 2], 0, i);
+    g.globalCompositeOperation = 'source-over';
+    for (const q of L) q.width = q.height = 0;
+    return { c, w, h, W: w * 2, H: m + 8 };
+  }
+  const scrap = P => {
+    for (const k in P) if (P[k] && P[k].c) P[k].c.width = P[k].c.height = 0;
+  };
+  /** Laid over the sea: from now on there is something to stand on out there. */
+  function layIce(s) {
+    const { x: X, y: Y } = s,
+      all = sheetOf(FIELD[0] + 26, FIELD[1] + 20, (x, y) => onField(x, y) < 1, 6);
+    s.pics = { all };
+    s.z.over = (x, y) => {
+      x -= X;
+      y -= Y;
+      if (x < -270 || x > 270 || y < -140 || y > 140 || onField(x, y) >= 1) return undefined;
+      for (const h of s.holes) if (hypot(x - h.x, (y - h.y) * 1.3) < h.r - 1) return h.ice ? T.ICE : T.DEEP;
+      return inGap(s, x, y) ? T.DEEP : T.GND;
+    };
+    s.z.nav = null;
+  }
+  /** The middle of it is a boat now. */
+  function cutLoose(s) {
+    const P = s.pics;
+    s.pics = {
+      out: sheetOf(FIELD[0] + 26, FIELD[1] + 20, (x, y) => onField(x, y) < 1 && onBoat(x, y) > 1.215, 6),
+      boat: sheetOf(BOAT[0] + 10, BOAT[1] + 10, (x, y) => onBoat(x, y + BOAT[2]) < 1, 8),
+    };
+    scrap(P);
+  }
+  /** What is left of the pack round it, once and for all. */
+  const PACK_ = (() => {
+    const L = [],
+      r = RNG(strHash('forty minutes out'));
+    for (let i = 0; i < 84; i++) {
+      const a = (i / 84) * TAU + r.r(-0.05, 0.05),
+        q = 1.07 + r.r(0, 0.42) ** 1.4 * 1.2;
+      L.push({ x: Math.cos(a) * FIELD[0] * q, y: Math.sin(a) * FIELD[1] * q * 1.06, i: q > 1.3 ? r.pick([0, 1, 5]) : r.i(0, 7), p: r.r(0, TAU) });
+    }
+    return L.sort((a, b) => a.y - b.y);
+  })();
+
+  /* ---------- how high it is ---------- */
+  /** Counted from the middle of the place: how far up whoever stands there is just now. */
+  function heaveAt(s, x, y) {
+    if (s.loose && onBoat(x, y) < 1.03) return -((s.tx * x) / BOAT[0] + (s.ty * (y - BOAT[2])) / BOAT[1]) * TIPS;
+    const u = (x - s.crest) / s.wide;
+    return u > 3 || u < -3 ? 0 : s.amp * Math.exp(-u * u);
+  }
+  const upOf = (s, w) => heaveAt(s, w.x - s.x, w.y - s.y);
+
+  /* ---------- holes ---------- */
+  /** Dark water, and the edge of the ice all round it: four of them, 24 across. */
+  const holeArt = i =>
+    pic('odhole|' + i, 60, 24, 26, B => {
+      const g = B.g,
+        P = [];
+      for (let j = 0; j < 13; j++) {
+        const a = (j / 13) * TAU + hash2(j, i) * 0.3,
+          r = 24 * (0.86 + hash2(i + 3, j) * 0.22);
+        P.push(Math.cos(a) * r, (Math.sin(a) * r) / 1.3);
+      }
+      const at_ = (k, dy) => P.map((v, j) => v * k + (j % 2 ? dy : 0));
+      shape(g, 0xffffff, at_(1.1, 0));
+      shape(g, 0x8dbedd, P);
+      g.save();
+      g.beginPath();
+      for (let j = 0; j < P.length; j += 2) g[j ? 'lineTo' : 'moveTo'](P[j], P[j + 1]);
+      g.clip();
+      shape(g, 0x4f88b2, at_(1, 2.4));
+      shape(g, 0x12354e, at_(1, 5));
+      shape(g, 0x1b4a68, at_(0.7, 5.6));
+      // what is left of what was there
+      for (let j = 0; j < 5; j++) {
+        const a = j * 2.4 + i,
+          r = 9 + (j % 3) * 4;
+        shape(g, j % 2 ? 0xd6e8f4 : 0xf4f9fd, [-3, 0, -1, -2, 3, -1.4, 3.4, 0.8, 0, 2].map((v, q) => v * (0.7 + hash2(i, j)) + (q % 2 ? Math.sin(a) * r * 0.7 + 3 : Math.cos(a) * r)));
+      }
+      g.restore();
+    }, 0xffa8784a);
+  /** The ice gives, there: x and y from the middle of the place. No more than three at a time, and one on the loose floe. */
+  function openHole(s, x, y, r = 20) {
+    const q = s.loose ? onBoat(x, y) : onField(x, y);
+    if (s.folk.concat(s.wolves, s.e).some(w => hypot(w.x - s.x - x, (w.y - s.y - y) * 1.3) < r + 13)) return null;
+    if (q > (s.loose ? 0.72 : 0.84) || s.holes.some(h => !h.ice && hypot(h.x - x, (h.y - y) * 1.3) < h.R + r - 8)) return null;
+    const open = s.holes.filter(h => !h.ice && h.t < h.life - 3),
+      most = s.loose ? 1 : 3;
+    for (let i = 0; i <= open.length - most; i++) open[i].t = open[i].life - 3;
+    const h = { x, y, R: s.loose ? Math.min(r, 17) : r, r: 2, t: 0, life: s.loose ? 9 : 14, v: rnd.i(0, 3), ice: 0 };
+    s.holes.push(h);
+    const X = s.x + x,
+      Y = s.y + y;
+    Snd.play('split');
+    Snd.play('splash');
+    VFX.splash(X, Y, 2);
+    burst(X, Y, 4, ['#fff', '#d6e8f4', '#8dbedd'], 18, 170, { g: 360 });
+    shake(6);
+    s.z.nav = null;
+    // wolves know what that means
+    for (const w of s.wolves) if (rnd() < 0.5) w.howlT = 1.4;
+    return h;
+  }
+  function stepHoles(s, dt) {
+    for (const h of s.holes) {
+      const was = h.ice;
+      h.t += dt;
+      h.r = Math.min(h.R, h.r + dt * 130);
+      h.ice = h.t > h.life ? 1 : 0;
+      if (h.ice !== was) {
+        Snd.play('ice', 0.5);
+        s.z.nav = null;
+      }
+      if (h.t > h.life + 7) h.gone = 1;
+    }
+    if (s.holes.some(h => h.gone)) {
+      s.holes = s.holes.filter(h => !h.gone);
+      s.z.nav = null;
+    }
+  }
+  /** The hole with less than m units of ice left between it and this place. */
+  const nearHole = (s, x, y, m) => s.holes.find(h => !h.ice && hypot(h.x - x, (h.y - y) * 1.3) < h.R + m);
+  /** She does not stand at the edge of one: she knows what it is like in there. */
+  function shyOf(s, e, dt) {
+    const h = e.z <= 0 && !/exec|leaping|broken/.test(e.st) && !(s.drag && s.drag.q === e) && nearHole(s, e.x - s.x, e.y - s.y, 11);
+    if (!h) return;
+    const dx = e.x - s.x - h.x,
+      dy = (e.y - s.y - h.y) * 1.3,
+      d = hypot(dx, dy) || 1;
+    moveIn(R.z, e, (dx / d) * 70 * dt, (dy / d) * 54 * dt, 'walk');
+  }
+  /** A great deal of iron on not very much ice, `off` in front of her. */
+  function strikeIce(e, off, r) {
+    const s = S,
+      x = e.x + Math.cos(e.aim) * off,
+      y = e.y + Math.sin(e.aim) * off * 0.82;
+    Snd.play('iron');
+    quake(x, y, 30, '#bfe2f4', 8);
+    if (!s) return;
+    if (e.ph && openHole(s, x - s.x, y - s.y, r)) return;
+    VFX.decal(x, y, 30);
+    if (!e.ph && !s.said_ && rnd() < 0.5) {
+      s.said_ = 1;
+      later(0.5, () => S === s && !R.cine && say(s.liv, 'It CRACKED!', 1.6));
+    }
+  }
+
+  /* ---------- the picture of all that ---------- */
+  function drawPlates(g, X, Y, s, near) {
+    for (const p of PACK_) {
+      if (p.y > 0 !== near) continue;
+      const u = (p.x - s.crest) / s.wide,
+        h = s.amp0 * Math.exp(-u * u) + Math.sin(R.t * 0.9 + p.p) * 0.8;
+      if (X + p.x < -30 || X + p.x > VW + 30 || Y + p.y < -30 || Y + p.y > VH + 30) continue;
+      putPic(g, floe(p.i), Math.round((X + p.x) * 2) / 2, Math.round((Y + p.y - h) * 2) / 2);
+    }
+  }
+  /** What makes it a hill: the side that is coming at one in the light, and the side that is going away in the dark. Neither has a straight edge. */
+  function slopes(g, X, Y, s, now) {
+    g.save();
+    g.beginPath();
+    for (let i = 0; i < 80; i++) {
+      const a = (i / 80) * TAU,
+        r = EDGE[((i / 80) * 256 + 0.5) & 255],
+        x = Math.cos(a) * FIELD[0] * r;
+      g[i ? 'lineTo' : 'moveTo'](X + x, Y + Math.sin(a) * FIELD[1] * r - heaveAt(s, x, 0) + (Math.sin(a) > 0 ? -0.5 : 0.5));
+    }
+    g.clip();
+    const y0 = Math.max(-8, Y - FIELD[1] - 16),
+      y1 = Math.min(VH + 8, Y + FIELD[1] + 10),
+      bow = (y, k) => Math.sin((y - Y) * 0.027 + k * 0.5 + s.dir) * 6 + Math.sin((y - Y) * 0.071 + k * 1.3) * 2.4,
+      W = s.wide * 0.27,
+      A = Math.min(1, s.amp / 7);
+    for (let k = -7; k < 8; k++) {
+      const u = (k + 0.5) * 0.27,
+        q = u * Math.exp(-u * u) * 2.3 * s.dir * A;
+      if (Math.abs(q) < 0.1) continue;
+      g.fillStyle = q > 0 ? `rgba(196,255,236,${(q * 0.6).toFixed(3)})` : `rgba(10,22,74,${(-q * 0.5).toFixed(3)})`;
+      const x = X + s.crest + k * W;
+      g.beginPath();
+      for (let y = y0; y <= y1; y += 9) g[y === y0 ? 'moveTo' : 'lineTo'](x + bow(y, k), y);
+      for (let y = y1; y >= y0; y -= 9) g.lineTo(x + W + 0.4 + bow(y, k + 1), y);
+      g.fill();
+    }
+    void now;
+    g.restore();
+  }
+  function drawIce(g, X, Y, now) {
+    const s = S,
+      P = s && s.pics;
+    if (!P) return;
+    X = s.x - X;
+    Y = s.y - Y;
+    // the swell itself: a long back of light, and a dark hollow behind it
+    if (s.amp0 > 0.4)
+      for (const [d, w, c] of [[-30, 44, 'rgba(4,20,44,.2)'], [0, 38, 'rgba(170,222,236,.12)'], [4 * s.dir, 17, 'rgba(214,244,248,.16)']]) {
+        g.fillStyle = c;
+        const x = X + s.crest + d * s.dir;
+        g.beginPath();
+        for (let i = 0; i <= 24; i++) g[i ? 'lineTo' : 'moveTo'](x - w / 2 + Math.sin(i * 0.9 + now * 0.7) * 4, (i / 24) * VH);
+        for (let i = 24; i >= 0; i--) g.lineTo(x + w / 2 + Math.sin(i * 0.8 + 2) * 4, (i / 24) * VH);
+        g.fill();
+      }
+    drawPlates(g, X, Y, s, false);
+    const put = (q, dy = 0) => g.drawImage(q.c, Math.round((X - q.w) * 2) / 2, Math.round((Y - q.h + dy) * 2) / 2, q.W, q.H);
+    if (P.boat) {
+      put(P.out, Math.sin(now * 0.8) * 0.8);
+      // it has come up against the rest of it on that side, for now
+      if (s.step_)
+        for (let i = 0; i < 9; i++) {
+          const a = -2.75 + i * 0.29;
+          putPic(g, floe([3, 4, 7, 4, 2, 7, 4, 3, 7][i]), Math.round((X + Math.cos(a) * BOAT[0] * 1.12) * 2) / 2, Math.round((Y + BOAT[2] + 3 + Math.sin(a) * BOAT[1] * 1.12 + Math.sin(now * 2 + i) * 0.6) * 2) / 2);
+        }
+      // it leans toward whoever is heavier
+      const q = P.boat;
+      g.save();
+      g.translate(Math.round(X * 2) / 2, Math.round((Y + BOAT[2]) * 2) / 2);
+      g.transform(1, (s.tx * TIPS) / BOAT[0], 0, 1 + (s.ty * TIPS) / BOAT[1], 0, 0);
+      g.drawImage(q.c, -q.w, -q.h, q.W, q.H);
+      awash(g, s, now);
+      g.restore();
+    } else {
+      const q = P.all,
+        X0 = Math.round((X - q.w) * 2) / 2,
+        y0 = Math.round((Y - q.h) * 2) / 2,
+        C = 3,
+        lo = clamp(Math.floor((s.crest + q.w - s.wide * 2.3) / C) * C, 0, q.W),
+        hi = clamp(Math.ceil((s.crest + q.w + s.wide * 2.3) / C) * C, 0, q.W);
+      if (s.amp < 0.3 || lo >= hi) put(q);
+      else {
+        const bit = (a, b, dy) => g.drawImage(q.c, a * 2, 0, (b - a) * 2, q.c.height, X0 + a, y0 - dy, b - a, q.H);
+        if (lo > 0) bit(0, lo, 0);
+        if (hi < q.W) bit(hi, q.W, 0);
+        for (let a = lo; a < hi; a += C) {
+          const u = (a + C / 2 - q.w - s.crest) / s.wide;
+          bit(a, Math.min(a + C, q.W), Math.round(s.amp * Math.exp(-u * u) * 2) / 2);
+        }
+        slopes(g, X, Y, s, now);
+      }
+    }
+    // cracks on their way somewhere
+    for (const c of s.cracks) {
+      const n = Math.max(2, Math.ceil(c.p.length * Math.min(1, c.u)));
+      for (const [w, col, dy] of [[1.6, '#ffffff', 0.8], [1.2, '#4f88b2', 0]]) {
+        g.strokeStyle = col;
+        g.lineWidth = w;
+        g.beginPath();
+        for (let i = 0; i < n; i++) g[i ? 'lineTo' : 'moveTo'](X + c.p[i][0], Y + c.p[i][1] - heaveAt(s, c.p[i][0], c.p[i][1]) + dy);
+        g.stroke();
+      }
+    }
+    for (const h of s.holes) {
+      const k = h.r / 24,
+        a = holeArt(h.v),
+        dy = heaveAt(s, h.x, h.y),
+        cold = clamp((h.t - h.life + 3) / 3, 0, 1);
+      g.save();
+      g.translate(Math.round((X + h.x) * 2) / 2, Math.round((Y + h.y - dy) * 2) / 2);
+      g.scale(k, k);
+      g.globalAlpha = h.ice ? clamp((h.life + 7 - h.t) / 3, 0, 1) : 1;
+      putPic(g, a, 0, 0);
+      if (cold > 0) {
+        // it is freezing over
+        g.globalAlpha *= cold * 0.86;
+        g.fillStyle = '#bcdcee';
+        g.beginPath();
+        g.ellipse(0, 1.4, 22, 16.4, 0, 0, TAU);
+        g.fill();
+        g.fillStyle = '#e6f3fa';
+        g.fillRect(-9, -5, 13, 1);
+        g.fillRect(-3, 2, 10, 1);
+        g.fillRect(-13, 5, 7, 1);
+      }
+      g.restore();
+    }
+    drawPlates(g, X, Y, s, true);
+  }
+  /** The side that is down is under water, and there is a line of foam where it comes out of it. */
+  function awash(g, s, now) {
+    const m = hypot(s.tx, s.ty);
+    if (m < 0.22) return;
+    const a0 = Math.atan2(s.ty, s.tx),
+      I = [],
+      O = [];
+    for (let i = -9; i <= 9; i++) {
+      const a = a0 + i * 0.12,
+        r = KEEL[((a / TAU) * 256 + 512.5) & 255],
+        k = Math.cos(i * 0.17) * (m - 0.22) * 0.34 + Math.sin(now * 2.2 + i * 1.7) * 0.012;
+      O.push([Math.cos(a) * BOAT[0] * r * 1.02, Math.sin(a) * BOAT[1] * r * 1.04 + 1]);
+      I.push([Math.cos(a) * BOAT[0] * (r - Math.max(0, k)), Math.sin(a) * BOAT[1] * (r - Math.max(0, k))]);
+    }
+    g.fillStyle = 'rgba(38,98,130,.58)';
+    g.beginPath();
+    O.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0], p[1]));
+    for (let i = I.length - 1; i >= 0; i--) g.lineTo(I[i][0], I[i][1]);
+    g.fill();
+    g.strokeStyle = 'rgba(240,252,252,.9)';
+    g.lineWidth = 1;
+    g.beginPath();
+    I.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0], p[1]));
+    g.stroke();
+  }
+
+  /* ---------- the line ---------- */
+  const LOW = /^(odDrag|odDaze|odLie|icSeat|odEar)$/,
+    HAUL_ = /^(odHeave|odBrace|icHaul|icHold|icEase)$/;
+  /** Where the rope is made fast to somebody: across, down to the ground, and up from there. */
+  const waist = w => [w.x, w.y, (LOW.test(w.pose || '') || (w.st === 'stagger' && w.kind === 'boss') ? 6 : 13.4) * ((w.look && w.look.scale) || 1) + w.z + (w.heave || 0)],
+    /** And where somebody has got hold of it, the hand that is nearer to x first. */
+    fists_ = (w, x) => {
+      const J = PUP.solveNow(w);
+      return [J.haR, J.haL].map(q => [w.x + q[0], w.y + q[1] * 0.5 - q[2] - w.z - (w.heave || 0), w.y]).sort((u, v) => Math.abs(u[0] - x) - Math.abs(v[0] - x));
+    };
+  /** From one to the other, as a list of points on the screen of the world; those who are pulling have it in their hands. */
+  function ropeLine(s) {
+    const p = R.p,
+      e = s.e,
+      side = (w, o) => {
+        const [x, y, z] = waist(w),
+          a = HAUL_.test(w.pose || '') ? fists_(w, o.x).reverse() : [];
+        return [[x, y - z, y], ...a];
+      },
+      far = s.tip || e,
+      L = side(p, far);
+    if (s.tail) {
+      // whoever stands behind has got hold of what is left of it
+      let x = p.x;
+      const B = [];
+      for (const q of s.tail) B.push(...fists_(q, x)), (x = q.x);
+      if (s.nineOn) B.push([s.nine.x + 15, s.nine.y - 12 - (s.nine.heave || 0), s.nine.y], [s.nine.x + 6, s.nine.y - 3, s.nine.y]);
+      L.unshift(...B.reverse());
+    }
+    return L.concat(s.tip ? [[s.tip.x, s.tip.y - s.tip.z, s.tip.y]] : side(e, p).reverse());
+  }
+  function strokeRope(g, s, ox, oy, lit) {
+    const D = hypot((s.tip || s.e).x - R.p.x, (s.tip || s.e).y - R.p.y),
+      L = ropeLine(s),
+      sag = s.drag || s.pull || s.taut > 0 ? 0.5 : clamp((LINE_ - D) * 0.34, 0, 30) * (s.pay === undefined ? 1 : s.pay),
+      c = s.can ? ['#7a3a08', '#ffd24a', '#fff6c0'] : s.pull ? ['#5a0c0c', '#ff5a3c', '#ffd0b0'] : ['#2a1810', '#d39a45', '#f3d08a'];
+    g.beginPath();
+    for (let i = 0; i < L.length; i++) {
+      const [x, y, f] = L[i];
+      if (!i) {
+        g.moveTo(x + ox, y + oy);
+        continue;
+      }
+      const [x0, y0, f0] = L[i - 1];
+      if (Math.abs(x - x0) + Math.abs(f - f0) <= 16) g.lineTo(x + ox, y + oy);
+      else
+        for (let j = 1; j <= 14; j++) {
+          const u = j / 14;
+          // what is too long lies on the ice
+          g.lineTo(lerp(x0, x, u) + ox, Math.min(lerp(y0, y, u) + (s.tail && i < L.length - 1 ? 1 : sag) * 4 * u * (1 - u), lerp(f0, f, u) - 0.6) + oy);
+        }
+    }
+    g.lineJoin = 'round';
+    for (const [w, k] of lit ? [[2.2, 1], [0.9, 2]] : [[3.4, 0], [1.9, 1]]) {
+      g.strokeStyle = c[k];
+      g.lineWidth = w;
+      g.stroke();
+    }
+    g.strokeStyle = c[2];
+    g.lineWidth = 0.9;
+    g.setLineDash([1.6, 2.4]);
+    g.stroke();
+    g.setLineDash([]);
+  }
+
+  /* ---------- pulling ---------- */
+  /** Somewhere to end up, r from one of them, on the side where the other one is, and on the same piece of ice. */
+  function beside(s, by, q, r) {
+    const a = angTo(by, q);
+    let x, y;
+    // never at the rim and never next to a hole: rather on the other side of whoever it is
+    for (const t of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, 3.14]) {
+      x = by.x + Math.cos(a + t) * r - s.x;
+      y = by.y + Math.sin(a + t) * r * 0.82 - s.y;
+      if ((s.loose ? onBoat(x, y) < 0.84 : onField(x, y) < 0.9) && !nearHole(s, x, y, 17)) break;
+    }
+    return freeSpot(R.z, s.x + x, s.y + y, 'walk', 70);
+  }
+  /** Somebody comes across the ice to somebody else. how: haul (you, her), yank (she, you), save (she has you out of the water), climb (nobody does). */
+  function dragTo(s, q, by, how, wait = 0) {
+    const c = by && by.look ? beside(s, by, q, how === 'save' ? 38 : 30) : by;
+    s.drag = { q, by, how, t: -wait, d: clamp(hypot(q.x - c.x, q.y - c.y) / 260, 0.22, 0.46), x0: q.x, y0: q.y, x1: c.x, y1: c.y, wet: 0, was: typeAt(R.z, q.x, q.y) === T.DEEP };
+    Object.assign(q, { mv: null, str: null, hold: 0, vx: 0, vy: 0, chg: 0, run: 0, st: q === R.p ? 'idle' : 'exec' });
+    if (q !== R.p) {
+      q.act = null;
+      q.bareW = 1;
+    }
+  }
+  function dragStep(s, dt) {
+    const D = s.drag,
+      q = D.q,
+      p = R.p;
+    if ((D.t += dt) < 0) {
+      D.x0 = q.x;
+      D.y0 = q.y;
+      return;
+    }
+    if (!D.on) {
+      D.on = 1;
+      act(q, 'odDrag');
+      q.bareW = 1;
+      Snd.play('whip');
+      Snd.play('slide');
+      hitstop(0.05);
+      kick(Math.atan2(D.y1 - D.y0, D.x1 - D.x0), 5);
+    }
+    const u = Math.min(1, D.t / D.d),
+      k = 1 - (1 - u) ** 2;
+    q.x = lerp(D.x0, D.x1, k);
+    q.y = lerp(D.y0, D.y1, k);
+    q.vx = q.vy = 0;
+    q.inv = Math.max(q.inv || 0, 0.1);
+    q.th = Math.atan2((D.y1 - D.y0) * 1.35, D.x1 - D.x0);
+    q.f = D.x1 >= D.x0 ? 1 : -1;
+    if (often(70, dt)) part(q.x + rnd.r(-5, 5), q.y + rnd.r(-2, 3), 2, { k: 2, vx: -Math.cos(q.th) * rnd.r(10, 60) + rnd.r(-20, 20), vy: rnd.r(-20, 20), vz: rnd.r(20, 70), c: '#fff', l: rnd.r(0.3, 0.6), s: rnd.r(2, 4) });
+    const w = typeAt(R.z, q.x, q.y) === T.DEEP;
+    if (w !== !!D.in_) {
+      D.in_ = w;
+      if (w) D.wet = 1;
+      if (w || D.was || D.wet) VFX.splash(q.x, q.y, 2), Snd.play('splash');
+    }
+    if (u < 1) return;
+    s.drag = null;
+    q.pose = null;
+    q.th = undefined;
+    q.bareW = 0;
+    q.st = 'idle';
+    q.z = 0;
+    if (D.how === 'haul') landed_(s, q, D.wet && !D.was);
+    else if (D.how === 'yank') {
+      // on your feet again, just about, and she is standing right there
+      p.hp -= p.max * 0.055 * [0.8, 1, 1.15][G.opt.diff];
+      Object.assign(p, { st: 'hurt', t: 0, hurtT: 0.32, inv: 0.3 });
+      R.hurtT = 0.25;
+      shake(5);
+      Snd.play('thud');
+      num(p.x, p.y, 42, 'Hauled!', '#ff8a6a', 1);
+      Object.assign(s.e, { pose: null, bareW: 0, actT: 0, think: 0.2, act: null });
+      if (p.hp <= 0) return die(p, s.e);
+      if (rnd() < 0.5) say(s.e, pick(['You were up.', 'Hold on to something. Hold on to ME.', 'It lifted. You let it.']), 1.8);
+    } else if (D.how === 'save') {
+      Object.assign(p, { inv: 1.4, stam: Math.max(p.stam, 50) });
+      s.grip = R.t + 1.2; // and for a moment she does not let them slide anywhere
+      Object.assign(s.e, { pose: null, bareW: 0, act: 'icWatch', actT: 0.9, think: 0.6 });
+      for (let i = 0; i < 12; i++) part(p.x + rnd.r(-7, 7), p.y, rnd.r(4, 28), { vx: rnd.r(-70, 70), vz: rnd.r(10, 90), g: 330, c: '#bfe2f4', l: 0.5, s: rnd.r(1.2, 2.4) });
+      say(s.e, pick(['Held.', 'I have you.', 'Walk about. Do not sit down.', 'That is what it is FOR.', 'There. And again.']), 1.9);
+      s.saves = (s.saves | 0) + 1;
+    } else p.inv = 1;
+  }
+  /** Hauled in: off her feet, on her seat, and right in front of you. */
+  function landed_(s, e, wet) {
+    s.hauls = (s.hauls | 0) + 1;
+    e.hp = Math.max(1, e.hp - e.max * (wet ? 0.075 : 0.045));
+    setStagger(e, wet ? 2.7 : 2.2);
+    num(e.x, e.y, 80, wet ? 'Through the water!' : ['Hauled in!', 'And again!', 'Like a net!'][(s.hauls - 1) % 3], '#ffd76a', 1);
+    Snd.play('big');
+    Snd.play('thud');
+    shake(7);
+    hitstop(0.09);
+    ringFx(e.x, e.y, 40, '#ffd76a');
+    VFX.dust(e.x, e.y, 9, 110);
+    gainBreath(14);
+    useXp(ICEK, 3);
+    s.cheer = R.t + 1.6;
+    if (s.hauls === 1) later(0.7, () => S === s && !R.cine && say(s.liv, 'I SAID!', 1.4));
+  }
+  /** Nobody means to get out of the way into the sea: a dodge, a slide or one step too many stops at the rim. Whoever keeps going for a moment means it. A blow does not ask. */
+  function toeHold(s, p, dt, mvv) {
+    const X = p.x - s.x,
+      Y = p.y - s.y,
+      in_ = s.loose && onBoat(X, Y) < 1.12,
+      q = in_ ? onBoat(X, Y) : onField(X, Y),
+      y0 = in_ ? BOAT[2] : 0;
+    if (q <= 0.955 || (s.loose && !in_ && q < 1 && onBoat(X, Y) < 1.215)) return void (s.toe = 0);
+    if (p.st !== 'dodge' && mvv.m > 0.5 && X * mvv.x + (Y - y0) * mvv.y > 0) s.toe = (s.toe || 0) + dt;
+    if (p.st === 'hurt' || p.st === 'down' || s.toe > 0.62) return;
+    const k = 0.955 / q;
+    p.x = s.x + X * k;
+    p.y = s.y + y0 + (Y - y0) * k;
+    p.vx *= 0.4;
+    p.vy *= 0.4;
+    if (R.t > (s.toeT || 0)) {
+      s.toeT = R.t + 0.6;
+      VFX.dust(p.x, p.y, 5, 90);
+      Snd.play('skid');
+    }
+  }
+  /** Is there anything to haul on? The button turns into it for as long as she is up and you are not. */
+  function atTheLine(s, p, dt, mvv) {
+    const e = s.e;
+    if (s.drag && s.drag.q === p) return true;
+    if (s.wet) return inTheWater(s, p, dt, mvv);
+    if (p.z <= 0) toeHold(s, p, dt, mvv);
+    if (p.st !== 'dodge' && p.z <= 0 && typeAt(R.z, p.x, p.y) === T.DEEP && !p.dead) {
+      dunk(s, p);
+      return true;
+    }
+    if (s.heft > 0) {
+      if ((s.heft -= dt) > 0) {
+        p.vx = p.vy = 0;
+        return true;
+      }
+      p.pose = null;
+      p.bareW = 0;
+      p.th = undefined;
+      return false;
+    }
+    const d = dist(p, e),
+      was = s.can,
+      dh = upOf(s, e) - upOf(s, p);
+    s.can =
+      !!s.roped && !e.peace && !s.drag && d > 42 && d < 146 && e.z <= 8 && R.t > (s.nextHaul || 0) && !/^(stagger|broken|leaping|charging|exec)$/.test(e.st) && dh > (was ? 2.6 : 3.6) && p.z <= 0 && /^(idle|guard|atk)$/.test(p.st) && !p.chg;
+    if (s.can && !was) {
+      Snd.play('ting', 0.6);
+      if (R.t > (s.livT || 0)) {
+        s.livT = R.t + (s.hauls ? 9 : 3);
+        say(s.liv, pick(['NOW! HAUL!', 'HAUL!', 'She is UP! HAUL!', 'It LIFTED!']), 1.1);
+      }
+    }
+    if (s.can && (In.hit('light', 220) || In.hit('use', 220))) {
+      s.can = 0;
+      s.nextHaul = R.t + (s.loose ? 4.4 : 2.8);
+      s.heft = 0.5;
+      s.pull = null;
+      s.cue = '';
+      Object.assign(p, { mv: null, st: 'idle', run: 0, vx: 0, vy: 0, bareW: 1, f: e.x > p.x ? 1 : -1, th: Math.atan2((e.y - p.y) * 1.35, e.x - p.x) });
+      act(p, 'odHeave');
+      Snd.play('heave');
+      dragTo(s, e, p, 'haul', 0.13);
+      return true;
+    }
+    return false;
+  }
+  /** In: and out there that is not a thing one gets out of alone. */
+  function dunk(s, p) {
+    const e = s.e;
+    s.wet = { t: 0, out: 0 };
+    s.can = s.heft = 0;
+    s.pull = null;
+    s.cue = '';
+    Object.assign(p, { mv: null, st: 'idle', vx: 0, vy: 0, mx: 0, my: 0, pose: null, act: null, run: 0, bareW: 0, th: undefined });
+    VFX.splash(p.x, p.y, 3);
+    Snd.play('splash');
+    Snd.play('ice');
+    p.hp -= p.max * 0.045 * [0.8, 1, 1.15][G.opt.diff];
+    p.stam = Math.max(10, p.stam - 25);
+    R.hurtT = 0.3;
+    num(p.x, p.y, 30, 'COLD!', '#9fd8f0', 1);
+    if (p.hp <= 0) return die(p, e);
+    if (rnd() < 0.6) say(s.liv, pick(['ODA!', 'They are IN!', 'The LINE!']), 1.1);
+  }
+  function inTheWater(s, p, dt, mvv) {
+    const e = s.e,
+      W = s.wet;
+    if (dt <= 0) return true;
+    W.t += dt;
+    p.vx = p.vy = 0;
+    const alone = !s.roped || e.peace || /^(stagger|broken)$/.test(e.st);
+    // away from all of it?
+    const out = mvv.m > 0.5 && (p.x - s.x) * mvv.x + (p.y - s.y) * mvv.y > 0;
+    if (out) W.out += dt;
+    if (often(26, dt)) part(p.x + rnd.r(-8, 8), p.y + rnd.r(-2, 2), 1, { vx: rnd.r(-40, 40), vz: rnd.r(40, 90), g: 300, c: '#d8f0f8', l: 0.4, s: rnd.r(1, 2) });
+    if (!alone) {
+      // whatever she was about to do, this comes first
+      if (e.st === 'atk' || e.st === 'guard' || e.st === 'hurt') Object.assign(e, { st: 'idle', mv: null, str: null, hold: 0 });
+      e.actT = 0.2;
+      e.think = 1;
+      e.f = p.x > e.x ? 1 : -1;
+      if (W.t > 0.3 && !W.did && e.st === 'idle') {
+        W.did = 1;
+        e.bareW = 1;
+        e.th = Math.atan2((p.y - e.y) * 1.35, p.x - e.x);
+        act(e, 'odHeave');
+        Snd.play('heave');
+      }
+    }
+    if (W.t < 0.52) return true;
+    // she can feel which way somebody is pulling, and waits to see if they mean it
+    if (W.out > 0.36 && out && W.out < 1.4) {
+      if (!W.said && !alone) (W.said = 1), say(e, 'You want to go home? Keep going, then.', 1.6);
+      return true;
+    }
+    s.wet = null;
+    if (W.out >= 1.4 && onField(p.x - s.x, p.y - s.y) >= 1) {
+      // that way is home
+      s.off = 1;
+      Object.assign(e, { pose: null, bareW: 0, th: undefined });
+      return true;
+    }
+    if (s.loose && W.out >= 1.4) {
+      const a = Math.atan2((p.y - s.y - BOAT[2]) / BOAT[1], (p.x - s.x) / BOAT[0]),
+        q = freeSpot(R.z, s.x + Math.cos(a) * BOAT[0] * 1.42, s.y + BOAT[2] + Math.sin(a) * BOAT[1] * 1.42, 'walk', 60);
+      s.roped = 0;
+      Object.assign(e, { pose: null, bareW: 0, th: undefined });
+      dragTo(s, p, q, 'climb');
+    } else if (alone) dragTo(s, p, freeSpot(R.z, p.x + (s.x - p.x) * 0.2, p.y + (s.y - p.y) * 0.2, 'walk', 120), 'climb');
+    else dragTo(s, p, e, 'save');
+    return true;
+  }
+
+  /* ---------- what she does about it ---------- */
+  /** Once a step: you are up, and there is a rope on you. */
+  function mindTheLine(e, t, d, dt) {
+    const s = S,
+      p = R.p;
+    if (!s || !s.roped) {
+      // you have come back
+      if (s && s.loose && !s.wet && !s.drag && onBoat(p.x - s.x, p.y - s.y) < 0.96 && d < LINE_) s.roped = 1;
+      return;
+    }
+    const L = s.pull;
+    if (L) {
+      if (e.st !== 'idle' || s.wet || s.drag || p.dead) {
+        // she has been given something else to think about
+        s.pull = null;
+        s.cue = '';
+        if (e.pose === 'odBrace') Object.assign(e, { pose: null, bareW: 0, th: undefined });
+        return;
+      }
+      L.t += dt;
+      e.actT = 0.1;
+      e.act = null;
+      e.f = p.x > e.x ? 1 : -1;
+      e.th = Math.atan2((p.y - e.y) * 1.35, p.x - e.x);
+      if (L.t < L.d) return;
+      s.pull = null;
+      s.cue = '';
+      s.nextPull = R.t + [4.6, 3.6, 3.2][e.ph];
+      const up = upOf(s, p) - upOf(s, e);
+      e.pose = null;
+      e.bareW = 0;
+      e.th = undefined;
+      if (up < 1.8 || p.inv > 0 || p.st === 'dodge' || d < 38) {
+        // there was nothing on the end of it
+        Object.assign(e, { act: 'icSlip', actT: 0.55, think: 0.2 });
+        Snd.play('whip');
+        return;
+      }
+      act(e, 'odHeave');
+      e.bareW = 1;
+      Snd.play('heave');
+      if (p.st === 'guard') return holdOn(s, p.t < 0.26);
+      dragTo(s, p, e, 'yank', 0.1);
+      e.actT = 0.6;
+      return;
+    }
+    if (e.pose === 'odHeave' && !s.drag && !s.wet && e.at > 0.5) Object.assign(e, { pose: null, bareW: 0, th: undefined });
+    if (R.t < (s.nextPull || 0) || e.st !== 'idle' || e.actT > 0 || e.woozy || e.riposte || p.z > 3 || s.wet || s.drag || s.heft > 0 || d < 46 || d > 140) return;
+    const px = p.x - s.x;
+    let left = 0;
+    if (s.loose) {
+      if (upOf(s, p) - upOf(s, e) > 3.4) left = 0.62;
+    } else if (Math.abs(p.x - e.x) > 34) {
+      const tp = ((px - s.crest) * s.dir) / s.v;
+      if (tp > 0.44 && tp < 0.62) left = tp;
+    }
+    if (!left) return;
+    // once for every swell she makes up her mind
+    const n = Math.floor(s.sw * (s.loose ? 2 : 1));
+    if (s.asked === n) return;
+    s.asked = n;
+    if (rnd() > [0.8, 0.8, 0.75][e.ph]) return;
+    s.pull = { t: 0, d: left };
+    s.cue = 'guard';
+    e.act = null;
+    e.bareW = 1;
+    act(e, 'odBrace');
+    Snd.play('creak');
+    Snd.play('links');
+    if (R.t > (e.barkT || 0)) {
+      e.barkT = R.t + 4;
+      say(e, pick(['Up you come.', 'You are UP.', 'It LIFTS.', 'Hold.']), 1);
+    }
+  }
+  /** Heels in, the rope over a shoulder, and it does not give. well: at the last moment, which is the right one. */
+  function holdOn(s, well) {
+    const p = R.p,
+      e = s.e;
+    VFX.parry(p, angTo(p, e), well ? 1.2 : 0.8);
+    Snd.play('parry');
+    Snd.play('links');
+    G.st.held = (G.st.held | 0) + 1;
+    s.held_ = (s.held_ | 0) + 1;
+    gainBreath(well ? 16 : 10);
+    shake(well ? 8 : 5);
+    hitstop(0.08);
+    s.cheer = R.t + 1.2;
+    if (well) {
+      // and then it is her that comes
+      num(p.x, p.y, 44, 'Held FAST!', '#ffd76a', 1);
+      return dragTo(s, e, p, 'haul', 0.05);
+    }
+    num(p.x, p.y, 44, 'Held!', '#8fe3d8', 1);
+    p.stam = Math.max(0, p.stam - 8);
+    e.pose = null;
+    e.bareW = 0;
+    addPoise(e, e.poMax * 0.3, p);
+    if (e.st === 'idle' || e.st === 'hurt') Object.assign(e, { st: 'idle', act: 'icSlip', actT: 0.95, think: 0.3 });
+    if (rnd() < 0.5) later(0.4, () => S === s && !R.cine && say(e, pick(['Hm.', 'You ARE heavy.', 'Good. Again.']), 1.5));
+  }
+  /** Beside you rather than above or below: a swell that lifts both of you at once is no use to anybody. */
+  WAY.tether = (e, t, d, dt, P, sp) => {
+    const s = S;
+    if (!s || s.pull) return;
+    if ((e.turnT = (e.turnT || 0) - dt) <= 0) {
+      e.turnT = rnd.r(1.3, 2.6);
+      e.turn = rnd.r(-0.6, 0.6);
+    }
+    const a0 = angTo(t, e),
+      X = t.x - s.x,
+      side = (s.loose && Math.abs(X) > 16 ? X < 0 : Math.cos(a0) >= 0) ? 0 : Math.PI,
+      a = a0 + clamp(angDiff(a0, side + e.turn * (s.loose ? 0.5 : 1)), -0.6, 0.6),
+      r = (P.post || 66) + (s.loose ? Math.abs(X) * 0.45 : 0),
+      [w, h, y0] = s.loose ? BOAT : [FIELD[0], FIELD[1], 0];
+    let x = t.x + Math.cos(a) * r - s.x,
+      y = t.y + Math.sin(a) * r * 0.85 - s.y - y0;
+    const q = hypot(x / w, y / h);
+    if (q > 0.76) (x *= 0.76 / q), (y *= 0.76 / q);
+    y += y0;
+    const o = nearHole(s, x, y, 14);
+    if (o) {
+      const dx = x - o.x,
+        dy = (y - o.y) * 1.3,
+        n = (o.R + 15) / (hypot(dx, dy) || 1);
+      x = o.x + (dx || 1) * n;
+      y = o.y + (dy * n) / 1.3;
+    }
+    x += s.x;
+    y += s.y;
+    const far = hypot(x - e.x, y - e.y);
+    if (far < 4) return;
+    e.act = null;
+    if (solid(R.z, x, y, 'walk')) ({ x, y } = freeSpot(R.z, x, y, 'walk', 70));
+    const v = sp * (d < 40 ? 1.25 : far > 40 ? 1.1 : 0.72);
+    if (!lineFree(R.z, e.x, e.y, x, y, 'walk')) goTo(e, x, y, v, dt);
+    else tread(e, Math.atan2((y - e.y) / 0.85, x - e.x), Math.min(v, (far / dt) * 0.9), dt);
+  };
+
+  /* ---------- once a step ---------- */
+  function iceStep(q, dt) {
+    const s = S,
+      p = R.p;
+    if (!s || dt <= 0) return;
+    const e = s.e,
+      per = [6.4, 5.5, 4.9][e.ph];
+    // the swell is four bars long, and the song goes by it, or the other way about
+    if (s.play) {
+      const n0 = Math.floor(s.mt || 0);
+      s.mt = (s.mt || 0) + (dt * 24) / per;
+      const n = Math.floor(s.mt);
+      if ((n !== n0 || s.mt <= (dt * 24) / per) && (!R.cine || s.loud)) halyardNote(Math.floor(n / 6), n % 6, per / 24, s.loud || [0.5, 0.75, 1][e.ph]);
+      s.sw = s.mt / 24;
+    } else s.sw += dt / per;
+    s.dir = Math.floor(s.sw) & 1 ? -1 : 1;
+    s.v = (2 * XW) / per;
+    s.crest = s.dir * lerp(-XW, XW, s.sw % 1);
+    s.amp0 += ((s.want === undefined ? [7, 8.6, 6][e.ph] : s.want) - s.amp0) * Math.min(1, dt * 2);
+    s.amp = s.pics && s.pics.boat ? 0 : s.amp0;
+    if (often(26, dt) && Math.abs(s.crest) < FIELD[0]) {
+      // it creaks, and what lies loose on it runs down the front
+      const y = rnd.r(-0.8, 0.8) * FIELD[1];
+      if (onField(s.crest, y) < 0.96 && s.amp > 3) part(s.x + s.crest, s.y + y, s.amp, { k: 2, vx: s.dir * rnd.r(40, 90), vy: rnd.r(-8, 8), vz: rnd.r(4, 24), c: '#fff', l: rnd.r(0.3, 0.7), s: rnd.r(1.4, 3) });
+    }
+    stepHoles(s, dt);
+    if (!R.cine) shyOf(s, e, dt);
+    for (const c of s.cracks) c.u += dt * c.sp;
+    if (s.loose) floats(s, p, e, dt);
+    if (s.drag) dragStep(s, dt);
+    s.taut = Math.max(0, (s.taut || 0) - dt);
+    // so much rope and no more
+    if (s.roped && !R.cine && !s.drag && !s.wet && !e.peace && !e.felled && p.st !== 'exec' && e.st !== 'leaping' && e.st !== 'charging') {
+      const dx = e.x - p.x,
+        dy = e.y - p.y,
+        D = hypot(dx, dy);
+      if (D > LINE_) {
+        const k = (Math.min(1, dt * 7) * (D - LINE_)) / D;
+        moveIn(R.z, p, dx * k * 0.7, dy * k * 0.7, 'swim');
+        if (e.st === 'idle') moveIn(R.z, e, -dx * k * 0.3, -dy * k * 0.3, 'walk');
+        s.taut = 0.12;
+      }
+    }
+    if (s.rope) {
+      s.rope.x = (p.x + e.x) / 2;
+      s.rope.y = (p.y + e.y) / 2;
+    }
+    for (const w of R.ents) w.heave = w === s.rope || Math.abs(w.x - s.x) > 290 || Math.abs(w.y - s.y) > 190 ? 0 : heaveAt(s, w.x - s.x, w.y - s.y) * clamp(1 - w.z / 16, 0, 1);
+    // the northern lights: green, and then not
+    if (R.set && R.set.k === 'farice') {
+      const a = 0.5 + 0.5 * Math.sin(R.t * 0.21),
+        b = 0.5 + 0.5 * Math.sin(R.t * 0.13 + 2);
+      R.set.light = [lerp(0.78, 1.16, b * a), lerp(1.24, 0.94, a), lerp(0.9, 1.04, a)];
+      R.set.lamp = 0.5;
+    }
+  }
+  /** Afloat, it leans to whichever side weighs more, a little late, and then a little too far. */
+  function floats(s, p, e, dt) {
+    let x = 0,
+      y = 0;
+    for (const [w, m] of [[p, 1], [e, 1.45]]) {
+      const X = w.x - s.x,
+        Y = w.y - s.y;
+      if (w.z > 5 || onBoat(X, Y) > 1.05) continue;
+      x += (X / BOAT[0]) * m;
+      y += ((Y - BOAT[2]) / BOAT[1]) * m * 0.4;
+    }
+    const roll = Math.sin(s.sw * TAU) * 0.4;
+    s.wx_ += ((clamp(x * 0.95 + roll, -1, 1) - s.tx) * 11 - s.wx_ * 3.3) * dt;
+    s.wy_ += ((clamp(y * 0.9, -1, 1) - s.ty) * 11 - s.wy_ * 3.3) * dt;
+    s.tx = clamp(s.tx + s.wx_ * dt, -1.15, 1.15);
+    s.ty = clamp(s.ty + s.wy_ * dt, -1.1, 1.1);
+    const m = hypot(s.tx, s.ty);
+    if (m > 0.5 && often(8 * m, dt)) {
+      const a = Math.atan2(s.ty, s.tx) + rnd.r(-0.8, 0.8);
+      VFX.splash(s.x + Math.cos(a) * BOAT[0], s.y + BOAT[2] + Math.sin(a) * BOAT[1], 0);
+    }
+    if (R.cine || m < 0.24) return;
+    for (const w of [p, e])
+      if (w.z <= 0 && w.st !== 'exec' && !(s.drag && s.drag.q === w) && !(w === p && (s.wet || R.t < s.grip)) && onBoat(w.x - s.x, w.y - s.y) < 1) {
+        const v = (w === p ? 26 : 6) * (w.st === 'guard' ? 0.4 : 1) * dt;
+        moveIn(R.z, w, s.tx * v, s.ty * v * 0.6, w === p ? 'swim' : 'walk');
+      }
+  }
+
+  /* ---------- a song to haul to ---------- */
+  const HALYARD = '62 . 65 69 . 67|65 . 64 62 . .|69 . . 69 . 67|62 . . . . .|65 . 67 69 . 72|71 . 69 67 . .|69 . . 67 . 64|62 . . . . .|74 . 72 69 . 67|69 . 72 74 . .|72 . . 69 . 65|67 . . . . 64|65 . 64 62 . 60|62 . 65 69 . .|69 . . 67 . 64|62 . . . . .'.split('|').map(b => b.split(' ').map(n => +n || 0)),
+    HAL_H = [[38, 57, 62, 65], [36, 55, 60, 64], [41, 57, 60, 65], [38, 57, 62, 65], [41, 57, 60, 65], [43, 55, 59, 62], [45, 57, 60, 64], [38, 57, 62, 65], [38, 57, 62, 65], [41, 57, 60, 65], [41, 57, 60, 65], [36, 55, 60, 64], [34, 58, 62, 65], [38, 57, 62, 65], [45, 57, 61, 64], [38, 57, 62, 65]];
+  /** The n-th of six in bar `bar`: one voice that goes first, and everybody on the third bar, because that is when it lifts. */
+  function halyardNote(bar, n, b, w) {
+    const B = Snd.mg,
+      i = ((bar % 16) + 16) % 16,
+      h = HAL_H[i],
+      L = HALYARD[i],
+      haul = i % 4 === 2;
+    if (n === 0) {
+      Snd.bow(hz(h[0]), b * 5.8, 0.17, 0, B, 'sawtooth', 620);
+      Snd.bow(hz(h[0] + 7), b * 5.8, 0.09, 0, B, 'sawtooth', 760);
+    }
+    if (n === 0 || n === 3) {
+      // boots on ice
+      Snd.tone(n ? 92 : 108, 44, 0.18, 'sine', haul && !n ? 0.62 : 0.34, 0, B);
+      Snd.noise(0.05, 1800, haul ? 0.2 : 0.1, 0.8, 'bandpass', 900, 0, B);
+    }
+    if (haul && n === 0) {
+      for (const q of [h[1], h[2], h[3], h[2] - 12]) Snd.bow(hz(q), b * 2.6, 0.085 + w * 0.04, 0, B, 'sawtooth', 1250);
+      Snd.noise(0.2, 2600, 0.1 * w, 2, 'bandpass', 1500, 0, B); // so many fathoms
+    } else if (w > 0.6 && (n === 2 || n === 5)) for (const q of [h[1], h[3]]) Snd.tone(hz(q), hz(q), b * 0.7, 'triangle', 0.08, 0, B);
+    const m = L[n];
+    if (!m) return;
+    let d = 1;
+    while (n + d < 6 && !L[n + d]) d++;
+    Snd.bow(hz(m), b * d * 0.96, 0.16, 0, B, 'sawtooth', 1500 + w * 500);
+    if (w > 0.7) Snd.bow(hz(m + 12), b * d * 0.96, 0.05, 0, B, 'triangle');
+  }
+
+  /* ---------- whoever has come out to look ---------- */
+  function iceCrowd(s) {
+    const e = s.e,
+      X = s.x,
+      Y = s.y,
+      again = rec(ICEK).met > 0,
+      w = (who, x, y, o) => guest(X + x, Y + y, Object.assign({ n: who.n, look: who.look, holdW: 1, act: 'icWatch', act0: 'icWatch', f: x < 0 ? 1 : -1, lazy: 0.05, go: rimStep }, o));
+    Object.assign(s, { grip: 0, holes: [], cracks: [], sw: 0.3, dir: 1, v: 1, crest: -XW, amp: 0, amp0: 0, wide: 42, tx: 0, ty: 0, wx_: 0, wy_: 0, gap: 0, loose: 0, roped: again ? 1 : 0, can: 0, heft: 0, wolves: [], sky: again ? 0 : 1, asked: 0, off: 0 });
+    layIce(s);
+    s.liv = w(LIV, -98, -63, { act: 'icHands', act0: 'icHands' });
+    s.gunnar = w(GUNNAR, -124, -57, { act: 'icHands', act0: 'icHands' });
+    s.maud = w(MAUD, -146, -46, { act: 'arms', act0: 'arms' });
+    s.hedda = w(HEDDA, 114, -59, { act: 'arms', act0: 'arms', th: 2.4 });
+    s.folk = [s.liv, s.gunnar, s.maud, s.hedda];
+    for (let i = 0; i < 3; i++) {
+      const q = guest(X + [140, 162, 182][i], Y + [-50, -39, -23][i], {
+        i, howlT: 0, shade: 7, look: null, f: -1,
+        bo: Object.assign({ rest: 1, howl: 0, sc: i === 1 ? 1.24 : 1.05 }, PELT[i]),
+        draw: (g, x, y, q) => PUP.put(g, BEAST.sprite(q, 'wolf', 0, q.bo), x, y),
+        go: wolfStep,
+      });
+      s.wolves.push(q);
+    }
+    s.nine = s.wolves[1];
+    // Hedda has brought some of them out
+    s.lamps = [[-168, -34], [-74, -82], [92, -76], [190, -4], [-192, 18]].map(([x, y], i) =>
+      guest(X + x, Y + y, { at: i, glow: 62, glowA: 1, shade: 3, draw: (g, a, b, q, now) => (F(g, 0x2a1810, a - 0.8, b - 15, 1.6, 15), F(g, 0x8a6040, a - 0.3, b - 15, 0.6, 14), lantern(g, a, b - 8, 1, 1, now, i)) }));
+    s.rope = guest(X, Y, { noShade: 1, draw: (g, x, y, q) => S && S.roped && strokeRope(g, S, x - q.x, y - q.y) });
+    s.band = guest(X, Y, { noShade: 1, draw() {}, at: 0, go: iceStep });
+    e.hx = X;
+    e.hy = Y + BOAT[2];
+    setPiece('farice', e);
+    if (!again) s.play = 0; // she counts it in herself, the first time
+  }
+  function wolfStep(q, dt) {
+    const s = S;
+    q.howlT = Math.max(0, q.howlT - dt);
+    if (!s || dt <= 0) return;
+    if (!q.busy_) q.th = PUP.ground(R.p.x - q.x, R.p.y - q.y);
+    q.bo.howl += ((q.howlT > 0 ? 1 : 0) - q.bo.howl) * Math.min(1, dt * 5);
+  }
+  /** On the rim, where it is as thick as it gets. They would rather it were thicker. */
+  function rimStep(q, dt) {
+    const s = S;
+    if (!s || dt <= 0) return;
+    if (q.walk) return void supperStep.call(null, q, dt);
+    if (q.still) return;
+    q.th = q.th0;
+    q.f = R.p.x > q.x ? 1 : -1;
+    const up = (s.cheer || 0) > R.t;
+    q.pose = up ? (q === s.liv ? 'icWave' : 'cheer') : s.can && q === s.liv ? 'icWave' : null;
+    if (!q.pose) q.act = q.act0;
+  }
+  function iceGone(s, lost_) {
+    const p = R.p;
+    Object.assign(s, { drag: null, wet: null, pull: null, can: 0, cue: '', heft: 0, roped: 0 });
+    Object.assign(p, { pose: null, bareW: 0, th: undefined });
+    if (lost_) return;
+    for (const q of R.ents) q.heave = 0;
+    p.heave = 0;
+    s.z.over = null;
+    s.z.nav = null;
+    scrap(s.pics);
+    s.pics = null;
+    // whoever is still out there is not to be left without anything under their feet
+    if (R.z === s.z && !R.sail && dist(p, s) < 460) {
+      const c = s.o.back(spot(s.k)),
+        q = freeSpot(R.z, c.x, c.y);
+      Object.assign(p, { x: q.x, y: q.y, z: 0 });
+    }
+  }
+  /* =============================================== Holdfast: what is said with an anchor =============================================== */
+  const ICEK = 'anchor',
+    IRON_ = (nm, k, o) => X(nm, k, Object.assign({ hk: 'blunt', kb: 130, st: 120 }, o));
+
+  add(ICEK, {
+    who: 'oda',
+    lvl: 18,
+    prize: 'holdfast',
+    hour: 23,
+    far: 1,
+    q: { n: 'Holdfast', d: 'Oda Bitt has one thing left to teach, and it cannot be taught on land. She says to bring gloves.', t: 'Ask Oda Bitt what is on the other end' },
+    ask: ['What is on the other end?', 'Shall we go out on the ice again?'],
+    where: farIce,
+    from: [-36, 14],
+    foe: [34, 8],
+    leash: 330,
+    off: s => !!s.off,
+    back: t => ({ x: t.x + 20, y: t.y + 8 }),
+    say: {
+      soon: 'You let go when it drops. Good. Most people never get that far. There is one thing more, and it is the other way about. Not yet. Your hands are still soft.',
+      left: 'You have walked home across the ice. Somebody has wound the rope up again',
+      back: 'Sensible. It is a long way down.',
+      lost: ['I have you. I have you. That is what it is for.', 'Down is down. Up is tomorrow.', 'Take the feet, Gunnar. No. The OTHER feet.'],
+      wake: 'You wake up on a sledge, under a wolf. It is asleep',
+      after: ['Lift with the sea. Not with the back.', 'It has not gone tight yet? No. ...No. Well. You get about.', 'Liv wants to know if the wolf gets a share. I said yes. It does not want money.'],
+    },
+    news: ['PULLED OUT', 'For nineteen years, whatever has gone into the sea off Hollowpine has been pulled out of it again by Oda Bitt. On Tuesday night, forty minutes out, she went in herself. She was pulled out by one captain, one lamplighter, three Otterys and a wolf. She is said to have been against it. The wolf could not be reached.'],
+    crowd: iceCrowd,
+    stop: iceGone,
+    hold: atTheLine,
+    btn: s => (s.can ? { light: ['ahaul', 'Haul'] } : null),
+
+    boss: {
+      n: ODA_,
+      t: 'The other end of the line',
+      vit: 1.36,
+      hits: 0.95,
+      po: 1.35,
+      el: 'frost',
+      spd: 80,
+      touch: 'Haul!',
+      look: Object.assign({}, ODA.look, { wpn: TACK }),
+      idle: 'idle',
+      intro: ['Out here nobody goes without a line. If one goes in, the other one is the anchor.', 'When it lifts ME, haul. When it lifts YOU, hold on.', 'That is all of it. The rest is only ice. ...Are you heavy?'],
+      again: ['You know where the rope goes.', 'It lifts. It drops. That has not changed.'],
+      win: 'Hm. Heavy.',
+      ph: [
+        { hp: 1, spd: 1 },
+        { hp: 0.67, spd: 1.05, line: 'It is getting up. Can you feel it?' },
+        { hp: 0.34, spd: 1.08, line: 'The first thing I ever asked you was if you are heavy.' },
+      ],
+    },
+
+    duel: {
+      k: ICEK,
+      score: 1,
+      hold: 1,
+      stance: { r: [-0.6, 0, -2.2], t: [10, 0, 16], y: 22, h: [-4, 0], R: [46, -32, 0.84], L: [-46, -12, 0.64], W: [60, -86], ch: 3, a: [-4, 2.6, 0, 8], b: [3.5, -2.3, 0, 0] },
+      rel: { r: [0, 0, 0.2], t: [2, 0, 0], h: [0, 0], R: [60, -66, 0.92], W: [20, -86], ch: 1.6, L: [-60, -60, 0.9], a: [-0.5, 2.3, 0, 0], b: [0.5, -2.3, 0, 0] },
+      ready: anchorReady,
+      gait: { lift: 0.8, lean: 8, bob: 1.1, sway: 1.9, wide: 1.35 },
+      guard: { r: [-1.5, 0, -3], t: [9, 0, 8], y: 14, h: [0, 4], R: [22, -34, 0.94], L: [-20, 58, 0.92], W: [40, -88], ch: 0.8, a: [-4, 2.4, 0, 12], b: [3.4, -2.2, 0, 0] },
+      runp: { R: [14, 6, 1], L: [-130, -10, 0.7], W: [0, -9], ch: 40, ex: 1 },
+      stag: 'odDaze',
+      wait: 'icWatch',
+      greet: 'odTie',
+      roar: 'odTip',
+      knee: 'odDaze',
+      gloat: 'icWatch',
+      cry: 'split',
+      tip: 'The swell lifts one of you at a time. When it lifts her: Haul. When it lifts you: hold your guard',
+      tick(e, t, d, dt) {
+        // both feet, and what they were attached to
+        if (e.mv && e.mv === e.D.mv.dead && e.st === 'atk' && e.fired && e.deadN !== e.mvN) {
+          e.deadN = e.mvN;
+          strikeIce(e, 40, 24);
+        }
+        mindTheLine(e, t, d, dt);
+      },
+      fell() {
+        lineDown();
+      },
+      mv: {
+        /* what she does all day, with somebody in the way of it */
+        round: IRON_('Round It Comes', 'arc', { an: 'an1', rg: 64, a: 140, w: 0.55, r: 0.5, d: 0.95 }),
+        back: IRON_('And Back', 'arc', { an: 'an2', rg: 66, a: 150, w: 0.32, r: 0.55, d: 0.95, dl: [0.25, 0.2] }),
+        stay: IRON_('Short Stay', 'arc', { an: 'anc', rg: 44, a: 120, w: 0.36, r: 0.42, d: 0.8, kb: 250 }),
+        forty: IRON_('Forty Feet', 'arc', { an: 'odForty', rg: 100, a: 160, w: 0.85, r: 0.8, d: 1.35, st: 40, kb: 190, rim: 1.3, tall: 14, on: () => (Snd.play('cable'), shake(3)) }),
+        fall: IRON_('Let Fall', 'line', { an: 'an4', rg: 86, wd: 26, w: 0.75, r: 0.9, d: 1.5, st: 60, kb: 160, on: e => strikeIce(e, 72, 20) }),
+        cast: IRON_('Mind Your Head', 'do', { an: 'artCast', w: 0.62, r: 1.35, d: 1.05, kb: 180, nopar: 1, rc: 210, shown: { k: 'proj', n: 1, rg: 176, rad: 14 }, fn: castIt }),
+        ear: X('Ssh', 'do', { an: 'odEar', w: 1.1, r: 0.5, d: 0, tele: 0, fn: () => {}, pre: e => rnd() < 0.6 && !(e.barkT > R.t) && ((e.barkT = R.t + 6), say(e, pick(['Four. Five. Six.', 'It is coming.', 'Ssh.', 'Do you hear it? That is a big one.', 'Not yet.']), 1.7)) }),
+        /* and what she does when it is thin */
+        kedge: IRON_('Kedging', 'charge', { an: 'anr', w: 0.55, r: 0.7, dur: 0.42, sp: 400, d: 1.2, kb: 260, stop: 1 }),
+        round3: IRON_('Round We Go', 'circle', { an: 'an3', rg: 72, w: 0.62, r: 0.75, d: 0.75, st: 40, kb: 120, big: 0, mt: [3, 0.36], run: 70, tall: 13 }),
+        dead: IRON_('Deadweight', 'leap', { an: 'ang', rg: 170, rad: 42, w: 0.6, r: 0.95, d: 1.5, kb: 220, hi: 58, ld: 0.6 }),
+        /* and on a boat */
+        tip: IRON_('Make It Tip', 'ring', { an: 'odTip', n: 1, sp: 165, rg: 170, w: 0.72, r: 0.6, d: 0.9, kb: 130, on: tipIt }),
+      },
+      ans: [['stay', 0.2], ['hop', 0.12]],
+      shot: [['side', 0.25]],
+      riposte: ['stay', 'round'],
+      bark: {
+        taunt: ['Four. Five. Six.', 'You stand like somebody on dry land.', 'It does not mind you. It is only passing.'],
+        stag: ['Oof.', 'On my SEAT.', 'Who taught you THAT. ...Hm.'],
+        hurt: ['Hm.', 'That one I felt.', 'Mind the coat.'],
+        gloat: ['Get up. It is cold down there.'],
+      },
+      ph: [
+        {
+          set: 'farice', way: 'tether', post: 66, rest: [0.6, 1.2], far: ['cast'],
+          str: [
+            [['round'], 3, 0, 72],
+            [['round', 'back'], 5, 0, 72],
+            [['stay'], 4, 0, 46, 2],
+            [['forty'], 3, 56, 130, 5],
+            [['fall'], 3, 36, 96, 4.5],
+            [['cast'], 3, 72, 220, 4.5],
+            [['ear'], 2, 60, 500, 6],
+          ],
+        },
+        {
+          way: 'tether', post: 68, rest: [0.42, 0.95], far: ['cast'],
+          str: [
+            [['round', 'back'], 4, 0, 72],
+            [['round', 'back', 'stay'], 3, 0, 66, 4],
+            [['round3'], 3, 0, 84, 6],
+            [['kedge'], 3, 70, 170, 5],
+            [['dead'], 3, 50, 180, 6],
+            [['fall'], 4, 38, 98, 4],
+            [['forty'], 3, 60, 130, 5],
+            [['cast'], 3, 78, 220, 5],
+            [['stay'], 4, 0, 46, 2],
+            [['ear'], 1, 60, 500, 7],
+          ],
+        },
+        {
+          way: 'tether', post: 62, rest: [0.36, 0.85], far: ['cast'],
+          str: [
+            [['tip'], 5, 0, 300, 5.5],
+            [['round', 'back'], 4, 0, 72],
+            [['stay', 'round'], 4, 0, 50, 3],
+            [['forty'], 3, 60, 130, 5],
+            [['round3'], 3, 0, 84, 7],
+            [['fall'], 2, 38, 98, 8],
+            [['kedge'], 2, 70, 170, 6],
+            [['cast'], 2, 78, 260, 6],
+            [['round', 'back', 'forty'], 2, 0, 72, 8],
+          ],
+        },
+      ],
+    },
+
+    scene: { intro: iceIntro, change: iceChange },
+    end: iceEnd,
+  });
+  /** As far as it goes. If there was nobody there, it is in the ice now, and has to be got out again. */
+  function castIt(e, m, t) {
+    const q = t || R.p,
+      ca = Math.cos(e.aim),
+      sa = Math.sin(e.aim),
+      far = clamp(dist(e, q) + 22, 64, 170);
+    let st = 0,
+      w = 0;
+    Snd.play('cable');
+    VFX.dust(e.x, e.y, 5, 70);
+    kick(e.aim, 3);
+    castAnchor(e, { d: 28, x: e.x + ca * 28, y: e.y + sa * 28, z: 14, sag: 3 }, (h, dt) => {
+      if (e.st !== 'atk' || e.mv !== m) h.home = 1;
+      else if (!st) {
+        h.d += 440 * dt;
+        h.x = e.x + ca * h.d;
+        h.y = e.y + sa * h.d;
+        const u = Math.min(1, h.d / far);
+        h.z = Math.max(0, 13 * (1 - u) + Math.sin(u * Math.PI) * 13);
+        h.sag = 3 + u * 6;
+        let got = 0;
+        inShape(e, { k: 'circle', rg: 13 }, h.x, h.y, 0, v => {
+          if (v.kind !== 'thing' && !got) {
+            got = 1;
+            strike(e, v, m, h.x - ca * 9, h.y - sa * 9);
+          }
+        });
+        if (got) {
+          Snd.play('thunk');
+          clang(h.x, h.y, 6);
+          h.home = 1;
+          e.rc = Math.min(e.rc, 0.7);
+        } else if (u >= 1) {
+          st = 1;
+          h.z = 0;
+          h.a = e.aim;
+          Snd.play('iron');
+          Snd.play('split');
+          clang(h.x, h.y, 6);
+          VFX.decal(h.x, h.y, 22);
+          VFX.dust(h.x, h.y, 8, 90);
+        }
+      } else if ((w += dt) > 0.6) {
+        h.home = 1;
+        Snd.play('links');
+        VFX.dust(h.x, h.y, 5, 70);
+      }
+      return true;
+    });
+  }
+  /** Down with both feet on the side that was down already. */
+  function tipIt(e) {
+    const s = S;
+    Snd.play('thud');
+    quake(e.x, e.y, 34, '#bfe2f4', 9);
+    if (!s || !s.loose) return;
+    const x = (e.x - s.x) / BOAT[0],
+      y = (e.y - s.y - BOAT[2]) / BOAT[1];
+    s.wx_ += clamp(x * 5, -4, 4);
+    s.wy_ += clamp(y * 4, -3, 3);
+    Snd.play('slosh');
+    if (rnd() < 0.4 && R.t > (e.barkT || 0)) {
+      e.barkT = R.t + 5;
+      say(e, pick(['Up you GO.', 'And it tips.', 'Where are you standing?']), 1.2);
+    }
+  }
+  /* =============================================== Holdfast: how it begins, changes and ends =============================================== */
+  Object.assign(SFX, {
+    /** Somebody putting their back into it, and the rope complaining. */
+    heave: S => {
+      S.tone(168, 92, 0.2, 'sawtooth', 0.13);
+      S.noise(0.2, 420, 0.3, 1.8, 'bandpass', 180);
+      S.noise(0.34, 2300, 0.13, 7, 'bandpass', 3100, 0.05);
+    },
+    /** Out there it groans, a long way down, and it is not always the same note. */
+    groan: S => {
+      const f = rnd.r(58, 84);
+      S.tone(f, f * 0.62, 1.9, 'sine', 0.26);
+      S.tone(f * 2.02, f * 1.3, 1.5, 'triangle', 0.07, 0.12);
+      S.noise(1.4, 300, 0.1, 5, 'bandpass', 130, 0.1);
+      for (let i = 0; i < 4; i++) S.tone(rnd.r(900, 1900), rnd.r(300, 600), 0.16, 'sine', 0.035, 0.3 + i * rnd.r(0.16, 0.3));
+    },
+  });
+  /** One column of it: nothing at the top, violet, and then green, and gone. */
+  const CURTAIN = (() => {
+    let c = null;
+    return () => {
+      if (c) return c;
+      c = mkCanvas(1, 64);
+      const g = c.getContext('2d'),
+        L = g.createLinearGradient(0, 0, 0, 64);
+      for (const [u, q] of [[0, 'rgba(150,90,220,0)'], [0.3, 'rgba(140,96,226,.34)'], [0.62, 'rgba(70,214,170,.62)'], [0.86, 'rgba(150,255,196,.95)'], [0.94, 'rgba(220,255,226,.6)'], [1, 'rgba(120,255,190,0)']]) L.addColorStop(u, q);
+      g.fillStyle = L;
+      g.fillRect(0, 0, 1, 64);
+      return c;
+    };
+  })();
+  /** What there is over it. The ridge, and everybody who is standing on it, against all that. */
+  function skyShot(g, s, now) {
+    const a = clamp(s.sky, 0, 1),
+      up = Math.round((1 - a) * VH * 0.55),
+      hz_ = Math.round(VH * (VH > VW ? 0.7 : 0.78)) - up,
+      line_ = x => hz_ + 5 - Math.sin(x * 0.021 + 1) * 3 - Math.sin(x * 0.007 + 0.4) * 5 - Math.max(0, Math.sin(x * 0.05 + 2)) * 2;
+    g.save();
+    g.globalAlpha = Math.min(1, a * 1.5);
+    const N = g.createLinearGradient(0, -up, 0, hz_);
+    N.addColorStop(0, '#040818');
+    N.addColorStop(0.6, '#0a1c38');
+    N.addColorStop(1, '#17465a');
+    g.fillStyle = N;
+    g.fillRect(0, 0, VW, VH);
+    const A = g.globalAlpha;
+    for (let i = 0; i < 130; i++) {
+      const y = hash2(i, 8) * VH * 0.74 - up;
+      if (y < 0) continue;
+      g.globalAlpha = A * (0.25 + 0.6 * hash2(i, 5) * (0.6 + 0.4 * Math.sin(now * (1 + hash2(i, 2) * 2.4) + i)));
+      g.fillStyle = i % 9 ? '#eaf4ff' : '#ffe9c0';
+      const q = i % 13 ? 0.5 : 1;
+      g.fillRect(Math.round(hash2(i, 3) * VW * 2) / 2, Math.round(y * 2) / 2, q, q);
+    }
+    const C = CURTAIN();
+    g.imageSmoothingEnabled = true;
+    for (const [k, y0, h0, sp, al] of [[0, 0.3, 0.3, 0.23, 0.5], [2.1, 0.44, 0.4, 0.31, 0.75], [4, 0.6, 0.34, 0.4, 0.95]])
+      for (let x = 0; x < VW; x += 2) {
+        const w = Math.sin(x * 0.011 + now * sp + k) * 0.11 + Math.sin(x * 0.031 - now * sp * 1.4 + k * 3) * 0.045,
+          f = 0.5 + 0.5 * Math.sin(x * 0.083 + now * 0.9 + k) * Math.sin(x * 0.021 - now * 0.5 + k),
+          h = VH * h0 * (0.5 + 0.55 * f);
+        g.globalAlpha = A * al * (0.2 + 0.62 * f) * (0.65 + 0.35 * Math.sin(x * 0.9 + now * 3));
+        g.drawImage(C, 0, 0, 1, 64, x, VH * (y0 + w) - h * 0.8 - up, 2, h);
+      }
+    g.imageSmoothingEnabled = false;
+    // the ice, and it has some of the sky in it
+    g.globalAlpha = A;
+    const snow = (dy, c) => {
+      g.fillStyle = c;
+      g.beginPath();
+      g.moveTo(0, VH);
+      for (let x = 0; x <= VW + 8; x += 8) g.lineTo(x, line_(x) + dy);
+      g.lineTo(VW + 8, VH);
+      g.fill();
+    };
+    snow(-1.5, '#7fd8c0');
+    snow(0, '#2a5a74');
+    snow(5, '#1c4460');
+    snow(17, '#123049');
+    // whoever has come
+    const L = s.row || [];
+    for (const [q, x] of L) {
+      const X = Math.round((VW / 2 + x) * 2) / 2,
+        Y = Math.round((line_(X) + 5) * 2) / 2,
+        k = s.rowK || 0.62;
+      if (q.bo) PUP.put(g, BEAST.sprite(q, 'wolf', 0, q.bo), X, Y, k);
+      else PUP.put(g, PUP.sprite(q, 0), X, Y, k);
+    }
+    g.globalCompositeOperation = 'multiply';
+    g.fillStyle = `rgba(74,116,164,${A})`;
+    g.fillRect(0, hz_ - 40, VW, VH - hz_ + 40);
+    g.globalCompositeOperation = 'lighter';
+    for (const x of s.rowL || []) {
+      const X = VW / 2 + x,
+        Y = line_(X) - 2,
+        q = g.createRadialGradient(X, Y, 0, X, Y, 26);
+      q.addColorStop(0, 'rgba(255,196,96,.75)');
+      q.addColorStop(0.3, 'rgba(255,160,70,.24)');
+      q.addColorStop(1, 'rgba(255,140,60,0)');
+      g.fillStyle = q;
+      g.fillRect(X - 26, Y - 26, 52, 52);
+    }
+    g.restore();
+  }
+  SETS.farice = {
+    wx: 'clear',
+    light: [0.78, 1.24, 0.9],
+    enter() {
+      if (S && !S.play) {
+        S.play = 1;
+        S.mt = Math.round(S.sw * 24);
+      }
+    },
+    draw: (g, X, Y, s, now) => drawIce(g, X, Y, now),
+    over(g, X, Y, s, now) {
+      if (!S) return;
+      // the lights again, from below
+      if (S.pics && G.opt.fx !== 0) {
+        g.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 3; i++) {
+          const x = S.x - X + Math.sin(now * (0.11 + i * 0.05) + i * 2.4) * 170,
+            y = S.y - Y + Math.sin(now * 0.17 + i * 1.7) * 60,
+            r = 120 + i * 24,
+            q = g.createRadialGradient(0, 0, 0, 0, 0, r);
+          q.addColorStop(0, i === 1 ? 'rgba(120,70,200,.17)' : 'rgba(40,190,140,.16)');
+          q.addColorStop(1, 'rgba(0,0,0,0)');
+          g.save();
+          g.translate(x, y);
+          g.transform(1, 0, -0.5, 0.36, 0, 0);
+          g.fillStyle = q;
+          g.fillRect(-r, -r, r * 2, r * 2);
+          g.restore();
+        }
+        g.globalCompositeOperation = 'source-over';
+      }
+      if (S.sky > 0) skyShot(g, S, now);
+    },
+  };
+
+  /** Whatever was going on with the rope is over. */
+  function lineDown(s = S) {
+    const p = R.p;
+    if (!s) return;
+    Object.assign(s, { drag: null, wet: null, pull: null, can: 0, cue: '', heft: 0, taut: 0 });
+    for (const q of [p, s.e]) Object.assign(q, { pose: null, bareW: 0, th: undefined });
+    if (s.e.st === 'exec') s.e.st = 'idle';
+    if (s.pics && typeAt(R.z, p.x, p.y) === T.DEEP) {
+      const q = freeSpot(R.z, lerp(p.x, s.x, 0.25), lerp(p.y, s.y, 0.25), 'walk', 120);
+      p.x = q.x;
+      p.y = q.y;
+    }
+  }
+  /** Rope from one hand into the other, and across the ice. */
+  const payOut = (s, sec) => during(sec, u => (s.pay = smooth(u)));
+  function* iceIntro(e, L) {
+    const s = S,
+      p = R.p,
+      { x: X, y: Y, liv, gunnar, maud, hedda } = s,
+      away_ = -Math.PI / 2;
+    Object.assign(p, { x: X - 22, y: Y + 16, th: away_ + 0.35 });
+    Object.assign(e, { x: X + 8, y: Y + 12, th: away_ - 0.3, act: null });
+    dress(e, { wpn: null });
+    // from below, all of it
+    s.want = 0;
+    s.sky = 1;
+    s.row = [[p, -30], [liv, -9], [e, 14], [gunnar, 62], [maud, 82], [hedda, -86], [s.wolves[0], 118], [s.wolves[1], 136]];
+    s.rowL = [-98, 48];
+    for (const q of s.folk) Object.assign(q, { still: 1, th: away_, pose: null, act: null });
+    for (const q of s.wolves) Object.assign(q, { busy_: 1, th: away_ + 0.6 });
+    R.focus = { x: X, y: Y, art: 1 };
+    R.zoomT = 1;
+    Snd.play('wind');
+    yield 1.5;
+    Snd.play('groan');
+    yield 1;
+    yield* line(liv.n, 'Is it SINGING?', 1.5);
+    yield* line(ODA_, 'No. That is not the sky. That is the ice.', 2.4);
+    yield 0.3;
+    Snd.play('groan');
+    // and there it is
+    s.sw = 0.02;
+    s.want = 9;
+    e.pose = 'odEar';
+    e.th = Math.PI * 0.86;
+    toward(p, e);
+    yield* during(1.3, u => (s.sky = 1 - smooth(u)));
+    for (const q of s.folk) q.still = 0;
+    for (const q of s.wolves) q.busy_ = 0;
+    R.focus = { x: X - 6, y: Y - 4, art: 1 };
+    R.zoomT = 1.12;
+    yield* line(ODA_, 'Six. Seven. ...There.', 1.5);
+    Snd.play('groan');
+    yield 1.5;
+    yield* line(gunnar.n, 'There it goes AGAIN!', 1.2);
+    yield* line(maud.n, 'Sit down, Gunnar.', 1.1);
+    s.want = undefined;
+    // the knot
+    R.focus = { x: X - 7, y: Y + 4 };
+    R.zoomT = 1.75;
+    e.pose = null;
+    e.th = undefined;
+    yield* walkIn(e, p.x + 17, p.y + 1, 90);
+    toward(e, p);
+    p.th = 0.35;
+    act(p, 'raise');
+    act(e, 'odTie');
+    Snd.play('scrape', 0.4);
+    yield 0.8;
+    s.roped = 1;
+    s.pay = 0;
+    Snd.play('creak');
+    yield* speak(e, L[0], 2.6);
+    p.pose = null;
+    toward(p, e);
+    e.pose = null;
+    e.th = undefined;
+    R.focus = { x: X + 8, y: Y + 6 };
+    R.zoomT = 1.3;
+    const go = walkIn(e, X + 38, Y + 8, 58),
+      out = payOut(s, 1.1);
+    yield* SCHOOL.together([go, out]);
+    toward(e, p);
+    yield* speak(e, L[1], 2);
+    // it is lying there, as it lies everywhere
+    dress(e, { wpn: TACK });
+    Snd.play('iron');
+    Snd.play('links');
+    e.th = undefined;
+    R.focus = e;
+    R.zoomT = 1.65;
+    yield* speak(e, L[2], 2.4);
+    nameCard(e);
+    s.pay = undefined;
+    s.sky = 0;
+    p.th = undefined;
+    s.play = 1;
+    s.sw = Math.ceil(s.sw * 4) / 4;
+    s.mt = s.sw * 24;
+    s.loud = 1;
+    R.focus = { x: X, y: Y };
+    R.zoomT = 1;
+    yield 2.2;
+    s.loud = 0;
+  }
+  /** A crack that knows where it is going: from one place of it to another, or all the way round. */
+  function crackAlong(P, sp) {
+    S.cracks.push({ p: P, u: 0, sp });
+    Snd.play('split');
+  }
+  const jag = (x0, y0, x1, y1, n) => Array.from({ length: n + 1 }, (_, i) => [lerp(x0, x1, i / n) + (i % n ? (hash2(i, x0 | 0) - 0.5) * 16 : 0), lerp(y0, y1, i / n) + (i % n ? (hash2(i, y1 | 0) - 0.5) * 11 : 0)]);
+  /** All the way round, and through. */
+  function breakOff(s) {
+    if (s.loose) return;
+    for (const w of [R.p, s.e])
+      if (onBoat(w.x - s.x, w.y - s.y) > 0.72) {
+        const a = Math.atan2((w.y - s.y - BOAT[2]) / BOAT[1], (w.x - s.x) / BOAT[0]);
+        w.x = s.x + Math.cos(a) * BOAT[0] * 0.6;
+        w.y = s.y + BOAT[2] + Math.sin(a) * BOAT[1] * 0.6;
+      }
+    Object.assign(s, { loose: 1, gap: 20, holes: [], cracks: [], tx: 0, ty: 0, wx_: 0, wy_: 0 });
+    cutLoose(s);
+    s.z.nav = null;
+  }
+  function* iceChange(e, n, i) {
+    const s = S,
+      p = R.p,
+      { x: X, y: Y, liv, gunnar, maud } = s;
+    lineDown(s);
+    act(e, 'odDaze');
+    yield 0.4;
+    if (i === 1) {
+      e.pose = 'odEar';
+      R.focus = { x: e.x, y: e.y - 6 };
+      yield* speak(e, n.line, 1.6);
+      s.want = 11;
+      s.sw = Math.ceil(s.sw) + 0.1;
+      s.mt = Math.round(s.sw * 24);
+      Snd.play('groan');
+      R.focus = { x: X, y: Y, art: 1 };
+      R.zoomT = 0.98;
+      yield 1.5;
+      crackAlong(jag(-FIELD[0] * 0.9, -20, FIELD[0] * 0.86, 24, 22), 1.1);
+      shake(7);
+      yield 0.5;
+      yield* line(liv.n, 'Oda! It is OPENING!', 1.2);
+      // two of them, and neither under anybody
+      let k = 0;
+      for (const [x, y] of [[-96, 30], [104, 34], [10, 74], [-20, -44], [140, 10], [-150, 20]]) if (k < 2 && [p, e].every(w => hypot(w.x - X - x, w.y - Y - y) > 46) && openHole(s, x, y, 22)) k++, (yield 0.3);
+      yield* speak(e, 'It does that.', 1.1);
+      yield* line(gunnar.n, 'It does WHAT?', 1);
+      yield* line(maud.n, 'Sit DOWN, Gunnar.', 1);
+      e.pose = null;
+      toward(e, p);
+      R.focus = e;
+      R.zoomT = 1.6;
+      // the hat goes, and the sleeves go up
+      dress(e, { hat: 'none' });
+      stage({ x: e.x + 10, y: e.y + 9, z: 0, shade: 5, draw: (g, x, y) => putPic(g, hatArt('oda', '#46566e', '#5d6f8a'), x, y) });
+      Snd.play('scrape', 0.5);
+      yield* speak(e, 'If you go in, do not swim. I have you.', 2);
+      s.want = undefined;
+    } else {
+      e.pose = null;
+      toward(e, p);
+      R.focus = e;
+      R.zoomT = 1.6;
+      yield* speak(e, n.line, 2.1);
+      yield* speak(e, 'NOW it matters.', 1.2);
+      dress(e, { hat: 'none', outfit: 'vest', topC: '#7a4a34', top2: '#e8dcc4' });
+      R.focus = { x: X, y: Y + BOAT[2], art: 1 };
+      R.zoomT = 0.98;
+      // both of them well in the middle of it
+      const w = [];
+      for (const [q, x] of [[p, -34], [e, 34]]) if (onBoat(q.x - X, q.y - Y) > 0.66) w.push(walkIn(q, X + x, Y + 8, 170));
+      if (w.length) yield* SCHOOL.together(w);
+      toward(e, p);
+      act(e, 'odTip');
+      yield 0.2;
+      Snd.play('iron');
+      quake(e.x, e.y, 60, '#bfe2f4', 11);
+      hitstop(0.1);
+      const ring = Array.from({ length: 41 }, (_, j) => {
+          const a = (j / 40) * TAU - 1.2;
+          return [Math.cos(a) * BOAT[0] * 1.1 + (hash2(j, 2) - 0.5) * 7, BOAT[2] + Math.sin(a) * BOAT[1] * 1.1 + (hash2(j, 5) - 0.5) * 5];
+        }),
+        back_ = ring.slice(0, 1).concat(ring.slice(1).reverse());
+      crackAlong(ring, 1.9);
+      crackAlong(back_, 1.9);
+      yield 0.75;
+      e.pose = null;
+      e.th = undefined;
+      breakOff(s);
+      flash(0.5, '#e8f8ff');
+      hitstop(0.12);
+      shake(13);
+      Snd.play('split');
+      Snd.play('big');
+      Snd.play('splash');
+      for (let j = 0; j < 26; j++) {
+        const a = (j / 26) * TAU,
+          x = X + Math.cos(a) * BOAT[0] * 1.1,
+          y = Y + BOAT[2] + Math.sin(a) * BOAT[1] * 1.1;
+        if (j % 3 === 0) VFX.splash(x, y, 2);
+        for (let k = 0; k < 4; k++) part(x + rnd.r(-5, 5), y, 2, { vx: Math.cos(a) * rnd.r(-30, 50), vy: Math.sin(a) * rnd.r(-20, 40), vz: rnd.r(80, 230), g: 380, c: k & 1 ? '#fff' : '#bfe2f4', l: rnd.r(0.5, 0.9), s: rnd.r(1.4, 3) });
+      }
+      s.wx_ = 3.2;
+      s.wy_ = 1.4;
+      s.roped = 1;
+      yield 0.7;
+      yield* line(liv.n, 'You are FLOATING!', 1.3);
+      yield* speak(e, 'Yes. Now we are a boat.', 1.5);
+      s.wx_ = -3.6;
+      yield* speak(e, 'And it tips. Mind where you stand.', 1.8);
+    }
+    toward(e, p);
+    s.loud = 0.8;
+    R.focus = { x: X, y: Y + 4, art: 1 };
+    R.zoomT = 1;
+    yield 0.7;
+    s.loud = 0;
+  }
+
+  /* ---------- and how it ends ---------- */
+  /** Somebody in the water: as much of them as is out of it, and the ring that makes. */
+  const inWater = (e, x, y) =>
+    stage({
+      what: 'odawet', x, y, deep: 40, quiet: 1, noShade: 1,
+      draw(g, X, Y, q, now) {
+        if (q.deep < 32) PUP.put(g, PUP.sprite(e, 0), X, Y + q.deep, 1, q.deep);
+        for (let i = 0; i < 2; i++) {
+          const r = 9 + ((now * 9 + i * 7) % 14);
+          g.globalAlpha = clamp((23 - r) / 12, 0, 0.8);
+          g.strokeStyle = '#e4f8f8';
+          g.lineWidth = 0.9;
+          g.beginPath();
+          g.ellipse(X, Y, r, r * 0.4, 0, 0, TAU);
+          g.stroke();
+        }
+        g.globalAlpha = 1;
+      },
+    });
+  /** Everybody who has got hold of it, one behind the other, all at once. */
+  const allPull = (L, name) => {
+    for (const q of L) {
+      q.pose = name;
+      q.at = 0;
+      q.mvN = (q.mvN || 0) + 1;
+    }
+  };
+  function* iceEnd(e, first, s) {
+    const p = R.p,
+      { x: X, liv, gunnar, maud, hedda, nine } = s,
+      Y = s.y + BOAT[2],
+      look0 = p.look,
+      w = WEAPONS[s.o.prize],
+      folk = s.folk,
+      free = () => {
+        for (const q of folk) Object.assign(q, { still: 0, th: q.th0, pose: null, walk: null });
+      };
+    setPiece('farice', e);
+    lineDown(s);
+    breakOff(s);
+    s.play = s.loud = 0;
+    s.cheer = 0;
+    s.roped = 1;
+    p.hidden = e.hidden = false;
+    act(e, 'odDaze');
+    R.focus = { x: e.x, y: e.y - 6 };
+    R.zoomT = 1.7;
+    yield 0.7;
+    if (!first) {
+      yield* speak(e, pick(['On my seat. On the ICE. Again.', 'Hm. Heavier. What do they FEED you?', 'That was my good coat.', 'Down is down. ...Hm. I say that to OTHER people.']), 1.7);
+      const side = p.x < e.x ? -1 : 1;
+      yield* walkIn(p, e.x + side * 22, e.y + 2, 90);
+      toward(p, e);
+      act(p, 'icReach');
+      toward(e, p);
+      yield* speak(e, 'When I LIFT.', 1.1);
+      // she did say
+      Snd.play('heave');
+      act(p, 'odHeave');
+      act(e, 'icUp');
+      yield 0.6;
+      act(p, 'icSeat');
+      act(e, 'icSeat');
+      Snd.play('thud');
+      shake(6);
+      s.wx_ = side * 2.6;
+      yield 0.7;
+      s.cheer = R.t + 4;
+      R.focus = { x: X, y: Y - 20, art: 1 };
+      R.zoomT = 1.12;
+      const n = rec(ICEK).beat + 1;
+      yield* line(liv.n, n < 10 ? `That is ${['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][n - 1].toUpperCase()}! ${n === 2 ? 'It was ONE before!' : 'I am writing it DOWN!'}` : 'I have stopped COUNTING!', 1.9);
+      nine.howlT = 1.8;
+      Snd.play('howl');
+      yield 1.2;
+      return;
+    }
+    yield* speak(e, 'Hm.', 0.9);
+    yield* speak(e, 'You ARE heavy.', 1.4);
+    e.th = undefined;
+    act(e, 'icUp');
+    yield 1.1;
+    e.pose = null;
+    // everything is all right, and it is late
+    R.focus = { x: X + 30, y: Y };
+    R.zoomT = 1.35;
+    const there = X + BOAT[0] * 1.09;
+    const pw = walkIn(p, X + 6, Y + 6, 90),
+      ew = walkIn(e, X + 92, Y + 4, 62);
+    UI.sub(ODA_, 'Good. That was all of it. Home, then, before it...');
+    yield* SCHOOL.together([pw, ew]);
+    UI.sub();
+    toward(p, e);
+    e.th = Math.PI;
+    yield 0.25;
+    yield* speak(e, 'Mind the edge. It is always the', 1.4);
+    // it is always the edge
+    Snd.play('split');
+    Snd.play('splash');
+    shake(9);
+    VFX.splash(X + 100, Y + 4, 3);
+    for (let i = 0; i < 16; i++) part(X + rnd.r(84, 108), Y + rnd.r(-3, 9), 2, { vx: rnd.r(-60, 60), vz: rnd.r(70, 210), g: 380, c: i & 1 ? '#fff' : '#bfe2f4', l: 0.7, s: rnd.r(1.6, 3.6) });
+    s.holes.push({ x: 97, y: BOAT[2] + 4, R: 20, r: 6, t: -99, life: 99, v: 1, ice: 0 });
+    e.hidden = true;
+    dress(e, { wpn: null });
+    const wet = inWater(e, there - 6, Y + 4);
+    s.tip = { x: wet.x, y: wet.y, z: 1 };
+    yield 0.35;
+    // so much rope, and no more
+    Snd.play('cable');
+    Snd.play('whip');
+    s.taut = 99;
+    p.th = 0;
+    p.bareW = 1;
+    act(p, 'icSlip');
+    R.focus = p;
+    R.zoomT = 1.9;
+    yield* during(0.55, u => {
+      p.x = lerp(X + 6, X + 46, 1 - (1 - u) ** 2);
+      if (often(60, FR)) VFX.dust(p.x + 4, p.y, 1, 70);
+    });
+    act(p, 'icHold');
+    s.grip = 1;
+    Snd.play('creak');
+    shake(5);
+    yield 1.1;
+    // and somebody at the end of it
+    act(e, 'icHeld');
+    e.th = Math.PI * 0.92;
+    wet.deep = 34;
+    VFX.splash(wet.x, wet.y, 2);
+    Snd.play('splash');
+    yield* during(0.4, u => {
+      wet.deep = lerp(34, 19, u);
+      s.tip.z = lerp(1, 8, u);
+    });
+    R.focus = { x: X + 84, y: Y - 2 };
+    R.zoomT = 1.75;
+    yield* line(ODA_, 'LET GO!', 1.1);
+    yield* line(ODA_, 'It is going DOWN! When it drops you let GO! I TAUGHT you that!', 2.6);
+    // no
+    R.focus = { x: p.x, y: p.y - 4 };
+    R.zoomT = 2;
+    Snd.play('creak');
+    yield* during(0.5, u => (p.x = X + 46 + u * 7));
+    yield 0.5;
+    R.focus = { x: X + 84, y: Y - 2 };
+    R.zoomT = 1.75;
+    yield* line(ODA_, 'I am HEAVY!', 1.3);
+    R.focus = liv;
+    R.zoomT = 1.5;
+    yield* line(liv.n, 'They are not letting go. ...Gunnar. GUNNAR! They are not letting GO!', 2.2);
+    // over what is left of it, and take hold
+    s.step_ = 1;
+    R.focus = { x: X - 6, y: Y - 22, art: 1 };
+    R.zoomT = 1.18;
+    for (const q of folk) q.th = undefined;
+    const gone = toPlaces([[liv, p.x - 22, Y + 6, 170], [gunnar, p.x - 42, Y + 6, 160], [maud, p.x - 62, Y + 6, 165], [hedda, p.x - 82, Y + 6, 190]], 2.4);
+    nine.busy_ = 1;
+    nine.th = undefined;
+    stroll(nine, p.x - 108, Y + 7, 170);
+    UI.sub(gunnar.n, 'Take hold! Take HOLD!');
+    yield* gone;
+    UI.sub();
+    Object.assign(nine, { x: p.x - 108, y: Y + 7, go: wolfStep, f: 1, th: 0.05 });
+    s.tail = [liv, gunnar, maud, hedda];
+    s.nineOn = 1;
+    const L = [p, ...s.tail];
+    for (const q of s.tail) Object.assign(q, { still: 1, th: 0, f: 1 });
+    allPull(L, 'icHold');
+    Snd.play('creak');
+    yield 0.4;
+    R.focus = { x: X + 24, y: Y - 4, art: 1 };
+    R.zoomT = 1.45;
+    yield* line(liv.n, 'Wait for it...', 1.2);
+    yield* line(liv.n, 'WAIT for it...', 1.1);
+    // twice, with what comes up from below
+    for (let k = 0; k < 2; k++) {
+      UI.sub(liv.n, k ? 'NOW!' : 'It LIFTS! HAUL!');
+      Snd.play('groan');
+      yield* during(0.35, u => {
+        s.tip.z = 8 + u * 5;
+        wet.deep = 19 - u * 5;
+      });
+      Snd.play('heave');
+      allPull(L, 'odHeave');
+      yield 0.26;
+      hitstop(0.05);
+      shake(4 + k * 5);
+      if (k) break;
+      yield* during(0.3, u => {
+        for (const q of L) q.x -= FR * 26;
+        nine.x -= FR * 26;
+        wet.x -= FR * 26;
+        s.tip.x = wet.x;
+      });
+      allPull(L, 'icHold');
+      UI.sub(ODA_, 'It DROPS! Let...');
+      yield* during(0.7, u => {
+        wet.deep = 14 + u * 7;
+        s.tip.z = 13 - u * 6;
+      });
+      UI.sub(liv.n, 'HOLD ON!');
+      yield 0.9;
+    }
+    // like a cork
+    UI.sub();
+    wet.gone = true;
+    s.tip = null;
+    s.roped = 0;
+    s.nineOn = s.taut = 0;
+    s.tail = null;
+    s.grip = 0;
+    VFX.splash(wet.x, wet.y, 3);
+    Snd.play('splash');
+    Snd.play('big');
+    Snd.play('whirl');
+    Object.assign(e, { x: wet.x, y: wet.y, hidden: false, th: 0.3 });
+    act(e, 'odDrag');
+    const to = p.x + 25;
+    R.zoomT = 1.3;
+    yield* during(0.62, u => {
+      e.x = lerp(wet.x, to, u);
+      e.y = lerp(wet.y, p.y + 5, u);
+      e.z = Math.sin(u * Math.PI) * 44;
+      e.vz = 0;
+      if (often(70, FR)) part(e.x + rnd.r(-6, 6), e.y, e.z + rnd.r(4, 20), { vx: rnd.r(-20, 60), vz: rnd.r(-20, 40), g: 330, c: '#bfe2f4', l: 0.6, s: rnd.r(1.2, 2.6) });
+    });
+    e.z = 0;
+    act(e, 'odLie');
+    allPull(L, 'icSeat');
+    nine.bo.rest = 1;
+    s.holes = [];
+    Snd.play('thud');
+    Snd.play('landh');
+    shake(11);
+    s.wx_ = -3;
+    VFX.dust(e.x, e.y, 14, 120);
+    s.pay = undefined;
+    yield 1.7;
+    R.focus = { x: p.x + 2, y: Y, art: 1 };
+    R.zoomT = 1.75;
+    yield* line(ODA_, 'I said let GO.', 1.5);
+    yield* line(liv.n, 'You said haul when it LIFTS.', 1.7);
+    yield 0.5;
+    yield* line(ODA_, '...I did say that.', 1.5);
+    yield 0.4;
+    yield* line(ODA_, 'Nobody has ever done that before.', 1.8);
+    R.focus = { x: p.x - 34, y: Y, art: 1 };
+    R.zoomT = 1.5;
+    yield* line(liv.n, 'There were FIVE of us!', 1.4);
+    yield* line(gunnar.n, 'Six. The wolf counts.', 1.5);
+    nine.howlT = 1.6;
+    Snd.play('howl');
+    yield 1.5;
+    R.focus = { x: e.x - 4, y: e.y - 4 };
+    R.zoomT = 2;
+    yield 0.5;
+    yield* line(ODA_, 'The other time there was only me.', 2.4);
+    yield 1;
+    // up, then
+    act(p, 'icUp');
+    yield 1;
+    p.pose = null;
+    toward(p, e);
+    act(p, 'icReach');
+    yield* line(ODA_, 'When I LIFT.', 1.2);
+    Snd.play('heave');
+    act(p, 'odHeave');
+    act(e, 'icUp');
+    e.th = Math.PI * 0.9;
+    yield 0.9;
+    UI.fade(1);
+    yield 0.6;
+    /* what is on the other end */
+    const put = (q, x, y, th_, a) => Object.assign(q, { x: X + x, y: Y + y, z: 0, th: th_, f: Math.cos(th_) < 0 ? -1 : 1, pose: null, act: a || null, still: 1, walk: null });
+    put(p, -16, 8, 0.12);
+    put(e, 16, 8, Math.PI - 0.12);
+    put(liv, -2, -14, 1.3, 'icWatch');
+    put(gunnar, -46, -4, 0.5, 'icWatch');
+    put(maud, -66, 3, 0.35, 'arms');
+    put(hedda, 48, -8, 2.6, 'arms');
+    Object.assign(nine, { x: X + 66, y: Y + 6, th: 2.9, go: wolfStep, busy_: 1 });
+    p.bareW = 0;
+    p.holdW = 0;
+    dress(e, { wpn: w.look });
+    e.act = null;
+    act(e, 'odGive');
+    s.wx_ = s.wy_ = 0;
+    R.focus = { x: X, y: Y - 8, art: 1 };
+    R.zoomT = 1.9;
+    yield 0.25;
+    UI.fade(0);
+    yield 0.9;
+    yield* line(ODA_, 'This came up nineteen years ago, on the end of a very long chain.', 2.8);
+    yield* line(ODA_, 'There ought to have been a ship on it. And my sister on the ship.', 3);
+    yield 0.8;
+    yield* line(ODA_, 'I have been pulling ever since. In case there was more.', 2.6);
+    toward(liv, e);
+    yield 0.8;
+    yield* line(ODA_, 'You get about. Take it with you. If it ever goes tight, haul.', 2.7);
+    yield* line(liv.n, 'And when it DROPS, you let go. I KNOW.', 1.9);
+    toward(e, liv);
+    yield 0.5;
+    yield* line(ODA_, 'No.', 1);
+    toward(e, p);
+    yield* line(ODA_, 'Not always.', 2);
+    // out of her hands
+    dress(e, { wpn: null });
+    e.pose = null;
+    e.act = 'icWatch';
+    p.look = Object.assign({}, look0, { wpn: w.look });
+    p.th = FACING;
+    act(p, 'raise');
+    flash(0.3, '#d8ffe8');
+    VFX.add({ k: 'star', x: p.x, y: p.y, z: 44, a: 0.4, r: 30, n: 4, dur: 0.5, c: '#ffd76a', c2: '#fff' });
+    Snd.play('ting');
+    Snd.play('links');
+    s.play = 1;
+    s.sw = 0.42;
+    s.mt = 10;
+    s.loud = 1;
+    free();
+    s.cheer = R.t + 3;
+    nine.howlT = 2;
+    Snd.play('howl');
+    R.focus = { x: X, y: Y - 10, art: 1 };
+    R.zoomT = 1.35;
+    yield 2.7;
+    s.cheer = 0;
+    p.look = look0;
+    // side by side, and nobody has to be anywhere
+    UI.fade(1);
+    yield 0.6;
+    const U = -Math.PI / 2;
+    s.sky = 1;
+    s.row = [[maud, -82], [gunnar, -62], [p, -26], [liv, -5], [e, 16], [nine, 48], [hedda, 84]];
+    s.rowL = [96, -100];
+    for (const [q] of s.row) Object.assign(q, { th: U, pose: q.bo ? null : 'icSeat', skip: 5, act: null, still: 1, busy_: 1, z: 0 });
+    s.loud = 0.4;
+    yield 0.3;
+    UI.fade(0);
+    yield 1.5;
+    yield* line(liv.n, 'Is THAT the ice?', 1.6);
+    yield 0.9;
+    yield* line(ODA_, 'No.', 0.9);
+    yield* line(ODA_, 'That one is the sky.', 2.3);
+    s.loud = 0;
+    yield 0.8;
+  }
+
+  return { add, offer, check, begin, tick, cue, lost, finish, sow, won, sign: floorSign, strikeUp, galopNote, marchNote, halyardNote, hold, btn, NEED, get on() { return S; } };
 })();

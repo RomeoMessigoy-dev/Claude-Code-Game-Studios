@@ -59,8 +59,16 @@ const N1 = mkNoise(16, 11),
   N3 = mkNoise(32, 31),
   nz = (N, x, y) => N[(y & 255) * NS + (x & 255)];
 
-/** Tile type at a pixel. Natural tiles get wobbled edges; collision uses this too, so what you see is what blocks you. */
+/** What there is underfoot. A floe laid over the sea (`z.over(x, y)`, undefined where there is none of it) counts before the map does. */
 function typeAt(z, x, y) {
+  if (z.over) {
+    const o = z.over(x, y);
+    if (o !== undefined) return o;
+  }
+  return tileAt(z, x, y);
+}
+/** Tile type of the map at a pixel. Natural tiles get wobbled edges; collision uses this too, so what you see is what blocks you. */
+function tileAt(z, x, y) {
   x |= 0;
   y |= 0;
   const tx = x >> 4,

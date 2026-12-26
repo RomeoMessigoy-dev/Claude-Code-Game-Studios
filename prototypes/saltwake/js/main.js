@@ -813,7 +813,9 @@ function trouble(e) {
 function save() {
   if (!G || !R.p) return false;
   G.hp = R.p.hp;
-  if (R.z === WORLD) G.pos = { x: R.p.x, y: R.p.y, sail: R.sail };
+  // in the middle of a last lesson it is the place where it was asked for: the ice off Hollowpine is gone by the morning
+  const at = (LAST.on && LAST.on.home) || R.p;
+  if (R.z === WORLD) G.pos = { x: at.x, y: at.y, sail: R.sail };
   else if (R.back && R.back.x) G.pos = { x: R.back.x, y: R.back.y, sail: !!R.back.sail };
   const f = G.fleet;
   G.fleet = f.filter(v => !v.sinking).map(v => Object.assign({}, v, { look: undefined, tgt: undefined }));

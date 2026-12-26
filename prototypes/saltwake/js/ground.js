@@ -516,7 +516,7 @@ const GROUND = (() => {
     for (let y = y0; y < y1; y++)
       for (let x = 0; x < W; x++) {
         const q = y * W + x,
-          t = typeAt(z, X0 + x - M, Y0 + y - M);
+          t = tileAt(z, X0 + x - M, Y0 + y - M);
         gt[q] = t;
         if (t === T.DEEP || t === T.VOID) sea++;
         gi[q] = world ? islAt(z, X0 + x - M, Y0 + y - M) : 0;

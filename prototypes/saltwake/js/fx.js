@@ -588,7 +588,7 @@ const VFX = (() => {
     if (R.cine) return; // nothing can land while a scene is on
     for (const e of R.ents) {
       if (e.dead || e.gone || e.team === 'player' || e.st !== 'atk' || !e.mv || !e.mv.tele || e.fired) continue;
-      const m = e.mv,
+      const m = e.mv.shown || e.mv, // some of them are not what they look like to the rules
         u = clamp(e.t / e.wd, 0, 1),
         a = e.aim;
       fillShape(
@@ -622,7 +622,7 @@ const VFX = (() => {
         melee(m) ? AMBER : RED,
         u,
         e.x - X,
-        e.y - Y,
+        e.y - Y - (e.heave || 0),
         0.82,
       );
     }
@@ -1252,6 +1252,7 @@ const VFX = (() => {
   function under(x, y) {
     const z = R.z,
       t = typeAt(z, x, y);
+    if (z.over && t === T.GND && z.over(x, y) === t) return 'snow';
     if (t <= T.SHAL && z.kind === 'world') return 'water';
     if (t === T.DOCK) return 'wood';
     if (t === T.SAND) return 'sand';
