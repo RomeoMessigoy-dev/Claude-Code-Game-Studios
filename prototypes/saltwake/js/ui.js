@@ -247,7 +247,11 @@ const UI = {
         this.close();
         break;
       case 'use':
-        if (!this.blocking() && !R.cine) interact(+v);
+        if (this.blocking() || R.cine) break;
+        if (LAST.btn()) {
+          In.press('use');
+          In.release('use');
+        } else interact(+v);
         break;
       case 'trk':
         this.tHold = !this.tHold && !$('track').classList.contains('open');

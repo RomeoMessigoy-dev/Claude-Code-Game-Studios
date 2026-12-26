@@ -148,11 +148,11 @@ const SCHOOL = (() => {
   }
   /** Take what is in the way off the square for a match (the practice dummy, mostly), and put it back. */
   let away = [];
-  function clearFor(at, r = 170) {
+  function clearFor(at, r = 170, what = /^dummy$/) {
     putBack();
     if (R.z === WORLD)
       propsIn(R.z, at.x - r, at.y - r * 0.75, at.x + r, at.y + r * 0.75, q => {
-        if (q.k !== 'dummy' || q.gone) return;
+        if (!what.test(q.k) || q.gone) return;
         q.gone = true;
         away.push(q);
       });

@@ -902,6 +902,7 @@ const SOUP = (() => {
         { ic: 'fists', t: 'Spar, lid to lid', f: () => lids(1) },
         { ic: 'bowl', t: 'A bowl, please', f: supper },
         { ic: 'eye', t: 'Any advice?', f: () => advice(e, K, 'harl') },
+        ...LAST.offer(e, K),
         { t: 'Goodbye' },
       ],
     });
@@ -1024,5 +1025,5 @@ const SOUP = (() => {
     ] },
   });
 
-  return { defend, lids, HARL, MARJ, WOKEN, HATLESS };
+  return { defend, lids, HARL, MARJ, WOKEN, HATLESS, MATES, LADLE, LID, face, withBowl };
 })();

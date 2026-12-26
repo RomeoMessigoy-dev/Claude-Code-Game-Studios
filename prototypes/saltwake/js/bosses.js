@@ -282,7 +282,8 @@ function bossAnswer(e, t, d, P) {
   e.saw = inc;
   let r = rnd() / [0.55, 1, 1.35][G.opt.diff];
   for (const [k, p] of L) {
-    if (r >= p) {
+    const m = !ANSWER[k] && e.D.mv[k.split('+')[0]]; // a blow, and one they have the hands for just now?
+    if (r >= p || (m && m.ok && !m.ok(e))) {
       r -= p;
       continue;
     }
@@ -471,6 +472,7 @@ const dropHeart = (x, y, frac = 0.1, both = null) =>
     y,
     rad: 0,
     ours: false,
+    inv: 1e9, // nobody's blow is stopped by one
     hp: 1e9,
     shade: 5,
     glow: 30,
@@ -691,6 +693,7 @@ function phaseCine(e, n) {
         q.z = 0;
         q.hidden = false;
         q.sunk = 0;
+        q.th = undefined; // down on one knee, but not with their back to the picture
         act(q, e.D.knee || 'kneel');
       }
       hitstop(0.12);

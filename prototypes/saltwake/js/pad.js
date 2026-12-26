@@ -161,7 +161,7 @@ const PAD = {
     const sail = R.sail && !ed,
       W = powers(),
       only = !ed && R.feat && R.feat.K.only, // some things are done with one button, and then there is only one
-      own = (only && R.feat.K.btn) || {}, // and it says what for
+      own = (only && R.feat.K.btn) || (!ed && LAST.btn()) || {}, // and it says what for
       set = (b, on, ic, c, nm) => {
         const q = this.el[b];
         if (only && !only.includes(b)) on = 0;
@@ -207,7 +207,7 @@ const PAD = {
   /** Everything the pictures on the buttons depend on. When it changes, wherever that happened, they are drawn again. */
   sig() {
     const w = i => (G.weps[G.eq[i]] || 0).id;
-    return `${R.sail}|${G.ship.ammo}|${G.cur}|${w(0)}|${w(1)}|${G.shard}|${G.shard && G.shards[G.shard] ? G.shards[G.shard].lv : 0}|${G.breath}|${G.set}|${G.mast[artKey(R.p)]}|${R.p.form}|${!!(R.boss && R.boss.st === 'broken')}|${this.fin}|${this.wet}|${this.sl}|${R.feat && R.feat.K.only ? R.feat.k : ''}`;
+    return `${R.sail}|${G.ship.ammo}|${G.cur}|${w(0)}|${w(1)}|${G.shard}|${G.shard && G.shards[G.shard] ? G.shards[G.shard].lv : 0}|${G.breath}|${G.set}|${G.mast[artKey(R.p)]}|${R.p.form}|${!!(R.boss && R.boss.st === 'broken')}|${this.fin}|${this.wet}|${this.sl}|${R.feat && R.feat.K.only ? R.feat.k : ''}|${LAST.btn() ? 1 : 0}`;
   },
   /** Cooldowns and readiness, called with the HUD. */
   tick() {
@@ -257,7 +257,7 @@ const PAD = {
     const now = performance.now();
     for (const f of this.F.values()) {
       if (f.done || now - f.t0 < (f.b === 'breath' ? 420 : 250)) continue;
-      if (f.b === 'light' && !R.sail && !this.L.heavy && !(R.feat && R.feat.K.only)) {
+      if (f.b === 'light' && !R.sail && !this.L.heavy && !(R.feat && R.feat.K.only) && !LAST.btn()) {
         f.done = 1;
         f.hv = 1;
         In.press('heavy');

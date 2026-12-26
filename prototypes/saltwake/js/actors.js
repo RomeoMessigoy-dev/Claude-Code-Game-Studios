@@ -441,6 +441,7 @@ function updPlayer(p, dt) {
   p.mode = 'swim';
   if (p.st === 'exec') return;
   if (R.feat && FEAT.hold(p, dt, mvv)) return;
+  if (R.duel === 'last' && LAST.hold(p, dt, mvv)) return;
   if (p.formT > 0 && (p.formT -= dt) <= 0) {
     p.form = null;
     p.look = G.look;

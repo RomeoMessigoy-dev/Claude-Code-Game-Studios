@@ -281,7 +281,7 @@ Object.assign(UI, {
           : broke
             ? [{ label: R.boss.B.touch || 'Finish it', fin: 1 }]
             : R.boss && !R.boss.peace && !R.sail
-              ? []
+              ? (LAST.btn() ? [{ label: LAST.btn().light[1], ic: LAST.btn().light[0], key: 'J' }] : [])
               : (R.nears && R.nears.length ? R.nears : R.near ? [R.near] : []).slice(0, 2);
     this.acts.forEach((a, i) => {
       const n = L[i];
@@ -290,7 +290,7 @@ Object.assign(UI, {
       setT(a.t, n.label);
       if (a.lb !== n.label) a.e.setAttribute('aria-label', (a.lb = n.label));
       setH(a.ic, icon(n.fin ? 'finish' : nearIcon(n)));
-      setT(a.k, In.touch ? '' : n.fin ? 'K' : i ? 'F' : 'E');
+      setT(a.k, In.touch ? '' : n.key || (n.fin ? 'K' : i ? 'F' : 'E'));
       setC(a.e, 'fin', n.fin);
       setC(a.e, 'leave', !!R.feat);
     });

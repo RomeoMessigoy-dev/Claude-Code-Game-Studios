@@ -23,7 +23,8 @@ const LAST = (() => {
    * Take on a last lesson of the style k. who asks for it; lvl; prize the weapon; q its entry in the logbook; ask what you say to
    * them [the first time, after that]; hour the clock is moved on to; where(spot) the middle of the place; from [x, y] where the
    * captain begins and foe where they do; leash how far one can go before it counts as leaving (340); boss, duel, scene as for any captain; crowd(S) who watches; *end(e, first, S) how it
-   * is settled; say what they do {soon, lost, left, after}; news; sow(z, isl) what has to be built for it.
+   * is settled; say what they do {soon, lost, left, after}; news; sow(z, isl) what has to be built for it; clear which props are in
+   * the way (a pattern); hold(S, p, dt, stick) what the captain can do here and nowhere else, and btn(S) the button for it.
    */
   function add(k, o) {
     BY[k] = o;
@@ -82,7 +83,7 @@ const LAST = (() => {
       const h = hourOf();
       if (o.hour && h < o.hour && h > 4) G.time += o.hour - h;
       S.clock = G.time;
-      SCHOOL.clearFor(S, 240);
+      SCHOOL.clearFor(S, 240, o.clear);
       Object.assign(p, { x: S.x + o.from[0], y: S.y + o.from[1], z: 0, vx: 0, vy: 0, vz: 0, hp: p.max, sta: 100, st: 'idle', mv: null, act: null, pose: null, th: undefined, fx: {}, inv: 0, carry: 0, peace: false });
       p.f = o.from[0] <= 0 ? 1 : -1;
       const e = (S.e = spawnBoss(bid(k), S.x + o.foe[0], S.y + o.foe[1], { hx: S.x, hy: S.y, f: -p.f }));
@@ -231,7 +232,11 @@ const LAST = (() => {
     save();
   }
   /** The button that is worth a look right now. */
-  const cue = () => (S && S.cue) || '';
+  const cue = () => (S && (S.can ? 'light' : S.cue)) || '';
+  /** Some places have a use for a button of their own. hold: has it taken the captain over for this step? btn: what it is called and looks like meanwhile. */
+  const live = () => !!(S && S.e && !S.e.felled && !R.cine),
+    hold = (p, dt, mvv) => !!(live() && S.o.hold && S.o.hold(S, p, dt, mvv)),
+    btn = () => (live() && S.o.btn ? S.o.btn(S) : null);
   /** Somebody who is only here for this. */
   const guest = (x, y, o) => extra(x, y, Object.assign({ scene: 0, keep: 1, last: 1, inv: 1e9 }, o));
   /** A person from round here, whoever they are. */
@@ -2572,5 +2577,1613 @@ const LAST = (() => {
     yield 1.6;
   }
 
-  return { add, offer, check, begin, tick, cue, lost, finish, sow, won, sign: floorSign, strikeUp, galopNote, NEED, get on() { return S; } };
+  /* =============================================== One Spoonful: how a cook moves =============================================== */
+  Object.assign(ANIM, {
+    /* a ladleful, out of the pot behind her and over the top of everything */
+    mjDip: at4([
+      [1, { r: [-2, 0, -4.2], t: [20, 6, 62], y: 34, h: [-50, 6], R: [112, -58, 1], W: [118, -66], L: [-14, 12, 0.76], O: [-6, 6], a: [-4.6, 2.4, 0, 0], b: [3.6, -1.9, 0, 0] }],
+      [1.5, { r: [0, 0, -1.4], t: [4, 4, 34], y: 14, h: [-20, 0], R: [96, 10, 1], W: [96, 50], L: [-40, 6, 0.8], O: [-20, 4], a: [-4.2, 2.2, 0, 26], b: [4.2, -1.8, 0, 0] }],
+      [2, { r: [2.8, 0, 0.4], t: [-2, -4, -16], y: -6, h: [8, -8], R: [14, 52, 1], W: [10, 42], L: [-96, -10, 0.86], O: [-90, 0], a: [-3.6, 1.9, 0, 48], b: [6, -1.7, 0, 0], ex: 1 }],
+      [3, { r: [3.2, 0, -0.6], t: [12, -6, -38], y: -14, h: [20, 0], R: [-16, 10, 0.96], W: [-20, -14], L: [-104, -20, 0.86], O: [-104, 0], a: [-3.4, 1.9, 0, 52], b: [6.2, -1.7, 0, 0], ex: 1 }],
+    ]),
+    /* a shove with the one in the right hand */
+    fmjR: at4([
+      [1, { r: [-0.6, 0, -2.6], t: [12, 0, 42], y: 24, h: [-30, 0], R: [40, -14, 0.36], W: [16, 0], L: [-20, 16, 0.86], O: [6, 6], a: [-3.6, 2.1, 0, 14], b: [3.4, -2, 0, 0] }],
+      [2, { r: [6.4, 0, -2.6], t: [18, 0, -34], y: -26, h: [22, -4], R: [38, 2, 1], W: [6, 2], L: [-86, -14, 0.7], O: [-60, 0], a: [9.6, 1.8, 0, 0], b: [-2.8, -2, 0, 50], ex: 1 }],
+      [3, { r: [6.8, 0, -2.8], t: [20, 0, -38], y: -28, h: [24, -4], R: [40, 8, 1], W: [8, 14], L: [-90, -16, 0.7], O: [-64, 0], a: [9.6, 1.8, 0, 0], b: [-2.8, -2, 0, 52], ex: 1 }],
+    ]),
+    /* and with the one in the left, because there is one there too */
+    fmjL: at4([
+      [1, { r: [2, 0, -2.8], t: [14, 0, -42], y: -22, h: [28, 0], L: [-40, -14, 0.36], O: [-16, 0], R: [40, 12, 0.84], W: [10, 6], a: [4, 1.9, 0, 0], b: [-2, -2, 0, 24] }],
+      [2, { r: [7, 0, -2.6], t: [18, 0, 34], y: 26, h: [-22, -4], L: [-38, 2, 1], O: [-6, 2], R: [88, -14, 0.7], W: [60, 0], a: [-2.4, 2, 0, 52], b: [10.4, -1.8, 0, 0], ex: 1 }],
+      [3, { r: [7.4, 0, -2.8], t: [20, 0, 38], y: 28, h: [-24, -4], L: [-40, 8, 1], O: [-8, 14], R: [92, -16, 0.7], W: [64, 0], a: [-2.4, 2, 0, 54], b: [10.4, -1.8, 0, 0], ex: 1 }],
+    ]),
+    /* you, and a lid on either side of you */
+    fmjC: at4([
+      [1, { r: [-1.4, 0, -1.6], t: [-6, 0, 0], y: 0, h: [0, 4], R: [96, 8, 1], W: [52, 4], L: [-96, 8, 1], O: [-52, 4], a: [-3.4, 2.6, 0, 6], b: [3.2, -2.6, 0, 0] }],
+      [2, { r: [5.2, 0, -2.8], t: [18, 0, 0], y: 0, h: [0, -6], R: [15, 8, 0.96], W: [-84, 0], L: [-15, 8, 0.96], O: [84, 0], a: [-2.6, 2.2, 0, 50], b: [8.6, -2, 0, 0], ex: 1 }],
+      [2.4, { r: [4.4, 0, -2.2], t: [10, 0, 0], y: 0, h: [0, 0], R: [40, 18, 0.98], W: [-62, 8], L: [-40, 18, 0.98], O: [62, 8], a: [-2.6, 2.2, 0, 46], b: [8.4, -2, 0, 0], ex: 4 }],
+      [3, { r: [4, 0, -2], t: [6, 0, 0], y: 0, h: [0, 2], R: [54, 22, 0.98], W: [-50, 10], L: [-54, 22, 0.98], O: [50, 10], a: [-2.6, 2.2, 0, 40], b: [8, -2, 0, 0], ex: 4 }],
+    ]),
+    /* dinner, for the whole island */
+    fmjB: at4([
+      [0.7, { r: [-0.4, 0, -4.4], t: [22, 0, 0], y: 0, h: [0, -8], R: [84, -40, 1], W: [90, -10], L: [-84, -40, 1], O: [-90, -10], a: [-2, 2.8, 0, 0], b: [2, -2.8, 0, 0] }],
+      [1, { r: [-0.4, 0, -5], t: [24, 0, 0], y: 0, h: [0, -14], R: [92, -30, 1], W: [96, 0], L: [-92, -30, 1], O: [-96, 0], a: [-2, 2.8, 0, 0], b: [2, -2.8, 0, 0] }],
+      [2, { r: [0, 0, 1.6], t: [-10, 0, 0], y: 0, h: [0, -22], R: [18, 82, 1], W: [-90, 6], L: [-18, 82, 1], O: [90, 6], a: [-0.6, 2.2, 0, 34], b: [0.6, -2.2, 0, 34], ex: 1 }],
+      [2.5, { r: [0, 0, 1.2], t: [-14, 0, 0], y: 0, h: [0, -20], R: [62, 58, 1], W: [-70, 20], L: [-62, 58, 1], O: [70, 20], a: [-0.6, 2.2, 0, 26], b: [0.6, -2.2, 0, 26], ex: 4 }],
+      [3, { r: [0, 0, 0.6], t: [-12, 0, 0], y: 0, h: [0, -14], R: [76, 44, 1], W: [-60, 24], L: [-76, 44, 1], O: [60, 24], a: [-0.8, 2.3, 0, 10], b: [0.8, -2.3, 0, 10], ex: 4 }],
+    ]),
+    /* skimmed, the way one clears a table: one from the right, one from the left */
+    mjSkR: at4([
+      [1, { r: [-1.4, 0, -3.4], t: [18, 0, 58], y: 30, h: [-44, 0], R: [126, -12, 0.98], W: [70, 72], L: [-20, 10, 0.8], O: [6, 4], a: [-4.4, 2.2, 0, 12], b: [3.8, -2, 0, 0] }],
+      [2, { r: [4, 0, -3.8], t: [24, 0, -20], y: -12, h: [10, -4], R: [18, -6, 1], W: [0, 84], L: [-100, -10, 0.8], O: [-70, 0], a: [8.4, 1.8, 0, 0], b: [-3, -2, 0, 48], ex: 1 }],
+      [3, { r: [4.2, 0, -3.8], t: [22, 0, -46], y: -20, h: [26, -4], R: [-20, 2, 0.98], W: [-30, 80], L: [-110, -14, 0.8], O: [-80, 0], a: [8.4, 1.8, 0, 0], b: [-3, -2, 0, 50], ex: 1 }],
+    ]),
+    mjSkL: at4([
+      [1, { r: [-1, 0, -3.4], t: [18, 0, -58], y: -28, h: [44, 0], L: [-126, -12, 0.98], O: [-70, 72], R: [20, 10, 0.8], W: [-6, 4], a: [4, 2, 0, 0], b: [-3.8, -2.2, 0, 14] }],
+      [2, { r: [4, 0, -3.8], t: [24, 0, 20], y: 14, h: [-10, -4], L: [-18, -6, 1], O: [0, 84], R: [100, -10, 0.8], W: [70, 0], a: [-2.8, 2, 0, 50], b: [8.8, -1.8, 0, 0], ex: 1 }],
+      [3, { r: [4.2, 0, -3.8], t: [22, 0, 46], y: 22, h: [-26, -4], L: [20, 2, 0.98], O: [30, 80], R: [110, -14, 0.8], W: [80, 0], a: [-2.8, 2, 0, 52], b: [8.8, -1.8, 0, 0], ex: 1 }],
+    ]),
+    /* and both of them at once, crossed over the chest and away */
+    mjSkB: at4([
+      [1, { r: [-1.4, 0, -3.6], t: [16, 0, 0], y: 0, h: [0, 0], R: [-46, 4, 0.62], W: [0, 70], L: [46, -6, 0.62], O: [0, 70], a: [-4, 2.4, 0, 10], b: [3.8, -2.2, 0, 0] }],
+      [2, { r: [2.8, 0, -2.4], t: [10, 0, 0], y: 0, h: [0, -6], R: [50, 0, 1], W: [40, 84], L: [-50, 0, 1], O: [-40, 84], a: [-2.8, 2.3, 0, 40], b: [7, -2, 0, 0], ex: 1 }],
+      [3, { r: [2.8, 0, -2.2], t: [2, 0, 0], y: 0, h: [0, -6], R: [86, 6, 1], W: [80, 70], L: [-86, 6, 1], O: [-80, 70], a: [-2.8, 2.3, 0, 40], b: [7, -2, 0, 0], ex: 1 }],
+    ]),
+    /* turned over, like something in a pan, three times */
+    fmjT: at4([
+      [1, { r: [-0.6, 0, -4], t: [18, 0, 50], y: 30, h: [-30, 0], R: [86, -10, 0.9], W: [90, 0], L: [-20, 0, 0.7], O: [-30, 0], a: [-3.6, 2.4, 0, 20], b: [3.8, -2, 0, 0], sp: 36 }],
+      [2, { r: [0.8, 0, -1.4], t: [12, 0, 0], y: 0, R: [90, 4, 1], W: [90, 0], L: [-90, 4, 1], O: [-90, 0], a: [1.2, 1.6, 0, 24], b: [-1, -1.6, 0, 34], sp: -30, ex: 1 }],
+      [2.5, { r: [0.8, 0, -1.4], t: [12, 0, 0], y: 0, R: [90, 8, 1], W: [90, 6], L: [-90, 0, 1], O: [-90, -6], a: [-1, 1.6, 0, 34], b: [1.2, -1.6, 0, 24], sp: -210, ex: 1 }],
+      [3, { r: [0.8, 0, -1.4], t: [12, 0, 0], y: 0, R: [90, 4, 1], W: [90, 0], L: [-90, 4, 1], O: [-90, 0], a: [1.2, 1.6, 0, 24], b: [-1, -1.6, 0, 34], sp: -390, ex: 1 }],
+      [3.4, { r: [0.4, 0, -2.6], t: [16, 6, 10], y: 6, h: [-6, 6], R: [70, -6, 0.9], W: [70, 0], L: [-76, -20, 0.9], O: [-80, 0], a: [-3.4, 2.6, 0, 10], b: [3.6, -2.4, 0, 0], sp: -366 }],
+      [4, { sp: -360 }],
+    ], { cyc: 1 }),
+    /* down it goes, whatever it is, and both hands on top of it */
+    mjOn: onceA(0.5,
+      [0, { r: [0, 0, 0.8], t: [-6, 0, 0], h: [0, 0], R: [22, 62, 1], W: [0, 80], L: [-22, 62, 1], O: [0, 80], a: [1, 2.2, 0, 10], b: [-1, -2.2, 0, 10] }],
+      [0.42, { r: [1.4, 0, -2.6], t: [36, 0, 0], h: [0, -8], R: [16, -44, 0.94], W: [0, -84], L: [-16, -44, 0.94], O: [0, -84], a: [3.4, 2.4, 0, 0], b: [-2.8, -2.4, 0, 20], ex: 1 }, 2],
+      [1, { r: [1.4, 0, -2.2], t: [30, 0, 0], h: [0, -14], R: [18, -40, 0.94], W: [0, -84], L: [-18, -40, 0.94], O: [0, -84], a: [3.4, 2.4, 0, 0], b: [-2.8, -2.4, 0, 14], ex: 1 }]),
+    /* and off again, with some steam */
+    mjOff: onceA(0.46,
+      [0, { r: [1.4, 0, -2.4], t: [32, 0, 0], h: [0, 4], R: [16, -42, 0.94], W: [0, -70], L: [-16, -42, 0.94], O: [0, -80], a: [3.4, 2.4, 0, 0], b: [-2.8, -2.4, 0, 16] }],
+      [0.5, { r: [0.2, 0, 0], t: [2, 0, 14], h: [0, -6], R: [70, 30, 0.9], W: [100, 60], L: [-20, 20, 0.92], O: [10, 20], a: [2.6, 2.2, 0, 0], b: [-2.8, -2.2, 0, 6] }, 2],
+      [1, { r: [-0.2, 0, -0.8], t: [5, 0, 12], h: [0, -2], R: [92, 30, 0.72], W: [140, 60], L: [-30, 4, 0.86], O: [22, 4], a: [2.4, 2.2, 0, 0], b: [-3, -2.2, 0, 8] }]),
+    /* the ladle says no before she does */
+    mjWag: { d: 0.8, loop: 1, k: [
+      [0, { r: [0, 0, 0.3], t: [-2, 0, 0], h: [0, 0], R: [26, 30, 0.66], W: [-34, 72], L: [-64, -52, 0.62], O: [-40, 0], a: [0.8, 2.2, 0, 0], b: [-0.6, -2.2, 0, 0] }],
+      [0.5, { r: [0, 0, 0.3], t: [-2, 0, 0], h: [0, 0], R: [30, 30, 0.66], W: [44, 66], L: [-64, -52, 0.62], O: [-40, 0], a: [0.8, 2.2, 0, 0], b: [-0.6, -2.2, 0, 0] }],
+      [1, { r: [0, 0, 0.3], t: [-2, 0, 0], h: [0, 0], R: [26, 30, 0.66], W: [-34, 72], L: [-64, -52, 0.62], O: [-40, 0], a: [0.8, 2.2, 0, 0], b: [-0.6, -2.2, 0, 0] }],
+    ] },
+    /* the arms have remembered that they are nine days old */
+    mjWoe: { d: 1.2, loop: 1, k: [
+      [0, { r: [-0.6, 0.6, -1.8], t: [14, 8, 10], h: [10, 18], R: [40, -72, 0.96], W: [30, -60], L: [-40, -72, 0.96], O: [-30, -40], a: [-1.4, 2.8, 0, 0], b: [1.4, -2.4, 0, 0], ex: 2 }],
+      [0.5, { r: [-0.2, -0.6, -2.4], t: [20, -8, -8], h: [-10, 20], R: [34, -74, 0.96], W: [30, -66], L: [-34, -74, 0.96], O: [-30, -46], a: [-1.4, 2.8, 0, 0], b: [1.4, -2.4, 0, 0], ex: 2 }],
+      [1, { r: [-0.6, 0.6, -1.8], t: [14, 8, 10], h: [10, 18], R: [40, -72, 0.96], W: [30, -60], L: [-40, -72, 0.96], O: [-30, -40], a: [-1.4, 2.8, 0, 0], b: [1.4, -2.4, 0, 0], ex: 2 }],
+    ] },
+    /* sat down on it, at last */
+    mjSit: swayA(1.9, { r: [-2, 0, -8.4], t: [12, 0, 0], h: [0, 0], R: [16, -52, 0.8], L: [-20, -46, 0.8], a: [4.6, 3, 0, 0], b: [4.2, -3, 0, 0], ex: 2 }, { r: [-2, 0, -8], t: [6, 0, 0], h: [0, -8], R: [16, -50, 0.8], L: [-20, -44, 0.8], ex: 0 }),
+    /* a cook with nothing to stir */
+    mjHips: swayA(3.2, { r: [0, 0, 0.2], t: [-2, 0, 0], h: [0, 2], R: [76, -54, 0.62], W: [30, -30], L: [-76, -54, 0.62], O: [-30, -30], a: [0.8, 2.3, 0, 0], b: [-0.6, -2.3, 0, 0] }, { r: [0, 0, 0.4], t: [-4, 0, 2], h: [4, 0], R: [76, -52, 0.62], L: [-76, -52, 0.62] }),
+
+    /* ---------- behind the shutter ---------- */
+    /* no */
+    fmnP: at4([
+      [1, { r: [-2, 0, -4], t: [20, 0, 0], y: 0, h: [0, -10], R: [30, -34, 0.46], L: [-30, -34, 0.46], W: [0, 86], O: [0, -2], a: [-5, 2.5, 0, 26], b: [3.4, -2.4, 0, 0] }],
+      [2, { r: [7.4, 0, -3.2], t: [26, 0, 0], y: 0, h: [0, -14], R: [16, -20, 1], L: [-16, -20, 1], W: [0, 86], O: [0, 0], a: [-3, 2.2, 0, 58], b: [11.4, -2, 0, 0], ex: 1 }],
+      [3, { r: [7.8, 0, -3.2], t: [24, 0, 0], y: 0, h: [0, -14], R: [16, -12, 1], L: [-16, -12, 1], W: [0, 74], O: [0, 14], a: [-3, 2.2, 0, 58], b: [11.4, -2, 0, 0], ex: 1 }],
+    ]),
+    /* no, thank you: the whole of it, from one side to the other */
+    fmnS: at4([
+      [1, { r: [-0.6, 0, -3.4], t: [12, 0, 64], y: 30, h: [-52, 0], R: [16, -24, 0.86], L: [-22, -24, 0.86], W: [20, 80], O: [66, 4], a: [-4.4, 2.6, 0, 10], b: [4, -2.2, 0, 0] }],
+      [2, { r: [2.2, 0, -2.8], t: [14, 0, -4], y: 0, h: [4, -4], R: [16, -20, 1], L: [-16, -20, 1], W: [-20, 80], O: [-4, 2], a: [-2.4, 2.4, 0, 36], b: [5.4, -2.2, 0, 0], ex: 1 }],
+      [3, { r: [2.4, 0, -3], t: [14, 0, -62], y: -28, h: [46, 0], R: [22, -22, 0.92], L: [-16, -22, 0.92], W: [-60, 76], O: [-74, 4], a: [3.6, 2.2, 0, 0], b: [-3.8, -2.4, 0, 34], ex: 1 }],
+    ]),
+    /* closed for lunch: up, over, and flat on the ground. It has to be picked up again */
+    fmnF: at4([
+      [0.8, { r: [-1.4, 0, 0.6], t: [-12, 0, 0], y: 0, h: [0, 2], R: [22, 56, 1], L: [-22, 56, 1], W: [0, 84], O: [0, 0], a: [-3.2, 2.4, 0, 24], b: [2.6, -2.2, 0, 0] }],
+      [1, { r: [-1.8, 0, 1.2], t: [-18, 0, 0], y: 0, h: [0, 4], R: [20, 66, 1], L: [-20, 66, 1], W: [180, 78], O: [0, 14], a: [-3.4, 2.4, 0, 34], b: [2.6, -2.2, 0, 4] }],
+      [2, { r: [3.4, 0, -6.6], t: [56, 0, 0], y: 0, h: [0, -30], R: [14, -46, 1], L: [-14, -46, 1], W: [0, 0], O: [0, -89], a: [6.4, 2.6, 0, 0], b: [-3.6, -2.4, 0, 60], ex: 1 }],
+      [3, { r: [3.4, 0, -7], t: [58, 0, 0], y: 0, h: [0, -26], R: [14, -48, 1], L: [-14, -48, 1], W: [0, 0], O: [0, -89], a: [6.4, 2.6, 0, 0], b: [-3.6, -2.4, 0, 62], ex: 2 }],
+      [3.7, { r: [2.4, 0, -5.8], t: [44, 0, 0], y: 0, h: [0, -10], R: [18, -52, 0.9], L: [-18, -52, 0.9], W: [0, 34], O: [0, -56], a: [6, 2.6, 0, 0], b: [-3.4, -2.4, 0, 40], ex: 2 }],
+    ]),
+    /* something comes out of the hatch. It is not wages */
+    fmnK: at4([
+      [1, { r: [-1.4, 0, -3.2], t: [14, 0, 26], y: 12, h: [-10, -6], R: [30, -26, 0.6], L: [-26, -26, 0.74], W: [0, 86], O: [2, 0], a: [-4, 2.4, 0, 18], b: [3.2, -2.3, 0, 0] }],
+      [2, { r: [2.4, 0, -2.8], t: [18, 0, -16], y: -8, h: [8, -8], R: [18, -14, 0.96], L: [-26, -26, 0.8], W: [0, 86], O: [0, 0], a: [-3.4, 2.4, 0, 40], b: [5.2, -2.3, 0, 0], ex: 1 }],
+      [3, { r: [2.2, 0, -2.8], t: [18, 0, -14], y: -8, h: [8, -8], R: [18, -14, 0.94], L: [-26, -26, 0.8], W: [0, 86], O: [0, 0], a: [-3.4, 2.4, 0, 40], b: [5.2, -2.3, 0, 0], ex: 1 }],
+    ]),
+    /* it has been knocked on nine times, and it has opened */
+    mnWoe: { d: 0.9, loop: 1, k: [
+      [0, { r: [-2.2, 0, -2.4], t: [-14, 6, 10], h: [-6, -10], R: [40, 10, 0.94], L: [-36, -30, 0.94], W: [-24, 66], O: [10, 24], a: [-4, 2.6, 0, 20], b: [2.4, -2.4, 0, 0], ex: 2 }],
+      [0.5, { r: [-1.6, 0, -2.8], t: [-4, -6, -10], h: [8, -4], R: [36, -20, 0.94], L: [-40, 6, 0.94], W: [26, 66], O: [-10, 14], a: [-4, 2.6, 0, 10], b: [2.4, -2.4, 0, 0], ex: 2 }],
+      [1, { r: [-2.2, 0, -2.4], t: [-14, 6, 10], h: [-6, -10], R: [40, 10, 0.94], L: [-36, -30, 0.94], W: [-24, 66], O: [10, 24], a: [-4, 2.6, 0, 20], b: [2.4, -2.4, 0, 0], ex: 2 }],
+    ] },
+
+    /* ---------- and whoever gets past ---------- */
+    /* down into the pot, up, and gone, looking over the rim of it */
+    mjSip: onceA(0.68,
+      [0, { r: [0.8, 0, -0.6], t: [24, 0, -10], h: [0, 8], R: [10, -10, 0.96], W: [0, -40], L: [-50, -40, 0.7], a: [3, 1.9, 0, 0], b: [-2.4, -1.9, 0, 10] }],
+      [0.24, { r: [1.2, 0, -1.2], t: [32, 0, -14], h: [0, 10], R: [4, -34, 1], W: [0, -70], L: [-54, -36, 0.7], a: [3, 1.9, 0, 0], b: [-2.4, -1.9, 0, 18] }],
+      [0.56, { r: [0.2, 0, 0], t: [4, 0, 0], h: [0, 0], R: [-14, 16, 0.44], W: [-64, 12], L: [-60, -44, 0.6], a: [2.4, 1.8, 0, 0], b: [-2, -1.8, 0, 0], ex: 3 }],
+      [1, { r: [0, 0, 0.3], t: [-6, 0, 4], h: [0, -14], R: [-20, 24, 0.42], W: [-70, 24], L: [-60, -44, 0.6], a: [2, 1.8, 0, 0], b: [-1.8, -1.8, 0, 0], ex: 3 }]),
+    /* the same, when there is all the time in the world and everybody is looking */
+    mjSpoon: onceA(4.6,
+      [0, { r: [0.8, 0, -0.4], t: [18, 0, -6], h: [0, 10], R: [16, 0, 0.9], W: [0, -20], L: [-50, -44, 0.7], a: [2.6, 1.9, 0, 0], b: [-2.2, -1.9, 0, 6] }],
+      [0.12, { r: [1.2, 0, -1.2], t: [32, 0, -12], h: [0, 12], R: [4, -34, 1], W: [0, -70], L: [-54, -36, 0.7], a: [3, 1.9, 0, 0], b: [-2.4, -1.9, 0, 18] }],
+      [0.24, { r: [0.4, 0, 0], t: [8, 0, 0], h: [0, 12], R: [-6, 4, 0.62], W: [-34, 6], L: [-20, -6, 0.56], a: [2.4, 1.8, 0, 0], b: [-2, -1.8, 0, 0] }],
+      [0.32, { r: [0.4, 0, 0], t: [10, 0, 0], h: [0, 14], R: [-6, 4, 0.6], W: [-34, 6], L: [-20, -6, 0.56], a: [2.4, 1.8, 0, 0], b: [-2, -1.8, 0, 0], ex: 3 }],
+      [0.4, { r: [0.4, 0, 0], t: [7, 0, 0], h: [0, 12], R: [-6, 4, 0.62], W: [-34, 6], L: [-20, -6, 0.56], a: [2.4, 1.8, 0, 0], b: [-2, -1.8, 0, 0] }],
+      [0.5, { r: [0.1, 0, 0.2], t: [2, 0, 0], h: [0, 0], R: [-14, 16, 0.44], W: [-64, 12], L: [-24, 0, 0.5], a: [2, 1.8, 0, 0], b: [-1.8, -1.8, 0, 0], ex: 3 }],
+      [0.66, { r: [0, 0, 0.3], t: [-5, 0, 2], h: [0, -14], R: [-20, 24, 0.42], W: [-70, 24], L: [-24, 0, 0.5], a: [2, 1.8, 0, 0], b: [-1.8, -1.8, 0, 0], ex: 3 }],
+      [0.78, { r: [0, 0, 0.1], t: [0, 0, 0], h: [0, 2], R: [24, -20, 0.7], W: [-10, 30], L: [-44, -50, 0.7], a: [1.6, 1.9, 0, 0], b: [-1.4, -1.9, 0, 0] }],
+      [0.9, { r: [0, 0.3, 0], t: [0, 4, 0], h: [16, -6], R: [24, -20, 0.7], W: [-10, 30], L: [-44, -50, 0.7], a: [1.6, 1.9, 0, 0], b: [-1.4, -1.9, 0, 0] }],
+      [1, { r: [0, 0.3, 0], t: [1, 4, 0], h: [10, -4], R: [24, -20, 0.7], W: [-10, 30], L: [-44, -50, 0.7], a: [1.6, 1.9, 0, 0], b: [-1.4, -1.9, 0, 0] }]),
+    /* it starts in the shoulders. There has not been any for nine days, and it all comes at once */
+    mjLaugh: swayA(0.42, { r: [-0.6, 0, -0.6], t: [-13, 0, 0], h: [0, -18], R: [18, -34, 0.6], W: [70, -30], L: [-18, -34, 0.6], O: [-40, 0], a: [1, 2.4, 0, 0], b: [-1.4, -2.4, 0, 0], ex: 4 }, { r: [0.2, 0, -1.9], t: [9, 0, 0], h: [0, 0], ex: 1 }),
+    /* leaning in, hands wound up in the apron, for a verdict */
+    mjWait: swayA(2.2, { r: [1.4, 0, 0], t: [13, 0, 0], h: [0, -4], R: [0, -46, 0.46], W: [0, -60], L: [0, -46, 0.46], O: [0, 0], a: [2, 2, 0, 0], b: [-1.6, -2, 0, 8] }, { r: [1.8, 0.2, -0.1], t: [16, 1, 0], h: [6, -8], b: [-1.6, -2, 0, 16] }),
+    /* both of them, up, and wide */
+    mjHands: onceA(0.5,
+      [0, { r: [1, 0, 0], t: [10, 0, 0], h: [0, 0], R: [20, -46, 0.6], L: [-20, -46, 0.6], a: [2, 2.2, 0, 0], b: [-1.6, -2.2, 0, 0] }],
+      [0.4, { r: [-0.4, 0, 0.6], t: [-9, 0, 0], h: [0, -14], R: [44, 62, 0.92], W: [30, 80], L: [-44, 62, 0.92], O: [-30, 60], a: [2, 2.4, 0, 14], b: [-1.8, -2.4, 0, 14], ex: 1 }, 2],
+      [1, { r: [-0.2, 0, 0.1], t: [-6, 0, 0], h: [0, -10], R: [54, 48, 0.86], W: [40, 70], L: [-54, 48, 0.86], O: [-40, 50], a: [2, 2.4, 0, 0], b: [-1.8, -2.4, 0, 0], ex: 1 }]),
+    /* out of the apron, up, and in with it: a good deal */
+    mjSalt: onceA(0.86,
+      [0, { r: [0, 0, 0], t: [6, 0, 16], h: [0, 8], R: [40, -50, 0.5], W: [0, -60], L: [-40, -50, 0.6], a: [2, 2.1, 0, 0], b: [-1.8, -2.1, 0, 0] }],
+      [0.3, { r: [-0.4, 0, 0.3], t: [-2, 0, 24], h: [-8, 4], R: [44, 40, 0.8], W: [10, 60], L: [-46, -44, 0.6], a: [2, 2.1, 0, 0], b: [-1.8, -2.1, 0, 6] }],
+      [0.48, { r: [1.8, 0, -0.5], t: [18, 0, -10], h: [0, 14], R: [2, 14, 1], W: [0, -20], L: [-50, -40, 0.6], a: [3, 2.1, 0, 0], b: [-2, -2.1, 0, 20], ex: 4 }, 2],
+      [0.7, { r: [1.8, 0, -0.5], t: [19, 0, -12], h: [0, 16], R: [-2, 2, 0.98], W: [0, -60], L: [-50, -40, 0.6], a: [3, 2.1, 0, 0], b: [-2, -2.1, 0, 20], ex: 4 }],
+      [1, { r: [0.4, 0, 0], t: [8, 0, 6], h: [0, 10], R: [30, -40, 0.6], W: [0, -50], L: [-44, -46, 0.6], a: [2, 2.1, 0, 0], b: [-1.8, -2.1, 0, 0], ex: 4 }]),
+    /* hands over the ears, bowl and all */
+    mjEars: swayA(0.5, { r: [0, 0, -1.6], t: [18, 0, 0], h: [0, 14], R: [26, 58, 0.56], L: [-26, 58, 0.56], a: [0.8, 2, 0, 0], b: [-0.8, -2, 0, 0], ex: 3 }, { r: [0, 0, -1.8], t: [20, 0, 0], h: [0, 16] }),
+  });
+
+  /* =============================================== One Spoonful: the pot, and whoever is in front of it =============================================== */
+  const COOKS = 'buckler',
+    { MARJ, WOKEN, HARL, HATLESS, MATES, LID, face: striker, withBowl } = SOUP,
+    MARJ_ = MARJ.n,
+    /** What she fights with: the lid and the ladle; the ladle on its own; a lid on either arm; and the shutter of the pay window. */
+    BARE = Object.assign({}, LID, { noL: 1 }),
+    TWO = [0, 1, 2, 3].map(i => Object.assign({}, LID, { two: 1, sr: 5.4, noR: i & 1, noL: i & 2 })),
+    GATE = (tal, open) => ({ k: 'buckler', gate: 1, s: '#3a2c52', s2: '#e9b44a', sg: '#8d8698', tal, open }),
+    WARMTH = ['#d98a3a', '#b5602a', '#f0c070', '#8a4a24'],
+    NINE = 9; // one for every day of the strike
+  /** What stands between her and you: 'one' lid, 'two', the 'gate', or nothing at all. */
+  const holds = e => (!S || S.lid || S.fetch ? 0 : e.ph === 0 ? 'one' : e.ph === 2 ? 'gate' : S.out === 3 ? 0 : S.out ? 'one' : 'two'),
+    toPot = q => dist(q, S.pot);
+  /** Dressed for whatever is left to her. */
+  function arms_(e) {
+    const s = S;
+    if (!s) return;
+    const bare = s.lid || (e.ph === 1 && s.out === 3 && 0);
+    dress(e, bare ? { wpn: BARE, sta: 'm_buckler4' } : e.ph === 0 ? { wpn: LID, sta: 'm_buckler' } : e.ph === 1 ? { wpn: TWO[s.out], sta: 'm_buckler2' } : { wpn: GATE(Math.min(NINE, Math.floor(s.tal + 1e-6)), s.ajar), sta: 'm_buckler3' });
+  }
+
+  /* ---------- how she stands ---------- */
+  const COOK_GAIT = { lift: 0.96, sway: 1.1, bob: 1.05, arms: 0.35, lean: 5, len: 0.94, wide: 1.2, nod: 0 };
+  for (const [id, st, rel, guard, ready] of [
+    // a lid on either arm
+    ['m_buckler2', { r: [-0.6, 0, -2.2], t: [10, 0, 0], y: 0, h: [0, 0], R: [40, 4, 0.8], W: [12, 6], L: [-40, -6, 0.82], O: [-12, 4], a: [-3, 2.7, 0, 14], b: [3.2, -2.5, 0, 0] },
+      { r: [0, 0, 0.3], t: [1, 0, 0], h: [0, 0], R: [62, -46, 0.86], W: [70, -8], L: [-62, -46, 0.86], O: [-70, -8], a: [-0.6, 2.4, 0, 0], b: [0.6, -2.4, 0, 0] },
+      { r: [-1, 0, -3], t: [15, 0, 0], y: 0, R: [26, 18, 0.72], W: [6, 8], L: [-26, 10, 0.74], O: [-6, 4], a: [-3.6, 2.6, 0, 18], b: [3.2, -2.5, 0, 0] }, bucklerReady],
+    // the shutter, up on its edge
+    ['m_buckler3', { r: [-1.2, 0, -2.6], t: [10, 0, 0], y: 0, h: [0, -6], R: [28, -30, 0.66], L: [-28, -30, 0.66], W: [0, 86], O: [0, 0], a: [-4, 2.6, 0, 16], b: [3.2, -2.5, 0, 0] },
+      { r: [-0.4, 0, 0.1], t: [2, 0, 0], h: [0, 2], R: [26, -34, 0.76], L: [-26, -34, 0.76], W: [0, 88], O: [0, 0], a: [-1, 2.4, 0, 0], b: [0.8, -2.4, 0, 0] },
+      { r: [-1.6, 0, -3.4], t: [16, 0, 0], y: 0, h: [0, -10], R: [26, -26, 0.58], L: [-26, -26, 0.58], W: [0, 86], O: [0, -2], a: [-4.6, 2.6, 0, 22], b: [3.4, -2.5, 0, 0] },
+      (p, t, i) => {
+        // it is a good deal heavier than it was the first night
+        const a = Math.sin(t * 2.1 + i),
+          b = Math.max(0, Math.sin(t * 1.05 + i));
+        p[2] += a * 0.3;
+        p[4] += a * 1.4;
+        p[8] -= b * 5;
+        p[1] += Math.sin(t * 1.05 + i) * 0.4;
+      }],
+    // a ladle, and nothing else
+    ['m_buckler4', { r: [-0.8, 0, -1.6], t: [7, 0, 20], y: 26, h: [-8, 0], R: [22, 16, 0.84], W: [2, 44], L: [-30, -8, 0.62], O: [0, 0], a: [-3.6, 2.2, 0, 18], b: [3.4, -2, 0, 0] },
+      { r: [0, 0, 0.3], t: [1, 0, 0], h: [0, 0], R: [50, -50, 0.8], W: [24, 20], L: [-70, -52, 0.62], O: [-40, 0], a: [0.6, 2.2, 0, 0], b: [-0.6, -2.2, 0, 0] },
+      { r: [-1, 0, -2.6], t: [12, 0, 10], y: 16, R: [10, 30, 0.8], W: [-60, 20], L: [-20, 10, 0.7], O: [0, 0], a: [-3.6, 2.2, 0, 18], b: [3.4, -2, 0, 0] }, bucklerReady],
+  ]) {
+    KIN[id] = 'buckler';
+    STANCE[id] = pose3(REST, st);
+    RELAX['idle_' + id] = pose3(REST, rel);
+    READY[id] = ready;
+    DUEL[id] = { gait: COOK_GAIT, guard };
+  }
+
+  /* ---------- what lies on the pot ---------- */
+  /** A lid seen from a little above, lying down. */
+  function lidDown(g, x, y, a = 0, k = 1) {
+    g.save();
+    g.translate(x, y);
+    g.rotate(a);
+    g.scale(k, k);
+    oval(g, '#14121b', 0, 0.6, 16, 5.6);
+    oval(g, '#5a6176', 0, 0, 15.2, 5);
+    oval(g, '#c3cad6', 0, -0.7, 14.8, 4.7);
+    oval(g, '#7d8698', 0, -1.1, 13, 4);
+    oval(g, '#8f97a8', -0.5, -2.2, 10.8, 3.3);
+    oval(g, '#c3cad6', -3, -3.1, 5.4, 1.5);
+    F(g, '#14121b', -2.6, -6.4, 5.2, 4);
+    F(g, '#d5dbe6', -1.8, -6, 3.6, 2);
+    F(g, '#7d8698', -1.8, -4.4, 3.6, 1.4);
+    g.restore();
+  }
+  /** The shutter, lying down, with what is painted on it: over the pot, or on the ground with somebody sitting on it. */
+  function gateDown(g, x, y, tal = 0, a = 0) {
+    const P = (u, v) => [x + u * Math.cos(a) * 1 + v * 0.34, y + u * Math.sin(a) + v * 0.46],
+      quad = (c, u0, v0, u1, v1, dy = 0) => {
+        g.fillStyle = c;
+        g.beginPath();
+        for (const [i, [u, v]] of [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].entries()) {
+          const [X, Y] = P(u, v);
+          g[i ? 'lineTo' : 'moveTo'](X, Y + dy);
+        }
+        g.fill();
+      };
+    quad('#140d22', -20.6, -14, 20.6, 14, 2.4);
+    quad('#5c5668', -20, -13, 20, 13, 1.4);
+    quad('#140d22', -20.6, -14, 20.6, 14);
+    quad('#8d8698', -20, -13, 20, 13);
+    for (let i = 0; i < 4; i++) quad(i & 1 ? '#43345e' : '#3a2c52', -18.6, -11.6 + i * 5.8, 18.6, -5.9 + i * 5.8);
+    quad('#8d8698', 5.6, -11.6, 7.4, 11.6);
+    // the hatch, and the word on it
+    quad('#8d8698', 9, -6, 16, 6);
+    quad('#0a0610', 10, -4.6, 15, 4.6);
+    for (const [u, v, w, h] of [[-15, -8, 2, 15], [-9.4, -8, 2, 15], [-13, -5, 1.6, 5], [-11.4, 0, 2, 5], [-4.6, -8, 2, 15], [0.6, -8, 2, 15], [-3, -8, 4, 3], [-3, 4, 4, 3]]) quad('#e9b44a', u, v, u + w, v + h);
+    for (let i = 0; i < Math.min(9, tal); i++) quad('#fbf6e6', -17 + i * 1.7, 8.4, -16.3 + i * 1.7, 11.2);
+  }
+  /** Something on the pot, with the soup trying to get out from under it. */
+  const cover = k =>
+    mkThing({
+      what: 'cover', x: S.pot.x, y: S.pot.y + 1.5, rad: 0, ours: false, hp: 1e9, inv: 1e9, keep: 1, last: 1, noShade: 1, born: R.t,
+      draw(g, X, Y, q, now) {
+        const s = S;
+        if (!s) return;
+        const u = R.t - q.born,
+          j = u < 0.4 ? Math.sin(u * 50) * (0.4 - u) * 5 : 0,
+          boil = s.lid && s.lid.t < 1.6 ? Math.abs(Math.sin(now * 23)) * 1.3 : Math.max(0, Math.sin(now * 9) - 0.7) * 2.4,
+          y = Y - 20.5 - boil;
+        if (k === 'gate') return gateDown(g, X, y - 1.5, 0, j * 0.02);
+        lidDown(g, X, y, j * 0.06 + (boil ? Math.sin(now * 31) * 0.025 : 0));
+        if (k === 'two') lidDown(g, X + 1.5, y - 6.4 - boil * 0.6, 0.1 - j * 0.05);
+      },
+      step(q, dt) {
+        if (dt > 0 && often(9, dt)) part(q.x + rnd.r(-14, 14), q.y, 19, { k: 2, vx: rnd.r(-22, 22), vz: rnd.r(14, 36), c: '#eef2f4', l: 0.8, s: rnd.r(2, 4) });
+      },
+    });
+  /** On it goes. There is nothing in front of her now but the ladle. */
+  function lidOn(e) {
+    const s = S,
+      k = e.ph === 2 ? 'gate' : e.ph ? 'two' : 'one';
+    for (const q of things('skim').concat(things('astray'))) q.gone = true;
+    s.out = 0;
+    s.fetch = null;
+    s.lid = { k, t: [6.4, 6.6, 7.4][e.ph], q: cover(k) };
+    s.want = 0;
+    arms_(e);
+    Snd.play('clang');
+    Snd.play('gong');
+    s.prop.jolt = R.t + 0.4;
+    burst(s.pot.x, s.pot.y, 18, WARMTH, 14, 90, { g: 300 });
+    num(e.x, e.y, 58, 'No lid!', '#ffd76a', 1);
+    if (!s.told) {
+      s.told = 1;
+      toast('It is on the pot, and not on her arm. Hit her while it is!', 'big');
+    }
+  }
+  function lidOff(e) {
+    const s = S;
+    if (!s || !s.lid) return;
+    s.lid.q.gone = true;
+    s.lid = null;
+    arms_(e);
+    s.face = angTo(e, R.p);
+    Snd.play('clang');
+    Snd.play('steam');
+    s.prop.jolt = R.t + 0.25;
+    for (let i = 0; i < 12; i++) part(s.pot.x + rnd.r(-10, 10), s.pot.y, 20, { k: 2, vx: rnd.r(-26, 26), vz: rnd.r(30, 80), c: '#f4f7f8', l: rnd.r(0.6, 1.3), s: rnd.r(3, 7) });
+  }
+
+  /** What this lot do instead of clapping: a spoon on the edge of a bowl. */
+  function spoons(s, sec, line_) {
+    s.cheer = R.t + sec;
+    for (let i = 0; i < 5; i++) later(i * 0.11 + rnd.r(0, 0.05), () => S === s && Snd.tone(rnd.r(1500, 2300), rnd.r(1400, 2100), 0.12, 'triangle', 0.07));
+    const L = s.folk.filter(q => q.i !== 4 && !q.still);
+    if (line_ && L.length && !R.cine) say(rnd.pick(L), line_, 2);
+  }
+
+  /* ---------- the lid is not a door. It is an argument ---------- */
+  /** What comes of a blow at her. Nothing, if it comes from the front and there is something there. */
+  function ward(a, v, m, dir, shot) {
+    const s = S,
+      h = holds(v);
+    if (!s || !h || a.kind !== 'player' || /^(stagger|hurt|broken|down|knock|leaping)$/.test(v.st)) return;
+    // striking and covering up are two things, and nobody does both at the same time
+    if (v.st === 'atk' && (v.fired || v.t > v.wd - 0.1) && !v.mv.safe) return;
+    if (Math.abs(angDiff(s.face, dir + Math.PI)) > (h === 'gate' ? 1.25 : h === 'two' ? 1.2 : 1.05)) return;
+    const big = !!m.big || m.chd > 0 || m.d >= 1,
+      d = powOf(a, m) * (h === 'gate' ? 0.05 : 0.16);
+    v.hp = Math.max(1, v.hp - d);
+    v.blk = 0.2;
+    v.hotT = v.lastHit = R.t;
+    v.jolt = big ? 0.14 : 0.06;
+    v.vx += Math.cos(dir) * (big ? 90 : 26);
+    v.vy += Math.sin(dir) * (big ? 70 : 20);
+    if (!shot && !big) {
+      a.vx -= Math.cos(dir) * 80;
+      a.vy -= Math.sin(dir) * 62;
+    }
+    Snd.play(big ? 'clang' : 'block');
+    VFX.block(v, dir, big);
+    kick(dir, big ? 4 : 1.6);
+    hitstop(big ? 0.06 : 0.03);
+    tally(v, 34, d, '#c3cad6', 'wardQ');
+    if (h === 'gate') chalk(v, big ? 1 : 0.34);
+    else addPoise(v, (m.po || 0.8) * 3 * m.d, a);
+    // whoever keeps knocking gets an answer
+    v.blkN = (v.blkN || 0) + (m.d < 0.6 ? 0.5 : 1);
+    if (v.blkN >= 3.4 && v.st === 'idle' && R.t > (s.ansT || 0)) {
+      v.blkN = 0;
+      s.ansT = R.t + 2.2;
+      v.riposte = 1;
+    }
+    return shot ? 'drop' : false;
+  }
+  /** Nine days, and one scratch for each. */
+  function chalk(e, n) {
+    const s = S,
+      was = Math.floor(s.tal + 1e-6);
+    if (!s || s.ajar) return;
+    s.tal = Math.min(NINE, s.tal + n);
+    const now = Math.floor(s.tal + 1e-6);
+    if (now === was) return;
+    arms_(e);
+    Snd.play('scrape');
+    num(e.x, e.y, 60, now + '', '#fbf6e6', now > 6 ? 1 : 0);
+    if (now < NINE) return;
+    // it has said No to every soul on this island, and somebody has gone on asking
+    s.ajar = 1;
+    arms_(e);
+    Snd.play('door');
+    Snd.play('big');
+    burst(e.x + Math.cos(s.face) * 12, e.y + Math.sin(s.face) * 10, 24, ['#8d8698', '#e9b44a', '#fff'], 18, 170);
+    num(e.x, e.y, 66, 'Open!', '#ffd76a', 1);
+    spoons(s, 2.6, 'NINE!');
+    slowmo(0.35, 0.35);
+    shake(7);
+    setStagger(e, 3.7);
+    later(3.8, () => {
+      if (S !== s) return;
+      s.tal = s.ajar = 0;
+      arms_(e);
+    });
+  }
+
+  /* ---------- one spoonful ---------- */
+  const REACH = 36;
+  /** Is there anybody at the pot who should not be? The button turns into a bowl. */
+  function atPot(s, p, dt, mvv) {
+    const e = s.e,
+      ok = !s.lid && !s.want && !R.cine && !e.felled && !e.peace && p.z <= 0;
+    if (s.sip) {
+      s.sip += dt;
+      const gone = !ok || (p.st !== 'idle' && !s.had) || (mvv.m > 0.35 && s.sip > 0.12) || In.peek('dodge', 120) || In.peek('guard', 120) || In.peek('jump', 120);
+      if (gone || s.sip > 0.74) {
+        if (gone && !s.had) num(p.x, p.y, 40, 'Spilt it', '#d9c9a8');
+        s.sip = 0;
+        if (p.pose === 'mjSip') p.pose = null;
+        p.look = G.look;
+        s.can = 0;
+        return false;
+      }
+      p.vx = p.vy = 0;
+      p.hotT = R.t;
+      if (s.sip > 0.15 && !s.dipped) {
+        s.dipped = 1;
+        Snd.play('slosh');
+        burst(s.pot.x, s.pot.y, 20, WARMTH, 5, 40, { g: 260 });
+      }
+      if (s.sip >= 0.48 && !s.had) taste(s, p);
+      return true;
+    }
+    // next to her it is an ordinary button, unless she is in no state to mind
+    s.can = ok && p.st === 'idle' && toPot(p) < REACH && (dist(e, p) > 40 || /^(stagger|hurt)$/.test(e.st));
+    if (s.can && (In.hit('light', 260) || In.hit('use', 260))) {
+      s.sip = 0.001;
+      s.had = s.dipped = 0;
+      s.reach = R.t + 0.1;
+      p.run = 0;
+      p.mv = null;
+      p.f = s.pot.x > p.x ? 1 : -1;
+      p.th = Math.atan2((s.pot.y - p.y) * 1.35, s.pot.x - p.x);
+      p.look = Object.assign({}, G.look, { wpn: SOUP.LADLE });
+      act(p, 'mjSip');
+      return true;
+    }
+    return false;
+  }
+  function taste(s, p) {
+    const e = s.e;
+    s.had = 1;
+    s.sips = (s.sips || 0) + 1;
+    heal(p, p.max * 0.13);
+    p.stam = 100;
+    p.tired = 0;
+    gainBreath(22);
+    useXp(COOKS, 3);
+    for (let i = 0; i < 6; i++) part(p.x + rnd.r(-4, 4), p.y, 30, { k: 2, vz: rnd.r(14, 30), vx: rnd.r(-10, 10), c: '#eef2f4', l: 0.8, s: rnd.r(2, 4) });
+    ringFx(p.x, p.y, 30, '#ffd76a');
+    Snd.play('level');
+    num(p.x, p.y, 48, ['One spoonful!', 'Another!', 'And another!', 'That is four!', 'Five!'][Math.min(4, s.sips - 1)], '#ffd76a', 1);
+    // it is not a blow. It is a good deal worse
+    e.hp = Math.max(1, e.hp - e.max * 0.055);
+    s.want = 1;
+    e.barkT = 0;
+    say(e, pick(['That is not READY!', 'It wants another HOUR!', 'WHO is eating?', 'Put that DOWN!', 'My SOUP!']), 1.8);
+    spoons(s, 2, pick(['They got ONE!', 'What is it LIKE?', 'Is it lentil?', 'A whole SPOONFUL!']));
+    const q = s.folk.find(w => w.i === 3);
+    if (q && s.sips > 1) later(0.8, () => S === s && say(q, s.sips + '. I am counting.', 1.8));
+  }
+
+  /* ---------- a ladleful ---------- */
+  const TOKEN = (g, x, y, r, a, E, n, h) => {
+    const w = 0.35 + Math.abs(Math.cos((h ? h.t : 0) * 22)) * 0.65;
+    for (const [c, k] of [['#3a2408', 1.35], ['#e9b44a', 1], ['#ffe9a8', 0.5]]) {
+      g.fillStyle = c;
+      g.beginPath();
+      g.ellipse(x, y, r * k * w, r * k, a, 0, TAU);
+      g.fill();
+    }
+  };
+  VFX.BITS.token = TOKEN;
+  /** Soup on its way to somebody. It comes down where they were standing, and afterwards nobody wants to stand there. */
+  function lob(e, x, y, sec) {
+    const a = e.aim,
+      x0 = e.x + Math.cos(a) * 9,
+      y0 = e.y + Math.sin(a) * 7,
+      r = 18,
+      hi = 46 + hypot(x - x0, y - y0) * 0.24,
+      // a splash is never round
+      edge = Array.from({ length: 9 }, () => rnd.r(0.72, 1.12)),
+      at = t => {
+        const u = clamp(t / sec, 0, 1);
+        return [lerp(x0, x, u), lerp(y0, y, u), lerp(34, 2, u) + Math.sin(u * Math.PI) * hi];
+      },
+      blot = (g, X, Y, k, c) => {
+        g.fillStyle = c;
+        g.beginPath();
+        for (let i = 0; i <= 9; i++) {
+          const q = edge[i % 9] * r * k,
+            w = (i / 9) * TAU,
+            w1 = ((i - 0.5) / 9) * TAU,
+            q1 = r * k * 0.93;
+          if (i) g.quadraticCurveTo(X + Math.cos(w1) * q1 * 1.08, Y + Math.sin(w1) * q1 * 0.84, X + Math.cos(w) * q, Y + Math.sin(w) * q * 0.78);
+          else g.moveTo(X + q, Y);
+        }
+        g.fill();
+      };
+    R.haz.push({
+      k: 'fn', own: e, el: EL['~kiln'], x, y, z: 0, t: 0, dur: sec + 2.5, rad: r, delay: sec, soup: 1,
+      fn(h, dt) {
+        if (dt <= 0) return;
+        const p = R.p;
+        if (h.t < sec) {
+          const [bx, by, bz] = at(h.t);
+          if (often(46, dt)) part(bx + rnd.r(-2, 2), by, bz + rnd.r(-2, 2), { vx: rnd.r(-12, 12), vz: rnd.r(-20, 10), g: 260, c: rnd.pick(WARMTH), l: 0.4, s: rnd.r(1, 2.2) });
+          return;
+        }
+        if (!h.done) {
+          h.done = 1;
+          Snd.play('slosh');
+          burst(x, y, 4, WARMTH, 16, 120, { g: 330 });
+          for (let i = 0; i < 4; i++) part(x + rnd.r(-8, 8), y, 5, { k: 2, vz: rnd.r(20, 44), vx: rnd.r(-12, 12), c: '#f4ece0', l: rnd.r(0.7, 1.2), s: rnd.r(3, 5) });
+          if (hypot(p.x - x, (p.y - y) * 1.25) < r + p.rad * 0.7 && p.z < 16) strike(e, p, e.D.mv.hot, x, y);
+          h.tk = 0.2;
+          return;
+        }
+        if (often(2.4, dt)) part(x + rnd.r(-9, 9), y + rnd.r(-5, 5), 2, { k: 2, vz: rnd.r(16, 30), c: '#f4ece0', l: 1, s: rnd.r(2, 4) });
+        if ((h.tk -= dt) <= 0 && h.dur - h.t > 0.4 && p.z <= 0 && hypot(p.x - x, (p.y - y) * 1.25) < r * 0.9) {
+          h.tk = 0.42;
+          strike(e, p, WADING, x, y);
+          burst(p.x, p.y, 2, WARMTH, 4, 50, { g: 260 });
+        }
+      },
+      under(g, X, Y, h) {
+        if (h.t < sec) {
+          const u = h.t / sec;
+          g.save();
+          g.translate(X, Y);
+          g.scale(1, 0.8);
+          for (const [q, f] of [[r + 2, 0.16], [(r + 2) * u, 0.34]]) {
+            g.fillStyle = `rgba(255,72,48,${f})`;
+            g.beginPath();
+            g.arc(0, 0, q, 0, TAU);
+            g.fill();
+          }
+          g.strokeStyle = 'rgba(255,96,62,.9)';
+          g.lineWidth = 1.2;
+          g.beginPath();
+          g.arc(0, 0, r + 2, 0, TAU);
+          g.stroke();
+          g.restore();
+          return;
+        }
+        const k = Math.min(1, 0.4 + (h.t - sec) * 6);
+        g.globalAlpha = clamp((h.dur - h.t) * 2.4, 0, 1);
+        blot(g, X, Y + 1.2, k * 1.06, '#4a2414');
+        blot(g, X, Y, k, '#b5602a');
+        blot(g, X - 0.6, Y - 0.8, k * 0.8, '#d98a3a');
+        for (let i = 0; i < 5; i++) {
+          // a carrot, most of an onion, and lentils
+          const w = i * 2.4 + x,
+            q = r * k * (0.25 + (i % 3) * 0.18);
+          g.fillStyle = ['#f0c070', '#ff7b2e', '#8a4a24', '#f6e2b0', '#f0c070'][i];
+          g.fillRect(X + Math.cos(w) * q - 1, Y + Math.sin(w) * q * 0.75 - 1, i === 1 ? 3.4 : 2, 1.6);
+        }
+        g.globalAlpha = 1;
+      },
+      draw(g, X, Y, u, h) {
+        if (h.t >= sec) return;
+        for (const [d, k] of [[0.075, 0.5], [0.04, 0.72], [0, 1]]) {
+          const [bx, by, bz] = at(h.t - d),
+            qx = X + bx - x,
+            qy = Y + by - y - bz;
+          for (const [c, w, dy] of [['#4a2414', 5.4, 0.5], ['#c9742e', 4.2, 0], ['#f0b060', 1.9, -1.3]]) {
+            g.fillStyle = c;
+            g.beginPath();
+            g.ellipse(qx, qy + dy, w * k, w * k * 1.14, 0, 0, TAU);
+            g.fill();
+          }
+        }
+      },
+    });
+  }
+  /** What it does to somebody who goes on standing in it. */
+  const WADING = { k: 'zone', nm: 'Hot Soup', d: 0.13, kb: 0, el: '~kiln', po: 0.2, nopar: 1 };
+
+  /* ---------- skimmed, and gone astray ---------- */
+  /** A lid on its way out and back again, a hand above the ground. sd 1 from the right hand, -1 from the left. */
+  function skim(e, p, sd) {
+    const s = S,
+      a = s.face,
+      d = clamp(dist(e, p) + 34, 90, 190),
+      x0 = e.x + Math.cos(a) * 14 - Math.sin(a) * sd * 7,
+      y0 = e.y + Math.sin(a) * 11 + Math.cos(a) * sd * 6,
+      b = angTo(e, p),
+      X1 = e.x + Math.cos(b) * d,
+      Y1 = e.y + Math.sin(b) * d * 0.9,
+      cx = (x0 + X1) / 2 - Math.sin(b) * sd * d * 0.42,
+      cy = (y0 + Y1) / 2 + Math.cos(b) * sd * d * 0.36,
+      bit = sd > 0 ? 1 : 2,
+      w = TWO[0];
+    s.out |= bit;
+    arms_(e);
+    Snd.play('whirl');
+    mkThing({
+      what: 'skim', x: x0, y: y0, z: 3, rad: 12, ours: true, hp: 1e9, keep: 1, last: 1, noShade: 1, mat: 'blunt', u: 0, a: 0, bit,
+      draw(g, X, Y, q) {
+        g.fillStyle = 'rgba(16,12,34,.34)';
+        g.beginPath();
+        g.ellipse(X, Y + 3, 11, 4.6, 0, 0, TAU);
+        g.fill();
+        VFX.crescent(g, X, Y - 1, 16, 0.5, q.a - 2.2, q.a, 5, '#cfd6e2', 0.6);
+        plateFlat(g, X, Y - 1, q.a, 11, w);
+      },
+      step(q, dt) {
+        if (dt <= 0) return;
+        if (S !== s || e.felled) return void (q.gone = true);
+        q.a += dt * 20 * sd;
+        if (q.u < 1) {
+          q.u = Math.min(1, q.u + (dt * 250) / (d * 1.12));
+          const u = q.u,
+            v = 1 - u;
+          q.x = v * v * x0 + 2 * u * v * cx + u * u * X1;
+          q.y = v * v * y0 + 2 * u * v * cy + u * u * Y1;
+        } else {
+          const dx = e.x - q.x,
+            dy = e.y - q.y,
+            D = hypot(dx, dy) || 1,
+            v = Math.min(330, 90 + (q.bk = (q.bk || 0) + dt) * 420) * dt;
+          if (D < 15 + v) {
+            q.gone = true;
+            s.out &= ~bit;
+            arms_(e);
+            Snd.play('thunk');
+            return;
+          }
+          q.x += (dx / D) * v;
+          q.y += (dy / D) * v;
+        }
+        if (often(34, dt)) part(q.x, q.y, 1, { k: 1, vx: rnd.r(-60, 60), vy: rnd.r(-40, 40), vz: rnd.r(10, 40), c: '#ffe9a8', l: 0.2, s: 1, gl: 1 });
+        const P = R.p;
+        if (hypot(q.x - P.x, (q.y - P.y) * 1.3) < 15 && P.z < 9 && R.t > (q.hitP || 0)) {
+          q.hitP = R.t + 0.5;
+          const g0 = P.st === 'guard' || P.st === 'parry',
+            r = strike(e, P, e.D.mv.edge, q.x, q.y, true);
+          // off your own lid, or out of your hands: either way it is not going back to hers
+          if (r === 'drop' || r === 'reflect' || (g0 && !r)) astray(q, angTo(P, q));
+        }
+      },
+      hit: (q, by, m, dir) => astray(q, dir),
+    });
+  }
+  /** Knocked out of the way it was going, it rolls off on its edge and falls over somewhere, and she has to go and get it. */
+  function astray(q, dir) {
+    const s = S;
+    if (q.gone || !s) return;
+    q.gone = true;
+    const e = s.e,
+      out = angTo(s.pot, q),
+      a = dir + clamp(angDiff(dir, out), -0.9, 0.9);
+    Snd.play('gong');
+    hitstop(0.06);
+    burst(q.x, q.y, 6, ['#fff', '#ffe9a8', '#cfd6e2'], 10, 130, { gl: 1 });
+    num(q.x, q.y, 40, 'Out of her hands!', '#ffd76a', 1);
+    gainBreath(10);
+    spoons(s, 1.4);
+    e.barkT = 0;
+    say(e, pick(['My LID!', 'Come BACK here!', 'Not the good one!']), 1.6);
+    const t = mkThing({
+      what: 'astray', x: q.x, y: q.y, rad: 0, ours: false, hp: 1e9, inv: 1e9, keep: 1, last: 1, shade: 5, vx: Math.cos(a) * 250, vy: Math.sin(a) * 200, bit: q.bit, roll: 0, t0: R.t, mode: 'walk',
+      draw(g, X, Y, o) {
+        const v = hypot(o.vx, o.vy),
+          up = clamp(v / 90, 0, 1);
+        if (up < 0.16) return plateFlat(g, X, Y - 1, o.roll, 10, TWO[0]);
+        // on its edge, leaning over further and further
+        g.save();
+        g.translate(X, Y - 9 * up - 1);
+        g.rotate((1 - up) * 1.1 * Math.sign(o.vx || 1));
+        g.scale(0.42 + (1 - up) * 0.5, 1);
+        for (const [c, r] of [['#14121b', 11], ['#c3cad6', 10], ['#8f97a8', 8.4], ['#6a7286', 3.4]]) VFX.dot(g, 0, 0, r, c);
+        g.fillStyle = '#e6ebf3';
+        g.fillRect(Math.cos(o.roll) * 6 - 1, Math.sin(o.roll) * 6 - 1, 2, 2);
+        g.restore();
+      },
+      step(o, dt) {
+        if (dt <= 0) return;
+        if (S !== s) return void (o.gone = true);
+        if (moveIn(R.z, o, o.vx * dt, o.vy * dt, 'walk')) {
+          o.vx *= -0.5;
+          o.vy *= -0.5;
+        }
+        const f = Math.exp(-1.7 * dt);
+        o.roll += hypot(o.vx, o.vy) * dt * 0.1;
+        o.vx *= f;
+        o.vy *= f;
+        if (hypot(o.vx, o.vy) < 14 && !o.down) {
+          o.down = 1;
+          o.vx = o.vy = 0;
+          Snd.play('clang');
+          VFX.dust(o.x, o.y, 4, 40);
+        }
+      },
+    });
+    s.fetch = t;
+  }
+
+  /* ---------- where she stands ---------- */
+  WAY.pot = (e, t, d, dt, P, sp) => {
+    const s = S;
+    if (!s) return;
+    const o = s.pot;
+    let x, y, v;
+    if (s.fetch) {
+      // after it, and she is not looking at anybody
+      [x, y, v] = [s.fetch.x, s.fetch.y, sp * 1.75];
+    } else if (s.lid && s.lid.t <= 0) {
+      const a = angTo(o, e);
+      [x, y, v] = [o.x + Math.cos(a) * 22, o.y + Math.sin(a) * 17, sp * 1.6];
+    } else if (s.lid) {
+      // with a ladle and nothing else one keeps moving
+      if ((e.turnT = (e.turnT || 0) - dt) <= 0) {
+        e.turnT = rnd.r(0.8, 1.7);
+        e.turn = rnd() < 0.5 ? 1 : -1;
+      }
+      const a = angTo(t, e) + e.turn * 0.7;
+      [x, y, v] = [t.x + Math.cos(a) * 60, t.y + Math.sin(a) * 50, sp * (d < 46 || d > 92 ? 1.15 : 0.6)];
+      if (hypot(x - s.x, (y - s.y) * 1.2) > 120) (x = lerp(x, s.x, 0.4)), (y = lerp(y, s.y, 0.4));
+    } else {
+      // between you and it, on the outer side of the chalk: it takes room to swing a lid
+      const far = dist(o, t),
+        inside = far < 54;
+      let a = Math.atan2(t.y - o.y, t.x - o.x),
+        r = clamp(far * 0.55, 45, P.post || 60);
+      if (inside) {
+        // too late for that. Beside you, then, from where a shove takes you out of it again
+        a += (angDiff(a, angTo(o, e)) >= 0 ? 1 : -1) * 1.05;
+        r = 40;
+      }
+      [x, y] = [o.x + Math.cos(a) * r, o.y + Math.sin(a) * r * 0.85];
+      const off = hypot(x - e.x, y - e.y);
+      v = sp * (off > 60 ? 2.1 : off > 24 ? 1.5 : 0.95);
+    }
+    const q = hypot(x - e.x, y - e.y);
+    if (q > 3.5) {
+      e.act = null;
+      if (q > 46 && !lineFree(R.z, e.x, e.y, x, y, 'walk')) goTo(e, x, y, v, dt);
+      else tread(e, Math.atan2((y - e.y) / 0.85, x - e.x), Math.min(v, (q / dt) * 0.9), dt);
+    }
+  };
+  /** Once a step, whatever she is doing. */
+  function mindThePot(e, t, d, dt) {
+    const s = S,
+      p = R.p;
+    if (!s || !s.pot) return;
+    const h = holds(e);
+    if (e.st === 'atk' || e.st === 'charging') {
+      s.face = e.aim;
+      e.th = undefined;
+    } else if (h && e.st === 'idle' && !e.pose) {
+      // what you see is what is covered: she turns quickly, and not at once
+      s.face += clamp(angDiff(s.face, angTo(e, p)), -s.turn[e.ph] * dt, s.turn[e.ph] * dt);
+      e.th = Math.atan2(Math.sin(s.face) * 1.35, Math.cos(s.face));
+    } else {
+      e.th = undefined;
+      s.face = angTo(e, p);
+    }
+    if (!h) {
+      const g = s.fetch || (s.lid && s.lid.t <= 0 && s.pot);
+      if (g && e.st === 'idle') e.th = Math.atan2((g.y - e.y) * 1.35, g.x - e.x);
+    }
+    if (s.lid) s.lid.t -= dt;
+    // down it comes, next to the pot, and in the same movement on it
+    if (s.want && !s.lid && e.mv === e.D.mv.lidon && e.st === 'atk' && e.fired) lidOn(e);
+    if (e.st !== 'idle' && e.st !== 'atk') return;
+    // somebody has had some: the lid goes on, and nothing else matters
+    if (s.want && !s.lid) {
+      if (e.st === 'atk' && (e.fired || e.mv === e.D.mv.lidon)) return;
+      e.actT = 0;
+      e.act = null;
+      const a = angTo(s.pot, p),
+        q = { x: s.pot.x + Math.cos(a) * 21, y: s.pot.y + Math.sin(a) * 17, rad: 8 };
+      return bossString(e, ['lidon'], q);
+    }
+    if (e.st !== 'idle') return;
+    // a hand in the pot
+    if (s.sip && !s.had && R.t > s.reach && !s.lid && !e.actT && !s.fetch) {
+      s.reach = R.t + 1.6;
+      return bossString(e, ['off'], p);
+    }
+    if (s.fetch) {
+      e.think = Math.max(e.think, 0.2);
+      e.ansT = e.dodgeT = R.t + 0.2;
+      e.actT = 0;
+      if (hypot(s.fetch.x - e.x, s.fetch.y - e.y) < 15 && s.fetch.down) return bossString(e, ['pick'], s.fetch);
+    } else if (s.lid && s.lid.t <= 0) {
+      e.think = Math.max(e.think, 0.2);
+      e.ansT = R.t + 0.2;
+      e.actT = 0;
+      if (toPot(e) < 30) return bossString(e, ['lidoff'], s.pot);
+    }
+  }
+
+  /* ---------- a song for a strike, on whatever there is in a kitchen ---------- */
+  const MARCH = '62 . 62 64 65 . 64 62|60 . 60 62 64 . 60 .|62 . 62 64 65 . 67 69|67 65 64 . 62 . . .|69 . 69 71 72 . 71 69|67 . 67 69 71 . 67 .|69 . 69 67 65 . 64 62|64 . 60 . 62 . . .|74 . . 72 69 . . .|72 . . 71 67 . . .|69 . 72 . 74 . 72 69|71 69 67 . 69 . . .|69 . 69 71 72 . 74 76|74 . 72 71 69 . 67 .|65 . 67 69 67 . 64 60|62 . 62 . 62 . . .'.split('|').map(q => q.split(' ').map(Number)),
+    KEYS3 = { Dm: [38, 57, 62, 65], C: [36, 55, 60, 64], Am: [45, 57, 60, 64], G: [43, 55, 59, 62], F: [41, 57, 60, 65] },
+    MARCH_H = 'Dm C Dm C Am G Dm C Dm C F G Am G F Dm'.split(' ').map(k => KEYS3[k]),
+    BEAT3 = 0.238; // half a beat: eight of them to a bar
+  /** The n-th half beat of bar `bar`: boots, pots, two lids, and people who only know the one song. */
+  function marchNote(bar, n, b, w) {
+    const B = Snd.mg,
+      i = ((bar % 16) + 16) % 16,
+      h = MARCH_H[i],
+      L = MARCH[i];
+    if (n === 0 || n === 4) {
+      // everybody's left foot
+      Snd.tone(112, 46, 0.16, 'sine', 0.5, 0, B);
+      Snd.noise(0.07, 240, 0.34, 0.8, 'lowpass', 120, 0, B);
+      Snd.tone(hz(n ? h[0] + (h[0] > 40 ? -5 : 7) : h[0]), hz(h[0]), b * 1.6, 'triangle', 0.42, 0, B);
+    } else if (n === 2 || n === 6) for (const q of [h[1], h[2], h[3]]) Snd.tone(hz(q), hz(q), b * 0.8, 'triangle', 0.1, 0, B);
+    // the pots, small, middling and enormous
+    const pot = [0, 3, 0, 2, 0, 3, 2, 1][n];
+    if (pot) Snd.tone([0, 392, 620, 930][pot], [0, 384, 606, 905][pot], 0.12, 'triangle', 0.17 * (0.6 + w * 0.5), 0, B), Snd.noise(0.018, 3400, 0.16, 0.9, 'bandpass', 2500, 0, B);
+    if (w > 0.6 && n === 4) Snd.noise(0.3, 5200, 0.17, 0.6, 'highpass', 3800, 0, B), Snd.tone(1180, 1150, 0.3, 'square', 0.025, 0, B);
+    const m = L[n];
+    if (!m) return;
+    let d = 1;
+    while (n + d < 8 && !L[n + d]) d++;
+    d = Math.min(d, 3);
+    // one of them has a voice, and the rest have throats
+    Snd.bow(hz(m), b * d * 0.94, 0.15, 0, B, 'sawtooth', 1700);
+    if (bar >= 8 || w > 0.7) Snd.bow(hz(m - 12), b * d * 0.94, 0.15, 0, B, 'triangle');
+    if (w > 0.8) Snd.bow(hz(m + (h.some(q => (q - m + 3) % 12 === 0) ? -3 : -5)), b * d * 0.94, 0.07, 0, B, 'sawtooth', 1500);
+  }
+  function march(q, dt) {
+    const s = S;
+    if (!s || !s.play || dt <= 0 || (R.cine && !s.loud)) return;
+    const b = BEAT3 / [1, 1.06, 1.12][s.e.ph],
+      n0 = Math.floor(s.mt / BEAT3 || 0);
+    s.mt = (s.mt || 0) + (dt * BEAT3) / b;
+    const n = Math.floor(s.mt / BEAT3);
+    if (n !== n0 || s.mt <= dt) marchNote(n >> 3, n & 7, b, s.loud || [0.5, 0.75, 0.95][s.e.ph]);
+  }
+
+  /* ---------- whoever has had their supper ---------- */
+  const onions = () =>
+    th('onionbox', 26, 24, 4, g => {
+      crate(g, 0, 0, 34, 17, 0xa8743f, 8);
+      for (const [x, y] of [[-10, -20], [-1, -21], [8, -20], [-5, -25], [4, -26]]) {
+        oval(g, 0x6a3a18, x, y, 5.6, 5);
+        oval(g, 0xd9964a, x - 0.4, y - 0.6, 4.8, 4.2);
+        F(g, 0xf6d8a0, x - 3, y - 3, 2, 2);
+        F(g, 0x8a9a5a, x - 0.5, y - 7, 1.4, 3);
+      }
+    });
+  /** The pot and the bowls, in front of the gate of the Great Furnace, where they stood the first night. By day they are at the other end of the square. */
+  function atTheGate(s, X, Y) {
+    const z = R.z;
+    s.props = ['soup', 'bowls'].map((k, i) => {
+      const q = z.props.find(p => p.k === k && p.gate) || SCHOOL.put(z, s.isl, k, X + i * 42, Y + i * 7, { gate: 1 });
+      q.gone = false;
+      return q;
+    });
+    s.props[0].fill = 1;
+    z.sol.clear();
+    z.nav = null;
+    return s.props[0];
+  }
+  function kitchenCrowd(s) {
+    const X = s.x,
+      Y = s.y - 70,
+      e = s.e;
+    Object.assign(s, { pot: { x: X, y: Y, rad: 14 }, prop: atTheGate(s, X, Y), tal: 0, out: 0, turn: [4.4, 4, 2.7], face: Math.PI / 2, reach: 0 });
+    const w = (i, x, y, look, o) => guest(X + x, Y + y, Object.assign({ i, n: '', look, holdW: 1, act: 'soSup', act0: 'soSup', f: x < 0 ? 1 : -1, lazy: 0.05, go: supperStep }, o));
+    s.folk = [
+      w(0, -82, 15, withBowl(striker(0)), { n: 'Hinge' }),
+      w(1, 58, 1, striker(1), { n: 'Damper', act: 'arms', act0: 'arms' }),
+      w(2, -62, 9, withBowl(striker(2)), { n: 'Fender' }),
+      w(3, -102, 12, withBowl(striker(3)), { n: 'Poke' }),
+      w(4, 83, -4, Object.assign({}, HATLESS, { wpn: null }), { n: HARL.n, act: 'sew', act0: 'sew', th: 2.2 }),
+      w(5, 101, 5, withBowl(MATES[0].look), { n: 'Dunt', f: -1 }),
+      w(6, 115, -5, withBowl(MATES[1].look), { n: 'Moss', f: -1 }),
+    ];
+    guest(X + 73, Y + 2, { at: 0, draw: (g, x, y) => putPic(g, onions(), x, y) });
+    // how far a spoon reaches: somebody has drawn it on the ground, with chalk, on the second day
+    guest(X, Y - 0.5, { at: 0, noShade: 1, flat: 1, draw: spoonLine });
+    s.band = guest(s.x, s.y, { noShade: 1, draw() {}, at: 0, go: march });
+    e.hx = s.x;
+    e.hy = s.y;
+  }
+  function spoonLine(g, x, y, q, now) {
+    const s = S;
+    if (!s || !R.set) return;
+    const go = s.can || s.sip,
+      free = !s.lid && !s.want,
+      a = clamp(R.set.t * 2, 0, 1);
+    for (const [w, c, d] of [[2.6, '#3a2a24', 0.7], [1.3, go ? '#ffd76a' : free ? '#fbf3dc' : '#a89c8c', 0]]) {
+      g.globalAlpha = a * (d ? 0.35 : go ? 0.9 : free ? 0.62 : 0.3);
+      g.strokeStyle = c;
+      g.lineWidth = w;
+      g.setLineDash([7, 4]);
+      g.lineDashOffset = go ? -now * 16 : 0;
+      g.beginPath();
+      g.ellipse(x, y + d, REACH, REACH * 0.8, 0, 0, TAU);
+      g.stroke();
+    }
+    g.setLineDash([]);
+    g.lineDashOffset = 0;
+    g.globalAlpha = 1;
+  }
+  function supperStep(q, dt) {
+    const s = S;
+    if (!s || dt <= 0) return;
+    if (q.walk) {
+      const [x, y] = q.walk[0],
+        d = hypot(x - q.x, (y - q.y) * 1.15);
+      if (d < 2) {
+        q.walk.shift();
+        if (!q.walk.length) q.walk = null;
+        return;
+      }
+      const v = Math.min(d, (q.wsp || 80) * dt) / d;
+      q.pose = null;
+      q.act = null;
+      q.th = undefined;
+      q.f = x > q.x ? 1 : -1;
+      q.x += (x - q.x) * v;
+      q.y += (y - q.y) * v;
+      q.mvA = R.t;
+      q.mvS = q.wsp || 80;
+      return;
+    }
+    if (q.still) return;
+    q.pose = s.ears > R.t ? 'mjEars' : s.cheer > R.t ? 'cheer' : q.weep > R.t ? 'wipe' : null;
+    if (!q.pose) q.act = q.act0;
+    if (q.i !== 4) return;
+    // it is the onions
+    q.sayT = (q.sayT === undefined ? 7 : q.sayT) - dt;
+    if (q.sayT > 0 || R.cine) return;
+    q.sayT = rnd.r(11, 17);
+    q.weep = R.t + 2.6;
+    say(q, pick(['It is the ONIONS.', 'I am fine. It is the onions.', 'There are so MANY of them.', 'She said: small. This is small.']), 2.4);
+  }
+  /** Whatever was going on with the pot is over. */
+  function potDown(s = S) {
+    const p = R.p;
+    if (!s) return;
+    if (s.lid && s.lid.q) s.lid.q.gone = true;
+    for (const q of things('skim').concat(things('astray'))) q.gone = true;
+    Object.assign(s, { lid: null, want: 0, fetch: null, out: 0, tal: 0, ajar: 0, sip: 0, can: 0 });
+    if (p.pose === 'mjSip') p.pose = null;
+    if (!p.form) p.look = G.look;
+    p.th = undefined;
+  }
+  /** And the pot goes back to where it is by day. */
+  function potAway(s, lost_) {
+    potDown(s);
+    if (lost_ || !s.props) return;
+    for (const q of s.props) q.gone = true;
+    s.z.sol.clear();
+    s.z.nav = null;
+  }
+  /* =============================================== One Spoonful: what is said with a lid =============================================== */
+  /** Something done behind what she holds, and something done with a ladle. */
+  const BEHIND = k => e => holds(e) === k,
+    SHOVE = (nm, k, h, o) => X(nm, k, Object.assign({ ok: BEHIND(h), hk: 'blunt' }, o)),
+    SPOON = (nm, k, o) => X(nm, k, Object.assign({ ok: e => e.ph === 0 || !!(S && S.lid) }, o)),
+    ownPot = e => !!S && !S.lid && !S.want && toPot(e) < 74 && holds(e) !== 0,
+    COME = ['Next!', 'Mind your backs!', 'One at a TIME!'];
+
+  add(COOKS, {
+    who: 'marj',
+    lvl: 12,
+    prize: 'longno',
+    hour: 19.2,
+    clear: /^(dummy|gear|bench|kitchen|soup|bowls)$/,
+    q: { n: 'One Spoonful', d: 'Nobody has ever got past the soup. The one who stands in front of it has begun to wonder what it looks like from the other side.', t: 'Ask Marjoram Stock for a taste' },
+    ask: ['May I taste it?', 'Another spoonful, please?'],
+    where: t => ({ x: t.bx, y: t.by - 92 }), // the pot is moved up to the gate for it, and stands 70 north of here
+    from: [-6, 38],
+    foe: [2, -38],
+    leash: 260,
+    back: t => ({ x: t.bx - 40, y: t.by + 20 }),
+    say: {
+      soon: 'You can hold a door. That is most of it. There is one thing more, and you are not hungry enough for it yet. Come back when the lid has stopped feeling heavy.',
+      left: 'You have walked away from the soup. Nobody has ever done that before',
+      back: 'Not hungry after all? It happens. Not often.',
+      lost: ['You will want to sit down. There is bread.', 'And THAT is why it has a lid.', 'Pick them up, somebody. Mind the soup.'],
+      wake: 'You wake up with a bowl on your chest. It is bread and butter. There is a note: LATER',
+      after: ['It wants to be held. It has been a door all its life, and never once been taken anywhere.', 'It is much better with salt. I could STRANGLE them.', 'You may have a spoonful when it is ready. It is ready now. Sit.'],
+    },
+    news: ['SALT', 'The strike soup on Cinderquay has been without salt for nine days. Two hundred people knew, and not one of them liked to say, because of the lid. It has some now. The cook has asked this paper to print that she is not angry, in capitals, which we decline to do.'],
+    crowd: kitchenCrowd,
+    stop: potAway,
+    hold: atPot,
+    btn: s => (s.can || s.sip ? { light: ['bowl', 'Take a spoonful'] } : null),
+
+    boss: {
+      n: MARJ_,
+      t: 'Nobody gets past the soup',
+      vit: 1.45,
+      hits: 0.85,
+      po: 1.3,
+      el: 'steel',
+      spd: 84,
+      touch: 'Take a spoonful',
+      look: Object.assign({}, WOKEN, { wpn: LID }),
+      idle: 'idle',
+      intro: ['This is where it stood, the first night. Right in front of the gate. Whoever wanted to go in and work had to get past the soup.', 'Everybody thinks the last lesson is the lid. It is not the lid. It is WHY.', 'So. You are hungry. One spoonful. Nobody has ever had it before it was ready, and it is NOT ready.'],
+      again: ['Bowl or trouble?', 'Trouble. I thought so. You have the elbows for it.'],
+      win: 'Go on, then. One.',
+      ph: [
+        { hp: 1, spd: 1 },
+        { hp: 0.67, spd: 1.06, line: 'There are two pots. There were ALWAYS two pots.' },
+        { hp: 0.34, spd: 1.08, line: 'Harl. The shutter.' },
+      ],
+    },
+
+    duel: {
+      k: 'buckler',
+      score: 1,
+      hold: 1,
+      stance: { r: [-0.6, 0, -1.9], t: [9, 0, 16], y: 24, h: [-4, 0], R: [40, 16, 0.6], W: [-14, 22], L: [-34, 2, 0.86], O: [30, 5], a: [-3.5, 2.2, 0, 14], b: [3.3, -2.1, 0, 0] },
+      rel: { r: [0, 0, 0.3], t: [1, 0, 0], h: [0, 0], R: [58, -52, 0.88], W: [26, -30], L: [-58, -44, 0.84], O: [-60, -6], a: [0.6, 2.2, 0, 0], b: [-0.6, -2.2, 0, 0] },
+      ready: bucklerReady,
+      gait: COOK_GAIT,
+      guard: { r: [-1.2, 0, -3.2], t: [16, 0, 14], y: 24, h: [0, 0], R: [50, 34, 0.6], W: [-18, 14], L: [-30, 24, 0.86], O: [44, 5], a: [-3.8, 2.1, 0, 20], b: [3.2, -2, 0, 0] },
+      get runp() {
+        return S && S.e && holds(S.e) === 'gate'
+          ? { R: [22, -24, 0.7], L: [-22, -24, 0.7], W: [0, 82], O: [0, 4], ex: 1 }
+          : S && S.e && holds(S.e) === 'two'
+            ? { R: [20, 10, 0.86], W: [0, 4], L: [-20, 4, 0.86], O: [0, 4], ex: 1 }
+            : { R: [120, 10, 0.7], W: [140, 40], L: [-14, 8, 0.8], O: [4, 4], ex: 1 };
+      },
+      get stag() {
+        return S && S.e && holds(S.e) === 'gate' ? 'mnWoe' : 'mjWoe';
+      },
+      wait: 'soStirs',
+      greet: 'mjWag',
+      roar: 'soLid',
+      knee: 'mjSit',
+      gloat: 'mjHips',
+      cry: 'supper',
+      tip: 'Nothing gets through the lid. Get past her to the pot, and take a spoonful: then the lid has to go on that',
+      ward,
+      tick: mindThePot,
+      /** Turned aside: it leaves a mark on whatever she is holding, like any good knock. */
+      parried(e) {
+        if (holds(e) === 'gate') chalk(e, 1);
+      },
+      /** Down on what was the shutter of the pay window, which was never meant to be comfortable. */
+      fell(e) {
+        const s = S;
+        potDown();
+        dress(e, { wpn: BARE, sta: 'm_buckler4' });
+        e.th = undefined;
+        if (s) s.seat = guest(e.x, e.y - 0.4, { at: 0, noShade: 1, draw: (g, X, Y) => gateDown(g, X, Y - 1, NINE) });
+      },
+      mv: {
+        /* a lid, a ladle, and a great many people behind you */
+        next: SHOVE('Next!', 'arc', 'one', { an: 'fbk3', rg: 44, a: 120, w: 0.42, r: 0.42, d: 0.85, st: 170, kb: 210, on: e => bump(e, 20) }),
+        when: SPOON('Say When', 'arc', { an: 'bk1', rg: 48, a: 140, w: 0.42, r: 0.32, d: 0.8, st: 150, kb: 50, big: 0, dl: [0.25, 0.18] }),
+        again: SPOON('And Again', 'arc', { an: 'bk2', rg: 48, a: 150, w: 0.25, r: 0.36, d: 0.8, st: 150, kb: 70, big: 0 }),
+        help: SPOON('Second Helping', 'line', { an: 'bk4', rg: 74, wd: 22, w: 0.6, r: 0.75, d: 1.4, st: 260, kb: 200, dl: [0.3, 0.24] }),
+        back: SHOVE('Back of the Queue', 'charge', 'one', { an: 'bkr', w: 0.52, r: 0.75, dur: 0.4, sp: 410, d: 1.2, kb: 280, stop: 1 }),
+        hot: X('Hot Behind!', 'do', { ok: ownPot, an: 'mjDip', w: 0.56, r: 0.5, d: 0.75, kb: 40, big: 0, el: '~kiln', nopar: 1, tele: 0, fn: ladled3 }),
+        wag: X('Not Yet', 'do', { an: 'mjWag', w: 0.8, r: 0.4, d: 0, tele: 0, fn: () => {}, pre: e => rnd() < 0.6 && !(e.barkT > R.t) && ((e.barkT = R.t + 5), say(e, pick(['It is not READY.', 'I can see you looking at it.', 'It says SUPPER, not now.', 'There is a queue.']), 1.8)) }),
+        /* two lids */
+        this_: SHOVE('This One', 'arc', 'two', { an: 'fmjR', rg: 46, a: 130, w: 0.4, r: 0.3, d: 0.85, st: 170, kb: 110, big: 0, on: e => bump(e, 18) }),
+        that_: SHOVE('And This One', 'arc', 'two', { an: 'fmjL', rg: 46, a: 130, w: 0.27, r: 0.38, d: 0.85, st: 170, kb: 170, big: 0, on: e => bump(e, 18) }),
+        clap: SHOVE('You, and a Lid on Either Side of You', 'arc', 'two', { an: 'fmjC', rg: 48, a: 100, w: 0.58, r: 0.7, d: 1.5, st: 190, kb: 220, dl: [0.3, 0.22], on: e => gongRing(e, 40, undefined, 15) }),
+        gong: SHOVE('Dinner Gong', 'ring', 'two', { an: 'fmjB', n: 2, gap: 0.44, sp: 150, rg: 165, w: 0.72, r: 0.65, d: 0.95, kb: 140, rc: 130, on: e => (gongRing(e, 70, undefined, 36), S && (S.ears = R.t + 1.6)) }),
+        stack: SHOVE('Washing-up', 'circle', 'two', { an: 'fmjT', rg: 50, w: 0.54, r: 0.7, d: 0.6, st: 120, kb: 90, big: 0, mt: [3, 0.17], run: 120 }),
+        skR: SHOVE('Clearing the Table', 'do', 'two', { an: 'mjSkR', w: 0.5, r: 0.42, d: 0, tele: 0, rc: 260, fn: (e, m, t) => skim(e, R.p, 1) }),
+        skL: SHOVE('And the Other Half', 'do', 'two', { an: 'mjSkL', w: 0.4, r: 0.5, d: 0, tele: 0, rc: 260, ok: e => holds(e) && !(S.out & 2), fn: e => skim(e, R.p, -1) }),
+        edge: X('The Edge of It', 'proj', { d: 0.85, kb: 110, big: 0, el: 'steel', hk: 'blunt', tele: 0, ok: () => 0 }),
+        /* the pay window */
+        no: SHOVE('The Answer Is No', 'charge', 'gate', { an: 'fmnP', w: 0.6, r: 0.8, dur: 0.5, sp: 330, d: 1.25, kb: 340, safe: 1, stop: 1 }),
+        shut: SHOVE('Closed', 'arc', 'gate', { an: 'fmnP', rg: 50, a: 130, w: 0.52, r: 0.6, d: 1.2, st: 190, kb: 300, on: e => bump(e, 26, '#e9b44a') }),
+        hours: SHOVE('Office Hours', 'arc', 'gate', { an: 'fmnS', rg: 56, a: 220, w: 0.66, r: 0.62, d: 1.2, st: 130, kb: 210, dl: [0.3, 0.22] }),
+        tues: SHOVE('Come Back Tuesday', 'line', 'gate', { an: 'fmnK', rg: 86, wd: 18, w: 0.44, r: 0.55, d: 0.95, st: 60, kb: 120, hk: 'pierce', on: throughHatch }),
+        lunch: SHOVE('Closed for Lunch', 'line', 'gate', { an: 'fmnF', rg: 62, wd: 42, w: 0.95, r: 1.7, d: 1.9, st: 40, kb: 200, on: e => quake(e.x + Math.cos(e.aim) * 36, e.y + Math.sin(e.aim) * 29, 34, '#e9b44a', 9) }),
+        pay: SHOVE('Deductions', 'proj', 'gate', { an: 'fmnK', n: 5, spread: 58, sp: 205, rad: 5.5, life: 1.5, w: 0.62, r: 0.5, d: 0.75, kb: 50, big: 0, shp: 'token', el: 'steel', hk: 'blunt' }),
+        /* what has to be seen to at once */
+        off: X('Hands OFF!', 'charge', { ok: () => 0, an: 'fbkh', w: 0.3, r: 0.5, dur: 0.3, sp: 540, d: 0.85, kb: 320, stop: 1, hk: 'blunt', pre: e => (R.t > (e.barkT || 0) && ((e.barkT = R.t + 3), say(e, pick(['Hands OFF!', 'Ah-ah-AH!', 'I can SEE you!']), 1.2))) }),
+        lidon: X('On It Goes!', 'leap', { ok: () => 0, an: 'mjOn', rg: 900, rad: 40, w: 0.18, r: 0.55, hi: 66, ld: 0.5, d: 0.95, kb: 280, hk: 'blunt', hard: 1, nopar: 1 }),
+        lidoff: X('Let Me See It', 'do', { ok: () => 0, an: 'mjOff', w: 0.42, r: 0.3, d: 0, tele: 0, hard: 1, fn: e => lidOff(e) }),
+        pick: X('There You Are', 'do', { ok: () => 0, an: 'mjOff', w: 0.24, r: 0.24, d: 0, tele: 0, hard: 1, fn: gotIt }),
+      },
+      ans: [['next', 0.2], ['hop', 0.12]],
+      shot: [['side', 0.25]],
+      /** With whatever happens to be in her hands. */
+      get riposte() {
+        const h = S && S.e ? holds(S.e) : 'one';
+        return h === 'gate' ? ['shut'] : h === 'two' ? ['this_', 'that_'] : h ? ['next', 'when'] : ['when', 'again'];
+      },
+      bark: {
+        taunt: ['There is a QUEUE.', 'Bowl or trouble?', 'It will be ready when it is READY.'],
+        stag: ['My ELBOW!', 'Who taught you THAT? ...I did.', 'Nine DAYS I have held this!'],
+        hurt: ['Not the ladle arm!', 'Mind the POT!'],
+        gloat: ['Sit down. There is bread.'],
+      },
+      ph: [
+        {
+          set: 'kitchen', way: 'pot', post: 58, rest: [0.45, 1], far: ['hot'],
+          str: [
+            [['next'], 5, 0, 58],
+            [['when', 'again'], 5, 0, 66],
+            [['when', 'again', 'next'], 3, 0, 62, 4],
+            [['help'], 3, 0, 84, 4],
+            [['back'], 2, 66, 150, 6],
+            [['hot'], 5, 62, 400, 3.4],
+            [['wag'], 2, 96, 500],
+          ],
+        },
+        {
+          way: 'pot', post: 62, rest: [0.35, 0.85], far: ['hot'],
+          ans: [['this_+that_', 0.14], ['hop', 0.1], ['side', 0.1]],
+          str: [
+            [['this_', 'that_'], 5, 0, 62],
+            [['this_', 'that_', 'clap'], 4, 0, 62, 4],
+            [['clap'], 2, 0, 66, 4],
+            [['stack'], 3, 0, 74, 6],
+            [['gong'], 3, 0, 120, 6.5],
+            [['skR'], 4, 60, 300, 3],
+            [['skR', 'skL'], 4, 60, 300, 6],
+            [['when', 'again'], 5, 0, 66],
+            [['help'], 3, 0, 84, 4],
+            [['wag'], 1, 110, 500],
+          ],
+        },
+        {
+          way: 'pot', post: 56, rest: [0.3, 0.75], far: ['pay'],
+          ans: [['shut', 0.16], ['hours', 0.1]],
+          str: [
+            [['shut'], 4, 0, 60],
+            [['hours'], 4, 0, 66],
+            [['shut', 'hours'], 4, 0, 60, 4],
+            [['tues'], 4, 34, 100, 1.5],
+            [['tues', 'tues', 'shut'], 3, 30, 100, 6],
+            [['lunch'], 4, 0, 78, 7],
+            [['no'], 3, 60, 190, 5],
+            [['pay'], 4, 62, 400, 3],
+            [['when', 'again'], 5, 0, 66],
+            [['when', 'again', 'help'], 4, 0, 66, 4],
+            [['wag'], 1, 120, 500],
+          ],
+        },
+      ],
+    },
+
+    scene: { intro: potIntro, change: potChange },
+    end: potEnd,
+  });
+  /** Out of the pot behind her, over her head, and at you: one where you are, and two for where you might go. */
+  function ladled3(e, m, t) {
+    const q = t || R.p,
+      w = rnd() * TAU;
+    Snd.play('slosh');
+    for (let i = 0; i < 12; i++) part(e.x + Math.cos(e.aim) * 8, e.y + Math.sin(e.aim) * 6, 34, { vx: Math.cos(e.aim) * rnd.r(30, 110), vy: Math.sin(e.aim) * rnd.r(30, 90), vz: rnd.r(60, 150), g: 330, c: rnd.pick(WARMTH), l: 0.6, s: rnd.r(1.5, 3) });
+    const lead = [q.vx || 0, q.vy || 0].map(v => clamp(v, -90, 90) * 0.4);
+    for (let i = 0; i < 3; i++) {
+      const far = i ? rnd.r(32, 44) : 0,
+        a = w + i * 2.6;
+      lob(e, q.x + lead[0] + Math.cos(a) * far, q.y + lead[1] + Math.sin(a) * far * 0.8, 0.78 + i * 0.13);
+    }
+    if (rnd() < 0.5) say(e, pick(['Hot BEHIND!', 'Mind the carrots!', 'Coming THROUGH!']), 1.4);
+  }
+  /** A ladle, out of the hatch, about where your nose is. */
+  function throughHatch(e) {
+    const c = Math.cos(e.aim),
+      s = Math.sin(e.aim) * 0.82;
+    Snd.play('wood');
+    VFX.add({
+      k: 'do', x: e.x, y: e.y, z: 22, dur: 0.24,
+      draw(g, x, y, u) {
+        const q = Math.sin(Math.min(1, u * 1.3) * Math.PI) * 74 + 12;
+        for (const [w, col] of [[4.4, '#14121b'], [2.4, '#8a6238']]) {
+          g.strokeStyle = col;
+          g.lineWidth = w;
+          g.beginPath();
+          g.moveTo(x + c * 12, y + s * 12);
+          g.lineTo(x + c * q, y + s * q);
+          g.stroke();
+        }
+        VFX.dot(g, x + c * q, y + s * q, 6, '#14121b');
+        VFX.dot(g, x + c * q, y + s * q, 5, '#aab2c0');
+        VFX.dot(g, x + c * q - 1.4, y + s * q - 1.6, 2, '#eef2f8');
+      },
+    });
+    VFX.streaks(e.x + c * 60, e.y + s * 60, 20, e.aim, 6, 220, ['#fff', '#cfd6e2'], 0.4, 0.16);
+  }
+  /** Back in her hand. She looks it over, which takes a moment. */
+  function gotIt(e) {
+    const s = S;
+    if (!s || !s.fetch) return;
+    s.out &= ~s.fetch.bit;
+    s.fetch.gone = true;
+    s.fetch = null;
+    arms_(e);
+    s.face = angTo(e, R.p);
+    Snd.play('clang');
+  }
+  /* =============================================== One Spoonful: how it begins, changes and ends =============================================== */
+  SETS.kitchen = {
+    wx: 'clear',
+    light: [1.16, 1.08, 1],
+    enter() {
+      if (S && !S.play) {
+        S.play = 1;
+        S.mt = 0;
+      }
+    },
+    /** The fire is under the pot, and everything else on the square knows it. */
+    draw(g, X, Y, s, now) {
+      if (!S || !S.pot) return;
+      const x = S.pot.x - X,
+        y = S.pot.y - Y,
+        q = 1 + Math.sin(now * 7) * 0.02 + Math.sin(now * 17) * 0.015;
+      g.save();
+      g.translate(x, y - 2);
+      g.scale(1, 0.72);
+      const L = g.createRadialGradient(0, 0, 8, 0, 0, 118 * q);
+      L.addColorStop(0, 'rgba(255,176,86,.34)');
+      L.addColorStop(0.45, 'rgba(255,140,60,.13)');
+      L.addColorStop(1, 'rgba(255,120,50,0)');
+      g.globalAlpha = clamp(s.t * 1.2, 0, 1);
+      g.fillStyle = L;
+      g.beginPath();
+      g.arc(0, 0, 120, 0, TAU);
+      g.fill();
+      g.restore();
+    },
+  };
+  /** Turned toward somebody, from where one stands. */
+  const toward = (q, t) => (q.th = Math.atan2((t.y - q.y) * 1.35, t.x - q.x));
+  /** Everybody to where they are wanted, and the scene waits for the slowest. L: [who, x, y, speed]. */
+  function* toPlaces(L, sec = 3) {
+    for (const [q, x, y, sp] of L) {
+      q.walk = [[x, y]];
+      q.wsp = sp || 84;
+      q.still = 0;
+    }
+    for (let t = 0; t < sec && L.some(([q]) => q.walk); t += FR) {
+      if (R.cine && R.cine.skip) break;
+      yield FR;
+    }
+    for (const [q, x, y] of L) Object.assign(q, { walk: null, x, y });
+  }
+  function* potIntro(e, L) {
+    const s = S,
+      p = R.p,
+      o = s.pot,
+      poke = s.folk[3];
+    Object.assign(e, { x: o.x + 23, y: o.y + 1, f: -1, th: undefined, act: 'soStirs' });
+    dress(e, { wpn: SOUP.LADLE, sta: 'm_buckler4' });
+    toward(p, o);
+    // the gate, and what is in front of it
+    R.focus = { x: o.x, y: o.y - 24 };
+    R.zoomT = 0.98;
+    yield 1.5;
+    R.focus = { x: o.x - 10, y: o.y - 4 };
+    R.zoomT = 1.3;
+    yield* line(poke.n, 'Two hundred and six bowls, Marj. That is everybody.', 1.7);
+    e.act = null;
+    toward(e, p);
+    yield* line(MARJ_, 'No. It is not.', 1.1);
+    R.focus = p;
+    R.zoomT = 1.5;
+    yield 0.9;
+    R.focus = { x: o.x + 14, y: o.y };
+    R.zoomT = 1.6;
+    yield* speak(e, L[0], 2.4);
+    // round the pot, and the lid on the way
+    e.th = undefined;
+    Snd.play('clang');
+    dress(e, { wpn: LID, sta: 'm_buckler' });
+    R.focus = { x: o.x + 4, y: o.y + 22 };
+    R.zoomT = 1.5;
+    yield* walkIn(e, o.x + 27, o.y + 16, 120);
+    yield* walkIn(e, o.x + 3, o.y + 31, 120);
+    toward(e, p);
+    yield* speak(e, L[1], 2);
+    act(e, 'mjWag');
+    yield* speak(e, L[2], 2);
+    e.pose = null;
+    nameCard(e);
+    // everybody knows this one
+    s.play = 1;
+    s.mt = 0;
+    s.loud = 0.85;
+    spoons(s, 2.4);
+    R.focus = { x: o.x, y: o.y + 12 };
+    R.zoomT = 1.04;
+    yield BEAT3 * 8;
+    s.loud = 0;
+  }
+  /** Something round and heavy, from one pair of hands to another. */
+  function* handOver(a, b, sec, h) {
+    const x0 = a.x,
+      y0 = a.y,
+      q = stage({ what: 'lent', x: x0, y: y0, z: 26, shade: 7, r: 0, draw: (g, X, Y, w) => plateFlat(g, X, Y, w.r, 11, TWO[0]) });
+    Snd.play('whirl');
+    yield* during(sec, u => {
+      q.x = lerp(x0, b.x, u);
+      q.y = lerp(y0, b.y - 0.5, u);
+      q.z = lerp(26, 24, u) + Math.sin(u * Math.PI) * h;
+      q.r = u * 17;
+    });
+    q.gone = true;
+    Snd.play('clang');
+    hitstop(0.05);
+    shake(3);
+  }
+  function* potChange(e, n, i) {
+    const s = S,
+      o = s.pot,
+      p = R.p,
+      [, dam, fen, poke, harl] = s.folk,
+      room = () => {
+        // whoever is standing where she is about to be is asked to step aside
+        if (dist(p, { x: o.x, y: o.y + 34 }) > 54) return;
+        const q = freeSpot(R.z, o.x - 4, o.y + 98);
+        p.x = q.x;
+        p.y = q.y;
+      };
+    potDown();
+    yield 0.5;
+    if (i === 1) {
+      yield* speak(e, s.sips ? `${['One', 'Two', 'Three', 'Four', 'FIVE'][Math.min(4, s.sips - 1)]}. I have been told that you have had ${s.sips > 1 ? s.sips : 'ONE'}.` : 'You have not had so much as a CARROT, and look at me.', 1.5);
+      e.pose = null;
+      dress(e, { wpn: LID, sta: 'm_buckler' });
+      R.focus = { x: o.x + 26, y: o.y + 10 };
+      R.zoomT = 1.5;
+      room();
+      yield* walkIn(e, o.x + 4, o.y + 31, 190);
+      toward(e, dam);
+      yield* line(MARJ_, 'Damper! The other lid!', 1.1);
+      yield* line(dam.n, 'There is something UNDER it, Marj!', 1.4);
+      yield* line(MARJ_, n.line, 1.9);
+      dam.still = 1;
+      dam.act = null;
+      toward(dam, e);
+      dam.pose = 'throw';
+      dam.at = 0;
+      yield 0.24;
+      yield* handOver(dam, e, 0.5, 26);
+      dress(e, { wpn: TWO[0], sta: 'm_buckler2' });
+      dam.still = 0;
+      dam.pose = null;
+      dam.th = undefined;
+      toward(e, p);
+      yield 0.35;
+      act(e, 'fmjB');
+      yield 0.2;
+      gongRing(e, 70);
+      s.ears = R.t + 1.7;
+      s.loud = 0.9;
+      R.focus = { x: o.x, y: o.y + 12 };
+      R.zoomT = 1.08;
+      yield 1.3;
+      spoons(s, 1.2);
+    } else {
+      yield* line(MARJ_, n.line, 1.2);
+      R.focus = harl;
+      R.zoomT = 1.6;
+      yield* line(harl.n, 'You said it was never coming out again.', 1.6);
+      yield* line(MARJ_, 'I said that about the ONIONS.', 1.3);
+      e.pose = null;
+      dress(e, { wpn: SOUP.LADLE, sta: 'm_buckler4' });
+      room();
+      // it was behind the crates all the time, with a cloth over it
+      harl.pose = null;
+      harl.look = Object.assign({}, HATLESS, { wpn: GATE(0) });
+      Snd.play('iron');
+      Object.assign(harl, { still: 1, act: 'haul', th: undefined, f: -1 });
+      yield 0.5;
+      harl.still = 0;
+      harl.act = harl.act0 = null;
+      R.focus = { x: o.x + 30, y: o.y + 6 };
+      R.zoomT = 1.35;
+      e.f = 1;
+      e.x = o.x - 6;
+      e.y = o.y + 31;
+      toward(e, harl);
+      const way = toPlaces([[harl, o.x + 22, o.y + 29, 58], [fen, o.x + 47, o.y + 24, 150]], 3.4);
+      UI.sub(fen.n, 'Left. LEFT. ...The other left.');
+      yield* way;
+      UI.sub();
+      harl.still = fen.still = 1;
+      harl.f = fen.f = -1;
+      harl.th = Math.PI * 0.94;
+      yield 0.35;
+      harl.look = Object.assign({}, HATLESS, { wpn: null });
+      dress(e, { wpn: GATE(0), sta: 'm_buckler3' });
+      e.th = FACING;
+      Snd.play('iron');
+      quake(e.x, e.y, 40, '#e9b44a', 7);
+      R.focus = e;
+      R.zoomT = 1.95;
+      hitstop(0.08);
+      yield 0.5;
+      yield* speak(e, 'This was the shutter of the PAY WINDOW. It has said No to every soul on this island.', 2.7);
+      yield* speak(e, 'I took it off its hinges the first night. It has not stopped saying it.', 2.4);
+      R.focus = { x: o.x - 34, y: o.y + 8 };
+      R.zoomT = 1.3;
+      yield* line(poke.n, 'Nine days we knocked. Give it one for every day. It might open for YOU.', 2.4);
+      // back to their onions
+      harl.act0 = 'sew';
+      harl.walk = [[o.x + 60, o.y + 16], [o.x + 83, o.y - 4]];
+      fen.walk = [[o.x + 24, o.y + 42], [o.x - 40, o.y + 30], [o.x - 62, o.y + 9]];
+      harl.wsp = fen.wsp = 120;
+      harl.still = fen.still = 0;
+      harl.th = fen.th = undefined;
+      s.loud = 1;
+      toward(e, p);
+      R.focus = { x: o.x, y: o.y + 16 };
+      R.zoomT = 1.08;
+      spoons(s, 1.6);
+      yield 0.9;
+    }
+    s.loud = 0;
+    s.face = angTo(e, p);
+  }
+
+  /** A pinch, and then another one, because it is a very large pot. */
+  function salt(s, k = 1) {
+    for (let i = 0; i < 26 * k; i++) part(s.pot.x - 16 + rnd.r(-3, 3), s.pot.y + 1, 34, { vx: rnd.r(14, 52), vy: rnd.r(-14, 10), vz: rnd.r(10, 60), g: 260, c: i & 1 ? '#fff' : '#dfe8f2', l: 0.62, s: rnd.r(1, 1.8) });
+    Snd.noise(0.24, 6200, 0.09, 0.8, 'highpass', 4800);
+  }
+  function* potEnd(e, first, s) {
+    const p = R.p,
+      o = s.pot,
+      f = s.folk,
+      [hin, dam, fen, poke, harl, dunt, moss] = f,
+      side = p.x < e.x ? -1 : 1,
+      look0 = p.look,
+      /** Round the pot: everybody, and nobody behind anybody else. */
+      round = function* () {
+        UI.fade(1);
+        yield 0.6;
+        if (s.seat) s.seat.gone = true;
+        const at_ = (q, x, y, th, a) => Object.assign(q, { x: o.x + x, y: o.y + y, th, f: Math.cos(th) < 0 ? -1 : 1, pose: null, act: a || null, act0: a || null, walk: null, still: 1, z: 0 });
+        at_(e, -26, 6, 0.1);
+        at_(p, 27, 8, Math.PI - 0.1);
+        at_(poke, -53, 3, 0.2);
+        at_(fen, -42, -20, 0.6);
+        at_(hin, -15, -33, 1.2);
+        at_(dunt, 13, -36, 1.8);
+        at_(moss, 36, -27, 2.4);
+        at_(dam, 55, -10, 2.8);
+        at_(harl, 58, 17, 3);
+        dress(e, { wpn: SOUP.LADLE, sta: 'm_buckler4' });
+        e.look.wpn = SOUP.LADLE;
+        s.cheer = s.ears = 0;
+        R.focus = { x: o.x, y: o.y - 10, art: 1 };
+        R.zoomT = 1.62;
+        yield 0.3;
+        UI.fade(0);
+        yield 0.6;
+      };
+    setPiece('kitchen', e);
+    s.play = 0;
+    e.th = undefined;
+    e.act = null;
+    act(e, 'mjSit');
+    R.focus = { x: e.x, y: e.y - 6 };
+    R.zoomT = 1.7;
+    for (const q of f) q.still = 0;
+    yield 0.6;
+    if (!first) {
+      yield* speak(e, pick(['Sat DOWN again. On the window, again. Fine. FINE. One.', 'That is my arms gone till Thursday. Go on.', 'My own lid, on my own POT. Go on, then.']), 1.7);
+      yield* round();
+      p.look = Object.assign({}, look0, { wpn: SOUP.LADLE });
+      act(p, 'mjSip');
+      yield 0.34;
+      Snd.play('slosh');
+      yield 0.8;
+      p.pose = null;
+      toward(p, e);
+      act(e, 'mjWag');
+      yield* speak(e, pick(['Well? I ASK, now.', 'Salt? Is it the salt?', 'That is a face. What is that FACE?']), 1.3);
+      const [who, what, back] = pick([[poke, 'It is good, Marj.', 'THANK you.'], [hin, 'Less thyme, Marj.', 'WHO said that?'], [fen, 'It is perfect. Somebody write it down.', 'I am writing it in the POT.'], [harl, 'It is the onions.', 'It is ALWAYS the onions, Harl.']]);
+      yield* line(who.n, what, 1.3);
+      yield* speak(e, back, 1.2);
+      p.look = look0;
+      s.play = 1;
+      s.loud = 0.9;
+      for (const q of f) q.still = 0;
+      e.pose = 'mjLaugh';
+      spoons(s, 3);
+      R.zoomT = 1.2;
+      yield 1.6;
+      return;
+    }
+    yield* speak(e, 'There. That is my arms gone.', 1.5);
+    yield* speak(e, 'Well? It is right THERE. And nobody is in front of it.', 2);
+    // nobody moves
+    R.focus = { x: p.x, y: p.y - 4 };
+    p.th = undefined;
+    turnTo(p, o.x);
+    toward(p, o);
+    yield 1.1;
+    toward(p, e);
+    yield 0.7;
+    R.focus = poke;
+    toward(poke, p);
+    yield* line(poke.n, 'They are not going, Marj.', 1.4);
+    R.focus = { x: e.x, y: e.y - 6 };
+    yield* speak(e, 'No. ...No, they would not, would they.', 1.9);
+    p.th = undefined;
+    yield* walkIn(p, e.x + side * 25, e.y + 3, 84);
+    turnTo(p, e.x);
+    act(p, 'icReach');
+    yield* speak(e, 'Give me a hand up, then. I want to see your FACE.', 1.9);
+    p.pose = null;
+    yield* round();
+    act(e, 'soServe');
+    yield 0.55;
+    Snd.play('slosh');
+    yield 0.5;
+    yield* speak(e, 'Go on, then. One.', 1.3);
+    e.look = Object.assign({}, WOKEN, { wpn: null, sta: 'm_buckler4' });
+    act(e, 'mjWait');
+    p.look = Object.assign({}, look0, { wpn: SOUP.LADLE });
+    p.th = Math.PI - 0.1;
+    act(p, 'mjSpoon');
+    R.zoomT = 1.8;
+    yield 0.6;
+    Snd.play('slosh');
+    yield 1.1;
+    Snd.noise(0.3, 1300, 0.05, 0.7, 'bandpass', 900); // it is hot
+    yield 2.3;
+    yield* speak(e, 'What?', 0.8);
+    yield 0.4;
+    yield* speak(e, 'That is a face. What is that FACE?', 1.5);
+    R.focus = { x: o.x - 26, y: o.y - 10, art: 1 };
+    toward(poke, e);
+    yield* line(poke.n, 'It wants salt, Marj.', 1.5);
+    toward(e, poke);
+    yield 1;
+    yield* speak(e, 'How long has it wanted salt?', 1.5);
+    yield* line(fen.n, 'Since the Tuesday.', 1.3);
+    e.th = -0.5;
+    yield* speak(e, 'We STARTED on the Tuesday.', 1.4);
+    yield 0.7;
+    R.focus = { x: o.x, y: o.y - 10, art: 1 };
+    R.zoomT = 1.62;
+    e.th = 0.6;
+    act(e, 'mjHands');
+    shake(3);
+    for (const q of f) q.pose = 'mjEars';
+    yield* speak(e, 'NINE DAYS? And nobody SAID?', 1.8);
+    for (const q of f) q.pose = null;
+    yield 0.4;
+    toward(hin, e);
+    yield* line(hin.n, 'You had the LID, Marj.', 1.7);
+    act(e, 'mjWait');
+    yield 1.3;
+    // and there it goes
+    e.pose = 'mjLaugh';
+    e.at = 0;
+    yield 1.1;
+    for (const [q, t] of [[fen, 0.1], [poke, 0.2], [hin, 0.15], [dunt, 0.12], [dam, 0.16], [moss, 0.1]]) {
+      q.pose = 'mjLaugh';
+      q.at = 0;
+      yield t;
+    }
+    yield 1.2;
+    R.focus = { x: o.x + 24, y: o.y - 6, art: 1 };
+    harl.pose = 'wipe';
+    yield* line(harl.n, 'I thought it was the ONIONS.', 1.9);
+    yield 0.6;
+    R.focus = { x: o.x, y: o.y - 10, art: 1 };
+    for (const q of f) q.pose = null;
+    // a pinch, and another
+    s.play = 1;
+    s.loud = 0.45;
+    s.mt = 0;
+    e.th = 0.1;
+    p.pose = null;
+    p.th = Math.PI - 0.1;
+    for (let i = 0; i < 2; i++) {
+      act(e, 'mjSalt');
+      yield 0.42;
+      salt(s, 1);
+      yield 0.5;
+    }
+    for (let i = 0; i < 14; i++) part(o.x + rnd.r(-11, 11), o.y, 21, { k: 2, vx: rnd.r(-14, 14), vz: rnd.r(26, 60), c: i & 1 ? '#ffe9b0' : '#fff6e0', l: rnd.r(0.9, 1.7), s: rnd.r(3, 6) });
+    ringFx(o.x, o.y, 40, '#ffd76a');
+    Snd.play('level');
+    yield 0.6;
+    e.pose = null;
+    toward(e, p);
+    yield* speak(e, 'You can keep everybody out with a lid.', 2);
+    yield* speak(e, 'And then nobody tells you about the salt.', 2.2);
+    // it has been seen to, in the meantime, with a saw
+    const w = WEAPONS[s.o.prize];
+    harl.look = Object.assign({}, HATLESS, { wpn: w.look });
+    harl.holdW = 1;
+    harl.pose = null;
+    harl.act = harl.act0 = null;
+    Snd.play('iron');
+    R.focus = { x: o.x + 24, y: o.y - 6, art: 1 };
+    yield* toPlaces([[harl, o.x + 47, o.y + 11, 50]], 1.4);
+    harl.still = 1;
+    harl.th = Math.PI;
+    harl.act = harl.act0 = null;
+    toward(p, harl);
+    yield* speak(e, 'Harl has had the saw to that shutter. It was too big for one person. That was all that was ever wrong with it.', 3.2);
+    harl.look = Object.assign({}, HATLESS, { wpn: null });
+    p.look = Object.assign({}, look0, { wpn: w.look });
+    p.th = FACING;
+    act(p, 'raise');
+    flash(0.3, '#ffe9b0');
+    VFX.add({ k: 'star', x: p.x, y: p.y, z: 42, a: 0.4, r: 28, n: 4, dur: 0.45, c: '#ffd76a', c2: '#fff' });
+    Snd.play('ting');
+    s.loud = 1;
+    for (const q of f) q.still = 0;
+    spoons(s, 5);
+    e.th = undefined;
+    e.f = 1;
+    e.pose = 'cheer';
+    R.focus = { x: o.x, y: o.y - 12, art: 1 };
+    R.zoomT = 1.15;
+    yield 3;
+    p.look = look0;
+  }
+
+  return { add, offer, check, begin, tick, cue, lost, finish, sow, won, sign: floorSign, strikeUp, galopNote, marchNote, hold, btn, NEED, get on() { return S; } };
 })();

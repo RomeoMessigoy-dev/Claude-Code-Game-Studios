@@ -96,7 +96,11 @@ const FIG = (() => {
       P = (t, e = 0) => v3(H[0] + (W[0] * t + E[0] * e) * s, H[1] + (W[1] * t + E[1] * e) * s, H[2] + (W[2] * t + E[2] * e) * s),
       e3 = v3(E[0] * s, E[1] * s, E[2] * s),
       l = w.l || (w.k === 'twin' ? 15 : 17);
-    if (w.k === 'buckler' && id === OFF) return plate(w, add(H, W, 1.3 * s), W, A.Ut, s, id);
+    if (w.k === 'buckler' && (id === OFF || w.two)) {
+      // `two`: one on either arm, and either of them may be somewhere else at the moment
+      if (id === OFF ? w.noL : w.noR) return;
+      return plate(w, add(H, W, 1.3 * s), W, A.Ut, s, id);
+    }
     switch (w.k) {
       case 'twin':
       case 'buckler':
@@ -281,6 +285,56 @@ const FIG = (() => {
       return d > 0.3 && d < 0.42 ? m2 : m;
     });
     ball(add(C, N, 1.15 * s), (p === 'lamp' ? 2 : 1.4) * s, p === 'lamp' ? ramp(w.s2, 'glow') : rim, id);
+  }
+  const NO = ['#..#..##.', '##.#.#..#', '#.##.#..#', '#..#.#..#', '#..#..##.'];
+  /** The shutter of a pay window, held by the bars on the back of it: C between the hands, its face along the left hand's direction and its top
+   *  along the right's. Look: s boards, s2 what is painted on them, sg iron; `tal` how many scratches it has; `open` 0..1 the hatch. */
+  function shutter(w, H, s) {
+    const N = A.O,
+      k = A.W[0] * N[0] + A.W[1] * N[1] + A.W[2] * N[2],
+      U = RIG.nrm(v3(A.W[0] - N[0] * k, A.W[1] - N[1] * k, A.W[2] - N[2] * k)),
+      S = v3(U[1] * N[2] - U[2] * N[1], U[2] * N[0] - U[0] * N[2], U[0] * N[1] - U[1] * N[0]),
+      b = ramp(w.s),
+      b2 = ramp(css(shade(w.s, 0.14))),
+      gap = ramp(css(shade(w.s, -0.5))),
+      iron = ramp(w.sg, 'metal'),
+      paint = ramp(w.s2),
+      chalk = ramp('#fbf6e6', 'glow'),
+      hole = ramp('#0a0610', 'glow'),
+      back = ramp('#7a5a3c'),
+      n = w.tal | 0,
+      wide = 7.4,
+      high = 11.6,
+      // swung down flat it is held by the near edge, and the rest of it is out in front
+      far = clamp(-N[2] * 1.2 - 0.2, 0, 1) * high * 0.8,
+      C = v3(H[0] + (N[0] * 1.7 + U[0] * far) * s, H[1] + (N[1] * 1.7 + U[1] * far) * s, Math.max(0.7 * s, H[2] + (N[2] * 1.7 + U[2] * far) * s));
+    ell(C, N, S, U, 1.5 * s, (wide / 0.707) * s, (high / 0.707) * s, b, OFF, (f, x, y) => {
+      x /= 0.707;
+      y /= 0.707;
+      if (x > 1 || x < -1 || y > 1 || y < -1) return null;
+      if (f < 0) return Math.abs(y) > 0.5 && Math.abs(y) < 0.66 ? iron : back;
+      const X = -x * wide, // read from the front
+        Y = y * high;
+      if (Math.abs(X) > wide - 0.7 || Math.abs(Y) > high - 0.7) return iron;
+      // the hatch, where the money came out of, some weeks
+      if (Math.abs(X) < 3.7 && Y > 4.1 && Y < 9) {
+        if (Math.abs(X) > 3.1 || Y < 4.7 || Y > 8.4) return iron;
+        if (w.open) return hole;
+        return Y > 6.3 && Y < 6.9 ? iron : b2;
+      }
+      if (Y > 1.7 && Y < 2.9) return Math.abs(((X + 100) % 2.6) - 1.3) < 0.36 && Y > 2 && Y < 2.6 ? gap : iron;
+      if (Y < -9.1 && Y > -10.2) return iron;
+      // nine at the most: four, and one across, and four
+      if (n && Y < -5 && Y > -8.6) {
+        const i = Math.floor((X + 5.6) / 1.24),
+          q = (((X + 5.6) % 1.24) + 1.24) % 1.24;
+        if (i >= 0 && i < 9 && (i < 4 ? i < n : i > 4 ? i < n : 0) && q > 0.3 && q < 0.86) return chalk;
+        if (n > 4 && X < 0.2 && Math.abs((X + 5.6) * 0.62 - 1.8 - (Y + 6.8) * 1) < 0.42) return chalk;
+      }
+      const l = NO[Math.floor((1.1 - Y) / 1.12)];
+      if (l && l[Math.floor((X + 5.05) / 1.12)] === '#') return paint;
+      return Math.abs(((X + 100) % 3.7) - 1.85) < 0.24 ? gap : ((X + 100) / 3.7) & 1 ? b : b2;
+    });
   }
   /** A boot to fight in, on the leg between the knee and the ankle. Look: c the boot, g trim, so sole, wr cloth round the calf, bs how big,
    *  rb ribbons at the knee, wg little wings at the ankle, hl a heel, wd it is made of wood, gl it shines. `off`: nobody is standing in it. */
@@ -567,6 +621,7 @@ const FIG = (() => {
     }
     if (o.empty) return;
     if (!o.flying) RIG.ground(1);
+    if (w.gate) return shutter(w, v3((J.haL[0] + J.haR[0]) / 2, (J.haL[1] + J.haR[1]) / 2, (J.haL[2] + J.haR[2]) / 2), s), void RIG.ground(0);
     if (w.k === 'anchor') return tackle(w, s, o), void RIG.ground(0);
     if (w.k === 'bowl') {
       // something hot in the left hand, and a spoon in the right

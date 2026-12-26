@@ -1043,6 +1043,11 @@ function strike(a, v, m, sx, sy, isShot) {
     if (r) return r;
   }
   if (m.take) return m.take(a, v, m, dir); // not a blow: a hand, and it has got hold of you
+  if (v.D && v.D.ward) {
+    // behind something bigger than a guard: it is for them to say what comes of it
+    const r = v.D.ward(a, v, m, dir, isShot);
+    if (r !== undefined) return r;
+  }
   if (v.st === 'guard' && Math.abs(angDiff(v.aim, dir + Math.PI)) < (pl ? 1.9 : 1.25)) return guarded(a, v, m, dir, isShot);
   // `cov`: gathering for this one is done behind the shield
   if (v.st === 'atk' && v.mv && v.mv.cov && !v.fired && !v.plate && (isShot || canParry(m)) && Math.abs(angDiff(v.aim, dir + Math.PI)) < 1.3) return guarded(a, v, m, dir, isShot);
@@ -1656,12 +1661,16 @@ function updFighter(e, dt) {
         e.f = Math.cos(e.aim) >= 0 ? 1 : -1;
       }
       const hit = moveIn(R.z, e, Math.cos(e.aim) * sp * dt, Math.sin(e.aim) * sp * 0.85 * dt, e.mode);
+      let caught = false;
       inShape(e, { k: 'circle', rg: e.rad + 8 }, e.x, e.y, 0, v => {
         if (!e.hits.has(v)) {
           e.hits.add(v);
-          if (strike(e, v, m) && e.kind === 'player') onPlayerHit(m, 1);
+          const r = strike(e, v, m);
+          if (r && e.kind === 'player') onPlayerHit(m, 1);
+          if (v.kind !== 'thing' && (r || v.st === 'guard')) caught = true;
         }
       });
+      if (e.st !== 'charging') break; // turned aside, or worse
       if (often(26, dt)) part(e.x + rnd.r(-5, 5), e.y, rnd.r(0, 14), { k: 1, vx: -Math.cos(e.aim) * 90, vy: -Math.sin(e.aim) * 70, c: elOf(m).c, l: 0.3, s: 1.6, gl: 1 });
       if (often(16, dt)) VFX.dust(e.x, e.y, 1, 20);
       if (m.trail && (e.trl = (e.trl || 0) + dt) > 0.07) {
@@ -1682,7 +1691,8 @@ function updFighter(e, dt) {
         Snd.play('big');
         Snd.play('stone');
         num(e.x, e.y, 60, 'Crashed!', '#ffe08a', 1);
-      } else if ((hit && e.t > 0.1) || e.t >= m.dur) {
+      } else if ((hit && e.t > 0.1) || (caught && m.stop) || e.t >= m.dur) {
+        // `stop`: a shove ends where it meets somebody
         e.st = 'atk';
         e.t = e.wd + 0.01;
         e.fired = 1;

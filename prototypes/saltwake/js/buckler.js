@@ -335,13 +335,13 @@ function throwPlate(e, B1, B2, c) {
   R.haz.push(h);
 }
 /** The whole street has heard it: rings going out from the shield. */
-function gongRing(e, r, c = '#ffe08a') {
+function gongRing(e, r, c = '#ffe08a', z = 0) {
   Snd.play('gong');
   const x = e.x + Math.cos(e.aim) * 12,
     y = e.y + Math.sin(e.aim) * 10;
   for (let i = 0; i < 3; i++)
     VFX.add({
-      k: 'do', x, y, z: 0, dur: 0.42 + i * 0.12,
+      k: 'do', x, y, z, dur: 0.42 + i * 0.12,
       draw(g, X, Y, u) {
         const k = 1 - (1 - u) ** 2.2,
           q = r * k * (1 - i * 0.12);
