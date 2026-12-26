@@ -395,7 +395,9 @@ function lightAttack(p, S, mvv, dash, run) {
     p.ci = on ? ((p.ci || 0) + 1) % S.l.length : 0;
     p.cn = on ? (p.cn || 0) + 1 : 1;
     startMove(p, elWep(MV[S.l[p.ci]]), t);
-    if (p.ci === S.l.length - 1 && ((G.mast[G.wk()] | 0) >= 6 || curWep().sp === 'tide')) p.wv = 1;
+    const E = p.ci === S.l.length - 1 ? ends(p) : null;
+    if (p.ci === S.l.length - 1 && (E || (G.mast[G.wk()] | 0) >= 6 || curWep().sp === 'tide')) p.wv = 1;
+    if (E && E.arm) E.arm(p);
   }
   if (p.st === 'atk') p.chainT = R.t + p.wd + p.rc + (p.hold || 0) + 0.4;
 }
@@ -553,8 +555,13 @@ function updPlayer(p, dt) {
   }
   if (p.wv && p.fired) {
     p.wv = 0;
-    if (S.beyond) S.beyond(p);
-    else fireMove(p, { k: 'wave', el: curWep().sp === 'tide' ? 'tide' : elWep(MV[S.l[0]]).el, sp: 260, rad: 14, rg: 130, d: 0.8, kb: 60 });
+    const E = ends(p),
+      tide = curWep().sp === 'tide';
+    if (E && E.go) E.go(p);
+    else if (S.beyond) S.beyond(p);
+    // the wave everybody's last blow throws from mastery 6 on; a cutlass that has learned better throws three of its own
+    if (tide || (!S.beyond && (G.mast[G.wk()] | 0) >= 6 && !(E && E === ENDING.blade)))
+      fireMove(p, { k: 'wave', el: tide ? 'tide' : elWep(MV[S.l[0]]).el, sp: 260, rad: 14, rg: 130, d: 0.8, kb: 60 });
   }
   if (In.peek('jump', B)) {
     if (soft && p.z <= 0 && p.mv && p.mv.d) {

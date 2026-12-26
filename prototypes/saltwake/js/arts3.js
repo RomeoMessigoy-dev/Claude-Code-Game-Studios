@@ -125,9 +125,48 @@ ART.gut = function* (e, m, t, a) {
     punch(0.05);
     Snd.play('thud');
     Snd.play('drum');
+    if (kn(e, 'fists.a2')) {
+      // it does not stop at the first one
+      artHit(e, blowOf(e, MV.skThru), null, undefined, undefined, new Set(hit));
+      for (let i = 0; i < 7; i++) ghostFist(e, m.c, 96 + i * 9);
+      VFX.add({ k: 'lines', x: e.x + ca * 70, y: e.y + sa * 58, z: 15, a: e.aim, id: e.mvN, dur: 0.24, c: '#fff' });
+      Snd.play('dash');
+    }
   }
   a.arm = 0;
-  yield 0.14;
+  if (n && kn(e, 'fists.a1')) {
+    // pressed again while they are still folded over it
+    let up = 0;
+    a.again = 's1';
+    yield* passing(0.26, u => {
+      if (onceMore(0)) up = 1;
+      return !(up || (u > 0.5 && pressed()));
+    });
+    a.again = '';
+    if (up) {
+      const U = blowOf(e, MV.skUp);
+      reaim(e, 60);
+      play(e, 'fir', 0.11, 0.4);
+      e.mv = U;
+      Snd.swing('fists', 1);
+      yield* land(e);
+      artHit(e, U);
+      e.vz = 268;
+      e.z = Math.max(e.z, 1);
+      e.air2 = 0;
+      e.jumps = 1;
+      bring(e, 56);
+      VFX.add({ k: 'cut', x: e.x + Math.cos(e.aim) * 14, y: e.y + Math.sin(e.aim) * 11, z: 34, a: -Math.PI / 2, r: 78, w: 7, dur: 0.28, c: m.c });
+      ringFx(e.x, e.y, 38, m.c);
+      kick(-Math.PI / 2, 9);
+      Snd.play('jump2');
+      Snd.play('big');
+      yield 0.16;
+      a.soft = 1;
+      yield 0.12;
+      return;
+    }
+  } else yield 0.14;
   a.soft = 1;
   yield 0.14;
   a.soft = 2;
@@ -148,9 +187,23 @@ ART.rope = function* (e, m, t, a) {
       Snd.play('hush');
       VFX.add({ k: 'pop', x: v.x, y: v.y, z: 14, r: 34, dur: 0.26, c: m.c });
     }
+    if (!isShot && kn(e, 'fists.b2') && by.kind !== 'thing' && dist(e, by) < 74)
+      later(0.03, () => {
+        // there was a hand free
+        if (by.dead || by.gone || e.dead) return;
+        const J = blowOf(e, MV.skBack),
+          a0 = e.aim;
+        e.aim = angTo(e, by);
+        for (let i = 0; i < 3; i++) ghostFist(e, m.c, dist(e, by) - 2);
+        e.aim = a0;
+        Snd.swing('fists', 0);
+        if (strike(e, by, J, e.x, e.y)) onPlayerHit(J, 1);
+      });
     return false;
   };
-  for (const [n, M, s] of [['artHookL', MV.rope1, -1], ['artHookR', MV.rope1, 1], ['artSmash', MV.rope3, -1]]) {
+  const L = [['artHookL', MV.rope1, -1], ['artHookR', MV.rope1, 1], ['artSmash', MV.rope3, -1]];
+  if (kn(e, 'fists.b1')) L.splice(2, 0, L[0], L[1]);
+  for (const [n, M, s] of L) {
     const last = M === MV.rope3,
       k = 1 + Math.min(3, slipped) * 0.3,
       B = Object.assign({}, blowOf(e, M), last ? { d: M.d * k, big: 1, chd: slipped ? 1 : 0 } : {});
@@ -196,7 +249,8 @@ ART.rope = function* (e, m, t, a) {
   yield 0.1;
 };
 ART.shake = function* (e, m, t, a) {
-  const B1 = blowOf(e, MV.shake1),
+  const up = kn(e, 'fists.c2'),
+    B1 = blowOf(e, up ? MV.skShake1 : MV.shake1),
     B2 = blowOf(e, MV.shake2);
   play(e, 'artShake', 0.4, 0.5);
   a.arm = 0.3;
@@ -226,6 +280,28 @@ ART.shake = function* (e, m, t, a) {
   Snd.play('stone');
   Snd.play('drum');
   a.arm = 0;
+  if (kn(e, 'fists.c1'))
+    soon(e, 0.26, () => {
+      groundRing(e, blowOf(e, MV.skShake2), x, y, 'stone');
+      quake(x, y, 60, m.c, 8);
+      Snd.play('stone');
+      Snd.play('drum');
+      for (const [r, s] of [[72, 0.2], [126, 0.36], [180, 0.52]]) for (let i = 0; i < 9; i++) later(s, () => teeth(x + Math.cos(i * 0.698 + r) * r, y + Math.sin(i * 0.698 + r) * r * 0.78, 6, 0.4));
+    });
+  if (up) {
+    // with everybody else
+    e.vz = 262;
+    e.z = Math.max(e.z, 1);
+    e.air2 = 0;
+    e.jumps = 1;
+    bring(e, 60);
+    ringFx(e.x, e.y, 44, m.c);
+    Snd.play('jump2');
+    yield 0.16;
+    a.soft = 1;
+    yield 0.12;
+    return;
+  }
   yield 0.24;
   a.soft = 1;
   yield 0.14;
@@ -360,6 +436,18 @@ ART.haul = function* (e, m, t, a) {
     quake(x, y, 50, m.c, 10);
     VFX.add({ k: 'cut', x, y, z: 60, a: -Math.PI / 2, r: 110, w: 9, dur: 0.34, c: m.c });
     for (let i = 1; i < 4; i++) ringFx(x, y, 30 + i * 28, i % 2 ? '#fff' : m.c);
+    if (kn(e, 'fists.u')) {
+      yield 0.16;
+      // on whoever is up there, but not on your own head
+      const up = foesIn(e, 130).filter(v => v.z > 4),
+        q = up.length ? { x: up.reduce((n, v) => n + v.x, 0) / up.length, y: up.reduce((n, v) => n + v.y, 0) / up.length } : { x: e.x + Math.cos(e.aim) * 58, y: e.y + Math.sin(e.aim) * 46 },
+        w = angTo(e, q),
+        d = clamp(dist(e, q), 56, 104),
+        hx = e.x + Math.cos(w) * d,
+        hy = e.y + Math.sin(w) * d;
+      R.focus = { x: lerp(e.x, hx, 0.7), y: lerp(e.y, hy, 0.7) - 22, art: 1 };
+      yield* bigHand(e, hx, hy, blowOf(e, MV.skHand), m.c);
+    }
     yield 0.4;
     a.soft = 1;
     yield 0.2;
@@ -579,6 +667,8 @@ ART.keg = function* (e, m, t, a) {
     sa = Math.sin(e.aim) * 0.85;
   let l = 18;
   while (l < d && !solid(R.z, e.x + ca * (l + 8), e.y + sa * (l + 8), 'swim')) l += 6;
+  const oil = kn(e, 'gun.a2');
+  let h2 = null;
   const h = { k: 'blast', own: e, m: Object.assign({}, B), x: e.x + ca * l, y: e.y + sa * l, t: 0, dur: 9, delay: 1.5, rad: 54, el: EL.kiln, lie: 'keg', rx: ca * (14 - l), ry: sa * (14 - l), rt: 0.3 };
   h.m.leave = (o, x, y) => {
     h.dur = h.t + 0.4;
@@ -594,8 +684,27 @@ ART.keg = function* (e, m, t, a) {
     }
     for (let i = 0; i < 7; i++) part(x + rnd.r(-14, 14), y + rnd.r(-8, 8), rnd.r(4, 18), { k: 2, vz: rnd.r(20, 46), vx: rnd.r(-20, 20), c: rnd() < 0.5 ? '#6b6474' : '#8a8494', l: rnd.r(0.6, 1.1), s: rnd.r(5, 9), dr: 1 });
     ringFx(x, y, 62, '#ffcf8a');
+    if (oil) {
+      burnGround(o, MV.skOil, x, y, 44, 4);
+    }
+    // the other one has heard it
+    if (h2 && !h2.done) h2.delay = h2.t + 0.16;
   };
   R.haz.push(h);
+  if (kn(e, 'gun.a1')) {
+    // beside somebody who is not standing at the first one, or else a little further on
+    const at = { team: e.team, kind: e.kind, x: h.x, y: h.y, rad: 0 },
+      v = foesIn(at, 118).find(q => dist(at, q) > 40),
+      w = v ? angTo(at, v) : e.aim,
+      far = v ? clamp(dist(at, v) - 6, 46, 92) : 62;
+    let q = 22;
+    while (q < far && !solid(R.z, h.x + Math.cos(w) * (q + 8), h.y + Math.sin(w) * (q + 8), 'swim')) q += 6;
+    const x2 = h.x + Math.cos(w) * q,
+      y2 = h.y + Math.sin(w) * q * 0.9,
+      boomed = h.m.leave;
+    h2 = { k: 'blast', own: e, m: Object.assign({}, B, { leave: (o, x, y) => { const k = h2; h2 = null; boomed(o, x, y); k.dur = k.t + 0.4; } }), x: x2, y: y2, t: 0, dur: 9, delay: 1.75, rad: 54, el: EL.kiln, lie: 'keg', rx: e.x + ca * 14 - x2, ry: e.y + sa * 14 - y2, rt: 0.36 };
+    R.haz.push(h2);
+  }
   Snd.play('thud');
   VFX.dust(e.x + ca * 14, e.y + sa * 14, 5, 60);
   yield 0.21;
@@ -617,13 +726,14 @@ ART.keg = function* (e, m, t, a) {
   yield 0.12;
 };
 ART.trick = function* (e, m, t, a) {
+  const N = kn(e, 'gun.b1') ? 8 : 5;
   let B = blowOf(e, MV.trick);
   play(e, 'artTrick', 0.36, 0.4);
   yield 0.08;
   Snd.play('metal');
   yield 0.22;
   if (e.steady > R.t) B = steadied(e, B);
-  reaim(e, 230);
+  reaim(e, N > 5 ? 275 : 230);
   yield* land(e);
   Snd.play('gun');
   muzzle(e, B, e.aim);
@@ -634,9 +744,9 @@ ART.trick = function* (e, m, t, a) {
     z = 19,
     last = null,
     n = 0;
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < N; i++) {
     const L = R.ents
-        .filter(v => hostile(e, v) && v !== last && !v.dead && v.st !== 'held' && v.kind !== 'thing' && hypot(v.x - x, v.y - y) < (i ? 135 : 235) && (i || Math.abs(angDiff(e.aim, angTo(e, v))) < 0.9))
+        .filter(v => hostile(e, v) && v !== last && !v.dead && v.st !== 'held' && v.kind !== 'thing' && hypot(v.x - x, v.y - y) < (i ? (N > 5 ? 165 : 135) : N > 5 ? 280 : 235) && (i || Math.abs(angDiff(e.aim, angTo(e, v))) < 0.9))
         .sort((p, q) => (times.get(p) || 0) * 400 + hypot(p.x - x, p.y - y) - (times.get(q) || 0) * 400 - hypot(q.x - x, q.y - y)),
       v = L[0];
     let x1, y1, z1;
@@ -645,6 +755,7 @@ ART.trick = function* (e, m, t, a) {
       y1 = v.y;
       z1 = v.z + 15;
     } else {
+      if (N > 5 && last && i === N - 1) break; // it ends in somebody, not in a stone
       // off a stone, and back
       const q = last ? angTo(e, last) + rnd.r(-0.8, 0.8) : e.aim + rnd.r(-0.3, 0.3),
         d = last ? 52 : 120;
@@ -653,15 +764,15 @@ ART.trick = function* (e, m, t, a) {
       z1 = 1;
       if (!last && i) break;
     }
-    tracer(x, y, z, x1, y1, z1, i > 2 ? '#ffb05a' : m.c, 2.4 + i * 0.4, 0.22);
+    tracer(x, y, z, x1, y1, z1, i > N - 3 ? '#ffb05a' : m.c, 2.4 + Math.min(4, i) * 0.4, 0.22);
     yield 0.028;
     if (v) {
       times.set(v, (times.get(v) || 0) + 1);
       n++;
-      const r = strike(e, v, Object.assign({}, B, { d: B.d * (1 + i * 0.12), big: i === 4 ? 1 : B.big || 0, ns: i < 4 ? 1 : 0 }), x, y, true);
+      const r = strike(e, v, Object.assign({}, B, { d: B.d * (1 + i * 0.12), big: i === N - 1 ? 1 : B.big || 0, ns: i < N - 1 ? 1 : 0 }), x, y, true);
       if (r && r !== 'reflect' && e.kind === 'player') onPlayerHit(B, 1);
     } else VFX.dust(x1, y1, 4, 40);
-    if (i < 4) {
+    if (i < N - 1) {
       Snd.play('ting');
       VFX.add({ k: 'star', x: x1, y: y1, z: z1, a: rnd() * 3, r: 13, n: 4, dur: 0.14, c: '#fff3c0', c2: m.c });
     }
@@ -671,6 +782,7 @@ ART.trick = function* (e, m, t, a) {
     z = z1;
     yield 0.045;
   }
+  if (n && kn(e, 'gun.b2')) boom(e, blowOf(e, MV.skLast), x, y, m.c);
   yield 0.12;
   a.soft = 1;
   yield 0.12;
@@ -678,6 +790,8 @@ ART.trick = function* (e, m, t, a) {
   yield 0.1;
 };
 ART.smoke = function* (e, m, t, a) {
+  const fog = kn(e, 'gun.c1') ? 1 : 0,
+    three = kn(e, 'gun.c2');
   play(e, 'artSmoke', 0.1, 0.46);
   yield 0.085;
   const x = e.x + Math.cos(e.aim) * 10,
@@ -685,7 +799,7 @@ ART.smoke = function* (e, m, t, a) {
   Snd.play('gun');
   Snd.play('steam');
   VFX.add({ k: 'flash', x, y, z: 5, a: Math.PI / 2, r: 12, dur: 0.1, c: '#ffe08a', c2: '#ff9a3c' });
-  R.haz.push({ k: 'smoke', own: e, m: MV.smoke, x: e.x + Math.cos(e.aim) * 20, y: e.y + Math.sin(e.aim) * 15, t: 0, dur: MV.smoke.dur, rad: MV.smoke.rg, el: EL.steel, tk: 0.2 });
+  R.haz.push({ k: 'smoke', own: e, m: MV.smoke, x: e.x + Math.cos(e.aim) * 20, y: e.y + Math.sin(e.aim) * 15, t: 0, dur: MV.smoke.dur * (1 + fog * 0.8), rad: MV.smoke.rg * (1 + fog * 0.5), el: EL.steel, tk: 0.2 });
   VFX.dust(x, y, 12, 120, '#cfc8da', 8);
   shake(3);
   e.inv = Math.max(e.inv, 0.42);
@@ -704,7 +818,8 @@ ART.smoke = function* (e, m, t, a) {
   e.aim = keep;
   a.gho = 0;
   a.thru = 0;
-  e.steady = R.t + 3.4;
+  e.steady = R.t + (three ? 7 : 3.4);
+  e.steadyN = three ? 3 : 1;
   reaim(e, 240);
   Snd.play('reload');
   VFX.dust(e.x, e.y, 5, 60);
@@ -804,6 +919,7 @@ ART.pace = function* (e, m, t, a) {
       shake(3);
       yield 0.058;
     }
+    if (kn(e, 'gun.u')) yield* thirteenth(e, m, F.filter(v => !v.dead && !v.gone), blowOf(e, MV.skLate));
     e.aim = aim;
     e.f = Math.cos(e.aim) >= 0 ? 1 : -1;
     R.dusk.d = R.dusk.t + 0.4;

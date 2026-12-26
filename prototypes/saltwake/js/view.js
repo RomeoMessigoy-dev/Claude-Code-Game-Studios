@@ -425,6 +425,16 @@ const VIEW = (() => {
         const a = now * 6 + i * 2.1;
         VFX.star(g, x + Math.cos(a) * 9 * sc, y - 33 * sc + Math.sin(a) * 3, 3, 5, a, 0.45, '#ffe08a');
       }
+    if (e.fx.mark > 0) {
+      // two cuts that do not close: everything finds them
+      const a = e.fx.mark < 1.2 ? 0.35 + 0.6 * Math.abs(Math.sin(now * 13)) : 0.95,
+        r = (8 + Math.sin(now * 7) * 0.7) * sc,
+        c = y - 17 * sc;
+      for (const s of [1, -1]) {
+        VFX.lens(g, x - r * s, c - r, x + r * s, c + r, 3.6, '#43c9f0', a, 0.6);
+        VFX.lens(g, x - r * s * 0.9, c - r * 0.9, x + r * s * 0.9, c + r * 0.9, 1.5, '#fff', a, 0.6);
+      }
+    }
   }
 
   /* ---------- ships ---------- */

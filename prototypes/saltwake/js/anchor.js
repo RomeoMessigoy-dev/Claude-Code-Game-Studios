@@ -432,8 +432,9 @@ function clang(x, y, n = 8) {
 function moorAnchor(e, x, y, B1, B2, c) {
   const w = (e.look && e.look.wpn) || {},
     cc = w.cc || '#9aa3b2',
-    RAD = 100,
-    LIFE = 4.8,
+    good = kn(e, 'anchor.c1'),
+    RAD = good ? 130 : 100,
+    LIFE = good ? 7.2 : 4.8,
     W = RIG.nrm([0.26 * (Math.cos(e.aim) < 0 ? -1 : 1), 0.1, -1]),
     SC = 2.1, // it takes up more room than one would think
     l = 10.4 * (w.z || 1) * SC,
@@ -554,8 +555,16 @@ function moorAnchor(e, x, y, B1, B2, c) {
       h.a = angTo(e, h);
       h.z = 4;
       let n = 0;
-      for (const v of foesIn({ team: e.team, kind: e.kind, x, y, rad: 0 }, 62))
-        if (strike(e, v, Object.assign({}, B2, { kb: -hypot(v.x - x, v.y - y) * 6 }), x, y)) n++;
+      const out = h.hard ? blowOf(e, MV.skWeigh) : B2;
+      for (const v of foesIn({ team: e.team, kind: e.kind, x, y, rad: 0 }, h.hard ? RAD : 62))
+        if ((!h.hard || held.has(v) || hypot(v.x - x, v.y - y) < 62) && strike(e, v, Object.assign({}, out, { kb: -hypot(v.x - x, v.y - y) * (h.hard ? 3 : 6) }), x, y)) n++;
+      if (h.hard) {
+        for (let i = 0; i < 9; i++) teeth(x + Math.cos(i * 0.698) * 40, y + Math.sin(i * 0.698) * 26, 9, 0.7);
+        VFX.add({ k: 'pop', x, y, z: 12, r: 70, dur: 0.24, c: '#fff' });
+        for (const r of [60, RAD]) ringFx(x, y, r, c);
+        R.impact = Math.max(R.impact, 0.06);
+        Snd.play('big');
+      }
       held.clear();
       if (n && e.kind === 'player') onPlayerHit(B2, n);
       quake(x, y, 34, c, 8);
@@ -579,6 +588,16 @@ function moorAnchor(e, x, y, B1, B2, c) {
       q.x = h.x += (dx / D) * v;
       q.y = h.y += (dy / D) * v;
     }
+    return true;
+  };
+  /** Asked for before it has had enough. */
+  h.early = () => {
+    if (h.st > 0 || h.t < 0.3) return false;
+    h.st = 1;
+    h.bt = 0.14;
+    h.hard = 1;
+    Snd.play('charged');
+    Snd.play('links');
     return true;
   };
   e.plate = h;
@@ -663,7 +682,7 @@ addStyle('anchor', {
   last: 'an4',
   /** Once you know what you are doing, the last blow of a string does not stop where it lands. */
   beyond(p) {
-    const m = elWep({ an: 'an4', k: 'circle', d: 0.8, rg: 18, kb: 60, po: 1 }),
+    const m = elWep(MV.beyond),
       a = p.aim,
       x = p.x,
       y = p.y,
@@ -897,7 +916,18 @@ addStyle('anchor', {
         seen = new Set();
       let st = 0, // 0 on its way out, 1 it has bitten or run out of chain, 2 on its way back, 3 home
         fast = null, // somebody the anchor will not move
-        far = 184;
+        far = kn(e, 'anchor.a1') ? 290 : 184;
+      const many = kn(e, 'anchor.a1') ? 6 : 3,
+        crash = (x, y) => {
+          if (!kn(e, 'anchor.a2')) return;
+          artHit(e, blowOf(e, MV.skCrash), null, x, y, new Set([...got, fast]));
+          for (const r of [58, 96]) ringFx(x, y, r, r > 60 ? m.c : '#fff');
+          quake(x, y, 60, m.c, 10);
+          for (let i = 0; i < 7; i++) teeth(x + Math.cos(i * 0.9) * 52, y + Math.sin(i * 0.9) * 32, 8, 0.6);
+          VFX.dust(x, y, 14, 190);
+          R.impact = Math.max(R.impact, 0.06);
+          Snd.play('crash');
+        };
       play(e, 'artCast', 0.24, 0.3);
       yield 0.1;
       Snd.swing('anchor', 1);
@@ -935,7 +965,7 @@ addStyle('anchor', {
             clang(h.x, h.y, 9);
             breakProps(h.x, h.y, 18);
           }
-          if (fast || wall || got.length > 3 || h.d >= far) st = 1;
+          if (fast || wall || got.length > many || h.d >= far) st = 1;
           for (const v of got) if (hookable(v)) onHook(v, h.x + ca * 4, h.y + sa * 4, dt);
         } else if (st === 1) {
           h.sag *= Math.exp(-dt * 16);
@@ -980,6 +1010,7 @@ addStyle('anchor', {
           Snd.swing('anchor', 1);
           yield* land(e);
           artHit(e, B3);
+          crash(e.x, e.y);
           Snd.play('iron');
           clang(fast.x, fast.y, 14);
           shake(6);
@@ -1007,6 +1038,7 @@ addStyle('anchor', {
             yield* passing(0.1, (u, dt) => got.forEach((v, i) => hookable(v) && onHook(v, e.x + ca * 27 - sa * (i - (got.length - 1) / 2) * 9, e.y + sa * 22 + ca * (i - (got.length - 1) / 2) * 7, dt)));
             yield* land(e);
             artHit(e, B2);
+            crash(e.x + ca * 22, e.y + sa * 17);
             Snd.play('iron');
             VFX.add({ k: 'ring', x: e.x + ca * 22, y: e.y + sa * 17, z: 6, r: 44, dur: 0.3, c: m.c });
             kick(-Math.PI / 2, 7);
@@ -1023,10 +1055,11 @@ addStyle('anchor', {
       yield 0.14;
     },
     *lead(e, m, t, a) {
-      const B1 = blowOf(e, MV.lead1),
-        B2 = blowOf(e, MV.lead2),
+      const wide = kn(e, 'anchor.b1') ? 18 : 0,
+        B1 = blowOf(e, MV.lead1),
+        B2 = blowOf(e, wide ? MV.skLead : MV.lead2),
         z = (e.look && e.look.wpn && e.look.wpn.z) || 1,
-        LONG = 2.5,
+        LONG = wide ? 3.3 : 2.5,
         last = new Map(),
         rim = () => a.ch + 10.5 * z + 5,
         ring = {
@@ -1062,7 +1095,7 @@ addStyle('anchor', {
       };
       let half = 0;
       try {
-        yield* passing(LONG, (u, dt) => {
+        const round = (u, dt) => {
           const s = e.kind === 'player' ? In.move() : null,
             T_ = s ? null : e.mTgt,
             sp = 82,
@@ -1080,7 +1113,7 @@ addStyle('anchor', {
           const q0 = a.q,
             dq = dt * lerp(11, 17, Math.min(1, u * 3));
           a.q = q0 + dq;
-          a.ch = 8 + 42 * w * w * (3 - 2 * w);
+          a.ch = 8 + (42 + wide) * w * w * (3 - 2 * w);
           ring.on = Math.min(1, u * 5);
           // whoever is at the end of it when it comes past
           const r = rim();
@@ -1104,8 +1137,16 @@ addStyle('anchor', {
             Snd.swing('anchor', 0);
           }
           return !(u > 0.2 && pressed());
-        });
+        };
+        yield* passing(LONG, round);
         for (const b of ['light', 'heavy', 's1', 's2', 's3']) In.eat(b);
+        if (kn(e, 'anchor.b2')) {
+          // all of it wound in, and everybody with it
+          Snd.play('cable');
+          num(e.x, e.y, 50, 'Come here', m.c);
+          drawIn(e, e, rim() + 56, 0.42, m.c, 520, 40);
+          yield* passing(0.34, (u, dt) => void round(1, dt));
+        }
         a.on = null;
         reaim(e, 130);
         play(e, 'an3', 0.17, 0.42);
@@ -1116,7 +1157,7 @@ addStyle('anchor', {
         Snd.swing('anchor', 1);
         yield* land(e);
         artHit(e, B2);
-        VFX.add({ k: 'ring', x: e.x, y: e.y, z: 6, r: 92, dur: 0.34, c: m.c });
+        VFX.add({ k: 'ring', x: e.x, y: e.y, z: 6, r: 92 + wide, dur: 0.34, c: m.c });
         VFX.add({ k: 'ring', x: e.x, y: e.y, z: 6, r: 70, dur: 0.28, c: '#fff' });
         VFX.dust(e.x, e.y, 12, 200);
         Snd.play('iron');
@@ -1146,7 +1187,7 @@ addStyle('anchor', {
       artHit(e, B0, null, s.x, s.y);
       quake(s.x, s.y, 30, m.c, 8);
       clang(s.x, s.y, 14);
-      ringFx(s.x, s.y, 100, m.c);
+      ringFx(s.x, s.y, kn(e, 'anchor.c1') ? 130 : 100, m.c);
       Snd.play('iron');
       Snd.play('big');
       Snd.play('cable');
@@ -1298,9 +1339,11 @@ addStyle('anchor', {
         if (n) onPlayerHit(B2, n);
         shake(10);
         for (let i = 1; i < 4; i++) VFX.add({ k: 'ring', x: s.x, y: s.y, z: 120, r: i * 40, dur: 0.36, c: i % 2 ? '#fff' : m.c });
-        a.soft = 1;
-        R.zoomT = 0.9;
+        const two = kn(e, 'anchor.u');
+        if (!two) a.soft = 1;
+        if (!two) R.zoomT = 0.9;
         yield* passing(0.24, u => (S.h = 170 + 460 * u));
+        if (two) yield* itsSister(e, m, s, { air, deep, W, ringUp, cc, SC, S }, blowOf(e, MV.skSister));
         S.on = 0;
         a.soft = 2;
         yield 0.16;

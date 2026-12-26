@@ -248,7 +248,7 @@ function clatter(x, y, a, n = 5) {
 }
 /** A wind with an edge to it: it goes its way through everybody, and pushes them along in front. o: r how wide, far, sp, c, up it stands as high as it is wide. */
 function gust(e, B, o) {
-  const a = e.aim,
+  const a = o.a === undefined ? e.aim : o.a,
     ca = Math.cos(a),
     sa = Math.sin(a) * 0.85,
     seen = new Set(),
@@ -517,28 +517,53 @@ addStyle('kicks', {
     *cart(e, m, t, a) {
       const B1 = blowOf(e, MV.cart1),
         B2 = blowOf(e, MV.cart2),
-        seen = [new Set(), new Set()];
+        twice = kn(e, 'kicks.a1'),
+        sail = kn(e, 'kicks.a2') ? blowOf(e, MV.skSail) : null;
       play(e, 'artCart', 0.13, 0.2, 0.62, 0.31);
       yield 0.06;
       a.thru = a.gho = 1;
       e.inv = Math.max(e.inv, 0.76);
       Snd.play('jump2');
       yield* land(e);
-      let k = -1;
-      e.mv = B1;
-      yield* glide(e, 186, 0.62, (u, dt) => {
-        const q = (u * 8) | 0;
-        if (q !== k) {
-          // hand, hand, foot, foot
-          k = q;
-          if (q % 4 > 1) {
-            Snd.play('heel');
-            clatter(e.x, e.y, e.aim, 6);
-            VFX.dust(e.x, e.y, 3, 60);
-          } else if (!(q % 4)) Snd.play('whirl');
-        }
-        artHit(e, B1, null, undefined, undefined, seen[u < 0.5 ? 0 : 1]);
-      });
+      for (let go = 0; go < 2; go++) {
+        const seen = [new Set(), new Set()];
+        let k = -1,
+          back = 0;
+        e.mv = B1;
+        if (twice && !go) a.again = 's1';
+        yield* glide(e, 186, 0.62, u => {
+          const q = (u * 8) | 0;
+          if (q !== k) {
+            // hand, hand, foot, foot
+            k = q;
+            if (q % 4 > 1) {
+              Snd.play('heel');
+              clatter(e.x, e.y, e.aim, 6);
+              VFX.dust(e.x, e.y, 3, 60);
+              if (sail) for (const s of [-1, 1]) gust(e, sail, { a: e.aim + (s * Math.PI) / 2, r: 19, far: 96, sp: 270, c: m.c });
+            } else if (!(q % 4)) Snd.play('whirl');
+          }
+          artHit(e, B1, null, undefined, undefined, seen[u < 0.5 ? 0 : 1]);
+          if (a.again && onceMore(0, 300)) {
+            back = 1;
+            a.again = '';
+          }
+        });
+        a.again = '';
+        if (!back) break;
+        // and the same way home
+        e.aim += Math.PI;
+        e.f = Math.cos(e.aim) >= -0.01 ? 1 : -1;
+        play(e, 'artCart', 0.04, 0.2, 0.62, 0.31);
+        e.inv = Math.max(e.inv, 0.76);
+        R.moveNote = null;
+        num(e.x, e.y, 46, 'And back', m.c);
+        VFX.add({ k: 'ring', x: e.x, y: e.y, z: 2, r: 34, dur: 0.24, c: '#fff' });
+        VFX.dust(e.x, e.y, 8, 110);
+        Snd.play('skid');
+        Snd.play('jump2');
+        yield 0.05;
+      }
       // the last foot does not put itself down, it comes down
       a.thru = 0;
       e.mv = null;
@@ -566,17 +591,20 @@ addStyle('kicks', {
       yield 0.14;
     },
     *wind(e, m, t, a) {
-      const B1 = blowOf(e, MV.wind1),
-        B2 = blowOf(e, MV.wind2);
-      for (let i = 0; i < 3; i++) {
-        const last = i > 1;
+      const lift = kn(e, 'kicks.b2'),
+        B1 = blowOf(e, lift ? MV.skKite : MV.wind1),
+        B2 = blowOf(e, lift ? MV.skKite2 : MV.wind2),
+        N = kn(e, 'kicks.b1') ? 5 : 3;
+      for (let n = 0; n < N; n++) {
+        const last = n === N - 1,
+          i = last ? 2 : n % 2;
         play(e, ['fk2', 'fk3', 'fkv'][i], [0.13, 0.15, 0.24][i], [0.2, 0.2, 0.42][i]);
-        if (i) reaim(e, 240);
+        if (n) reaim(e, 240);
         e.mv = last ? B2 : B1;
         yield* land(e);
         Snd.swing('kicks', last);
         Snd.play(last ? 'wind' : 'whirl');
-        gust(e, last ? B2 : B1, { r: [23, 26, 40][i], far: [190, 210, 270][i], sp: [310, 330, 350][i], c: m.c, up: last });
+        gust(e, last ? B2 : B1, { r: [23, 26, 40][i], far: [190, 210, 270][i], sp: [310, 330, 350][i], c: m.c, up: last || lift });
         VFX.dust(e.x + Math.cos(e.aim) * 14, e.y + Math.sin(e.aim) * 11, last ? 9 : 4, last ? 110 : 60);
         kick(e.aim, last ? 6 : 2.4);
         if (last) shake(3);
@@ -592,7 +620,8 @@ addStyle('kicks', {
       const B0 = blowOf(e, MV.stair0),
         B1 = blowOf(e, MV.stair1),
         B2 = blowOf(e, MV.stair2),
-        S = SC.major || [0, 2, 4, 5, 7, 9, 11];
+        S = SC.major || [0, 2, 4, 5, 7, 9, 11],
+        steps = kn(e, 'kicks.c1') ? 9 : 6;
       play(e, 'fkn', 0.15, 0.1);
       yield 0.04;
       yield* stepIn(e, t, 19, 96, 0.1);
@@ -601,9 +630,9 @@ addStyle('kicks', {
       Snd.play('thunk');
       VFX.dust(e.x, e.y, 6, 70);
       a.fly = a.thru = 1;
-      e.inv = Math.max(e.inv, 1.1);
+      e.inv = Math.max(e.inv, 0.5 + steps * 0.1);
       e.mv = B1;
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < steps; i++) {
         const z0 = e.z;
         play(e, i % 2 ? 'artStepL' : 'artStepR', 0.06, 0.08);
         airStep(e, m.c);
@@ -632,6 +661,7 @@ addStyle('kicks', {
       e.air2 = 0;
       e.jumps = 1;
       a.fly = a.thru = 0;
+      if (kn(e, 'kicks.c2')) downAgain(e, m.c);
       a.soft = 2;
       yield 0.16;
       e.mv = null;
@@ -797,7 +827,8 @@ addStyle('kicks', {
         Snd.play('splash');
         Snd.play('water');
         const t1 = R.t;
-        yield* passing(0.62, (u, dt) => {
+        if (kn(e, 'kicks.u')) yield* seaShuts(e, m, { walls, x0, y0, ca, sa, t1, N, GAP }, blowOf(e, MV.skShut));
+        else yield* passing(0.62, (u, dt) => {
           for (const q of walls) q.up = Math.sin(Math.PI * Math.min(1, clamp((R.t - t1 - q.dl) / 0.56, 0, 1)) ** 0.62);
           S.gone = Math.max(0, u * 2 - 1);
           if (u > 0.3) a.soft = 1;

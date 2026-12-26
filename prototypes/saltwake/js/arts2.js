@@ -261,16 +261,27 @@ ART.drop = function* (e, m, t, a) {
   Snd.play('big');
   Snd.play('stone');
   a.arm = 0;
-  // and it goes on from there by itself
-  let far = 0;
-  for (let i = 1; i <= 6; i++) {
-    const x = c.x + ca * 25 * i,
-      y = c.y + sa * 25 * i;
-    if (solid(R.z, x, y, 'swim')) break;
-    far = i * 25 + 10;
-    R.haz.push({ k: 'blast', quiet: 1, own: e, m: Object.assign({}, B2, { leave: (o, X, Y) => (teeth(X, Y, 8 + i * 1.3), shake(3), Snd.play('crash')) }), x, y, t: 0, dur: 0.36 + i * 0.062, delay: 0.04 + i * 0.062, rad: 15 + i * 1.6, el: EL.stone });
-  }
-  if (far) fissure(c.x, c.y, e.aim, far, 0.42);
+  // and it goes on from there by itself. A side crack leaves the middle one a step out, and strikes nobody twice.
+  const N = kn(e, 'heavy.a1') ? 11 : 6,
+    side = new Set(),
+    crack = (w, i0) => {
+      const cx = Math.cos(w) * 25,
+        cy = Math.sin(w) * 0.85 * 25,
+        x0 = c.x + ca * 25 * i0,
+        y0 = c.y + sa * 25 * i0;
+      let far = 0;
+      for (let i = i0 + 1; i <= N; i++) {
+        const x = x0 + cx * (i - i0),
+          y = y0 + cy * (i - i0),
+          k = Math.min(i, 7);
+        if (solid(R.z, x, y, 'swim')) break;
+        far = (i - i0) * 25 + 10;
+        R.haz.push({ k: 'blast', quiet: 1, own: e, m: Object.assign({}, B2, { leave: (o, X, Y) => (teeth(X, Y, 8 + k * 1.3), shake(3), Snd.play('crash')) }), x, y, t: 0, dur: 0.36 + i * 0.062, delay: 0.04 + i * 0.062, rad: 15 + k * 1.6, el: EL.stone, hits: i0 ? side : undefined });
+      }
+      if (far) fissure(x0, y0, w, far, N > 6 ? 0.74 : 0.42);
+    };
+  crack(e.aim, 0);
+  if (kn(e, 'heavy.a2')) for (const q of [-0.52, 0.52]) crack(e.aim + q, 1);
   yield 0.2;
   a.soft = 1;
   yield 0.12;
@@ -281,9 +292,10 @@ ART.bull = function* (e, m, t, a) {
   const B1 = blowOf(e, MV.bull1),
     B2 = blowOf(e, MV.bull2),
     B3 = blowOf(e, MV.bull3),
-    got = new Map();
+    got = new Map(),
+    loose = kn(e, 'heavy.b1');
   play(e, 'artBullS', 0.16);
-  a.arm = 0.5;
+  a.arm = loose ? 0.65 : 0.5;
   Snd.play('roar');
   yield 0.17;
   play(e, 'artBull');
@@ -294,11 +306,11 @@ ART.bull = function* (e, m, t, a) {
   let big = null,
     wall = 0,
     ft = 0;
-  yield* glide(e, 178, 0.62, (u, dt, stop) => {
+  yield* glide(e, loose ? 284 : 178, loose ? 0.94 : 0.62, (u, dt, stop) => {
     e.mvA = R.t;
     e.hotT = R.t;
     const s = e.kind === 'player' ? In.move() : null;
-    if (s && s.m > 0.3) e.aim += clamp(angDiff(e.aim, s.a !== undefined ? s.a : Math.atan2(s.y, s.x)), -2.6 * dt, 2.6 * dt);
+    if (s && s.m > 0.3) e.aim += clamp(angDiff(e.aim, s.a !== undefined ? s.a : Math.atan2(s.y, s.x)), -(loose ? 4.6 : 2.6) * dt, (loose ? 4.6 : 2.6) * dt);
     e.f = Math.cos(e.aim) >= 0 ? 1 : -1;
     const ca = Math.cos(e.aim),
       sa = Math.sin(e.aim);
@@ -329,7 +341,7 @@ ART.bull = function* (e, m, t, a) {
       shake(1.4);
       VFX.add({ k: 'lines', x: e.x + ca * 10, y: e.y + sa * 8, z: 13, a: e.aim, id: (u * 40) | 0, dur: 0.14, c: '#fff' });
     }
-    return !(stop || wall > 1 || big || (u > 0.25 && pressed()));
+    return !(stop || wall > 1 || big || (u > (loose ? 0.17 : 0.25) && pressed()));
   });
   for (const b of ['light', 'heavy', 's1', 's2', 's3']) In.eat(b);
   const stuck = wall > 1;
@@ -353,6 +365,13 @@ ART.bull = function* (e, m, t, a) {
     if (stuck) Snd.play('stone');
     R.impact = Math.max(R.impact, stuck || big ? 0.07 : 0);
   }
+  if (kn(e, 'heavy.b2')) {
+    // both feet down, and the ground does the rest
+    groundRing(e, blowOf(e, MV.skDead), e.x, e.y, 'stone');
+    quake(e.x, e.y, 40, m.c, 8);
+    for (let i = 0; i < 6; i++) teeth(e.x + Math.cos(i * 1.047 + 0.3) * 38, e.y + Math.sin(i * 1.047 + 0.3) * 25, 7, 0.6);
+    Snd.play('crash');
+  }
   a.arm = 0;
   a.thru = 0;
   yield 0.18;
@@ -362,14 +381,16 @@ ART.bull = function* (e, m, t, a) {
   yield 0.12;
 };
 ART.mill = function* (e, m, t, a) {
-  const B1 = blowOf(e, MV.mill1),
+  const B1 = blowOf(e, kn(e, 'heavy.c2') ? MV.skMill : MV.mill1),
     B2 = blowOf(e, MV.mill2),
-    len = 1.7;
+    legs = kn(e, 'heavy.c1'),
+    len = legs ? 2.3 : 1.7;
   play(e, 'artMill', 0.22, 0.3, len + 0.4, 0.34);
   yield* land(e);
   e.mv = B1;
   a.arm = 0.3;
   a.thru = 1;
+  const pull = kn(e, 'heavy.c2') ? drawIn(e, e, 128, len + 0.1, m.c, 210, 30) : null;
   let next = 0,
     snd = 0,
     n = 0;
@@ -377,7 +398,7 @@ ART.mill = function* (e, m, t, a) {
     e.hotT = R.t;
     const s = e.kind === 'player' ? In.move() : null,
       T_ = s ? null : e.mTgt,
-      sp = 118;
+      sp = legs ? 156 : 118;
     if (s && s.m > 0.15) {
       moveIn(R.z, e, s.x * sp * dt, s.y * sp * 0.85 * dt, e.mode);
       e.mvA = R.t;
@@ -400,8 +421,9 @@ ART.mill = function* (e, m, t, a) {
       snd += 0.17;
       Snd.swing('heavy', n % 2 === 0);
     }
-    return !(u > 0.18 && pressed());
+    return !(u > (legs ? 0.13 : 0.18) && pressed());
   });
+  if (pull) pull.dur = Math.min(pull.dur, pull.t + 0.1);
   for (const b of ['light', 'heavy', 's1', 's2', 's3']) In.eat(b);
   reaim(e, 120);
   play(e, 'artMillE', 0.14, 0.34);
@@ -419,6 +441,14 @@ ART.mill = function* (e, m, t, a) {
   a.thru = 0;
   yield 0.24;
   e.mv = null;
+  if (legs) {
+    // the world has stopped turning; you never noticed that it had started
+    a.soft = 1;
+    yield 0.12;
+    a.soft = 2;
+    yield 0.1;
+    return;
+  }
   play(e, 'artDizzy', 0.62);
   for (let i = 0; i < 3; i++) later(i * 0.16, () => R.p && part(e.x + rnd.r(-7, 7), e.y, 33, { vz: 9, vx: rnd.r(-8, 8), c: '#ffe08a', l: 0.7, s: 2, gl: 1 }));
   yield 0.3;
@@ -502,7 +532,8 @@ function drawMast(g, X, Y, u, o) {
   g.globalAlpha = 1;
 }
 ART.mast = function* (e, m, t, a) {
-  const B = blowOf(e, MV.mast);
+  const net = kn(e, 'heavy.u'),
+    B = blowOf(e, net ? MV.skMast : MV.mast);
   t = bestLine(e, B, 230) || t;
   const d = t ? dist(e, t) : 90;
   ultOn(e, a, '#2a1420', 0.46);
@@ -577,6 +608,7 @@ ART.mast = function* (e, m, t, a) {
       if (i % 2) quake(x, y, 30, m.c, 6);
       breakProps(x, y, 30);
     }
+    if (net) soon(e, 0.34, () => netOver(e, e.x + Math.cos(e.aim) * 26, e.y + Math.sin(e.aim) * 22, e.aim, 190, 46, 3));
     yield 0.4;
     // it was old wood
     R.zoomT = 1;
@@ -697,45 +729,51 @@ ARTS.spear = [
   { nm: 'Thirty Fathoms', art: 'fathom', ic: 'sfathom', far: 220, c: '#bfe6ff', pose: 'guard', d: 'One goes up. Thirty come down.' },
 ];
 ART.heron = function* (e, m, t, a) {
-  const B = blowOf(e, MV.heron);
-  play(e, 'artHeron', 0.27, 0.44);
-  Snd.play('hush');
-  e.vx = e.vy = 0;
-  for (let i = 0; i < 6; i++) {
-    const q = rnd() * TAU;
-    part(e.x + Math.cos(q) * 34, e.y + Math.sin(q) * 22, 14, { k: 1, vx: -Math.cos(q) * 120, vy: -Math.sin(q) * 80, c: m.c, l: 0.26, s: 1.2, gl: 1 });
+  const more = kn(e, 'spear.a1');
+  for (let go = more ? 0 : 1; go < 2; go++) {
+    const quick = more && go,
+      B = blowOf(e, quick ? MV.skHeron : MV.heron);
+    play(e, 'artHeron', quick ? 0.18 : 0.27, 0.44);
+    Snd.play('hush');
+    e.vx = e.vy = 0;
+    for (let i = 0; i < 6; i++) {
+      const q = rnd() * TAU;
+      part(e.x + Math.cos(q) * 34, e.y + Math.sin(q) * 22, 14, { k: 1, vx: -Math.cos(q) * 120, vy: -Math.sin(q) * 80, c: m.c, l: 0.26, s: 1.2, gl: 1 });
+    }
+    yield quick ? 0.11 : 0.19;
+    bestLine(e, B, 150) || reaim(e, 170);
+    yield* land(e);
+    Snd.swing('spear', 1);
+    Snd.play('dash');
+    const ca = Math.cos(e.aim),
+      sa = Math.sin(e.aim);
+    e.vx = ca * 300;
+    e.vy = sa * 250;
+    artHit(e, B);
+    if (kn(e, 'spear.a2')) pinDown(e, B, 2.2, m.c);
+    R.haz.push({ k: 'thrust', e, x: e.x, y: e.y, z: 0, dir: e.aim, rg: 142, wd: 26, t: 0, dur: 0.24, el: elOf(B) });
+    VFX.add({ k: 'lines', x: e.x + ca * 60, y: e.y + sa * 50, z: 13, a: e.aim, id: e.mvN, dur: 0.24, c: '#fff' });
+    // the air it went through closes again behind it, in rings
+    for (let i = 1; i < 4; i++)
+      VFX.add({
+        k: 'do',
+        x: e.x + ca * 38 * i,
+        y: e.y + sa * 32 * i,
+        z: 14,
+        dur: 0.2 + i * 0.05,
+        draw(g, X, Y, u) {
+          g.strokeStyle = m.c;
+          g.lineWidth = 2.4 * (1 - u);
+          g.globalAlpha = 1 - u;
+          g.beginPath();
+          g.ellipse(X, Y, 3 + u * 5, 7 + u * 13, Math.atan2(sa * 0.8, ca), 0, TAU);
+          g.stroke();
+        },
+      });
+    VFX.dust(e.x + ca * 14, e.y + sa * 11, 7, 80);
+    kick(e.aim, 7);
+    if (!go) yield 0.15;
   }
-  yield 0.19;
-  bestLine(e, B, 150) || reaim(e, 170);
-  yield* land(e);
-  Snd.swing('spear', 1);
-  Snd.play('dash');
-  const ca = Math.cos(e.aim),
-    sa = Math.sin(e.aim);
-  e.vx = ca * 300;
-  e.vy = sa * 250;
-  artHit(e, B);
-  R.haz.push({ k: 'thrust', e, x: e.x, y: e.y, z: 0, dir: e.aim, rg: 142, wd: 26, t: 0, dur: 0.24, el: elOf(B) });
-  VFX.add({ k: 'lines', x: e.x + ca * 60, y: e.y + sa * 50, z: 13, a: e.aim, id: e.mvN, dur: 0.24, c: '#fff' });
-  // the air it went through closes again behind it, in rings
-  for (let i = 1; i < 4; i++)
-    VFX.add({
-      k: 'do',
-      x: e.x + ca * 38 * i,
-      y: e.y + sa * 32 * i,
-      z: 14,
-      dur: 0.2 + i * 0.05,
-      draw(g, X, Y, u) {
-        g.strokeStyle = m.c;
-        g.lineWidth = 2.4 * (1 - u);
-        g.globalAlpha = 1 - u;
-        g.beginPath();
-        g.ellipse(X, Y, 3 + u * 5, 7 + u * 13, Math.atan2(sa * 0.8, ca), 0, TAU);
-        g.stroke();
-      },
-    });
-  VFX.dust(e.x + ca * 14, e.y + sa * 11, 7, 80);
-  kick(e.aim, 7);
   yield 0.2;
   a.soft = 1;
   yield 0.12;
@@ -746,10 +784,13 @@ ART.wheel = function* (e, m, t, a) {
   const B1 = blowOf(e, MV.wheel1),
     B2 = blowOf(e, MV.wheel2),
     len = 1.35,
-    ahead = dir => Math.abs(angDiff(e.aim, dir + Math.PI)) < 1.5;
+    round = kn(e, 'spear.b1'),
+    owe = kn(e, 'spear.b2'),
+    ahead = dir => round || Math.abs(angDiff(e.aim, dir + Math.PI)) < 1.5;
   play(e, 'artWheel', 0.14, 0.24, len + 0.3, 0.2);
   yield 0.12;
-  let quiet = 0;
+  let quiet = 0,
+    owed = 0;
   const wheel = VFX.add({ k: 'do', x: e.x, y: e.y, z: 20, dur: 9, h: 0, q: 0, r: 25, on: 0, c: m.c, draw: drawWheel }),
     hub = on => {
       const mir = e.an ? e.an.mir : 1,
@@ -764,6 +805,12 @@ ART.wheel = function* (e, m, t, a) {
       Snd.play(isShot ? 'clang' : 'block');
       VFX.block(v, dir, 1);
       gainBreath(isShot ? 5 : 3);
+      if (owe && owed < 6) {
+        owed++;
+        R.moveNote = null;
+        num(v.x, v.y, 44, 'Owed ' + owed, m.c);
+        VFX.add({ k: 'pop', x: v.x, y: v.y, z: 14, r: 20 + owed * 4, dur: 0.18, c: m.c });
+      }
     }
     if (isShot) return 'reflect';
     if (by.kind === 'foe' && !bulky(by)) {
@@ -780,7 +827,7 @@ ART.wheel = function* (e, m, t, a) {
     e.hotT = R.t;
     const s = e.kind === 'player' ? In.move() : null;
     if (s && s.m > 0.15) {
-      moveIn(R.z, e, s.x * 72 * dt, s.y * 61 * dt, e.mode);
+      moveIn(R.z, e, s.x * (round ? 106 : 72) * dt, s.y * (round ? 90 : 61) * dt, e.mode);
       e.mvA = R.t;
       if (!e.lock && s.m > 0.3) e.aim += clamp(angDiff(e.aim, Math.atan2(s.y, s.x)), -5 * dt, 5 * dt);
     }
@@ -794,6 +841,8 @@ ART.wheel = function* (e, m, t, a) {
     if ((snd -= dt) <= 0) {
       snd += 0.1;
       Snd.swing('spear', 0);
+      // a shaft that is on this side and on the other one as well
+      if (round) VFX.add({ k: 'ring', x: e.x, y: e.y, z: 12, r: 34, dur: 0.2, c: m.c });
     }
     if (often(26, dt)) {
       const q = rnd() * TAU;
@@ -814,7 +863,12 @@ ART.wheel = function* (e, m, t, a) {
   e.vx = Math.cos(e.aim) * 210;
   e.vy = Math.sin(e.aim) * 175;
   yield* land(e);
-  if (artHit(e, B2)) Snd.play('big');
+  const B3 = owed ? Object.assign({}, B2, { d: B2.d * (1 + 0.22 * owed), rg: B2.rg * (1 + 0.08 * owed), po: (B2.po || 1) * (1 + 0.1 * owed) }) : B2;
+  if (owed) {
+    slash(e, B3, e.aim);
+    shake(2 + owed);
+  }
+  if (artHit(e, B3)) Snd.play('big');
   VFX.dust(e.x, e.y, 8, 120);
   kick(e.aim, 6);
   yield 0.2;
@@ -824,11 +878,13 @@ ART.wheel = function* (e, m, t, a) {
   yield 0.1;
 };
 ART.harp = function* (e, m, t, a) {
-  const B1 = blowOf(e, MV.harp1),
-    B2 = blowOf(e, MV.harp2);
+  const rope = kn(e, 'spear.c1'),
+    along = kn(e, 'spear.c2'),
+    B1 = blowOf(e, MV.harp1),
+    B2 = blowOf(e, along ? MV.skHarp2 : MV.harp2);
   play(e, 'artHarp', 0.26, 0.5);
   yield 0.17;
-  t = reaim(e, 230) || t;
+  t = reaim(e, rope ? 330 : 230) || t;
   yield 0.08;
   Snd.swing('spear', 1);
   Snd.play('links');
@@ -869,7 +925,7 @@ ART.harp = function* (e, m, t, a) {
   });
   try {
     // out
-    yield* passing(0.34, (u, dt) => {
+    yield* passing(rope ? 0.51 : 0.34, (u, dt) => {
       const d = sp * dt;
       for (let i = 0; i < 3 && !v && !end; i++) {
         x += (ca * d) / 3;
@@ -887,7 +943,7 @@ ART.harp = function* (e, m, t, a) {
       line.tx = x;
       line.ty = y;
       if (often(40, dt)) part(x, y, 15, { c: m.c, l: 0.24, s: 1.4, gl: 1 });
-      return !(v || end || far > 214);
+      return !(v || end || far > (rope ? 322 : 214));
     });
     if (!v && !end) {
       // nobody home: hand over hand it comes back
@@ -921,7 +977,7 @@ ART.harp = function* (e, m, t, a) {
     const tx = () => (v && !v.gone ? v.x : x),
       ty = () => (v && !v.gone ? v.y : y),
       d0 = hypot(tx() - e.x, ty() - e.y),
-      T_ = clamp(d0 / 560, 0.12, 0.34);
+      T_ = clamp(d0 / 560, 0.12, rope ? 0.52 : 0.34);
     yield* passing(T_, (u, dt) => {
       const dx = tx() - e.x,
         dy = ty() - e.y,
@@ -952,6 +1008,21 @@ ART.harp = function* (e, m, t, a) {
       kick(e.aim, 8);
       Snd.play('thud');
     }
+    if (along) {
+      // up they go, and so do you
+      e.vz = 266;
+      e.z = Math.max(e.z, 1);
+      e.air2 = 0;
+      e.jumps = 1;
+      a.fly = a.thru = 0;
+      bring(e, 54);
+      ringFx(e.x, e.y, 40, m.c);
+      Snd.play('jump2');
+      yield 0.14;
+      a.soft = 1;
+      yield 0.12;
+      return;
+    }
     // the kick carries you back out again
     const a0 = e.aim;
     yield* passing(0.2, (u, dt) => {
@@ -978,7 +1049,8 @@ ART.fathom = function* (e, m, t, a) {
   const B1 = blowOf(e, MV.fath1),
     B2 = blowOf(e, MV.fath2),
     q = t && dist(e, t) < 210 ? { x: t.x, y: t.y } : { x: e.x + Math.cos(e.aim) * 90, y: e.y + Math.sin(e.aim) * 72 },
-    rad = 118;
+    rad = 118,
+    stay = kn(e, 'spear.u') ? [] : null;
   ultOn(e, a, '#0c2340', 0.5);
   /** One coming down on a spot, and standing there for a while. */
   const fall = (x, y, big) => {
@@ -996,19 +1068,20 @@ ART.fathom = function* (e, m, t, a) {
         pike(g, X - c * h, Y - s * h, c, s, big ? 1.5 : 0.8);
       },
     });
-    later(0.21, () =>
-      VFX.add({
+    later(0.21, () => {
+      const s = VFX.add({
         k: 'do',
         x,
         y,
-        dur: big ? 0.6 : rnd.r(0.8, 1.5),
+        dur: big ? 0.6 : stay ? 12 : rnd.r(0.8, 1.5),
         draw(g, X, Y, u) {
           g.globalAlpha = u > 0.8 ? (1 - u) * 5 : 1;
           const w = sl + Math.sin(u * 90) * 0.05 * Math.max(0, 0.3 - u);
           pike(g, X + Math.sin(w) * 5, Y + 4, Math.sin(w), Math.cos(w), 0.8);
         },
-      }),
-    );
+      });
+      if (stay && !big) stay.push(s);
+    });
   };
   try {
     play(e, 'artSky', 0.26, 0.6);
@@ -1090,6 +1163,7 @@ ART.fathom = function* (e, m, t, a) {
       const w = (i / 7) * TAU;
       later(i * 0.012, () => teeth(s.x + Math.cos(w) * 46, s.y + Math.sin(w) * 34, 8, 0.6));
     }
+    if (stay) burstSpears(e, stay, blowOf(e, MV.skStay), m.c);
     yield 0.34;
     a.soft = 1;
     yield 0.2;

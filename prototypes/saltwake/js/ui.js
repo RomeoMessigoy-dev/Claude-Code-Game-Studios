@@ -377,6 +377,7 @@ const UI = {
         break;
       case 'bind':
         G.shard = v;
+        if (G.shard2 === v) G.shard2 = null;
         G.set = 's';
         R.p.cd = {};
         derive();

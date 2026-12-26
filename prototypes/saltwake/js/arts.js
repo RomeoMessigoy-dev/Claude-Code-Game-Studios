@@ -202,6 +202,14 @@ function castArt(p, i, mvv) {
     toast('Not ready: land more hits', '', 'ultno');
     return -1;
   }
+  if (i === 2 && p.plate && p.plate.early && kn(p, k + '.c2')) {
+    // called in before its time
+    if (p.plate.st > 0 || p.z > 0) return -1;
+    if (p.plate.t < 0.3) return 0;
+    startMove(p, MV.skTug);
+    useNote(TREES[k].c2[0], m.c);
+    return 1;
+  }
   if (p.z > 0 && !m.air) return 0;
   if (cd > 0) return cd < 0.3 ? 0 : -1;
   if (i === 3) {
@@ -209,7 +217,7 @@ function castArt(p, i, mvv) {
     artUlt(p, m, mvv);
     return 1;
   }
-  const t = aimAssist(p, mvv, m.far || 140);
+  const t = aimAssist(p, mvv, (m.far || 140) * SKILL.reach(p, k, i));
   p.cd[k + i] = m.cd * (fed('toll') ? 0.9 : 1);
   useXp(k, 0.8);
   useNote(m.nm, m.c);
@@ -376,17 +384,26 @@ ARTS.blade = [
   { nm: 'Nine Tides', art: 'nine', ic: 'anine', far: 200, c: '#8fe6ff', pose: 'artStill', d: 'Nine cuts before the first of them hurts.' },
 ];
 ART.tide = function* (e, m, t, a) {
-  const B1 = blowOf(e, MV.tide1),
-    B2 = blowOf(e, MV.tide2);
-  play(e, 'artTide', 0.17, 0.34, 0.3, 0.3);
+  const more = kn(e, 'blade.a1'),
+    ebb = kn(e, 'blade.a2'),
+    B1 = blowOf(e, more ? MV.skTide1 : MV.tide1),
+    B2 = blowOf(e, more ? MV.skTide2 : MV.tide2),
+    w = ebb ? 0.42 : 0.17;
+  play(e, 'artTide', w, 0.34, more ? 0.44 : 0.3, more ? 0.22 : 0.3);
   e.mv = B1;
+  if (ebb) {
+    // the water goes out first, and takes everybody's feet with it
+    drawIn(e, e, 118, 0.42, m.c, 360);
+    Snd.play('wade');
+    yield w - 0.17;
+  }
   yield 0.13;
   Snd.play('water');
   Snd.swing('blade', 1);
-  e.vz = 236;
+  e.vz = more ? 284 : 236;
   e.z = Math.max(e.z, 0.1);
   VFX.dust(e.x, e.y, 9, 100);
-  VFX.splash(e.x, e.y, 2);
+  VFX.splash(e.x, e.y, more ? 3 : 2);
   ringFx(e.x, e.y, 56, m.c);
   let q = 0;
   const wet = (u, dt) => {
@@ -399,7 +416,7 @@ ART.tide = function* (e, m, t, a) {
     }
   };
   yield* land(e);
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < (more ? 3 : 2); i++) {
     artHit(e, B1);
     bring(e, 60);
     Snd.swing('blade', 0);
@@ -417,50 +434,77 @@ ART.tide = function* (e, m, t, a) {
 };
 ART.fish = function* (e, m, t, a) {
   const B1 = blowOf(e, MV.fish1),
-    B2 = blowOf(e, MV.fish2);
-  play(e, 'artFish', 0.14, 0.2, 0.4, 0.4);
-  yield 0.1;
-  const d = t ? clamp(dist(e, t) + 4, 60, 150) : 120,
-    T_ = 0.44;
-  a.thru = a.fly = a.gho = 1;
-  e.inv = Math.max(e.inv, 0.3);
-  e.mv = B1;
-  VFX.dust(e.x, e.y, 9, 90);
-  Snd.play('jump2');
-  Snd.swing('blade', 1);
-  let n = 0;
-  yield* glide(e, d, T_, (u, dt) => {
-    e.z = Math.sin(Math.PI * u) * 50 + 0.1;
-    if (u > 0.26 + n * 0.3 && n < 2) {
-      n++;
-      artHit(e, B1);
-      Snd.swing('blade', 0);
+    B2 = blowOf(e, MV.fish2),
+    twice = kn(e, 'blade.b1');
+  for (let hop = 0; hop < 2; hop++) {
+    // pressed again in the air or as it lands, it goes once more
+    let more = 0;
+    const ask = () => {
+      if (!a.again || !onceMore(1)) return;
+      more = 1;
+      a.again = '';
+      Snd.play('ting');
+      num(e.x, e.y, e.z + 40, 'Again!', m.c);
+    };
+    play(e, 'artFish', hop ? 0.09 : 0.14, 0.2, 0.4, 0.4);
+    yield hop ? 0.06 : 0.1;
+    a.again = twice && !hop ? 's2' : '';
+    const d = t ? clamp(dist(e, t) + 4, 60, 150) : 120,
+      T_ = 0.44;
+    a.thru = a.fly = a.gho = 1;
+    e.inv = Math.max(e.inv, 0.3);
+    e.mv = B1;
+    VFX.dust(e.x, e.y, 9, 90);
+    Snd.play('jump2');
+    Snd.swing('blade', 1);
+    let n = 0;
+    yield* glide(e, d, T_, (u, dt) => {
+      e.z = Math.sin(Math.PI * u) * 50 + 0.1;
+      ask();
+      if (u > 0.26 + n * 0.3 && n < 2) {
+        n++;
+        artHit(e, B1);
+        Snd.swing('blade', 0);
+      }
+      if (often(40, dt)) part(e.x + rnd.r(-8, 8), e.y, e.z + rnd.r(4, 26), { vx: rnd.r(-20, 20), vz: rnd.r(-20, 40), g: 160, c: '#dff8ff', l: 0.4, s: 1.5, gl: 1 });
+    });
+    e.z = e.vz = 0;
+    a.fly = 0;
+    a.gho = 0;
+    play(e, 'artFishL', 0.05, 0.36);
+    e.mv = B2;
+    yield* land(e);
+    const c = reachOf(e, B2);
+    artHit(e, B2);
+    if (kn(e, 'blade.b2')) {
+      groundRing(e, blowOf(e, MV.skSplash), c.x, c.y, 'tide');
+      Snd.play('water');
     }
-    if (often(40, dt)) part(e.x + rnd.r(-8, 8), e.y, e.z + rnd.r(4, 26), { vx: rnd.r(-20, 20), vz: rnd.r(-20, 40), g: 160, c: '#dff8ff', l: 0.4, s: 1.5, gl: 1 });
-  });
-  e.z = e.vz = 0;
-  a.fly = 0;
-  a.gho = 0;
-  play(e, 'artFishL', 0.05, 0.36);
-  e.mv = B2;
-  yield* land(e);
-  const c = reachOf(e, B2);
-  artHit(e, B2);
-  quake(c.x, c.y, 26, m.c, 6);
-  VFX.splash(c.x, c.y, 3);
-  kick(Math.PI / 2, 6);
-  Snd.play('big');
-  Snd.play('splash');
-  a.thru = 0;
-  yield 0.16;
+    quake(c.x, c.y, 26, m.c, 6);
+    VFX.splash(c.x, c.y, 3);
+    kick(Math.PI / 2, 6);
+    Snd.play('big');
+    Snd.play('splash');
+    a.thru = 0;
+    yield* passing(0.16, u => (ask(), !(more && u > 0.55)));
+    a.again = '';
+    if (!more) break;
+    // at somebody who has not had any of it yet, if there is anybody
+    t = foesIn(e, 170).find(v => v !== t) || foesIn(e, 170)[0] || null;
+    if (t) e.aim = angTo(e, t);
+    else reaim(e, 170);
+    e.f = Math.cos(e.aim) >= -0.01 ? 1 : -1;
+  }
   a.soft = 1;
   yield 0.1;
   a.soft = 2;
   yield 0.12;
 };
 ART.still = function* (e, m, t, a) {
-  const B1 = blowOf(e, MV.draw1),
-    B2 = blowOf(e, MV.draw2);
+  const deep = kn(e, 'blade.c1'),
+    both = kn(e, 'blade.c2'),
+    B1 = blowOf(e, MV.draw1),
+    B2 = blowOf(e, deep ? MV.skDraw2 : MV.draw2);
   let hit = null;
   play(e, 'artStill', 0.14);
   Snd.play('sheath');
@@ -472,13 +516,13 @@ ART.still = function* (e, m, t, a) {
   for (let i = 0; i < 5; i++) part(e.x + rnd.r(-22, 22), e.y + rnd.r(-14, 14), 1, { vz: 16, c: m.c, l: 0.8, s: 1.2, gl: 1 });
   // the ground goes quiet round your feet while you wait
   let q = 0;
-  yield* passing(0.85, (u, dt) => {
+  yield* passing(deep ? 1.7 : 0.85, (u, dt) => {
     if ((q -= dt) <= 0) {
       q = 0.24;
-      VFX.add({ k: 'ring', x: e.x, y: e.y, r: 38, dur: 0.5, c: m.c });
+      VFX.add({ k: 'ring', x: e.x, y: e.y, r: deep ? 58 : 38, dur: 0.5, c: m.c });
     }
     e.hotT = R.t;
-    return !(hit || (u > 0.18 && pressed()));
+    return !(hit || (u > (deep ? 0.09 : 0.18) && pressed()));
   });
   for (const b of ['light', 'heavy', 's1', 's2', 's3']) In.eat(b);
   a.on = null;
@@ -495,9 +539,9 @@ ART.still = function* (e, m, t, a) {
     slowmo(0.18, 0.5);
     flash(0.3, '#dff3ff');
     yield 0.06;
-    slash(e, Object.assign({}, B2, { rg: 92 }), e.aim);
+    slash(e, Object.assign({}, B2, { rg: deep ? 132 : 92 }), e.aim);
     Snd.swing('blade', 1);
-    for (const v of foesIn(e, 124)) VFX.add({ k: 'cut', x: v.x, y: v.y + 1, z: v.z + 14, a: rnd.r(-0.5, 0.5), r: 74, w: 4, dur: 0.34, c: m.c });
+    for (const v of foesIn(e, B2.rg)) VFX.add({ k: 'cut', x: v.x, y: v.y + 1, z: v.z + 14, a: rnd.r(-0.5, 0.5), r: 74, w: 4, dur: 0.34, c: m.c });
     R.impact = Math.max(R.impact, 0.08);
     yield 0.05;
     artHit(e, B2);
@@ -507,17 +551,25 @@ ART.still = function* (e, m, t, a) {
     quest('parry');
   } else {
     reaim(e, 150);
-    play(e, 'artDraw', 0.1, 0.42);
-    e.mv = B1;
-    yield* land(e);
-    Snd.swing('blade', 1);
-    Snd.play('dash');
-    e.vx = Math.cos(e.aim) * 330;
-    e.vy = Math.sin(e.aim) * 280;
-    VFX.add({ k: 'cut', x: e.x + Math.cos(e.aim) * 64, y: e.y + Math.sin(e.aim) * 52, z: 13, a: e.aim, r: 72, w: 5, dur: 0.24, c: m.c });
-    VFX.add({ k: 'lines', x: e.x + Math.cos(e.aim) * 40, y: e.y + Math.sin(e.aim) * 30, z: 13, a: e.aim, id: e.mvN, dur: 0.24, c: '#fff' });
-    artHit(e, B1);
-    kick(e.aim, 6);
+    for (let i = 0; i < (both ? 2 : 1); i++) {
+      if (i) {
+        // and back again before anybody has turned round
+        yield 0.16;
+        e.aim += Math.PI;
+        e.f = Math.cos(e.aim) >= -0.01 ? 1 : -1;
+      }
+      play(e, 'artDraw', i ? 0.08 : 0.1, 0.42);
+      e.mv = B1;
+      yield* land(e);
+      Snd.swing('blade', 1);
+      Snd.play('dash');
+      e.vx = Math.cos(e.aim) * 330;
+      e.vy = Math.sin(e.aim) * 280;
+      VFX.add({ k: 'cut', x: e.x + Math.cos(e.aim) * 64, y: e.y + Math.sin(e.aim) * 52, z: 13, a: e.aim, r: 72, w: 5, dur: 0.24, c: m.c });
+      VFX.add({ k: 'lines', x: e.x + Math.cos(e.aim) * 40, y: e.y + Math.sin(e.aim) * 30, z: 13, a: e.aim, id: e.mvN, dur: 0.24, c: '#fff' });
+      artHit(e, B1);
+      kick(e.aim, 6);
+    }
   }
   yield 0.2;
   a.soft = 1;
@@ -581,6 +633,26 @@ ART.nine = function* (e, m, t, a) {
     artHit(e, B2, null, x0, y0);
     VFX.splash(x0, y0, 3);
     for (let i = 1; i < 4; i++) ringFx(x0, y0, i * 62, m.c);
+    if (kn(e, 'blade.u')) {
+      const at = { team: e.team, kind: e.kind, x: x0, y: y0, rad: 0 };
+      for (const v of foesIn(at, 260)) v.kind === 'boss' ? addPoise(v, v.poMax * 0.6, e) : addFx(v, 'stun', 2.6, e);
+      const v = foesIn(at, 320).sort((p, q) => q.max - p.max)[0];
+      if (v) R.focus = { x: (x0 + v.x) / 2, y: (y0 + v.y) / 2, art: 1 };
+      yield 0.46;
+      if (v && !v.dead && !v.gone) {
+        // nobody has drawn anything
+        const B3 = blowOf(e, MV.skTenth);
+        num(v.x, v.y, v.z + 58, 'Ten.', '#fff', 1);
+        for (const q of [0.5, -0.5]) VFX.add({ k: 'cut', x: v.x, y: v.y + 1, z: v.z + 15, a: q, r: 190, w: 8, dur: 0.42, c: m.c });
+        VFX.add({ k: 'cut', x: v.x, y: v.y + 2, z: v.z + 15, a: Math.PI / 2 - 0.12, r: 120, w: 5, dur: 0.46, c: '#fff' });
+        Snd.swing('blade', 1);
+        Snd.play('big');
+        R.impact = 0.1;
+        shake(9);
+        if (strike(e, v, B3, v.x - Math.cos(aim) * 20, v.y)) onPlayerHit(B3, 1);
+        VFX.splash(v.x, v.y, 3);
+      }
+    }
     a.soft = 1;
     yield 0.3;
     a.soft = 2;

@@ -444,7 +444,8 @@ const muzzle = (e, m, a) => {
 
 /** The first shot out of the smoke, taken with all the time in the world. */
 function steadied(e, m) {
-  e.steady = 0;
+  if (e.steadyN > 1) e.steadyN--;
+  else e.steady = 0;
   if (e.kind === 'player') R.moveNote = null;
   num(e.x, e.y, 42, 'Steady', '#ffe9c0');
   Snd.play('ting');
@@ -1051,6 +1052,7 @@ function strike(a, v, m, sx, sy, isShot) {
   if (v.st === 'guard' && Math.abs(angDiff(v.aim, dir + Math.PI)) < (pl ? 1.9 : 1.25)) return guarded(a, v, m, dir, isShot);
   // `cov`: gathering for this one is done behind the shield
   if (v.st === 'atk' && v.mv && v.mv.cov && !v.fired && !v.plate && (isShot || canParry(m)) && Math.abs(angDiff(v.aim, dir + Math.PI)) < 1.3) return guarded(a, v, m, dir, isShot);
+  if (pl && spared(a, v, m, dir)) return isShot ? 'drop' : false;
   let d = powOf(a, m) * rnd.r(0.93, 1.07);
   const crit = rnd() < (a.crit || 0.06),
     W = mine ? curWep() : null;
@@ -1886,6 +1888,7 @@ function landed(e, v) {
     e.hold = 0;
     e.t = 0.01;
     if (n) onPlayerHit(m, n);
+    if (e.kind === 'player') hardLanding(e);
     return;
   }
   if (e.dead || e.st === 'knock' || e.st === 'air') {
@@ -2011,7 +2014,9 @@ function hazStep(h, dt, quiet) {
         h.done = 1;
         let any = 0;
         inShape(o, { k: 'circle', rg: h.rad }, h.x, h.y, 0, v => {
+          if (h.hits && h.hits.has(v)) return;
           if (v.z < 22 && strike(o, v, m, h.x, h.y)) any++;
+          if (h.hits) h.hits.add(v);
         });
         if (any && o.kind === 'player') onPlayerHit(m, any);
         burst(h.x, h.y, 4, [h.el.c, h.el.c2], 10, 150, { gl: 1 });

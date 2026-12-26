@@ -335,7 +335,7 @@ function drawEcho(g, p, X, Y, now) {
 function echoHit(a, v, m) {
   later(ECHO_LAG, () => {
     if (!a.shadow || v.dead || v.gone || R.cine) return;
-    const q = Object.assign({}, m, { d: Math.max(0.12, m.d * 0.4), kb: 12, po: (m.po || 0.8) * 0.5, big: 0, lift: 0, stun: 0, quake: 0, crack: 0, ns: 1, echo: 1 });
+    const q = Object.assign({}, m, { d: Math.max(0.12, m.d * (a.shadow.k || 0.4)), kb: 12, po: (m.po || 0.8) * 0.5, big: 0, lift: 0, stun: 0, quake: 0, crack: 0, ns: 1, echo: 1 });
     if (!strike(a, v, q, a.shadow.x, a.shadow.y)) return;
     onPlayerHit(q, 1);
     VFX.add({ k: 'cut', x: v.x, y: v.y + 1, z: v.z + 14, a: rnd.r(-0.8, 0.8), r: 40, w: 2.4, dur: 0.16, c: '#9fe8ff' });
@@ -620,7 +620,13 @@ addStyle('twin', {
       // shut on them, and grinding
       const x = e.x + Math.cos(e.aim) * 21,
         y = e.y + Math.sin(e.aim) * 16;
-      yield* passing(0.24, (u, dt) => {
+      const more = kn(e, 'twin.a1') && got.length ? blowOf(e, MV.skCut) : null;
+      let left = 0.24,
+        cuts = 0;
+      if (more) a.again = 's1';
+      while (left > 0) {
+        const dt = yield;
+        left -= dt;
         for (const v of got)
           if (!v.dead && !bulky(v)) {
             v.vx = v.vy = 0;
@@ -629,12 +635,31 @@ addStyle('twin', {
           }
         if (often(got.length ? 70 : 26, dt)) part(x + rnd.r(-3, 3), y, 15 + rnd.r(-2, 4), { k: 1, vx: rnd.r(-130, 130), vy: rnd.r(-50, 50), vz: rnd.r(40, 170), g: 520, c: rnd() < 0.4 ? '#fff' : '#ffd98a', l: rnd.r(0.14, 0.3), s: 1.4, gl: 1 });
         if (got.length) shake(1.2);
-      });
+        if (!more || cuts > 4 || !(onceMore(0, 300) || In.hit('light', 300))) continue;
+        // and again, while you have them
+        cuts++;
+        left = 0.21;
+        play(e, 'artSnip', 0.05, 0.3, 0.6);
+        artHit(e, more);
+        Snd.play(cuts > 4 ? 'clang' : 'links');
+        Snd.swing('twin', 0);
+        R.moveNote = null;
+        num(x, y, 38 + cuts, cuts > 4 ? 'Enough!' : 'Snip', m.c);
+        VFX.add({ k: 'cut', x, y: y + 1, z: 14, a: cuts % 2 ? 0.7 : -0.7, r: 44, w: 3, dur: 0.18, c: m.c });
+        kick(e.aim, 2.4);
+      }
+      a.again = '';
       play(e, 'artSnap', 0.09, 0.4);
       e.mv = B2;
       yield* land(e);
       Snd.swing('twin', 1);
       const n = artHit(e, B2);
+      if (kn(e, 'twin.a2'))
+        for (const v of got) {
+          if (v.dead || v.gone) continue;
+          addFx(v, 'mark', 5, e);
+          num(v.x, v.y, 48, 'Marked', m.c);
+        }
       for (const q of [0.5, -0.5]) VFX.add({ k: 'cut', x, y: y + 1, z: 14, a: q, r: n ? 66 : 48, w: 4, dur: 0.24, c: m.c });
       if (n) {
         R.impact = Math.max(R.impact, 0.05);
@@ -651,18 +676,20 @@ addStyle('twin', {
       const B1 = blowOf(e, MV.swal1),
         B2 = blowOf(e, MV.swal2),
         aim0 = e.aim,
-        L = foesIn(e, 170).slice(0, 4),
-        n = Math.max(3, L.length),
+        flock = kn(e, 'twin.b1'),
+        home = kn(e, 'twin.b2'),
+        L = foesIn(e, flock ? 210 : 170).slice(0, flock ? 7 : 4),
+        n = Math.max(flock ? 5 : 3, L.length),
         P = [[e.x, e.y]],
         S = { t: 0 };
       if (t && L.includes(t)) L.splice(0, 0, ...L.splice(L.indexOf(t), 1));
       play(e, 'artSwalL', 0.1, 0.1);
       yield 0.06;
       a.thru = a.gho = a.fly = 1;
-      e.inv = Math.max(e.inv, 0.2 + n * 0.17);
+      e.inv = Math.max(e.inv, 0.2 + n * 0.17 + (home ? 0.5 : 0));
       // the line it leaves: thin, sharp at every turn
       VFX.add({
-        k: 'do', x: e.x, y: e.y, z: 0, dur: 0.4 + n * 0.17,
+        k: 'do', x: e.x, y: e.y, z: 0, dur: 0.4 + n * 0.17 + (home ? 0.4 : 0),
         draw(g, X, Y, u, h) {
           const q = P.concat([[e.x, e.y]]);
           for (let i = 1; i < q.length; i++) {
@@ -694,6 +721,31 @@ addStyle('twin', {
         if (seen.size) VFX.add({ k: 'cut', x: v ? v.x : e.x, y: (v ? v.y : e.y) + 1, z: 14, a: e.aim, r: last ? 80 : 56, w: 3, dur: 0.2, c: m.c });
         if (!last) yield 0.03;
       }
+      if (home) {
+        // back the way it came, and nobody has moved out of it
+        const B3 = blowOf(e, MV.skHome),
+          seen = new Set(),
+          way = L.filter(v => !v.dead && !v.gone).slice(0, 5).reverse().map(v => [v.x, v.y]);
+        way.push(P[0]);
+        yield 0.05;
+        Snd.play('whistle');
+        for (let i = 0; i < way.length; i++) {
+          const dx = way[i][0] - e.x,
+            dy = (way[i][1] - e.y) / 0.85,
+            d = hypot(dx, dy);
+          if (d < 4) continue;
+          e.aim = Math.atan2(dy, dx);
+          e.f = dx >= 0 ? 1 : -1;
+          play(e, i % 2 ? 'artSwalL' : 'artSwalR', 0.04, 0.1);
+          e.mv = B3;
+          Snd.swing('twin', i === way.length - 1);
+          yield* glide(e, d, clamp(d / 1150, 0.05, 0.2), () => {
+            e.z = 4;
+            artHit(e, B3, null, e.x, e.y, seen);
+          });
+          P.push([e.x, e.y]);
+        }
+      }
       e.z = e.vz = 0;
       a.thru = a.gho = a.fly = 0;
       play(e, 'twel', 0.05, 0.36);
@@ -716,7 +768,8 @@ addStyle('twin', {
       Snd.play('glass');
       yield* land(e);
       if (e.shadow) echoOver(e);
-      e.shadow = { t: 6, x: e.x, y: e.y, q: [], flip: false };
+      const long = kn(e, 'twin.c1');
+      e.shadow = { t: long ? 10 : 6, k: long ? 0.55 : 0.4, swap: kn(e, 'twin.c2') ? 1 : 0, x: e.x, y: e.y, q: [], flip: false };
       VFX.add({ k: 'pop', x: e.x, y: e.y, z: 14, r: 30, dur: 0.24, c: m.c });
       VFX.add({ k: 'lines', x: e.x, y: e.y - 6, z: 13, a: -Math.PI / 2, id: 3, dur: 0.24, c: m.c });
       Snd.play('dodge');
@@ -831,6 +884,7 @@ addStyle('twin', {
           e.z = z1 * (1 - u * u);
           if (often(60, dt)) VFX.streaks(e.x + rnd.r(-9, 9), e.y, e.z + 22, -Math.PI / 2, 1, 130, ['#fff', '#dfeaff'], 0.2, 0.2);
         });
+        const rain = kn(e, 'twin.u');
         e.mv = Object.assign({}, B2, { rg: 42 }); // the edge itself is no longer than it was
         yield* land(e);
         e.z = e.vz = 0;
@@ -842,7 +896,7 @@ addStyle('twin', {
             o.v.z = Math.min(o.v.z, 26);
             o.v.vz = 0;
           }
-        artHit(e, B2, null, x0, y0);
+        artHit(e, rain ? Object.assign({}, B2, { kb: 90 }) : B2, null, x0, y0);
         for (const q of [0.52, -0.52]) VFX.add({ k: 'cut', x: x0, y: y0 + 2, z: 10, a: q, r: 190, w: 9, dur: 0.44, c: '#dff3ff' });
         quake(x0, y0, 46, '#dfeaff', 12);
         for (let i = 1; i < 4; i++) ringFx(x0, y0, i * 42, '#dfeaff');
@@ -852,6 +906,7 @@ addStyle('twin', {
         Snd.play('crash');
         storm.dur = 0.001;
         plumes(x0, y0, 30, 34, '#f7faff', 150);
+        if (rain) moult(e, blowOf(e, MV.skMoult), x0, y0, 112, 4);
         a.soft = 1;
         yield 0.3;
         a.soft = 2;

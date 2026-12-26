@@ -864,6 +864,7 @@ function mendSave(s) {
   if (!ISLES[s.home]) s.home = 'brinehook';
   for (const k of Object.keys(s.quests)) if (!QUESTS[k] && !(s.quests[k] && s.quests[k].def)) delete s.quests[k];
   if (s.pos && !(isFinite(s.pos.x) && isFinite(s.pos.y))) s.pos = null;
+  SKILL.mend(s);
   return s;
 }
 const WORLD_OK = i => i === undefined || i === null || !!ISLES[i];
@@ -903,6 +904,9 @@ function newG(o) {
     shard: null,
     breaths: {},
     breath: null,
+    sk: {}, // what has been learned (js/skills.js)
+    skSeen: 0, // how many points the captain has been told about
+    shard2: null,
     crew: [],
     bonds: {},
     ship: {

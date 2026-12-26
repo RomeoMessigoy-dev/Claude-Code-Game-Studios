@@ -252,6 +252,7 @@ function throwPlate(e, B1, B2, c) {
     seen = new Set(),
     late = new Set(),
     aim = e.aim,
+    all = kn(e, 'buckler.b1'),
     h = { k: 'fn', own: e, el: EL.steel, x: e.x + Math.cos(aim) * 10, y: e.y + Math.sin(aim) * 8, z: 13, t: 0, dur: 7, q: 0, n: 0, dry: 0, u: 0, back: 0, bt: 0 };
   /** Where to next? The nearest one who has not had it yet, or on along the line for a while. */
   const next = () => {
@@ -265,7 +266,7 @@ function throwPlate(e, B1, B2, c) {
         b = v;
       }
     }
-    if (h.n >= 6 || (!b && ++h.dry > 3)) return void (h.back = 1);
+    if (h.n >= (all ? 9 : 6) || (!b && ++h.dry > 3)) return void (h.back = 1);
     h.x0 = h.x;
     h.y0 = h.y;
     h.z0 = h.z;
@@ -290,6 +291,12 @@ function throwPlate(e, B1, B2, c) {
         e.plate = null;
         Snd.play('thunk');
         VFX.add({ k: 'pop', x: e.x, y: e.y, z: 14 + e.z, r: 20, dur: 0.18, c });
+        if (kn(e, 'buckler.b2')) {
+          gongRing(e, 82, c, e.z);
+          artHit(e, blowOf(e, MV.skCatch), null, e.x, e.y);
+          e.cd.buckler1 = Math.max(0, (e.cd.buckler1 || 0) - 2);
+          kick(-Math.PI / 2, 3);
+        }
         return false;
       }
       h.x += (dx / D) * v;
@@ -309,7 +316,7 @@ function throwPlate(e, B1, B2, c) {
     if (h.u >= 1) {
       h.n++;
       if (h.to) seen.add(h.to);
-      const m = Object.assign({}, B1, { d: B1.d * (1 - 0.07 * h.n) });
+      const m = Object.assign({}, B1, { d: B1.d * (all ? 1 : 1 - 0.07 * h.n) });
       let any = 0;
       if (h.to && strike(e, h.to, m, h.x0, h.y0)) any++;
       if (any && e.kind === 'player') onPlayerHit(m, any);
@@ -549,7 +556,7 @@ addStyle('buckler', {
       const B1 = blowOf(e, MV.knock1),
         B2 = blowOf(e, MV.knock2);
       a.arm = 0.5;
-      for (let i = 0; i < 2; i++) {
+      for (let i = 0; i < (kn(e, 'buckler.a1') ? 3 : 2); i++) {
         play(e, 'fbkx', i ? 0.1 : 0.14, 0.2);
         yield 0.05;
         yield* stepIn(e, t, 21, i ? 20 : 84, i ? 0.04 : 0.08);
@@ -557,7 +564,7 @@ addStyle('buckler', {
         const n = artHit(e, B1);
         bump(e, 18, m.c);
         Snd.play('thunk');
-        num(e.x + Math.cos(e.aim) * 22, e.y + Math.sin(e.aim) * 16, 34, 'Knock.', m.c);
+        num(e.x + Math.cos(e.aim) * 22, e.y + Math.sin(e.aim) * 16, 47, i > 1 ? 'Who is it?' : 'Knock.', m.c);
         if (n) kick(e.aim, 3);
         yield 0.1;
         reaim(e, 90);
@@ -574,6 +581,17 @@ addStyle('buckler', {
       bump(e, 28, '#fff');
       Snd.play('big');
       Snd.play('gong');
+      if (kn(e, 'buckler.a2')) {
+        // the door, and whatever it was fastened to
+        artHit(e, blowOf(e, MV.skHinge), null, undefined, undefined, new Set(foesIn(e, 44)));
+        const q = { x: e.x, y: e.y, z: e.z, aim: e.aim, look: e.look };
+        for (let i = 1; i < 5; i++)
+          later(i * 0.035, () => {
+            bump(Object.assign({}, q, { x: q.x + Math.cos(q.aim) * 27 * i, y: q.y + Math.sin(q.aim) * 23 * i }), 36 + i * 5, i % 2 ? m.c : '#fff');
+            VFX.dust(q.x + Math.cos(q.aim) * (27 * i + 20), q.y + Math.sin(q.aim) * (23 * i + 16), 4, 110);
+          });
+        Snd.play('crash');
+      }
       quake(e.x + Math.cos(e.aim) * 22, e.y + Math.sin(e.aim) * 16, 24, m.c, 6);
       kick(e.aim, 8);
       if (n) R.impact = Math.max(R.impact, 0.06);
@@ -625,10 +643,14 @@ addStyle('buckler', {
             g.globalAlpha = 1;
           },
         };
+      const walk = kn(e, 'buckler.c1');
+      let going = 0,
+        met = -9;
       play(e, 'bkfs');
       Snd.play('thunk');
       e.vx = e.vy = 0;
       a.on = (by, v, mv, dir, shot) => {
+        met = R.t;
         S.n = Math.min(8, S.n + (mv.big ? 2 : 1));
         S.k = 1;
         // it is always already there, whichever side they come from
@@ -648,6 +670,22 @@ addStyle('buckler', {
           S.on = Math.min(1, S.on + dt * 8);
           S.k = Math.max(0, S.k - dt * 5);
           e.vx = e.vy = 0;
+          if (walk) {
+            const s = In.move(),
+              on = s.m > 0.15;
+            if (on) {
+              moveIn(R.z, e, s.x * 66 * dt, s.y * 56 * dt, e.mode);
+              e.mvA = R.t;
+              if (R.t - met > 0.35) {
+                e.aim += clamp(angDiff(e.aim, Math.atan2(s.y, s.x)), -6 * dt, 6 * dt);
+                e.f = Math.cos(e.aim) >= -0.01 ? 1 : -1;
+              }
+            }
+            if (on !== !!going) {
+              going = on ? 1 : 0;
+              play(e, on ? 'bkwm' : 'bkfs');
+            }
+          }
           if (u > 0.16 && (pressed() || S.n >= 8)) return false;
         });
         for (const b of ['light', 'heavy', 's1', 's2', 's3']) In.eat(b);
@@ -672,6 +710,11 @@ addStyle('buckler', {
         quake(x, y, 20 + S.n * 3, m.c, 5 + S.n * 0.6);
         flash(0.12 + S.n * 0.04, m.c);
         num(e.x, e.y, 46, `Returned: ${S.n}`, m.c, 1);
+        if (kn(e, 'buckler.c2')) {
+          const Q = blowOf(e, MV.skSend),
+            n = Math.min(6, S.n);
+          for (let i = 0; i < n; i++) later(0.05 + i * 0.05, () => !e.dead && shot(e, Q, e.aim + (i - (n - 1) / 2) * 0.42, { dur: 1, z: 15 }));
+        }
         R.impact = Math.max(R.impact, 0.04 + S.n * 0.008);
         Snd.play('gong');
       }
@@ -707,6 +750,11 @@ addStyle('buckler', {
       };
       const along = v => (v.x - x0) * ca + ((v.y - y0) * sa) / 0.85,
         aside = v => Math.abs(-(v.x - x0) * sa + (v.y - y0) * ca);
+      // a captain does not get swept along like everybody else: the wall comes up against them, and grinds
+      const caps = foesIn(e, 330).filter(v => v.kind === 'boss'),
+        inWay_ = v => !v.dead && !v.gone && aside(v) < (N * GAP) / 2 + 10 && along(v) > S.d - 36,
+        stop = () => caps.reduce((n, v) => (inWay_(v) ? Math.min(n, along(v) - 10) : n), 1e9);
+      S.d = clamp(stop(), 16, 30);
       const place = () => {
         for (const q of row) {
           q.x = x0 + ca * S.d - sa * q.o;
@@ -764,10 +812,11 @@ addStyle('buckler', {
           const d0 = S.d;
           Snd.play('stone');
           yield* passing(0.15, (u, dt) => {
-            S.d = d0 + 27 * (u * (2 - u));
+            S.d = Math.max(S.d, Math.min(stop(), d0 + 27 * (u * (2 - u))));
             place();
             e.mvA = R.t;
-            moveIn(R.z, e, ca * 175 * dt, sa * 150 * dt, e.mode);
+            if (along(e) < S.d - 16) moveIn(R.z, e, ca * 175 * dt, sa * 150 * dt, e.mode);
+            for (const v of caps) if (inWay_(v) && along(v) < S.d + 18) moveIn(R.z, v, ca * 62 * dt, sa * 53 * dt, v.mode);
             R.focus.x = x0 + ca * (S.d + 10);
             R.focus.y = y0 + sa * (S.d + 10) * 0.85;
             for (const v of inWay) {
@@ -804,6 +853,7 @@ addStyle('buckler', {
           if (aside(v) < (N * GAP) / 2 + 16 && s > S.d - 30 && s < S.d + 66 && strike(e, v, B2, v.x - ca * 30, v.y - sa * 24)) any++;
         }
         if (any) onPlayerHit(B2, any);
+        const both = kn(e, 'buckler.u');
         for (const q of row) {
           breakProps(q.x + ca * 24, q.y + sa * 20, 26);
           VFX.dust(q.x + ca * 30, q.y + sa * 24, 8, 130);
@@ -816,6 +866,13 @@ addStyle('buckler', {
         Snd.play('crash');
         Snd.play('gong');
         R.zoomT = 1;
+        if (both) {
+          const cap = caps.find(inWay_),
+            far = cap ? along(cap) + 52 : S.d + 104;
+          yield 0.16;
+          yield* farGates(e, m, { w, N, GAP, H, ca, sa, x: x0 + ca * far, y: y0 + sa * far * 0.85, S }, blowOf(e, MV.skGate));
+          play(e, 'bkws', 0.05, 0.4);
+        }
         a.soft = 1;
         yield* passing(0.3, () => {});
         yield* passing(0.3, u => (S.gone = u));
