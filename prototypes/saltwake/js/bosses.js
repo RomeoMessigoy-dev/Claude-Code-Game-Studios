@@ -419,7 +419,8 @@ function bossPhase(e) {
   if (n && e.hp / e.max <= n.hp + 1e-6 && !R.cine) {
     e.ph++;
     e.po = 0;
-    R.haz = R.haz.filter(h => !(h.own === e));
+    if (e.mate) e.mate.po = 0;
+    R.haz = R.haz.filter(h => !(h.own === e || (e.mate && h.own === e.mate)));
     phaseCine(e, n);
     return true;
   }
@@ -672,23 +673,26 @@ const dress = (e, patch) => {
   if (patch) e.look = Object.assign({}, e.look, patch);
 };
 function phaseCine(e, n) {
-  const S = SCENE[e.bid] || {};
+  const S = SCENE[e.bid] || {},
+    both = e.mate ? [e, e.mate] : [e]; // some captains are two people
   runCine(
     function* () {
       UI.bars(true);
       R.focus = e;
       R.zoomT = 1.65;
-      e.st = 'idle';
-      e.mv = null;
-      e.str = null;
-      e.hold = 0;
-      e.act = null;
-      e.actT = 0;
-      e.autoParry = 0;
-      e.z = 0;
-      e.hidden = false;
-      e.sunk = 0;
-      act(e, e.D.knee || 'kneel');
+      for (const q of both) {
+        q.st = 'idle';
+        q.mv = null;
+        q.str = null;
+        q.hold = 0;
+        q.act = null;
+        q.actT = 0;
+        q.autoParry = 0;
+        q.z = 0;
+        q.hidden = false;
+        q.sunk = 0;
+        act(q, e.D.knee || 'kneel');
+      }
       hitstop(0.12);
       R.impact = 0.12;
       R.impA = [R.p, e];
@@ -716,16 +720,18 @@ function phaseCine(e, n) {
       }
       UI.sub();
       offstage();
-      e.aura = e.ph;
-      e.pose = null;
-      e.th = undefined;
-      e.hidden = false;
-      e.st = 'idle';
-      e.think = 0.3;
-      e.farT = 0;
-      e.woozy = 0;
-      e.gd = 100;
-      e.riposte = 0;
+      for (const q of both) {
+        q.aura = e.ph;
+        q.pose = null;
+        q.th = undefined;
+        q.hidden = false;
+        q.st = 'idle';
+        q.think = 0.3;
+        q.farT = 0;
+        q.woozy = 0;
+        q.gd = 100;
+        q.riposte = 0;
+      }
       // a breather for whoever got them this far
       for (const s of [-1, 1]) {
         const f = freeSpot(R.z, e.hx + s * 46, e.hy + 40);
@@ -822,6 +828,7 @@ const FINAL = { blade: 'Slack Water', heavy: 'Harbour Bell', spear: 'Keel to Cro
   LAST_POSE = { blade: 'blc', heavy: 'hvh', spear: 'sp3', fists: 'fih', gun: 'guh' };
 /** You walk up, you say something, your weapon does what it does best, and they go down in their own way. */
 function finishBoss(e) {
+  if (e.lead) e = e.lead;
   if (e.B.master) return LAST.finish(e); // nobody finishes a teacher
   const p = R.p,
     k = p.form === 'bear' ? 'fists' : G.wk(),

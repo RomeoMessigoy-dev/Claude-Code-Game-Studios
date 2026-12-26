@@ -1249,7 +1249,7 @@ function addPoise(v, p, a) {
   if (v.st === 'stagger' || v.st === 'broken' || v.dead || v.st === 'held') return;
   v.po += p;
   // half way to breaking, even a captain gives: whatever they were about to do is lost
-  if (v.kind === 'boss' && !v.flin && v.po >= v.poMax * 0.5 && v.po < v.poMax) {
+  if (v.kind === 'boss' && !v.flin && !v.firm && v.po >= v.poMax * 0.5 && v.po < v.poMax) {
     v.flin = 1;
     if (v.st === 'idle' || v.st === 'guard' || (v.st === 'atk' && !v.fired && !v.mv.hard)) {
       v.st = 'hurt';

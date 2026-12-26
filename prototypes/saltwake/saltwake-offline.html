@@ -23630,7 +23630,7 @@ function addPoise(v, p, a) {
   if (v.st === 'stagger' || v.st === 'broken' || v.dead || v.st === 'held') return;
   v.po += p;
   // half way to breaking, even a captain gives: whatever they were about to do is lost
-  if (v.kind === 'boss' && !v.flin && v.po >= v.poMax * 0.5 && v.po < v.poMax) {
+  if (v.kind === 'boss' && !v.flin && !v.firm && v.po >= v.poMax * 0.5 && v.po < v.poMax) {
     v.flin = 1;
     if (v.st === 'idle' || v.st === 'guard' || (v.st === 'atk' && !v.fired && !v.mv.hard)) {
       v.st = 'hurt';
@@ -25633,7 +25633,8 @@ function bossPhase(e) {
   if (n && e.hp / e.max <= n.hp + 1e-6 && !R.cine) {
     e.ph++;
     e.po = 0;
-    R.haz = R.haz.filter(h => !(h.own === e));
+    if (e.mate) e.mate.po = 0;
+    R.haz = R.haz.filter(h => !(h.own === e || (e.mate && h.own === e.mate)));
     phaseCine(e, n);
     return true;
   }
@@ -25886,23 +25887,26 @@ const dress = (e, patch) => {
   if (patch) e.look = Object.assign({}, e.look, patch);
 };
 function phaseCine(e, n) {
-  const S = SCENE[e.bid] || {};
+  const S = SCENE[e.bid] || {},
+    both = e.mate ? [e, e.mate] : [e]; // some captains are two people
   runCine(
     function* () {
       UI.bars(true);
       R.focus = e;
       R.zoomT = 1.65;
-      e.st = 'idle';
-      e.mv = null;
-      e.str = null;
-      e.hold = 0;
-      e.act = null;
-      e.actT = 0;
-      e.autoParry = 0;
-      e.z = 0;
-      e.hidden = false;
-      e.sunk = 0;
-      act(e, e.D.knee || 'kneel');
+      for (const q of both) {
+        q.st = 'idle';
+        q.mv = null;
+        q.str = null;
+        q.hold = 0;
+        q.act = null;
+        q.actT = 0;
+        q.autoParry = 0;
+        q.z = 0;
+        q.hidden = false;
+        q.sunk = 0;
+        act(q, e.D.knee || 'kneel');
+      }
       hitstop(0.12);
       R.impact = 0.12;
       R.impA = [R.p, e];
@@ -25930,16 +25934,18 @@ function phaseCine(e, n) {
       }
       UI.sub();
       offstage();
-      e.aura = e.ph;
-      e.pose = null;
-      e.th = undefined;
-      e.hidden = false;
-      e.st = 'idle';
-      e.think = 0.3;
-      e.farT = 0;
-      e.woozy = 0;
-      e.gd = 100;
-      e.riposte = 0;
+      for (const q of both) {
+        q.aura = e.ph;
+        q.pose = null;
+        q.th = undefined;
+        q.hidden = false;
+        q.st = 'idle';
+        q.think = 0.3;
+        q.farT = 0;
+        q.woozy = 0;
+        q.gd = 100;
+        q.riposte = 0;
+      }
       // a breather for whoever got them this far
       for (const s of [-1, 1]) {
         const f = freeSpot(R.z, e.hx + s * 46, e.hy + 40);
@@ -26036,6 +26042,7 @@ const FINAL = { blade: 'Slack Water', heavy: 'Harbour Bell', spear: 'Keel to Cro
   LAST_POSE = { blade: 'blc', heavy: 'hvh', spear: 'sp3', fists: 'fih', gun: 'guh' };
 /** You walk up, you say something, your weapon does what it does best, and they go down in their own way. */
 function finishBoss(e) {
+  if (e.lead) e = e.lead;
   if (e.B.master) return LAST.finish(e); // nobody finishes a teacher
   const p = R.p,
     k = p.form === 'bear' ? 'fists' : G.wk(),
@@ -54970,6 +54977,14 @@ const SCHOOL = (() => {
    * Worked out from the finished map, so it is the same place every time a voyage is loaded. Returns the tile in its middle.
    */
   function clearing(z, id, rx, ry, south) {
+    // on a crowded island one has to be content with a little less each time: closer to a camp, further out, more of it in the sea
+    for (const ease of [1, 0.8, 0.6, 0.4, 0.2]) {
+      const q = roomFor(z, id, rx, ry, ease > 0.5 ? south : 0, ease);
+      if (q) return q;
+    }
+    return null;
+  }
+  function roomFor(z, id, rx, ry, south, ease) {
     const I = z.info[id],
       S = I.spots,
       num = ISL.indexOf(id) + 1,
@@ -54977,10 +54992,10 @@ const SCHOOL = (() => {
       ty = S.town.y >> 4,
       on = walkable(z, I),
       keep = z.props.filter(p => p.isl === id && (p.act || !LOOSE[p.k])).map(p => [p.x / 16, p.y / 16, p.k === 'bld' ? p.w / 2 + 1 : 0.6, p.k === 'bld' ? 3 : 0.6]);
-    for (const [q, r] of [[S.arena, 9], [S.cave, 6], [S.hide, 7], [S.look, 8], [S.verse, 2], ...I.camps.map(c => [c, 10]), ...I.digs.map(c => [c, 1])]) if (q) keep.push([q.x / 16, q.y / 16, r, r]);
+    for (const [q, r] of [[S.arena, 9], [S.cave, 6], [S.hide, 7], [S.look, 8], [S.verse, 2], ...I.camps.map(c => [c, 10]), ...I.digs.map(c => [c, 1])]) if (q && (r > 1 || ease === 1)) keep.push([q.x / 16, q.y / 16, r * ease, r * ease]);
     let best = null,
       bd = 1e9;
-    for (let d = 14; d <= 34; d += 1.5)
+    for (let d = 14; d <= 34 + (1 - ease) * 30; d += 1.5)
       for (let a = 0; a < 48; a++) {
         const x = Math.round(tx + Math.cos((a / 48) * TAU) * d),
           y = Math.round(ty + Math.sin((a / 48) * TAU) * d * 0.95);
@@ -54999,7 +55014,7 @@ const SCHOOL = (() => {
             else c += t === T.DEEP ? 5 : t === T.SHAL ? 1.2 : BLOCK[t] ? 0.7 : 0;
             if (on.has(k)) touch++;
           }
-        if (touch < rx * ry || c >= bd) continue;
+        if (touch < rx * ry * ease || c >= bd) continue;
         bd = c;
         best = { x, y };
       }
@@ -55253,6 +55268,7 @@ const SCHOOL = (() => {
           { ic: 'twin', t: best ? `Stand at the board (best: ${best})` : 'Stand at the board', f: () => stand(1) },
           { ic: 'fists', t: 'Spar with both of you', f: () => both(1) },
           { ic: 'eye', t: 'Any advice?', f: () => advice(e, 'twin') },
+          ...LAST.offer(e, 'twin'),
           { t: 'Goodbye' },
         ],
       });
@@ -55477,7 +55493,7 @@ const SCHOOL = (() => {
     ] },
   });
 
-  return { HOME, TALK_, add, here, shun, stage, count, tell, follow, meet, spot, sow, put, clearing, lay, populate, restage, person, cast, wants, fresh, label, use, others, rumours, chat, hand, arm, raise, spar, clearFor, putBack, busy, advice, together, along };
+  return { HOME, TALK_, add, here, shun, stage, count, tell, follow, meet, spot, sow, put, clearing, lay, populate, restage, person, cast, wants, fresh, label, use, others, rumours, chat, hand, arm, raise, spar, clearFor, putBack, busy, advice, together, along, GILL, FINN };
 })();
 </script>
     <script>/* PROTOTYPE - NOT FOR PRODUCTION
@@ -59756,7 +59772,7 @@ const LAST = (() => {
   /**
    * Take on a last lesson of the style k. who asks for it; lvl; prize the weapon; q its entry in the logbook; ask what you say to
    * them [the first time, after that]; hour the clock is moved on to; where(spot) the middle of the place; from [x, y] where the
-   * captain begins and foe where they do; boss, duel, scene as for any captain; crowd(S) who watches; *end(e, first, S) how it
+   * captain begins and foe where they do; leash how far one can go before it counts as leaving (340); boss, duel, scene as for any captain; crowd(S) who watches; *end(e, first, S) how it
    * is settled; say what they do {soon, lost, left, after}; news; sow(z, isl) what has to be built for it.
    */
   function add(k, o) {
@@ -59865,7 +59881,7 @@ const LAST = (() => {
     // the evening takes its time, and nothing else gets to happen in it
     if (S.clock) G.time = S.clock += dt * 0.008;
     if (R.z !== S.z || R.isl !== S.isl || R.sail || R.boss !== S.e) return close();
-    if (S.e.felled || S.e.peace || dist(S, R.p) < 340) return;
+    if (S.e.felled || S.e.peace || dist(S, R.p) < (S.o.leash || 340)) return;
     const o = S.o,
       who = cast.bind(null, o.who);
     toast(o.say.left);
@@ -59896,7 +59912,8 @@ const LAST = (() => {
       const k = b.B.master,
         t = spot(k);
       close();
-      const q = freeSpot(R.z, t.x + 20, t.y + 8);
+      const c = o.back ? o.back(t) : { x: t.x + 20, y: t.y + 8 },
+        q = freeSpot(R.z, c.x, c.y);
       Object.assign(p, { x: q.x, y: q.y, z: 0, hp: p.max * 0.7, inv: 1 });
       yield 0.3;
       UI.fade(0);
@@ -59922,6 +59939,7 @@ const LAST = (() => {
         R.zoomT = 1.5;
         p.st = e.st = 'idle';
         p.mv = e.mv = null;
+        for (const q of R.ents) if (q.kind === 'boss') q.aura = 0; // nobody is fighting any more
         p.z = p.vx = p.vy = p.vz = 0;
         p.hp = Math.max(p.hp, p.max * 0.5);
         yield* o.end(e, first, s);
@@ -61080,7 +61098,1231 @@ const LAST = (() => {
     yield 0.2;
   }
 
-  return { add, offer, check, begin, tick, cue, lost, finish, sow, won, sign: floorSign, strikeUp, NEED, get on() { return S; } };
+  /* =============================================== Sorrow and Joy: how they move =============================================== */
+  Object.assign(ANIM, {
+    /* a knife from the right hand, and it has gone before the arm comes down */
+    gtR: onceA(0.3,
+      [0, { r: [-0.8, 0, -0.3], t: [-3, 0, 36], y: 12, h: [-26, 0], R: [156, 46, 0.86], W: [160, 70], L: [16, 2, 0.94], O: [16, 10], a: [-2.6, 1.6, 0, 10], b: [2.8, -1.6, 0, 0] }],
+      [0.36, { r: [1.8, 0, -0.9], t: [15, 0, -30], y: -8, h: [16, 0], R: [8, 14, 1], W: [8, 0], L: [-124, -26, 0.74], O: [-140, -10], a: [4.8, 1.5, 0, 0], b: [-3, -1.5, 0, 38], ex: 1 }, 2],
+      [1, { r: [1.8, 0, -1], t: [18, 0, -44], y: -12, h: [24, 0], R: [-24, -34, 0.94], W: [-30, -40], L: [-132, -30, 0.74], O: [-140, -10], a: [4.8, 1.5, 0, 0], b: [-3, -1.5, 0, 42] }]),
+    /* and one from the left, because the right was busy */
+    gtL: onceA(0.3,
+      [0, { r: [-0.8, 0, -0.3], t: [-3, 0, -36], y: -12, h: [26, 0], L: [-156, 46, 0.86], O: [-160, 70], R: [-16, 2, 0.94], W: [-16, 10], a: [2.8, 1.6, 0, 0], b: [-2.6, -1.6, 0, 10] }],
+      [0.36, { r: [1.8, 0, -0.9], t: [15, 0, 30], y: 8, h: [-16, 0], L: [-8, 14, 1], O: [-8, 0], R: [124, -26, 0.74], W: [140, -10], a: [-3, 1.5, 0, 38], b: [4.8, -1.5, 0, 0], ex: 1 }, 2],
+      [1, { r: [1.8, 0, -1], t: [18, 0, 44], y: 12, h: [-24, 0], L: [24, -34, 0.94], O: [30, -40], R: [132, -30, 0.74], W: [140, -10], a: [-3, 1.5, 0, 42], b: [4.8, -1.5, 0, 0] }]),
+    /* hers, over the top of everybody and into the other one's hand */
+    gtOver: onceA(1,
+      [0, { r: [0, 0, 0], t: [2, 0, 6], R: [40, -30, 0.7], W: [30, 30], L: [-40, -30, 0.7], O: [-30, 20], a: [2, 1.8, 0, 0], b: [-2.2, -1.8, 0, 8] }],
+      [0.34, { r: [-1.6, 0, -2.2], t: [10, 8, 52], y: 24, h: [-44, 0], R: [148, -42, 1], W: [160, -20], L: [24, 20, 0.92], O: [20, 30], a: [-4.4, 2.2, 0, 14], b: [3.4, -1.8, 0, 0] }],
+      [0.46, { r: [-1.8, 0, -2.4], t: [10, 8, 56], y: 26, h: [-48, 0], R: [152, -40, 1], W: [166, -16], L: [24, 22, 0.92], O: [20, 30], a: [-4.4, 2.2, 0, 16], b: [3.4, -1.8, 0, 0] }],
+      [0.56, { r: [2.6, 0, 0.2], t: [2, -4, -26], y: -10, h: [14, 6], R: [6, 34, 1], W: [6, 60], L: [-120, -30, 0.8], O: [-130, -20], a: [5, 1.6, 0, 0], b: [-3.6, -1.6, 0, 46], ex: 1 }, 2],
+      [1, { r: [2.6, 0, 0], t: [2, -4, -34], y: -12, h: [20, 8], R: [-10, 40, 0.96], W: [-10, 70], L: [-120, -30, 0.8], O: [-130, -20], a: [5, 1.6, 0, 0], b: [-3.6, -1.6, 0, 48], ex: 4 }]),
+    /* out of the air by the handle, and never mind the other end */
+    gtCatch: onceA(0.42,
+      [0, { r: [0.6, 0, 0.7], t: [-4, 0, -10], h: [0, 10], R: [14, 46, 1], W: [14, 80], L: [-70, -40, 0.8], O: [-70, -20], a: [2.4, 1.6, 0, 0], b: [-2.4, -1.6, 0, 26] }],
+      [0.3, { r: [-0.6, 0, -1], t: [2, 0, 20], h: [-10, 4], R: [60, 20, 0.86], W: [80, 60], L: [-60, -40, 0.8], O: [-70, -20], a: [2.4, 1.6, 0, 0], b: [-2.8, -1.6, 0, 10] }, 2],
+      [1, { r: [-0.4, 0, -0.8], t: [4, 0, 14], h: [-8, 0], R: [44, -10, 0.8], W: [40, 40], L: [-50, -34, 0.8], O: [-60, -10], a: [2.4, 1.6, 0, 0], b: [-2.8, -1.6, 0, 10] }]),
+    /* there was one here a moment ago */
+    gtPat: { d: 1.1, loop: 1, k: [
+      [0, { r: [0, 0.3, 0.1], t: [6, 3, -8], h: [16, 16], R: [18, -64, 0.62], L: [-14, -30, 0.4], a: [0.2, 2.1, 0, 0], b: [-0.2, -2.1, 0, 0], ex: 2 }],
+      [0.2, { r: [0, 0.3, 0.1], t: [4, 3, -6], h: [16, 14], R: [30, -40, 0.62], L: [-10, -54, 0.44], a: [0.2, 2.1, 0, 0], b: [-0.2, -2.1, 0, 0], ex: 2 }],
+      [0.4, { r: [0, -0.3, 0.1], t: [6, -3, 8], h: [-18, 16], R: [14, -30, 0.4], L: [-18, -64, 0.62], a: [0.2, 2.1, 0, 0], b: [-0.2, -2.1, 0, 0], ex: 2 }],
+      [0.6, { r: [0, -0.3, 0.1], t: [4, -3, 6], h: [-18, 14], R: [10, -54, 0.44], L: [-30, -40, 0.62], a: [0.2, 2.1, 0, 0], b: [-0.2, -2.1, 0, 0], ex: 2 }],
+      [0.8, { r: [0, 0, 0.4], t: [-3, 0, 0], h: [0, -8], R: [60, -30, 0.9], L: [-60, -30, 0.9], a: [0.2, 2.1, 0, 0], b: [-0.2, -2.1, 0, 0], ex: 2 }],
+      [1, { r: [0, 0.3, 0.1], t: [6, 3, -8], h: [16, 16], R: [18, -64, 0.62], L: [-14, -30, 0.4], a: [0.2, 2.1, 0, 0], b: [-0.2, -2.1, 0, 0], ex: 2 }],
+    ] },
+    /* back to back, which is how they were taught to stand when somebody was watching */
+    gtBack: swayA(2.6, { r: [-0.6, 0, -0.5], t: [-3, 0, -8], y: 14, h: [24, -4], R: [44, -34, 0.82], W: [30, 24], L: [-50, -24, 0.72], O: [-24, 40], a: [2, 1.8, 0, 0], b: [-1.6, -1.6, 0, 10] }, { r: [-0.6, 0, -0.1], t: [-4, 0, -5], h: [28, -7], R: [44, -30, 0.82], W: [30, 32] }),
+    /* sat down back to back, because the other one was there to lean on */
+    gtKnee: swayA(1.5, { r: [-1.6, 0, -11.2], t: [-10, 3, 0], h: [10, -10], R: [70, -58, 0.9], L: [-26, -20, 0.7], a: [8.6, 3, 0, -14], b: [4.6, -3, 0, 0], ex: 4 }, { r: [-1.6, 0, -11], t: [-13, 3, 0], h: [4, -18], R: [70, -56, 0.9], L: [-26, -14, 0.7], ex: 0 }),
+    /* against the board. The trick of it is not to be any wider than you are */
+    gtBoard: swayA(2.4, { r: [0, 0, 0.7], t: [-3, 0, 0], h: [0, -5], R: [84, -58, 0.98], L: [-84, -58, 0.98], a: [0, 1.4, 0, 0], b: [0, -1.4, 0, 0], ex: 3 }, { r: [0, 0, 0.8], t: [-4, 0, 0], h: [0, -7] }),
+    /* thrown, both of them, and now there is only the looking */
+    gtWatch: swayA(3, { r: [0, 0, 0.3], t: [2, 0, 0], h: [0, -3], R: [30, -58, 0.8], L: [-30, -58, 0.8], a: [0.4, 1.8, 0, 0], b: [-0.6, -1.8, 0, 6] }, { r: [0, 0, 0.6], t: [0, 0, 0], h: [0, -5], R: [32, -56, 0.8], L: [-32, -56, 0.8] }),
+    /* on the sand, in the front row, knees up and hands round them */
+    gtSit: swayA(4.4, { r: [-1, 0, -11.2], t: [9, 0, 0], h: [0, 0], R: [22, -30, 0.9], L: [-22, -30, 0.9], a: [6.4, 2.4, 0, 0], b: [6.6, -2.4, 0, 0] }, { r: [-1, 0, -11], t: [5, 2, 3], h: [6, -4], R: [24, -28, 0.9], L: [-20, -30, 0.9] }),
+    /* one hand to the crowd and one leg behind */
+    gtBow: onceA(1.5,
+      [0, { r: [0, 0, 0], t: [0, 0, 0] }],
+      [0.3, { r: [0, 0, 0.6], t: [-6, 0, 0], h: [0, 4], R: [70, 50, 1], W: [70, 60], L: [-70, 50, 1], O: [-70, 60], a: [1.6, 1.4, 0, 0], b: [-1.4, -1.4, 0, 20], ex: 4 }],
+      [0.56, { r: [-2.4, 0, -2.4], t: [68, 0, 0], h: [0, -6], R: [96, -10, 1], W: [100, 10], L: [-40, -50, 0.5], O: [-60, -20], a: [4.4, 1.6, 0, 0], b: [-3.4, -1.8, 0, 20], ex: 4 }],
+      [0.74, { r: [-2.4, 0, -2.4], t: [70, 0, 0], h: [0, -6], R: [98, -8, 1], W: [100, 10], L: [-40, -50, 0.5], O: [-60, -20], a: [4.4, 1.6, 0, 0], b: [-3.4, -1.8, 0, 20], ex: 4 }],
+      [1, { r: [0, 0, 0.3], t: [-2, 0, 0], h: [0, 0], R: [60, -30, 0.8], W: [40, 30], L: [-60, -40, 0.8], O: [-40, 20], a: [1.6, 1.4, 0, 0], b: [-1.4, -1.4, 0, 0], ex: 4 }]),
+  });
+
+  /* =============================================== Sorrow and Joy: two people who never miss =============================================== */
+  const PAIR = { k: 'twin', c: '#e3eaf3', c2: '#e3eaf3', l: 12.5, cv: 0.4, h: '#8a3b4a', g: '#e9b44a' },
+    SORROW = '#1d1a2b',
+    JOY = '#fbfaf4',
+    HERS = c => ({ k: 'twin', c, c2: '#e3eaf3', l: 17, cv: 1.5, h: '#3a2430', g: '#e9b44a' }),
+    MASTER_ = OF({ skin: '#c98d5e', hair: 'cropped', hairC: '#8d8698', beard: 'full', outfit: 'long coat', topC: '#2b3a5c', top2: '#e9b44a', pants: '#2a2735', boots: '#2a2228', hat: 'captain', hatC: '#2b3a5c', belly: 1, build: 1.14, face: 'sleepy' }),
+    ROPE = [116, 62],
+    GILL_ = 'Gill Gannet',
+    FINN_ = 'Finn Gannet';
+  /** Somebody says something to nobody in particular. */
+  function* line(n, s, min = 1.4) {
+    UI.sub(n, s);
+    yield Math.max(min, s.length * 0.048);
+    UI.sub();
+  }
+  const other = e => e.mate || e.lead,
+    near = e => e.role !== 'far',
+    /** As far that way as the rope goes. */
+    roped = (x, y, k = 1) => {
+      const q = hypot((x - S.x) / (ROPE[0] * k), (y - S.y) / (ROPE[1] * k));
+      return q > 1 ? [S.x + (x - S.x) / q, S.y + (y - S.y) / q] : [x, y];
+    },
+    /** Whatever they were doing, they have stopped. */
+    calm = q => q && Object.assign(q, { st: 'idle', mv: null, str: null, act: null, actT: 0, pose: null, th: undefined, z: 0, vx: 0, vy: 0, vz: 0, hold: 0, open: 0, bareW: 0, hidden: false, woozy: 0 });
+
+  /* ---------- the place ---------- */
+  /** A long blade about its middle, turned by a. */
+  function longBlade(g, x, y, a, c, s = 1) {
+    g.save();
+    g.translate(x, y);
+    g.rotate(a);
+    g.scale(s, s);
+    for (const [w, col] of [[2.4, '#140d22'], [0, 0]]) {
+      g.beginPath();
+      g.moveTo(-2, -1.4);
+      g.quadraticCurveTo(7, -3.4, 14, 1.6);
+      g.quadraticCurveTo(6, 2.6, -2, 1.4);
+      g.closePath();
+      if (w) {
+        g.strokeStyle = c === SORROW ? '#8f86b8' : col;
+        g.lineWidth = w;
+        g.stroke();
+      } else {
+        g.fillStyle = c;
+        g.fill();
+      }
+    }
+    g.fillStyle = '#e9b44a';
+    g.fillRect(-3.4, -2.6, 1.8, 5.2);
+    g.fillStyle = '#3a2430';
+    g.fillRect(-9, -1.2, 5.6, 2.4);
+    g.restore();
+  }
+  /** Stuck in the ground, still humming. */
+  const stuck = (x, y, a, c) =>
+    mkThing({
+      what: 'stuck', x, y, rad: 0, ours: false, hp: 1e9, inv: 1e9, keep: 1, last: 1, noShade: 1, born: R.t, life: c ? 9 : 4.4,
+      draw(g, X, Y, q) {
+        const u = R.t - q.born,
+          w = Math.sin(u * 60) * Math.exp(-u * 8) * 0.4;
+        g.globalAlpha = clamp((q.life - u) * 2, 0, 1);
+        if (c) longBlade(g, X, Y - 9, Math.PI / 2 + a * 0.2 + w, c, 1);
+        else FEAT.knife(g, X, Y - 4.2, Math.PI / 2 + a + w, 0.8, 0);
+        g.globalAlpha = 1;
+      },
+      step(q) {
+        if (R.t - q.born > q.life) q.gone = true;
+      },
+    });
+  SETS.duo = {
+    wx: 'clear',
+    light: [1.14, 1.1, 1.02],
+    enter() {
+      if (S && !S.play) S.play = 1;
+    },
+    draw(g, X, Y, s) {
+      // a rope on short stakes, and two knives somebody has scratched in the middle of it
+      const x = s.x - X,
+        y = s.y - Y,
+        a = clamp(s.t * 1.6, 0, 1);
+      g.globalAlpha = a;
+      for (const [w, c, d] of [[3, '#4a3226', 1], [1.6, '#e6d3a4', 0]]) {
+        g.strokeStyle = c;
+        g.lineWidth = w;
+        g.beginPath();
+        g.ellipse(x, y + d, ROPE[0] + 10, ROPE[1] + 8, 0, 0, TAU);
+        g.stroke();
+      }
+      g.setLineDash([3, 5]);
+      g.strokeStyle = '#c0304a';
+      g.lineWidth = 1.6;
+      g.beginPath();
+      g.ellipse(x, y, ROPE[0] + 10, ROPE[1] + 8, 0, 0, TAU);
+      g.stroke();
+      g.setLineDash([]);
+      g.globalAlpha = a * 0.26;
+      for (const [d, c] of [[-1, '#3a2a3c'], [1, '#fbf4e2']]) {
+        g.save();
+        g.translate(x, y);
+        g.scale(1, 0.62);
+        longBlade(g, -d * 9, 6, -Math.PI / 2 + d * 0.72, c, 2.4);
+        g.restore();
+      }
+      g.globalAlpha = 1;
+    },
+  };
+  /** A lamp on the ground with a tin shade behind it: everybody's shadow is twenty feet long and very exciting. */
+  const footlight = on =>
+    th('footlight' + on, 14, 12, 3, g => {
+      F(g, 0x1b1330, -7, -11, 14, 12);
+      F(g, 0x8a6a3c, -6, -10, 12, 10);
+      F(g, on ? 0xffe7a0 : 0x4a4058, -4, -8, 8, 7);
+      F(g, on ? 0xffffff : 0x6a5f7c, -2, -6, 4, 4);
+      F(g, 0x5a4230, -7, 0, 14, 2);
+    });
+  /** Something to do with the hands while it is somebody else's turn. */
+  const juggler = e =>
+    mkThing({
+      what: 'air', x: e.x, y: e.y + 1, rad: 0, ours: false, hp: 1e9, inv: 1e9, keep: 1, last: 1, noShade: 1,
+      draw(g, X, Y, q) {
+        if (e.act !== 'knToss' || e.st !== 'idle' || e.pose || !e.an || e.an.t0 === undefined) return;
+        const u = ((((R.t - e.an.t0) / ANIM.knToss.d + e.an.sway) % 1) + 1) % 1,
+          v = (u - 0.2) / 0.6;
+        if (v < 0 || v > 1) return;
+        const H = handAt(e);
+        FEAT.knife(g, X + (e.x - q.x) + H[0], Y - 1 + (e.y + 1 - q.y) + H[1] - 3 - Math.sin(v * Math.PI) * 24, -Math.PI / 2 + v * TAU * 2, 0.75);
+      },
+      step(q) {
+        if (e.gone) return void (q.gone = true);
+        q.x = e.x;
+        q.y = e.y + 1;
+      },
+    });
+  /** A side drum on three legs, about as much drum as a harbour master can be trusted with. */
+  const sidedrum = () =>
+    th('sidedrum', 24, 22, 3, g => {
+      for (const [x0, x1] of [[-10, -16], [10, 16], [0, 2]]) wire(g, 0x3a2a30, 3, x0, -14, x1, 2);
+      F(g, 0x8c2a34, -17, -30, 34, 19);
+      F(g, 0xc8404a, -17, -30, 26, 19);
+      F(g, 0xe06a5e, -13, -30, 9, 19);
+      for (let x = -15; x < 16; x += 8) wire(g, 0xf3e2b4, 2, x, -29, x + 4, -12, x + 8, -29);
+      F(g, 0xe9b44a, -18, -13, 36, 3);
+      F(g, 0xe9b44a, -18, -32, 36, 3);
+      oval(g, 0xf6ecd2, 0, -33, 17, 6);
+      oval(g, 0xfffaf0, -3, -34, 11, 3.4);
+    });
+  /** The rope. Whoever is knocked against it is pushed back in by the front row; whoever wants to go has only to keep walking. */
+  function ropes(s, dt) {
+    const a = ROPE[0] + 5,
+      b = ROPE[1] + 4;
+    for (const q of [R.p, s.e, s.f]) {
+      // round the drum, not through it: it is on loan
+      const X = q.x - (s.board.x + 40),
+        Y = (q.y - (s.board.y + 13)) * 1.5,
+        r = hypot(X, Y) || 1;
+      if (r < 21 && q.z < 20) {
+        q.x += (X / r) * (21 - r);
+        q.y += ((Y / r) * (21 - r)) / 1.5;
+      }
+      const dx = (q.x - s.x) / a,
+        dy = (q.y - s.y) / b,
+        d = hypot(dx, dy),
+        me = q === R.p;
+      if (d <= 1) {
+        if (me) s.out = 0;
+        continue;
+      }
+      if (me) {
+        if (s.out > 0.9) continue;
+        const m = In.move();
+        if (q.st === 'idle' && m.m > 0.4 && m.x * dx + m.y * dy > 0.3) {
+          if ((s.out = (s.out || 0) + dt) > 0.9) {
+            toast('You step over the rope');
+            continue;
+          }
+        }
+        if (q.st !== 'idle' && R.t > (s.backT || 0)) {
+          s.backT = R.t + 0.5;
+          q.vx = (-dx / d) * 210;
+          q.vy = (-dy / d) * 170;
+          Snd.play('slide');
+          VFX.dust(q.x, q.y, 5, 60);
+          const w = s.folk.reduce((o, g) => (dist(g, q) < dist(o, q) ? g : o));
+          w.pushT = R.t + 0.5;
+          if (R.t > (s.pushSay || 0) && dist(w, q) < 60) {
+            s.pushSay = R.t + 7;
+            say(w, pick(['Back you GO!', 'Mind my HAT!', 'We paid for the front row!', 'Oh! It is THEM!']), 1.6);
+          }
+        }
+      }
+      q.x = s.x + (dx / d) * a;
+      q.y = s.y + (dy / d) * b;
+    }
+  }
+  function duoCrowd(s) {
+    const e = s.e,
+      r = RNG(strHash('eight oclock') ^ G.seed),
+      f = (s.f = spawnBoss(bid('twin'), s.x + 34, s.y - 18, { hx: s.x, hy: s.y, f: -1 }));
+    // one bar for the two of them: they have never been able to agree on whose it is
+    for (const k of ['hp', 'max', 'ph']) Object.defineProperty(f, k, { get: () => e[k], set: v => k !== 'ph' && (e[k] = v), configurable: true });
+    Object.assign(f, { lead: e, n: FINN_, role: 'far', act: 'knWhet', look: Object.assign({}, SCHOOL.FINN.look, { wpn: PAIR, sta: f.look.sta, scale: 1.08 }) });
+    Object.assign(e, { mate: f, role: 'near' });
+    s.callT = 4;
+    s.nth = 0;
+    s.folk = [0.24, 0.62, 1.02, 1.42, 1.78, 2.16, 2.54, 2.92].map((a, i) => guest(s.x + Math.cos(a) * (ROPE[0] + 26), s.y + Math.sin(a) * (ROPE[1] + 20), { look: local(r), i, th: Math.atan2(-Math.sin(a) * 1.3, -Math.cos(a)), lazy: 0.12, go: watcherStep }));
+    s.lamps = [2.73, 2.35, 1.97, 1.6, 1.22, 0.82, 0.42].map(a => guest(s.x + Math.cos(a) * (ROPE[0] + 12), s.y + Math.sin(a) * (ROPE[1] + 11), { glow: 58, glowA: 0.9, noShade: 1, at: 0, draw: (g, X, Y, q) => putPic(g, footlight(q.glow ? 1 : 0), X, Y) }));
+    juggler(e);
+    juggler(f);
+    const t = spot('twin');
+    s.board = { x: t.bx, y: t.by };
+    guest(t.bx + 40, t.by + 16, { at: 0, draw: (g, X, Y) => putPic(g, sidedrum(), X, Y) });
+    s.master = guest(t.bx, t.by + 3, { n: 'The harbour master', look: MASTER_, pose: 'stiff', th: FACING, go: masterStep });
+    s.band = guest(s.x, s.y, { noShade: 1, draw() {}, at: 0, go: galop });
+  }
+  function watcherStep(q) {
+    if (!S) return;
+    q.pose = q.pushT > R.t ? 'palm' : S.cheer > R.t ? 'cheer' : null;
+    if (!q.pose) q.act = 'gtSit';
+  }
+  /** Still under the impression that somebody is painting him. */
+  function masterStep(q, dt) {
+    const s = S;
+    if (!s) return;
+    if (q.walk) {
+      const [x, y] = q.walk,
+        d = hypot(x - q.x, y - q.y);
+      if (d < 2) {
+        q.walk = null;
+        q.th = FACING;
+        q.pose = s.drum ? 'drum' : 'stiff';
+        return;
+      }
+      const v = Math.min(d, 60 * dt) / d;
+      q.f = x > q.x ? 1 : -1;
+      q.x += (x - q.x) * v;
+      q.y += (y - q.y) * v;
+      q.pose = null;
+      q.th = undefined;
+      q.mvA = R.t;
+      q.mvS = 60;
+      return;
+    }
+    if (s.drum) q.lu = ((s.mt || 0) / (BEAT2 * 4)) % 1;
+    q.sayT = (q.sayT === undefined ? 9 : q.sayT) - dt;
+    if (q.sayT > 0 || R.cine) return;
+    q.sayT = rnd.r(13, 19);
+    say(q, pick(s.drum ? ['Is that too LOUD?', 'I only know the one!', 'My mother wanted a dentist.'] : ['Is it finished?', 'Can I scratch my nose?', 'Nobody TELLS me anything.', 'Is it a good likeness?']), 2.2);
+  }
+
+  /* ---------- what is played while they do it ---------- */
+  const GALOP = '76 75 76 71|72 71 69 66|67 71 76 79|81 . 76 .|81 80 81 76|79 78 76 71|75 . 78 .|71 . 66 .|76 75 76 71|72 71 69 66|67 71 76 79|84 . 81 .|79 76 72 76|71 76 79 83|78 75 71 75|76 . 64 .'.split('|').map(s => s.split(' ').map(Number)),
+    CH2 = { Em: [40, 64, 67, 71], B: [47, 63, 66, 69], Am: [45, 64, 69, 72], C: [48, 64, 67, 72] },
+    GAL_H = 'Em B Em Am Am Em B B Em B Em Am C Em B Em'.split(' ').map(k => CH2[k]),
+    BEAT2 = 0.185; // half a beat: four of them to a bar
+  /** The n-th note of bar `bar`: a squeezebox, and somebody going oom-pah underneath. */
+  function galopNote(bar, n, b, w) {
+    const B = Snd.mg,
+      i = ((bar % 16) + 16) % 16,
+      h = GAL_H[i],
+      m = GALOP[i][n];
+    if (!(n & 1)) Snd.tone(hz(n ? h[0] + 7 - (h[0] > 44 ? 12 : 0) : h[0]), hz(h[0]), b * 1.7, 'triangle', 0.5, 0, B);
+    else for (const q of [h[1], h[2], h[3]]) Snd.tone(hz(q), hz(q), b * 0.7, 'triangle', 0.13, 0, B);
+    if (m) {
+      const d = GALOP[i][n + 1] === undefined || GALOP[i][n + 1] ? 1 : 1.9;
+      Snd.bow(hz(m), b * d, 0.17, 0, B, 'square', 2200);
+      if (bar % 32 > 15 || w > 0.8) Snd.bow(hz(m + 12), b * d, 0.06, 0, B, 'square', 3400);
+    }
+    if (w > 0.6) {
+      // the harbour master, who only knows the one
+      if (n === 0) Snd.tone(150, 62, 0.14, 'sine', 0.42, 0, B);
+      Snd.noise(0.035, 2600, n & 1 ? 0.2 : 0.1, 0.8, 'bandpass', 1800, 0, B);
+    }
+  }
+  function galop(q, dt) {
+    const s = S;
+    if (!s || !s.play || dt <= 0 || (R.cine && !s.loud)) return;
+    const b = BEAT2 / [1, 1.07, 1.15][s.e.ph],
+      n0 = Math.floor(s.mt / BEAT2 || 0);
+    s.mt = (s.mt || 0) + (dt * BEAT2) / b;
+    const n = Math.floor(s.mt / BEAT2);
+    if (n !== n0 || s.mt <= dt) galopNote(n >> 2, n & 3, b, s.loud || (s.drum ? 0.9 : 0.5));
+  }
+
+  /* ---------- where they like to be ---------- */
+  WAY.duo = (e, t, d, dt, P, sp) => {
+    if (!S || S.run) return;
+    const o = other(e),
+      gap = P.gap;
+    if (near(e)) {
+      if (rnd() < dt * 0.6) e.turn = -(e.turn || 1);
+      const a = angTo(t, e) + (e.turn || 1) * 0.55,
+        [x, y] = roped(t.x + Math.cos(a) * gap, t.y + Math.sin(a) * gap * 0.85);
+      e.act = null;
+      if (hypot(x - e.x, y - e.y) > 6) tread(e, Math.atan2((y - e.y) / 0.85, x - e.x), sp * (d > gap + 36 ? 1.55 : 0.6), dt);
+      return;
+    }
+    // the far side of you from the other one: so there is always somebody you are not looking at
+    const a = angTo(o, t);
+    let [x, y] = roped(t.x + Math.cos(a) * 108, t.y + Math.sin(a) * 86);
+    if (hypot(x - t.x, y - t.y) < 66) [x, y] = roped(t.x - Math.cos(a) * 108 + Math.sin(a) * 60, t.y - Math.sin(a) * 86 + Math.cos(a) * 60);
+    const q = hypot(x - e.x, y - e.y);
+    if (q > (e.easy ? 34 : 9)) {
+      e.easy = 0;
+      e.act = null;
+      tread(e, Math.atan2((y - e.y) / 0.85, x - e.x), sp * 1.3, dt);
+    } else {
+      e.easy = 1;
+      e.act = 'knToss';
+    }
+  };
+  /** One at a time to begin with; later the second of them waits for the first about as long as it takes to say so. */
+  const myTurn = e => {
+    const o = other(e);
+    return !S.run && S.callT > 0 && (o.st !== 'atk' || o.t > [9, 0.55, 0.34][e.ph]);
+  };
+  const call = (e, L) => {
+      say(e, pick(L), 1.5);
+      Snd.play('whistle');
+      VFX.add({ k: 'ring', x: e.x, y: e.y, r: 26, dur: 0.3, c: '#ffd76a' });
+    },
+    fit = q => /^(idle|atk|guard|dodge|charging)$/.test(q.st) && !q.dead;
+  function stopAct() {
+    const s = S;
+    if (!s) return;
+    if (s.run) s.run.return();
+    s.run = null;
+    s.wait = 0;
+    s.cue = '';
+    s.gasp = 0;
+    for (const q of things('mothers')) q.gone = true;
+    for (const q of [s.e, s.f]) if (q) (q.bareW = q.firm = 0), q.st === 'idle' && (q.pose = null), (q.lazy = undefined);
+  }
+  /** Both of them to where they want to be. */
+  function* places(L, sp, max) {
+    for (let t = 0; t < max; t += FR) {
+      let off = 0;
+      for (const [q, x, y] of L) {
+        if (q.st !== 'idle' || hypot(x - q.x, (y - q.y) * 1.2) < 6) continue;
+        off++;
+        q.act = q.pose = null;
+        tread(q, Math.atan2((y - q.y) / 0.85, x - q.x), sp, FR);
+        q.f = x > q.x ? 1 : -1;
+      }
+      if (!off) break;
+      yield FR;
+    }
+    for (const [q] of L) q.f = R.p.x > q.x ? 1 : -1;
+  }
+  const sides = (e, f, p, w) => {
+    const [l, r] = e.x < f.x ? [e, f] : [f, e];
+    return [[l, ...roped(p.x - w, p.y, 1.06)], [r, ...roped(p.x + w, p.y, 1.06)]];
+  };
+  /** What they do together. Each of these is written the way they would tell you about it. */
+  const TOGETHER = {
+    /* "Change!", and they go through you to do it */
+    *change(s, e, f, p) {
+      const a = near(e) ? e : f,
+        b = other(a);
+      call(a, ['Change!', 'YOURS!', 'Over to you!']);
+      yield 0.14;
+      bossMove(a, a.D.mv.past, p);
+      bossMove(b, b.D.mv.past2, p);
+      a.role = 'far';
+      b.role = 'near';
+      while (a.st !== 'idle' || b.st !== 'idle') yield FR;
+    },
+    /* "Hold STILL!" It is very good advice */
+    *still(s, e, f, p) {
+      const a = s.nth & 1 ? f : e,
+        gone = q => hypot(q.x - p.x, (q.y - p.y) * 1.3) > 8.5 || p.z > 4;
+      call(a, ['Hold STILL!', 'Do not MOVE!', 'Stand THERE!']);
+      yield* places(sides(e, f, p, 98), 250, 0.75);
+      const L = e.x < f.x ? [e, f] : [f, e],
+        c = { x: p.x, y: p.y },
+        M = [];
+      for (let i = 0; i < 8; i++) {
+        // left, right, left, right, and closer every time to the middle of you
+        const sd = i & 1 ? 1 : -1,
+          k = i >> 1;
+        M.push({ dx: sd * (17 - k * 1.6), dy: [-7, 8, -1, 4][k], q: L[i & 1], t: 0.66 + i * 0.13, sd });
+      }
+      s.gasp = R.t + 2.2;
+      const h = { k: 'fn', own: e, el: EL.steel, x: c.x, y: c.y, z: 0, t: 0, dur: 2.4, moved: 0, set: 0, M,
+        fn(h) {
+          // it is drawn round you until they have made up their minds, and then it stays where it is
+          if (h.t < 0.48) Object.assign(c, { x: p.x, y: p.y });
+          else if (!h.set) {
+            h.set = 1;
+            Snd.play('click');
+          }
+          for (const m of M) if (!m.in) Object.assign(m, { x: c.x + m.dx, y: c.y + m.dy });
+          Object.assign(h, c);
+          return s.run !== null;
+        },
+        under(g, x, y, q) {
+          // where not to put your feet
+          const u = clamp(q.t / 0.3, 0, 1);
+          g.globalAlpha = u * (q.moved ? 0.3 : 1);
+          for (const [w, c1, c2] of [[3, '#3a2430', '#3a2430'], [1.4, q.moved ? '#ff5a3c' : '#fffbe8', '#ff5a3c']]) {
+            g.lineWidth = w;
+            g.strokeStyle = c1;
+            g.beginPath();
+            g.ellipse(x, y, 10.5, 7, 0, 0, TAU);
+            g.stroke();
+            g.strokeStyle = c2;
+            for (const m of M) {
+              if (m.in) continue;
+              const X = x + m.x - c.x,
+                Y = y + m.y - c.y;
+              g.beginPath();
+              g.moveTo(X - 2.4, Y - 1.6);
+              g.lineTo(X + 2.4, Y + 1.6);
+              g.moveTo(X + 2.4, Y - 1.6);
+              g.lineTo(X - 2.4, Y + 1.6);
+              g.stroke();
+            }
+          }
+          g.globalAlpha = 1;
+        },
+        draw(g, x, y) {
+          for (const m of M) {
+            const u = 1 - (m.t - h.t) / 0.15;
+            if (m.in || u < 0 || u > 1 || m.at) continue;
+            const X = lerp(m.q.x, m.x, u) - c.x + x,
+              Y = lerp(m.q.y - 24, m.y - 3, u) - c.y + y;
+            FEAT.knife(g, X, Y, m.sd > 0 ? Math.PI + 0.16 : -0.16, 1);
+          }
+        } };
+      R.haz.push(h);
+      num(p.x, p.y, 62, 'Hold still!', '#ffe9a8', 1);
+      let k = 0,
+        thrown = 0;
+      while (k < 8) {
+        const m = M[k];
+        if (h.set && !h.moved && gone(c)) {
+          h.moved = 1;
+          say(a, pick(['You MOVED!', 'They always move.', 'Well, NOW look.']), 1.6);
+        }
+        if (h.t >= m.t - 0.2 && !m.up) {
+          m.up = 1;
+          act(m.q, k % 4 < 2 ? 'gtR' : 'gtL');
+          m.q.f = m.sd > 0 ? -1 : 1;
+        }
+        if (h.t >= m.t - (h.moved ? 0.12 : 0)) {
+          k++;
+          m.in = 1;
+          if (h.moved) {
+            // whoever will not be missed can be hit instead
+            if (thrown++ < 4) {
+              const n = m.q.D.mv.quick;
+              shot(m.q, n, angTo(m.q, p), {});
+              Snd.play('swing');
+            }
+          } else {
+            stuck(m.x, m.y, m.sd * 0.5);
+            Snd.play('thunk');
+            VFX.dust(m.x, m.y, 2, 24);
+            if (p.st === 'idle' && !p.act) p.act = 'stiff';
+          }
+        }
+        yield FR;
+      }
+      yield 0.22;
+      if (p.act === 'stiff') p.act = null;
+      h.t = 9;
+      s.gasp = 0;
+      for (const q of [e, f]) q.pose = null;
+      if (h.moved) return;
+      // not a scratch; and there are sixteen knives in the ground, and none in anybody's hands
+      s.nears = (s.nears || 0) + 1;
+      num(p.x, p.y, 60, 'Near!', '#ffd76a', 1);
+      ringFx(p.x, p.y, 34, '#ffd76a');
+      Snd.play('level');
+      gainBreath(24);
+      useXp('twin', 3);
+      applause(s, 2.2, pick(['Bravo! BRAVO!', 'I could not look!', 'Again! AGAIN!']));
+      for (const q of [e, f]) Object.assign(q, { act: 'gtPat', actT: 2.3, open: R.t + 2.4, bareW: 1 });
+      later(2.2, () => {
+        for (const q of [e, f]) q.bareW = 0;
+      });
+    },
+    /* one from each side, on the count. It used to be in the act twice nightly */
+    *three(s, e, f, p) {
+      call(s.nth & 1 ? f : e, ['On three!', 'Mother’s three!', 'Drum!']);
+      yield* places(sides(e, f, p, 100), 230, 0.7);
+      const n = e.ph > 1 ? 2 : 1;
+      for (let j = 0; j < n; j++) {
+        for (let i = 1; i < 3; i++) {
+          for (const q of [e, f]) VFX.add({ k: 'ring', x: q.x, y: q.y, r: 18, dur: 0.22, c: '#f6ead0' });
+          num(p.x, p.y, 60, i === 1 ? 'One' : 'Two', '#f6ead0');
+          Snd.play('drum');
+          yield j ? 0.24 : 0.36;
+        }
+        for (const q of [e, f]) if (q.st === 'idle') bossMove(q, q.D.mv.count, p);
+        while (e.st !== 'idle' || f.st !== 'idle') yield FR;
+        yield 0.08;
+      }
+    },
+    /* hers. They go to and fro over your head, and they are the only two things here that matter */
+    *over(s, e, f, p) {
+      const n = 2 + (s.nth & 1);
+      call(e, ['JOY!', 'Catch!', 'And ACROSS!']);
+      yield* places(sides(e, f, p, 104), 230, 0.8);
+      for (let j = 0; j < n; j++) {
+        s.cue = 'light';
+        for (const q of [e, f]) act(q, 'gtOver');
+        yield 0.5;
+        const B = [[e, f, -5], [f, e, 5]].map(([a, b, dy]) => mothers(a, b, p, dy));
+        for (const q of [e, f]) q.bareW = 1;
+        Snd.play('whirl');
+        while (B.some(q => !q.gone)) yield FR;
+        yield 0.34;
+      }
+      s.cue = '';
+      for (const q of [e, f]) q.pose = null;
+      for (const q of [e, f]) q.role = q === (dist(e, p) < dist(f, p) ? e : f) ? 'near' : 'far';
+    },
+  };
+  /** One of the two long ones, on its way from a to b by way of you. */
+  function mothers(a, b, p, dy) {
+    const sp = 176 + (S.nth % 3) * 10,
+      x0 = a.x,
+      y0 = a.y + 1,
+      d = hypot(b.x - x0, b.y - y0),
+      col = a === S.e ? S.has : S.has === SORROW ? JOY : SORROW;
+    return mkThing({
+      what: 'mothers', x: x0, y: y0, z: 22, rad: 10, ours: true, hp: 1e9, max: 1e9, keep: 1, last: 1, shade: 5, a: 0, u: 0, hit_: 0, glow: 26, glowA: 0.5,
+      draw(g, X, Y, q) {
+        for (const [k, al] of [[0.5, 0.18], [0.25, 0.34], [0, 1]]) {
+          g.globalAlpha = al;
+          longBlade(g, X - ((b.x - x0) / d) * k * 22, Y, q.a - k * 1.3, col, 1.25);
+        }
+        g.globalAlpha = 1;
+      },
+      step(q, dt) {
+        if (dt <= 0) return;
+        q.u += (sp * dt) / d;
+        q.a += dt * 17 * (b.x > x0 ? 1 : -1);
+        // a little bend toward wherever you have got to, and never enough to be unkind
+        const v = Math.sin(clamp(q.u, 0, 1) * Math.PI);
+        q.x = lerp(x0, b.x, q.u);
+        q.y = lerp(y0, b.y + 1, q.u) + dy * v + clamp((p.y - lerp(y0, b.y, 0.5)) * 0.9, -22, 22) * v;
+        q.z = 15 + (1 - v) * 9;
+        if (!q.hit_ && hypot(q.x - p.x, (q.y - p.y) * 1.3) < 13 && p.z < 22) {
+          q.hit_ = 1;
+          const r = strike(a, p, a.D.mv.mother, q.x, q.y, true);
+          if (r === 'drop' || r === 'reflect' || p.st === 'guard') return spill(q);
+        }
+        if (q.u < 1) return;
+        q.gone = true;
+        b.bareW = 0;
+        if (b.st === 'idle') act(b, 'gtCatch');
+        Snd.play('ting');
+        if (a === S.e) return;
+        // whoever had the black one has the white one now
+        S.has = S.has === JOY ? SORROW : JOY;
+        dressPair();
+      },
+      hit: q => spill(q),
+    });
+    /** Out of the air, and into the sand point first. There is a very short silence. */
+    function spill(q) {
+      if (q.gone || !S) return;
+      const s = S,
+        e = s.e,
+        f = s.f;
+      for (const w of things('mothers')) w.gone = true;
+      stuck(q.x, q.y + 2, rnd.r(-0.5, 0.5), col);
+      burst(q.x, q.y, q.z, ['#fff', '#ffd76a', '#cfe8ff'], 12, 150, { gl: 1 });
+      VFX.parry(R.p, angTo(R.p, q), 1);
+      s.airs = (s.airs || 0) + 1;
+      num(q.x, q.y, 50, 'Out of the air!', '#ffd76a', 1);
+      Snd.play('clang');
+      hitstop(0.09);
+      punch(0.06);
+      s.cue = '';
+      if (s.run) s.run.return();
+      s.run = null;
+      e.firm = f.firm = 0;
+      s.callT = 6.5;
+      gainBreath(16);
+      useXp('twin', 3);
+      applause(s, 2);
+      for (const w of [e, f]) {
+        calm(w);
+        w.bareW = 1;
+        w.po = 0;
+        setStagger(w, 3);
+        later(3, () => S === s && (w.bareW = 0));
+      }
+      e.barkT = f.barkT = 0;
+      say(e, 'That is MOTHER’S!', 2.2);
+      later(0.7, () => S === s && say(f, 'Mind the EDGE!', 2));
+    }
+  }
+  const dressPair = () => {
+    const s = S;
+    if (!s) return;
+    dress(s.e, { wpn: HERS(s.has) });
+    dress(s.f, { wpn: HERS(s.has === SORROW ? JOY : SORROW) });
+  };
+  const PROGRAMME = [
+    ['still', 'change', 'change', 'still', 'change'],
+    ['three', 'still', 'change', 'three', 'change', 'still'],
+    ['over', 'still', 'over', 'change', 'three', 'over'],
+  ];
+  function duoRun(e, dt) {
+    const s = S,
+      f = e.mate,
+      p = R.p;
+    if (s.run) {
+      for (const q of [e, f]) {
+        q.think = Math.max(q.think, 0.25);
+        q.ansT = q.dodgeT = R.t + 0.3;
+        q.mash = 0;
+      }
+      if (!fit(e) || !fit(f) || p.dead) {
+        const was = s.run;
+        stopAct();
+        s.callT = 3;
+        if (was) say(fit(e) ? e : f, pick(['In the middle of the ACT!', 'That is not in the ACT!', 'Oi!']), 1.6);
+        return;
+      }
+      s.wait -= dt;
+      for (let i = 0; s.run && s.wait <= 0 && i < 9; i++) {
+        const r = s.run.next();
+        if (r.done) {
+          s.run = null;
+          e.firm = f.firm = 0;
+          // one that was not in the programme does not use up its place in it
+          if (!s.extra) s.nth++;
+          s.callT = rnd.r(2.8, 4.2) - e.ph * 0.4;
+        } else s.wait += r.value || FR;
+      }
+      return;
+    }
+    s.callT -= dt;
+    // hit the near one often enough, and the other one remembers an appointment here
+    const m = near(e) ? e : f;
+    if (m.mash >= 8) {
+      m.mash = 0;
+      s.next = 'change';
+      s.callT = 0;
+    }
+    if (s.callT > 0) return;
+    // somebody is about to say something: whatever is going on is finished, and nothing new is begun
+    for (const q of [e, f]) q.ansT = q.dodgeT = R.t + 0.3;
+    if (e.st !== 'idle' || f.st !== 'idle' || e.actT > 0 || f.actT > 0 || p.z > 6 || R.exec) return;
+    const L = PROGRAMME[e.ph],
+      k = s.next || L[s.nth % L.length];
+    s.extra = !!s.next;
+    s.next = '';
+    s.wait = 0;
+    s.run = TOGETHER[k](s, e, f, p);
+    for (const q of [e, f]) (q.act = null), (q.firm = 1);
+  }
+
+  /* =============================================== Sorrow and Joy: the programme =============================================== */
+  /** One of their own, sent back. They have never in their lives had to get out of the way of one. */
+  const returned = (a, v) => {
+    if (a.kind !== 'player' || v.kind !== 'boss' || v.felled) return;
+    num(v.x, v.y, 60, 'Returned!', '#ffd76a', 1);
+    addPoise(v, v.poMax * 0.4, a);
+    if (S && S.folk) applause(S, 1.2);
+  };
+  VFX.BITS.point = (g, x, y) => FEAT.knife(g, x, y, Math.PI / 2, 0.95);
+  const CUT = (nm, k, o) => X(nm, k, Object.assign({ ok: e => near(e) && myTurn(e) }, o)),
+    THROW = (nm, o) => X(nm, 'proj', Object.assign({ ok: e => !near(e) && myTurn(e), an: 'gtR', n: 1, sp: 260, rad: 4.5, life: 1.2, w: 0.58, r: 0.36, d: 0.8, kb: 60, big: 0, shp: 'knife', el: 'steel', rg: 230, rc: 260, got: returned }, o));
+
+  add('twin', {
+    who: 'gill',
+    lvl: 8,
+    prize: 'sorrow',
+    hour: 19.9,
+    q: { n: 'Sorrow and Joy', d: 'There is a box under the knife board on Tombola. The two people who own it have never opened it in front of an audience.', t: 'Ask Gill Gannet about the last number' },
+    ask: ['Is there a number you never do?', 'The last number again, please?'],
+    where: t => ({ x: t.bx, y: t.by + 40 }),
+    from: [0, 38],
+    leash: 210,
+    back: t => ({ x: t.bx - 4, y: t.by + 66 }),
+    foe: [-34, -16],
+    say: {
+      soon: 'There is one more number. It is not in the programme. It is not in the programme because there is a box, and we do not agree about the box. Come back when your hands have stopped asking you things.',
+      left: 'You have walked off in the middle of the act. Somebody claps, politely',
+      back: 'Was that the interval? Nobody TOLD me there was an interval.',
+      lost: ['Oh. Oh, dear. That one was NEAR.', 'We hit somebody, Finn. We have actually HIT somebody.', 'Is this what it is like? I do not think I care for it.'],
+      wake: 'You wake up on the sand. Two people are arguing over you about whose knife it was',
+      after: ['They are yours. We only ever had the one number for them, and now we have done it.', 'He throws some nights, and I stand. He says I fidget.', 'Eight o’clock! Come and stand in the middle!'],
+    },
+    news: ['NEAR', 'The knife act on Tombola was stopped at ten past eight by the performers, who went and stood at their own board while somebody else threw. This paper has asked seven people in the front row where the two knives landed, and has been given the same word seven times.'],
+    crowd: duoCrowd,
+    stop: stopAct,
+
+    boss: {
+      n: 'The Near Misses',
+      t: 'Thirty years, and never hit anybody',
+      vit: 2.2,
+      hits: 1,
+      po: 1.45,
+      el: 'steel',
+      spd: 88,
+      touch: 'Your turn',
+      look: Object.assign({}, SCHOOL.GILL.look, { scale: 1.03, wpn: PAIR }),
+      idle: 'idle',
+      intro: ['Good evening! Thirty years, twice a night, and we have never once hit anybody.', 'It is harder than it looks.', 'So tonight, for the first time on ANY stage, we are going to try. ...Finn. How does one AIM?'],
+      again: ['Good evening, ladies and gentlemen! And you.', 'On three. WHOSE three, we shall find out.'],
+      win: 'Are we sitting down?',
+      ph: [
+        { hp: 1, spd: 1 },
+        { hp: 0.66, spd: 1.08, line: 'And THAT was the matinée!' },
+        { hp: 0.33, spd: 1.16, line: 'Gill. Get the box.' },
+      ],
+    },
+
+    duel: {
+      k: 'twin',
+      score: 1,
+      stance: { r: [-0.4, 0, -1.6], t: [10, 0, 14], y: 20, h: [-4, -2], R: [64, 10, 0.78], W: [10, 34], L: [-24, -16, 0.78], O: [0, 30], a: [-3.4, 2, 0, 16], b: [3.4, -1.8, 0, 0] },
+      rel: { r: [0, 0, 0.3], t: [1, 0, 0], h: [0, 0], R: [56, -34, 0.8], W: [30, 20], L: [-56, -34, 0.8], O: [-30, 20], a: [0.8, 1.9, 0, 0], b: [-0.8, -1.9, 0, 0] },
+      ready: READY.twin,
+      gait: { lift: 1.3, wide: 0.9, bob: 0.9, sway: 0.7, arms: 0.4, lean: 4, len: 1.05, nod: 0 },
+      wait: 'knToss',
+      greet: 'gtBow',
+      roar: 'gtBow',
+      stag: 'gtPat',
+      knee: 'gtKnee',
+      gloat: 'stiff',
+      cry: 'whistle',
+      tip: 'One cuts, the other throws. A light blow knocks a knife out of the air, and at the very last moment it sends it back',
+      /** Their hands are empty for a moment after "Hold still!", if you did. */
+      shell: (v, dir, m, a) => (a.kind === 'player' && v.open > R.t && v.st !== 'stagger' ? 1.5 : 1),
+      tick(e, t, d, dt) {
+        if (!S || !S.f) return;
+        if (e === S.e) {
+          const f = S.f;
+          if (f.peace) {
+            calm(f);
+            f.peace = false;
+            f.alert = 1;
+            f.think = 1.1;
+          }
+          duoRun(e, dt);
+          ropes(S, dt);
+        }
+        // nobody comes any closer only because it is not their turn
+        if (S.run || !myTurn(e) || (!near(e) && d > 44 && d < 60)) e.think = Math.max(e.think, 0.08);
+      },
+      /** When one of them sits down, so does the other. It would be rude not to. */
+      fell(e) {
+        const s = S,
+          f = s && s.f;
+        stopAct();
+        if (!f) return;
+        calm(f);
+        Object.assign(f, { st: 'exec', inv: 99, lazy: undefined });
+        e.f = -1;
+        f.go = 1;
+        f.step = (q, dt) => {
+          if (!q.go || dt <= 0) return;
+          const x = e.x + 11,
+            y = e.y + 0.5,
+            d = hypot(x - q.x, (y - q.y) * 1.2);
+          if (d > 3) {
+            const v = Math.min(d, 190 * dt) / d;
+            q.f = x > q.x ? 1 : -1;
+            q.x += (x - q.x) * v;
+            q.y += (y - q.y) * v;
+            q.mvA = R.t;
+            q.mvS = 170;
+            return;
+          }
+          q.go = 0;
+          q.f = 1;
+          q.pose = 'gtKnee';
+          VFX.dust(q.x, q.y, 5, 50);
+          Snd.play('thud');
+        };
+      },
+      mv: {
+        /* whoever is close */
+        snip: CUT('Paper Dolls', 'arc', { an: 'tw1', rg: 46, a: 140, w: 0.46, r: 0.32, d: 0.8, st: 150, kb: 50, big: 0, dl: [0.25, 0.18] }),
+        snap: CUT('Round the Ears', 'arc', { an: 'tw2', rg: 46, a: 140, w: 0.25, r: 0.36, d: 0.8, st: 150, kb: 70, big: 0 }),
+        wide: CUT('Curtain Up', 'arc', { an: 'tw3', rg: 50, a: 200, w: 0.42, r: 0.46, d: 1.05, st: 150, kb: 150 }),
+        house: CUT('Once Round the House', 'circle', { an: 'tw4', rg: 50, w: 0.52, r: 0.6, d: 0.7, st: 130, kb: 80, big: 0, mt: [2, 0.13] }),
+        cross: CUT('Scissors', 'arc', { an: 'twh', rg: 52, a: 120, w: 0.74, r: 0.75, d: 1.5, st: 220, kb: 240, dl: [0.3, 0.24] }),
+        knees: CUT('Front Row', 'charge', { an: 'twd', w: 0.5, r: 0.55, dur: 0.28, sp: 440, d: 1.1, kb: 120 }),
+        gods: CUT('From the Gods', 'leap', { an: 'plunge', rg: 190, rad: 42, w: 0.46, r: 0.7, hi: 96, ld: 0.55, d: 1.35 }),
+        king: CUT('Second House', 'charge', { an: 'twe', w: 0.56, r: 0.62, dur: 0.3, sp: 540, d: 1.4, kb: 170 }),
+        /* whoever is not */
+        one: THROW('One for You', {}),
+        two: THROW('One for the Road', { an: 'gtL', w: 0.32 }),
+        three: THROW('And One for Mother', { w: 0.32, sp: 290 }),
+        fan: THROW('A Fan of Yours', { n: 5, spread: 66, sp: 215, w: 0.82, r: 0.6, d: 0.75 }),
+        up: X('What Goes Up', 'rain', { ok: e => !near(e) && myTurn(e), an: 'raise', n: 5, area: 54, rad: 19, delay: 0.85, w: 0.52, r: 0.6, d: 0.9, kb: 60, big: 0, shp: 'point', nopar: 1 }),
+        shove: X('Not ME', 'arc', { ok: e => !near(e), an: 'tw3', rg: 44, a: 200, w: 0.34, r: 0.5, d: 0.7, st: 0, kb: 270, big: 0 }),
+        /* the two of them */
+        past: X('Change!', 'charge', { an: 'twd', w: 0.5, r: 0.3, dur: 0.42, sp: 430, d: 1, kb: 120 }),
+        past2: X('Change!', 'charge', { an: 'twq', w: 0.74, r: 0.35, dur: 0.42, sp: 430, d: 1, kb: 120 }),
+        count: THROW('Mother’s Three', { sp: 330, rad: 5, life: 0.9, w: 0.36, r: 0.4, d: 1.1, kb: 130, ok: () => 0 }),
+        quick: THROW('Nobody Moved but You', { sp: 330, d: 0.7, kb: 90, tele: 0, ok: () => 0 }),
+        mother: X('Sorrow and Joy', 'proj', { d: 1.1, kb: 150, big: 0, el: 'steel', tele: 0, ok: () => 0 }),
+      },
+      ans: [['side', 0.14], ['hop', 0.14], ['guard', 0.1]],
+      shot: [['side', 0.3]],
+      riposte: ['snap', 'wide'],
+      wake: ['house'],
+      bark: {
+        taunt: ['Ladies and GENTLEMEN...', 'Mind the lamps!', 'On MY count.'],
+        stag: ['That was not in the act!', 'Where is... I had one HERE...', 'Finn! FINN!'],
+        hurt: ['Mother never did THAT.', 'Is that what it is like?'],
+      },
+      ph: [
+        {
+          set: 'duo', way: 'duo', gap: 50, rest: [0.4, 0.95], far: ['one'],
+          str: [
+            [['snip', 'snap'], 5, 0, 76],
+            [['wide'], 3, 0, 80],
+            [['house'], 2, 0, 76, 5],
+            [['knees'], 3, 62, 170, 5],
+            [['one'], 5, 58, 280],
+            [['one', 'two'], 3, 58, 280, 4],
+            [['shove'], 4, 0, 46, 3],
+          ],
+        },
+        {
+          way: 'duo', gap: 48, rest: [0.3, 0.75], far: ['one', 'two'],
+          str: [
+            [['snip', 'snap', 'wide'], 5, 0, 76],
+            [['cross'], 3, 0, 82, 5],
+            [['house', 'snap'], 3, 0, 76, 5],
+            [['knees', 'snip'], 4, 62, 170, 4],
+            [['one', 'two', 'three'], 5, 58, 280],
+            [['fan'], 3, 58, 280, 6],
+            [['up'], 2, 58, 280, 7],
+            [['shove'], 4, 0, 46, 3],
+          ],
+        },
+        {
+          way: 'duo', gap: 46, rest: [0.2, 0.6], far: ['one', 'two', 'three'],
+          str: [
+            [['snip', 'snap', 'wide', 'cross'], 5, 0, 76],
+            [['king', 'snap'], 4, 60, 190, 4],
+            [['gods', 'house'], 3, 56, 190, 5],
+            [['house', 'cross'], 3, 0, 76, 5],
+            [['one', 'two', 'three'], 5, 58, 280],
+            [['fan', 'two'], 4, 58, 280, 4],
+            [['up', 'one'], 3, 58, 280, 5],
+            [['shove', 'one'], 4, 0, 46, 3],
+          ],
+        },
+      ],
+    },
+
+    scene: { intro: duoIntro, change: duoChange },
+    end: duoEnd,
+  });
+
+  /* ---------- how it begins, changes and ends ---------- */
+  const HM = 'The harbour master';
+  /** A roll on the drum, getting louder or not as the case may be. */
+  function* roll(sec, a = 0.12, b = 0.4) {
+    for (let t = 0; t < sec; t += 0.055) {
+      Snd.noise(0.05, 900 + (t / sec) * 500, lerp(a, b, t / sec), 0.9, 'bandpass', 420);
+      if (R.cine && R.cine.skip) return;
+      yield 0.055;
+    }
+  }
+  function* duoIntro(e, L) {
+    const s = S,
+      f = s.f;
+    // seven lamps, one after the other, and nobody quite ready
+    for (const q of s.lamps) q.glow = 0;
+    e.act = 'knWhet';
+    e.th = f.th = undefined;
+    e.f = 1;
+    f.f = -1;
+    f.act = 'arms';
+    R.focus = { x: s.x, y: s.y - 6 };
+    R.zoomT = 0.86;
+    yield 0.6;
+    for (const q of s.lamps) {
+      q.glow = 58;
+      Snd.play('click');
+      yield 0.12;
+    }
+    yield 0.5;
+    R.focus = s.master;
+    R.zoomT = 1.6;
+    yield* line(HM, 'Left profile, or right? I am told they are both good.', 1.8);
+    R.focus = e;
+    e.act = null;
+    e.th = f.th = FACING;
+    act(e, 'gtBow');
+    yield* line(GILL_, L[0], 2.2);
+    R.focus = f;
+    f.act = 'arms';
+    yield* line(FINN_, L[1], 1.4);
+    R.focus = e;
+    e.pose = null;
+    yield* line(GILL_, L[2], 2.4);
+    applause(s, 1.4);
+    R.focus = { x: s.x, y: s.y - 8 };
+    R.zoomT = 1.12;
+    nameCard(e);
+    e.th = f.th = undefined;
+    f.act = null;
+    turnTo(e, f.x);
+    turnTo(f, e.x);
+    yield* roll(1.3);
+    s.play = 1;
+    s.loud = 0.7;
+    turnTo(e, R.p.x);
+    turnTo(f, R.p.x);
+    act(f, 'gtBow');
+    yield 0.5;
+    s.loud = 0;
+  }
+  /** Both of them go and stand where something is about to be said. */
+  function* gather(e, f, x, y, w = 15) {
+    for (const [q, X_] of [[e, x - w], [f, x + w]]) stroll2(q, X_, y, 170);
+    for (let t = 0; t < 1.6 && (e.walk2 || f.walk2); t += FR) {
+      if (R.cine && R.cine.skip) break;
+      for (const q of [e, f]) if (q.walk2) q.walk2(FR);
+      yield FR;
+    }
+    for (const [q, X_] of [[e, x - w], [f, x + w]]) {
+      q.walk2 = null;
+      q.x = X_;
+      q.y = y;
+    }
+    turnTo(e, f.x);
+    turnTo(f, e.x);
+  }
+  const stroll2 = (q, x, y, sp) => {
+    q.pose = q.act = null;
+    q.th = undefined;
+    q.walk2 = dt => {
+      const d = hypot(x - q.x, (y - q.y) * 1.15);
+      if (d < 2) return void (q.walk2 = null);
+      const v = Math.min(d, sp * dt) / d;
+      q.f = x > q.x ? 1 : -1;
+      q.x += (x - q.x) * v;
+      q.y += (y - q.y) * v;
+      q.mvA = R.t;
+      q.mvS = sp;
+    };
+  };
+  function* duoChange(e, n, i) {
+    const s = S,
+      f = s.f,
+      m = s.master;
+    stopAct();
+    R.haz = [];
+    calm(f);
+    // the captain is given room, and so is whoever has something to say
+    const y = s.y - 14,
+      x = clamp(R.p.x + (R.p.x > s.x ? -58 : 58), s.x - 60, s.x + 60);
+    f.act = 'gtPat';
+    yield 0.5;
+    e.pose = null;
+    f.act = null;
+    R.focus = { x, y: y - 2 };
+    R.zoomT = 1.55;
+    yield* gather(e, f, x, y);
+    if (i === 1) {
+      e.th = FACING;
+      yield* line(GILL_, n.line, 1.4);
+      f.th = Math.atan2(m.y - f.y, m.x - f.x);
+      yield* line(FINN_, 'Master! The DRUM, if you would!', 1.4);
+      R.focus = m;
+      yield* line(HM, 'I have a DRUM?', 1.1);
+      m.walk = [s.board.x + 40, s.board.y + 9];
+      for (let t = 0; t < 1.4 && m.walk; t += FR) {
+        if (R.cine.skip) break;
+        yield FR;
+      }
+      [m.x, m.y] = [s.board.x + 40, s.board.y + 9];
+      m.walk = null;
+      m.th = FACING;
+      s.drum = 1;
+      m.pose = 'drum';
+      yield* roll(1.1, 0.16, 0.5);
+      applause(s, 1.8, 'He is GOOD!');
+      R.focus = { x, y: y - 2 };
+      yield* line(GILL_, 'From BOTH sides, ladies and gentlemen!', 1.3);
+    } else {
+      yield* line(FINN_, n.line, 1);
+      yield* line(GILL_, 'We do not get the box out for a REHEARSAL.', 1.6);
+      yield* line(FINN_, 'I do not think this is one.', 1.3);
+      yield 0.5;
+      // hers: a black one and a white one, and nobody has thrown them since she stopped
+      s.has = SORROW;
+      Snd.play('chest');
+      for (const [q, c, k, nm, w] of [[e, SORROW, '#8f86b8', 'Sorrow', GILL_], [f, JOY, '#fff6d8', 'Joy', FINN_]]) {
+        dress(q, { wpn: HERS(c) });
+        q.th = FACING;
+        act(q, 'raise');
+        R.focus = q;
+        R.zoomT = 1.85;
+        flash(0.3, k);
+        VFX.add({ k: 'star', x: q.x, y: q.y, z: 40, a: 0.4, r: 26, n: 4, dur: 0.4, c: k, c2: '#fff' });
+        Snd.play('ting');
+        yield* line(w, nm + '.', 0.9);
+      }
+      R.focus = { x, y: y - 2 };
+      R.zoomT = 1.5;
+      yield* line(GILL_, 'Mother threw, before she stood.', 1.6);
+      applause(s, 1.4);
+    }
+    s.loud = 1;
+    e.th = f.th = undefined;
+    for (const q of [e, f]) act(q, 'gtBow');
+    turnTo(e, R.p.x);
+    turnTo(f, R.p.x);
+    yield 0.75;
+    s.loud = 0;
+    f.pose = null;
+    f.role = 'far';
+    e.role = 'near';
+    s.callT = 2.6;
+    s.nth = 0;
+  }
+  /** Two people who have thrown all their lives, and what it looks like from the board. */
+  function* duoEnd(e, first, s) {
+    const p = R.p,
+      f = s.f,
+      b = s.board,
+      m = s.master,
+      skip = () => R.cine && R.cine.skip,
+      side = p.x < e.x + 5 ? -1 : 1;
+    s.play = 0;
+    s.f.step = null;
+    setPiece('duo', e);
+    s.play = 0;
+    Object.assign(f, { st: 'idle', x: e.x + 11, y: e.y + 0.5, f: 1, th: undefined, z: 0 });
+    e.f = -1;
+    e.th = undefined;
+    act(e, 'gtKnee');
+    act(f, 'gtKnee');
+    const mid = { x: e.x + 5, y: e.y - 2 };
+    R.focus = mid;
+    R.zoomT = 1.7;
+    yield 0.5;
+    if (!first) {
+      yield* line(GILL_, pick(['Sitting down again. I blame his count.', 'They did not flinch. They never flinch. It is very annoying.', 'Near! ...No. No, that one was not near at all.']), 1.6);
+      yield* line(FINN_, pick(['HER count.', 'I breathed in. I always breathe in.', 'Same time tomorrow?']), 1.2);
+      s.play = 1;
+      s.loud = 1;
+      yield* bows(e, f, s, p);
+      return;
+    }
+    yield* line(GILL_, 'Are we sitting down?', 1.2);
+    yield* line(FINN_, 'We are. It is rather nice.', 1.4);
+    yield* walkIn(p, mid.x + side * 46, mid.y + 9, 92);
+    turnTo(p, mid.x);
+    yield* line(GILL_, 'Thirty years we threw at somebody. In all that time nobody has thrown at US.', 2.2);
+    yield* line(FINN_, 'Nobody would. They have seen us do it.', 1.5);
+    yield 0.5;
+    yield* line(GILL_, 'Sorrow goes on the left, she used to say. And Joy goes on the right.', 2);
+    yield* line(FINN_, 'And what you love goes in the middle.', 1.8);
+    UI.fade(1);
+    yield 0.6;
+    // at the board, both of them, which it was never built for
+    const put_ = (q, x, y, th, pose) => {
+      Object.assign(q, { x, y, th, act: null, bareW: 1, z: 0 });
+      act(q, pose);
+    };
+    put_(e, b.x - 6.4, b.y + 6, FACING, 'gtBoard');
+    put_(f, b.x + 6.4, b.y + 6.1, FACING, 'gtBoard');
+    for (const q of [e, f]) dress(q, { wpn: null });
+    const look0 = p.look;
+    p.look = Object.assign({}, p.look, { wpn: Object.assign(HERS(SORROW), { c2: JOY }) });
+    Object.assign(p, { x: b.x, y: b.y + 82, th: -Math.PI / 2, pose: 'gtBack', holdW: 1, bareW: 0 });
+    m.walk = null;
+    Object.assign(m, { x: b.x + 62, y: b.y + 22, th: Math.PI * 0.86, pose: 'stiff' });
+    s.drum = 0;
+    s.gasp = R.t + 60;
+    R.focus = { x: b.x, y: b.y + 34, art: 1 };
+    R.zoomT = 1.32;
+    yield 0.25;
+    UI.fade(0);
+    yield 0.9;
+    for (const [i, c, nm] of [[0, SORROW, GILL_], [1, JOY, FINN_]]) {
+      const sd = i ? 1 : -1;
+      yield* roll(0.9, 0.05, 0.3);
+      yield 0.45;
+      act(p, i ? 'gtL' : 'gtR');
+      p.th = -Math.PI / 2;
+      yield 0.11;
+      const x0 = p.x + sd * -4,
+        y0 = p.y - 6,
+        x1 = b.x + sd * 15.5,
+        y1 = b.y + 7,
+        q = stage({
+          what: 'last', x: x0, y: y0, z: 24, a: 0, shade: 4, stuck: 0, noShade: 0,
+          draw(g, X, Y, q) {
+            longBlade(g, X, Y, q.stuck ? -Math.PI / 2 + sd * 0.2 + Math.sin((R.t - q.stuck) * 55) * Math.exp(-(R.t - q.stuck) * 6) * 0.34 : q.a, c, q.stuck ? 0.95 : 1.15);
+          },
+        });
+      Snd.play('whirl');
+      p.look = Object.assign({}, p.look, { wpn: i ? null : { k: 'blade', c: JOY, l: 17, cv: 1.5, h: '#3a2430', g: '#e9b44a' } });
+      yield* during(0.34, u => {
+        q.x = lerp(x0, x1, u);
+        q.y = lerp(y0, y1, u);
+        q.z = 24 + Math.sin(u * Math.PI) * 7;
+        q.a = -Math.PI / 2 + u * TAU * 2;
+      });
+      q.stuck = R.t;
+      q.noShade = 1;
+      q.shade = 0;
+      Snd.play('thunk');
+      shake(2);
+      VFX.dust(q.x, q.y, 3, 24);
+      burst(q.x, q.y, 26, ['#c9a06a', '#8a5f3e', '#fff'], 7, 60);
+      yield 0.8;
+      yield* line(nm, 'Near.', 0.9);
+      p.pose = i ? null : 'gtBack';
+    }
+    p.th = -Math.PI / 2;
+    p.pose = 'gtWatch';
+    p.bareW = 1;
+    yield 1;
+    // and now they are up there anyway
+    R.zoomT = 1.75;
+    R.focus = { x: b.x, y: b.y + 8, art: 1 };
+    yield 0.6;
+    yield* line(FINN_, 'You can see everything from here.', 1.8);
+    yield* line(GILL_, 'You can see US from here.', 1.9);
+    yield 0.4;
+    yield* line(FINN_, 'She always said she had the best seat in the house.', 2.1);
+    yield 0.9;
+    yield* line(GILL_, '...On three?', 1);
+    yield* line(FINN_, 'Whose?', 0.8);
+    yield* line(GILL_, 'Hers.', 1.1);
+    p.look = look0;
+    s.gasp = 0;
+    s.play = 1;
+    s.loud = 1;
+    yield* bows(e, f, s, p);
+  }
+  /** Down to the lamps, all three, and as far over as it goes. */
+  function* bows(e, f, s, p) {
+    const x = s.x,
+      y = s.y + 10;
+    p.pose = p.act = null;
+    p.th = undefined;
+    p.bareW = 1;
+    R.focus = { x, y: y - 4 };
+    R.zoomT = 1.4;
+    for (const [q, X_] of [[e, x - 22], [f, x + 22], [p, x]]) stroll2(q, X_, y, 130);
+    for (let t = 0; t < 1.5 && [e, f, p].some(q => q.walk2); t += FR) {
+      if (R.cine && R.cine.skip) break;
+      for (const q of [e, f, p]) if (q.walk2) q.walk2(FR);
+      yield FR;
+    }
+    for (const q of [e, f, p]) {
+      q.walk2 = null;
+      q.th = FACING;
+      act(q, 'gtBow');
+    }
+    applause(s, 5, 'BRAVO!');
+    s.gasp = 0;
+    R.zoomT = 1.1;
+    for (let i = 0; i < 5; i++) {
+      const q = s.folk[(i * 3) % s.folk.length];
+      toss(hatArt('b' + (i % 3), ['#c0304a', '#2f8f9a', '#e9b44a'][i % 3], '#2a2735'), q.x, q.y, 30, (x - q.x) * rnd.r(0.3, 0.7), (y - q.y) * rnd.r(0.2, 0.5), rnd.r(130, 190), { quiet: 1 });
+    }
+    yield 1.7;
+    for (const q of [e, f, p]) act(q, 'gtBow');
+    yield 1.6;
+  }
+
+  return { add, offer, check, begin, tick, cue, lost, finish, sow, won, sign: floorSign, strikeUp, galopNote, NEED, get on() { return S; } };
 })();
 </script>
     <script>/* PROTOTYPE - NOT FOR PRODUCTION
@@ -65753,9 +66995,10 @@ const VIEW = (() => {
       // keep the fight in frame
       const b = R.boss && !R.boss.dead && !R.boss.gone && dist(R.boss, p) < 260 ? R.boss : R.foeC && dist(R.foeC, p) < 150 ? R.foeC : null;
       if (b) {
-        const q = b === R.boss ? 0.36 : 0.16;
-        tx += clamp((b.x - p.x) * q, -VW * 0.22, VW * 0.22);
-        ty += clamp((b.y - p.y) * q, -VH * 0.16, VH * 0.16);
+        const q = b === R.boss ? 0.36 : 0.16,
+          o = b.mate && b === R.boss ? b.mate : b; // one on either side: look at the middle of them
+        tx += clamp(((b.x + o.x) / 2 - p.x) * q, -VW * 0.22, VW * 0.22);
+        ty += clamp(((b.y + o.y) / 2 - p.y) * q, -VH * 0.16, VH * 0.16);
       }
       // thumbs cover the bottom of an upright phone, so the captain stands a little above the middle
       if (tall && In.touch) ty += VH * 0.07;

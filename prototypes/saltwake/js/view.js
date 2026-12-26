@@ -1199,9 +1199,10 @@ const VIEW = (() => {
       // keep the fight in frame
       const b = R.boss && !R.boss.dead && !R.boss.gone && dist(R.boss, p) < 260 ? R.boss : R.foeC && dist(R.foeC, p) < 150 ? R.foeC : null;
       if (b) {
-        const q = b === R.boss ? 0.36 : 0.16;
-        tx += clamp((b.x - p.x) * q, -VW * 0.22, VW * 0.22);
-        ty += clamp((b.y - p.y) * q, -VH * 0.16, VH * 0.16);
+        const q = b === R.boss ? 0.36 : 0.16,
+          o = b.mate && b === R.boss ? b.mate : b; // one on either side: look at the middle of them
+        tx += clamp(((b.x + o.x) / 2 - p.x) * q, -VW * 0.22, VW * 0.22);
+        ty += clamp(((b.y + o.y) / 2 - p.y) * q, -VH * 0.16, VH * 0.16);
       }
       // thumbs cover the bottom of an upright phone, so the captain stands a little above the middle
       if (tall && In.touch) ty += VH * 0.07;

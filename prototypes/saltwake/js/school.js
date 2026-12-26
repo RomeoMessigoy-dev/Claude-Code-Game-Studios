@@ -275,6 +275,14 @@ const SCHOOL = (() => {
    * Worked out from the finished map, so it is the same place every time a voyage is loaded. Returns the tile in its middle.
    */
   function clearing(z, id, rx, ry, south) {
+    // on a crowded island one has to be content with a little less each time: closer to a camp, further out, more of it in the sea
+    for (const ease of [1, 0.8, 0.6, 0.4, 0.2]) {
+      const q = roomFor(z, id, rx, ry, ease > 0.5 ? south : 0, ease);
+      if (q) return q;
+    }
+    return null;
+  }
+  function roomFor(z, id, rx, ry, south, ease) {
     const I = z.info[id],
       S = I.spots,
       num = ISL.indexOf(id) + 1,
@@ -282,10 +290,10 @@ const SCHOOL = (() => {
       ty = S.town.y >> 4,
       on = walkable(z, I),
       keep = z.props.filter(p => p.isl === id && (p.act || !LOOSE[p.k])).map(p => [p.x / 16, p.y / 16, p.k === 'bld' ? p.w / 2 + 1 : 0.6, p.k === 'bld' ? 3 : 0.6]);
-    for (const [q, r] of [[S.arena, 9], [S.cave, 6], [S.hide, 7], [S.look, 8], [S.verse, 2], ...I.camps.map(c => [c, 10]), ...I.digs.map(c => [c, 1])]) if (q) keep.push([q.x / 16, q.y / 16, r, r]);
+    for (const [q, r] of [[S.arena, 9], [S.cave, 6], [S.hide, 7], [S.look, 8], [S.verse, 2], ...I.camps.map(c => [c, 10]), ...I.digs.map(c => [c, 1])]) if (q && (r > 1 || ease === 1)) keep.push([q.x / 16, q.y / 16, r * ease, r * ease]);
     let best = null,
       bd = 1e9;
-    for (let d = 14; d <= 34; d += 1.5)
+    for (let d = 14; d <= 34 + (1 - ease) * 30; d += 1.5)
       for (let a = 0; a < 48; a++) {
         const x = Math.round(tx + Math.cos((a / 48) * TAU) * d),
           y = Math.round(ty + Math.sin((a / 48) * TAU) * d * 0.95);
@@ -304,7 +312,7 @@ const SCHOOL = (() => {
             else c += t === T.DEEP ? 5 : t === T.SHAL ? 1.2 : BLOCK[t] ? 0.7 : 0;
             if (on.has(k)) touch++;
           }
-        if (touch < rx * ry || c >= bd) continue;
+        if (touch < rx * ry * ease || c >= bd) continue;
         bd = c;
         best = { x, y };
       }
@@ -558,6 +566,7 @@ const SCHOOL = (() => {
           { ic: 'twin', t: best ? `Stand at the board (best: ${best})` : 'Stand at the board', f: () => stand(1) },
           { ic: 'fists', t: 'Spar with both of you', f: () => both(1) },
           { ic: 'eye', t: 'Any advice?', f: () => advice(e, 'twin') },
+          ...LAST.offer(e, 'twin'),
           { t: 'Goodbye' },
         ],
       });
@@ -782,5 +791,5 @@ const SCHOOL = (() => {
     ] },
   });
 
-  return { HOME, TALK_, add, here, shun, stage, count, tell, follow, meet, spot, sow, put, clearing, lay, populate, restage, person, cast, wants, fresh, label, use, others, rumours, chat, hand, arm, raise, spar, clearFor, putBack, busy, advice, together, along };
+  return { HOME, TALK_, add, here, shun, stage, count, tell, follow, meet, spot, sow, put, clearing, lay, populate, restage, person, cast, wants, fresh, label, use, others, rumours, chat, hand, arm, raise, spar, clearFor, putBack, busy, advice, together, along, GILL, FINN };
 })();
