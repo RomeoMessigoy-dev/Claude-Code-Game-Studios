@@ -173,6 +173,8 @@ function mkEnt(o) {
     o,
   );
 }
+/** While a friendly match or somebody's exercise is going on, only those who are in it count: nobody else joins, and nobody else gets hurt. */
+const outOfIt = (a, b) => (R.brawl || R.feat) && a.team !== 'spar' && b.team !== 'spar' && a.kind !== 'thing' && b.kind !== 'thing';
 const hostile = (a, b) =>
   a !== b &&
   a.team !== b.team &&
@@ -182,7 +184,8 @@ const hostile = (a, b) =>
   b.kind !== 'npc' &&
   !b.dead &&
   b.st !== 'broken' &&
-  !(a.kind === 'boss' && b.kind === 'foe' && a.fac === b.fac);
+  !(a.kind === 'boss' && b.kind === 'foe' && a.fac === b.fac) &&
+  !outOfIt(a, b);
 /** Spawn a foe type at level. */
 function spawnFoe(type, x, y, lvl, o = {}) {
   const F = FOES[type],
@@ -989,6 +992,29 @@ const bulky = v => v.kind === 'boss' || v.kind === 'rival' || !!v.elite || v.poM
 /** A captain who will finish this blow whatever happens to them: some techniques, and heavy blows once they are second nature. */
 const sturdy = v => v.st === 'form' || (v.art && v.art.arm > 0) || (v.st === 'atk' && v.mv && v.mv.big && (G.shard === 'quarry' || (G.mast[artKey(v)] | 0) >= 10));
 /** Resolve one blow: dodge, parry, guard, then damage. Returns true if it connected. */
+/**
+ * Two quick blades and something flying: a light blow that is on its way when it arrives knocks it out of the air.
+ * Right on time and it goes back where it came from. Heavy things have to be met right on time or not at all.
+ */
+function swatted(v, m, dir) {
+  const clean = Math.abs(v.wd - v.t) < 0.055;
+  if (m.big && !clean) return;
+  hitstop(clean ? 0.07 : 0.03);
+  kick(dir + Math.PI, 2);
+  shake(clean ? 2 : 1);
+  Snd.play('ting');
+  Snd.noise(0.04, 5200, 0.4, 0.8, 'highpass', 3000);
+  VFX.parry(v, dir, clean ? 0.75 : 0.5);
+  v.inv = Math.max(v.inv, 0.08);
+  gainBreath(clean ? 10 : 4);
+  G.st.swat = (G.st.swat || 0) + 1;
+  if (clean) {
+    num(v.x, v.y, 42, 'Sent back!', '#ffe08a');
+    slowmo(0.5, 0.12);
+    useXp(G.wk(), 1.5);
+  }
+  return clean ? 'reflect' : 'drop';
+}
 function strike(a, v, m, sx, sy, isShot) {
   if (v.dead || v.inv > 0 || R.cine || v.st === 'held') return false;
   if (v.kind === 'thing') return hitThing(a, v, m, sx, sy);
@@ -1007,6 +1033,10 @@ function strike(a, v, m, sx, sy, isShot) {
     // in the middle of a technique that has an answer to this
     const r = v.art.on(a, v, m, dir, isShot);
     if (r !== undefined) return r;
+  }
+  if (isShot && pl && !v.form && STYLE[G.wk()].swat && v.st === 'atk' && v.mv && !v.mv.big && v.t < v.wd + 0.1 && Math.abs(angDiff(v.aim, dir + Math.PI)) < 1.6) {
+    const r = swatted(v, m, dir);
+    if (r) return r;
   }
   if (v.st === 'guard' && Math.abs(angDiff(v.aim, dir + Math.PI)) < (pl ? 1.9 : 1.25)) return guarded(a, v, m, dir, isShot);
   // `cov`: gathering for this one is done behind the shield
@@ -1889,6 +1919,7 @@ function hazStep(h, dt, quiet) {
             break;
           }
           const r = strike(o, v, m, h.x, h.y, true);
+          if (r === 'drop') return false;
           if (r === 'reflect') {
             h.own = v;
             h.vx *= -1.4;

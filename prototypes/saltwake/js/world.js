@@ -666,6 +666,7 @@ function* raising(seed) {
     yield;
   }
   ALOFT.sow(z, seed);
+  SCHOOL.sow(z);
   WORLD = z;
   return z;
 }

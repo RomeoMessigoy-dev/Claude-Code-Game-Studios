@@ -650,7 +650,7 @@ const ROOMS = (() => {
   function barred(q) {
     const k = q.b ? q.b.room : 'hermit',
       h = hourOf();
-    if (R.trial) return 'Finish your lesson first';
+    if (R.trial || R.feat) return 'Finish your lesson first';
     if (R.raid) return 'Barred from the inside. They are waiting for this to be over.';
     if (R.boss && !R.boss.peace) return 'Not now';
     if (R.ents.some(e => e.kind === 'foe' && e.alert && !e.peace && !e.dead && dist(e, R.p) < 170)) return 'Not with a fight at your heels';

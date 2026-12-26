@@ -559,7 +559,7 @@ function startQuest(id, def) {
   G.quests[id] = { s: 0, c: 0, def };
   G.track = id;
   const Q = qDef(id);
-  toast(`New ${{ main: 'chapter', isle: 'island story', crew: 'crew story', job: 'job' }[Q.k] || 'quest'}: ${Q.n}`);
+  toast(`New ${{ main: 'chapter', isle: 'island story', crew: 'crew story', art: 'teacher’s story', job: 'job' }[Q.k] || 'quest'}: ${Q.n}`);
   if (R.isl) questSpawn(R.isl);
   qCheck(id);
   UI.hud(1);
@@ -608,7 +608,7 @@ function advance(id) {
  * so closing the game before choosing no longer loses the ending of the story.
  */
 function offerChoice(dt) {
-  if (R.cine || R.boss || R.raid || UI.blocking() || R.z.kind !== 'world') {
+  if (R.cine || R.boss || R.raid || R.feat || R.brawl || UI.blocking() || R.z.kind !== 'world') {
     R.calmT = 0.9;
     return;
   }
@@ -808,7 +808,9 @@ function questWho() {
           ? e => e.hermit || (e.d && e.d.job === 'master')
           : S.ev === 'recruit'
             ? e => e.rid
-            : null;
+            : S.ev === 'school'
+              ? e => SCHOOL.wants(S.m.k, e)
+              : null;
   let b = null,
     bd = Infinity;
   if (fit)

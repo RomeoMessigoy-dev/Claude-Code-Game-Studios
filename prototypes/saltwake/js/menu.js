@@ -195,7 +195,7 @@ Object.assign(UI, {
   /* ---- journal ---- */
   p_log() {
     const L = Object.keys(G.quests).filter(q => qDef(q)),
-      K = { main: 'Chapter', isle: 'Island story', crew: 'Crew story', job: 'Job' },
+      K = { main: 'Chapter', isle: 'Island story', crew: 'Crew story', art: 'Teacher’s story', job: 'Job' },
       row = q => {
         const S = G.quests[q],
           Q = qDef(q),
@@ -373,7 +373,7 @@ Object.assign(UI, {
       })
       .join('')}</div><div class="cols"><div class="it"><div class="ti"><b>${S.n}</b><span class="tag">${ok ? 'Mastery ' + l : 'Not learned'}</span></div>${meter(((G.mx[k] || 0) / (30 + l * 26)) * 100, '', 'Towards the next mastery')}<div class="demo"><canvas></canvas><span id="wayn"></span></div><div class="row kit">${Object.keys(way)
       .map(q => `<button data-a="way:${q}">${way[q][0]}</button>`)
-      .join('')}</div><p>${S.blurb}</p>${S.late && !ok ? `<p class="warn">${S.late}</p>` : ''}<dl class="gb"><dt>${icon('compass')}</dt><dd>${S.play}</dd><dt class="up">${icon('buff')}</dt><dd>${S.good}</dd><dt class="dn">${icon('break')}</dt><dd>${S.bad}</dd></dl><div class="stats">${['Power', 'Speed', 'Reach']
+      .join('')}</div><p>${S.blurb}</p>${S.late && !ok ? `<p class="warn">${S.late}</p>${SCHOOL.HOME[k] ? `<button data-a="school:${k}">${G.track === 's_' + k ? 'Following this' : 'Go and find out'}</button>` : ''}` : ''}<dl class="gb"><dt>${icon('compass')}</dt><dd>${S.play}</dd><dt class="up">${icon('buff')}</dt><dd>${S.good}</dd><dt class="dn">${icon('break')}</dt><dd>${S.bad}</dd></dl><div class="stats">${['Power', 'Speed', 'Reach']
       .map((n, i) => `<span>${n}</span>${meter(Title.RATE[k][i] * 100, 'var(--brass)', `${n} ${Math.round(Title.RATE[k][i] * 100)} of 100`)}<em></em>`)
       .join('')}</div></div><div class="it"><h3>What practice brings</h3><ul class="rungs">${rungs
       .map(([n, ic, t, d, c]) => `<li class="${l >= n && ok ? 'ok' : ''}" ${c ? `style="--c:${c}"` : ''}><i>${n || ''}</i>${icon(ic)}<span><b>${esc(t)}</b>${esc(d)}</span></li>`)

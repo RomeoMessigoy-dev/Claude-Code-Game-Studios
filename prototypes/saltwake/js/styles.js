@@ -9,6 +9,7 @@
  *   l h e g d r a x               strikes: the string, heavy, the two endings, out of a dodge, out of a run, in the air, out of a guard
  *   c                             its own answer after a parry, if it has one
  *   wall                          the share of a blocked blow that a shield keeps off (it also makes parrying easier)
+ *   swat                          its light blows knock whatever is thrown or shot out of the air
  *   hop fleet worn                at home in the air: one more jump and a way of standing on heads; how much faster on foot; the words for a weapon that is worn
  *   beyond                        beyond(p): what the last light blow of a string goes on to do once the style is well known, in place of a wave
  *   mv anim                       those strikes, and every movement the style has
@@ -24,7 +25,7 @@
 function addStyle(k, s) {
   Object.assign(ANIM, s.anim);
   Object.assign(MV, s.mv);
-  STYLE[k] = Object.assign({}, STYLE[k], pickOf(s, 'n blurb play good bad late first l h e g d r a x c wall hop fleet worn beyond el tempo'));
+  STYLE[k] = Object.assign({}, STYLE[k], pickOf(s, 'n blurb play good bad late first l h e g d r a x c wall swat hop fleet worn beyond el tempo'));
   STYLE_VERB[k] = s.verb;
   STANCE[k] = pose3(REST, s.stance);
   if (s.ready) READY[k] = s.ready;

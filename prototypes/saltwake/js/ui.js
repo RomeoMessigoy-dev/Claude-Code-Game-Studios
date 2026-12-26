@@ -272,6 +272,10 @@ const UI = {
         G.track = v;
         this.body(1);
         break;
+      case 'school':
+        SCHOOL.follow(v);
+        this.body(1);
+        break;
       case 'con': {
         const c = G.crew[+v];
         if (!c.on && G.crew.filter(q => q.on).length >= TUNE.crewMax) {

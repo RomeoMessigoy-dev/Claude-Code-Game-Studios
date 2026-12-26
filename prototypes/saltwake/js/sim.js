@@ -21,6 +21,9 @@ function tickSim(dt) {
   if (h1 !== h0) hourly(h1);
   updFleet(dt);
   if (R.trial) LESSON.tick(dt);
+  if (R.feat) FEAT.tick(dt);
+  // a fight for the sake of it stays where it was started
+  if (R.brawl && R.brawl.o.home && (R.raid || dist(R.p, R.brawl.o.home) > 380)) PLAY.flee(R.raid && 'The match can wait.');
   if (!R.cine && !UI.blocking()) encounters(dt);
   if (R.z.kind === 'world' && !R.sail) landWatch(dt);
   offerChoice(dt);
@@ -444,6 +447,7 @@ function rumour() {
     'Bubbles in a ring on calm water mean a wreck below. Take a breath first.',
     'Granny Thumb could breathe a man off his feet. North of the furnace, if she is still alive.',
     'The Ledger pays by the head. Whose head is a separate department.',
+    ...SCHOOL.rumours(),
   );
   return rnd.pick(o);
 }
@@ -477,14 +481,14 @@ function rivalTick(h) {
 /* ---------- encounters ---------- */
 R.enc = 40;
 function encounters(dt) {
-  if (R.boss || R.raid || R.trial || R.duel) return;
+  if (R.boss || R.raid || R.trial || R.duel || R.feat || R.brawl) return;
   if (R.poster) {
     R.poster = 0;
     UI.poster();
     return;
   }
   if (R.z.kind !== 'world') return;
-  const calm = R.sail ? !G.fleet.some(v => v.combat && dist(v, G.ship) < 400) && !R.eel : !inTown() && !nearestFoe(R.p, 200);
+  const calm = R.sail ? !G.fleet.some(v => v.combat && dist(v, G.ship) < 400) && !R.eel : !inTown() && !SCHOOL.here() && !nearestFoe(R.p, 200);
   if (R.sight && !R.sight.fixed && (R.sight.t += dt) > 80) R.sight = null;
   if (R.sail) ringWatch();
   if (!calm) return;

@@ -1552,7 +1552,7 @@ const VIEW = (() => {
         const D = dist(e, R.p);
         e.lab = D;
         if ((e.kind === 'npc' && D < 62 && !e.pet) || (e.elite && e.kind === 'foe' && D < 190)) near.push(e);
-        if (e.kind === 'npc' && D < 260 && (e === W || e.rid || (e.d && e.d.job === 'elder' && QUESTS['i_' + e.isl] && !G.quests['i_' + e.isl])))
+        if (e.kind === 'npc' && D < 260 && !R.feat && !R.brawl && (e === W || e.rid || (e.school && SCHOOL.fresh(e)) || (e.d && e.d.job === 'elder' && QUESTS['i_' + e.isl] && !G.quests['i_' + e.isl])))
           show(txt('!', 24, '#ffe08a'), sx(e.x), sy(e.y - (D < 62 ? 52 : 42) * ((e.look && e.look.scale) || 1) + Math.sin(R.t * 4) * 2));
       }
       near.sort((a, b) => a.lab - b.lab);
@@ -1588,6 +1588,7 @@ const VIEW = (() => {
     }
     g.imageSmoothingEnabled = true;
     if (R.trial && talk) LESSON.draw(show, sx, sy, txt, d);
+    if (R.feat && talk) FEAT.draw(show, sx, sy, txt, d);
     if (R.moveNote && R.moveNote.t > 0 && !R.cine) show(txt(R.moveNote.s, 18, R.moveNote.c), sx(R.p.x), sy(R.p.y - R.p.z - 47), 1, clamp(R.moveNote.t * 4, 0, 1));
     // who is about to strike from outside the picture
     if (talk) {

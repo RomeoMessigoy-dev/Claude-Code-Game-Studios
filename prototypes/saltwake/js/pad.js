@@ -160,8 +160,10 @@ const PAD = {
     if (T_.hidden) return;
     const sail = R.sail && !ed,
       W = powers(),
+      only = !ed && R.feat && R.feat.K.only, // some things are done with one button, and then there is only one
       set = (b, on, ic, c, nm) => {
         const q = this.el[b];
+        if (only && !only.includes(b)) on = 0;
         if (q.e.hidden === !!on) q.e.hidden = !on;
         if (!on) {
           // a button that goes away lets go of whatever it was holding
@@ -173,6 +175,7 @@ const PAD = {
         const n = nm || this.NAMES[b];
         if (q.nm !== n) q.e.setAttribute('aria-label', (q.nm = n));
       };
+    this.s.style.visibility = only ? 'hidden' : '';
     const broke = R.boss && R.boss.st === 'broken';
     set('light', 1, sail ? 'cannon' : broke ? 'finish' : G.wk(), '', sail ? 'Fire' : broke ? 'Finish it' : 'Attack. Hold for a heavy attack');
     this.el.light.e.classList.toggle('fin', !!broke);
@@ -202,7 +205,7 @@ const PAD = {
   /** Everything the pictures on the buttons depend on. When it changes, wherever that happened, they are drawn again. */
   sig() {
     const w = i => (G.weps[G.eq[i]] || 0).id;
-    return `${R.sail}|${G.ship.ammo}|${G.cur}|${w(0)}|${w(1)}|${G.shard}|${G.shard && G.shards[G.shard] ? G.shards[G.shard].lv : 0}|${G.breath}|${G.set}|${G.mast[artKey(R.p)]}|${R.p.form}|${!!(R.boss && R.boss.st === 'broken')}|${this.fin}|${this.wet}|${this.sl}`;
+    return `${R.sail}|${G.ship.ammo}|${G.cur}|${w(0)}|${w(1)}|${G.shard}|${G.shard && G.shards[G.shard] ? G.shards[G.shard].lv : 0}|${G.breath}|${G.set}|${G.mast[artKey(R.p)]}|${R.p.form}|${!!(R.boss && R.boss.st === 'broken')}|${this.fin}|${this.wet}|${this.sl}|${!!(R.feat && R.feat.K.only)}`;
   },
   /** Cooldowns and readiness, called with the HUD. */
   tick() {
@@ -224,7 +227,7 @@ const PAD = {
     // deep water turns dodge into a dive, and a sprint turns block into a slide
     this.wet = !R.sail && R.z === WORLD && p.z <= 0 && typeAt(R.z, p.x, p.y) === T.DEEP ? (p.under ? 2 : 1) : 0;
     this.sl = !R.sail && !this.wet && R.z.kind !== 'reef' && p.run > 0.5;
-    const cue = LESSON.cue();
+    const cue = LESSON.cue() || FEAT.cue();
     if (this.cq !== cue) {
       this.cq = cue;
       for (const b in this.el) this.el[b].e.classList.toggle('cue', b === cue);

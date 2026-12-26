@@ -397,6 +397,7 @@ const PLAY = (() => {
   /**
    * A fight nobody dies in. rounds is a list of lists of opponents ({n, look, e the person who stands up, lvl, k toughness, type});
    * bare means everybody puts their weapons down. win() and lose() are called when it is settled.
+   * In the open: home is where it stays, quit() is called when you walk away from it, wake is what you come round to.
    */
   function bout(o) {
     const p = R.p;
@@ -428,7 +429,7 @@ const PLAY = (() => {
     L.forEach((q, i) => {
       const a = (i / L.length) * TAU + 0.4,
         at = q.e || q.at || { x: R.p.x + Math.cos(a) * 60, y: R.p.y + Math.sin(a) * 44 },
-        e = spawnFoe(q.type || 'bruiser', at.x, at.y, q.lvl || G.lvl, { name: q.n });
+        e = (q.foe = spawnFoe(q.type || 'bruiser', at.x, at.y, q.lvl || G.lvl, { name: q.n }));
       if (q.e) {
         q.e.gone = true;
         if (q.e.seat) q.e.seat.who = null;
@@ -463,9 +464,18 @@ const PLAY = (() => {
         return;
       }
       Object.assign(e, { kind: 'npc', team: 'neutral', st: 'idle', post: 1, act: 'slump', th: Math.PI / 2, noShade: 1, vx: 0, vy: 0, z: 0, on: x => say(x, rnd.pick(['I am not getting up. I like it here.', 'Good hit. Horrible, but good.', 'Tell people there were six of you.'])) });
-      say(e, rnd.pick(['Enough! Enough.', 'I yield. I yielded a while ago.', 'My tooth! No. Somebody else’s tooth.', 'You hit like a harbour wall.']));
+      say(e, q.sit || rnd.pick(['Enough! Enough.', 'I yield. I yielded a while ago.', 'My tooth! No. Somebody else’s tooth.', 'You hit like a harbour wall.']));
     });
     if (B && --B.left <= 0) later(1.5, nextRound);
+  }
+  /** Everybody who stopped to watch goes back to what they were doing. */
+  function dismiss() {
+    for (const e of R.ents)
+      if (e.was) {
+        e.act = e.was.act;
+        e.th = e.was.th;
+        e.was = null;
+      }
   }
   function settle(won) {
     const B = R.brawl;
@@ -476,23 +486,19 @@ const PLAY = (() => {
     R.bare = 0;
     derive();
     PAD.sync();
-    for (const e of R.ents) {
+    for (const e of R.ents)
       if (e.team === 'spar' && e.kind === 'foe') {
         e.peace = 1;
         e.alert = 0;
         e.onDown = null;
         if (!won) e.act = 'cheer';
       }
-      if (e.was) {
-        e.act = e.was.act;
-        e.th = e.was.th;
-        e.was = null;
-      }
-    }
+    dismiss();
     if (won) {
       Snd.play('level');
       for (const e of R.ents) if (e.kind === 'npc' && e.act !== 'slump' && rnd() < 0.5) later(rnd.r(0, 0.8), () => say(e, rnd.pick(['HA!', 'Did you SEE that?', 'Pay up. Pay UP.', 'Again! Again!'])));
-      useXp('fists', R.p.look.wpn && WEAPONS.wraps.look === R.p.look.wpn ? 10 : 4);
+      if (B.o.bare) useXp('fists', 10);
+      else useXp(G.wk(), B.o.xp || 4);
       giveXp(30 + G.lvl * 12);
       if (B.o.win) B.o.win();
       return;
@@ -506,13 +512,14 @@ const PLAY = (() => {
       yield 0.7;
       for (const e of R.ents) if (e.team === 'spar') e.gone = true;
       R.p.hp = Math.max(1, Math.round(R.p.max * 0.45));
+      if (B.o.home) homeward(B.o.home);
       R.p.st = 'idle';
       R.p.pose = 'kneel';
       yield 0.4;
       UI.fade(0);
       yield 0.6;
       R.p.pose = null;
-      toast(rnd.pick(['You come round with somebody else’s hat on.', 'You come round under a table. It is quite nice under there.', 'You come round. Everybody is being very polite about it.']));
+      toast(B.o.wake || rnd.pick(['You come round with somebody else’s hat on.', 'You come round under a table. It is quite nice under there.', 'You come round. Everybody is being very polite about it.']));
       if (B.o.lose) B.o.lose();
     });
   }
@@ -521,13 +528,28 @@ const PLAY = (() => {
     bout(Object.assign({ bare: 1, rounds: [L.map((e, i) => ({ e, n: e.n, look: e.look, k: i ? 0.8 : 1.1, say: i ? 'I am with THEM!' : 'Right.' }))] }, o));
   }
   /** Walking out on a fight. */
-  function flee() {
+  function flee(why) {
+    const o = (R.brawl && R.brawl.o) || {};
     settleQuiet();
-    toast('You leave by the door, which is not how that is done.');
-    crewReact('flee', 4);
+    toast(why || (o.quit ? 'You walk away, and nobody follows.' : 'You leave by the door, which is not how that is done.'));
+    if (o.quit) o.quit();
+    if (!why) crewReact('flee', 4);
+  }
+  /** Back to where a match began, while nobody can see how. */
+  function homeward(h) {
+    const s = freeSpot(R.z, h.x, h.y);
+    R.p.x = s.x;
+    R.p.y = s.y;
+    // and whoever had their eye on you out there has lost you
+    for (const e of R.ents)
+      if (e.kind === 'foe' && e.tgt === R.p) {
+        e.tgt = e.next = null;
+        e.alert = 0;
+      }
   }
   function settleQuiet() {
     R.brawl = null;
+    dismiss();
     R.p.onDown = null;
     R.bare = 0;
     derive();
@@ -2433,6 +2455,8 @@ const PLAY = (() => {
         return drums();
       case 'bells':
         return bells(q);
+      case 'school':
+        return SCHOOL.use(q);
     }
     return false;
   }
@@ -2469,6 +2493,6 @@ const PLAY = (() => {
     drum: 'Play the drums',
     bells: 'Ring the hour',
   };
-  const ICON = { land: 'eye', stairs: 'moon', bed: 'moon', tea: 'heart', dice: 'dice', drawer: 'eye', stash: 'dig', strong: 'lock', cell: 'lock', war: 'map', mirror: 'opt', cask: 'heart', ring: 'fists', temper: 'heavy', reflect: 'eye', file: 'log', beat: 'heavy', drum: 'heavy', vigil: 'breath', sign: 'map', well: 'coin', wheel: 'circle', shy: 'circle', lamps: 'sun', flame: 'sun', plaque: 'eye', bells: 'peal', yard: 'ship', door: 'door' };
-  return { unseen, stage, gauge, lock, hammer, dice, bout, brawl, flee, fish, pet, favour, free, clerk, tea, use, found, land, HOST, LABEL, ICON, FISH, PAYS, beaten, settleQuiet, drums };
+  const ICON = { land: 'eye', stairs: 'moon', bed: 'moon', tea: 'heart', dice: 'dice', drawer: 'eye', stash: 'dig', strong: 'lock', cell: 'lock', war: 'map', mirror: 'opt', cask: 'heart', ring: 'fists', temper: 'heavy', reflect: 'eye', file: 'log', beat: 'heavy', drum: 'heavy', vigil: 'breath', sign: 'map', well: 'coin', wheel: 'circle', shy: 'circle', lamps: 'sun', flame: 'sun', plaque: 'eye', bells: 'peal', school: 'eye', yard: 'ship', door: 'door' };
+  return { unseen, stage, gauge, lock, hammer, dice, bout, brawl, flee, fish, pet, favour, free, clerk, tea, use, found, land, HOST, LABEL, ICON, FISH, PAYS, beaten, settleQuiet, homeward, drums };
 })();

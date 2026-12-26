@@ -441,7 +441,7 @@ const PUP = (() => {
     an.o.ex = an.p[36] || (e.ex | 0);
     an.o.flap = e.z > 1 || e.st === 'charging' ? 16 : 0;
     an.o.flying = e.z > 1;
-    an.o.empty = WET.has(name) || !!(e.art && e.art.bare === 1);
+    an.o.empty = WET.has(name) || !!(e.art && e.art.bare === 1) || !!e.bareW; // bareW: it has just been thrown
     if (e.art && e.art.bare === 2) an.o.stow = true; // both hands are needed for something else
     an.o.lone = !!e.plate && R.haz.includes(e.plate); // the shield has been thrown and is not back yet
     an.o.cast = !!e.cast && R.haz.includes(e.cast); // the chain has run out into the world: it is drawn out there

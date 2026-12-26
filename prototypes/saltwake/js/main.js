@@ -36,6 +36,7 @@ function nearList() {
     return L.slice(0, 2);
   }
   if (p.cl) return p.st === 'perch' ? [{ down: 1, label: 'Climb down' }] : [];
+  if (R.feat) return FEAT.near();
   // the nearest person and the nearest thing are both offered, closest first
   const W = questWho();
   let who = null,
@@ -84,6 +85,8 @@ const reachTo = (q, p) =>
 const nearLabel = q =>
   q.act === 'land'
     ? WILD.LAND[q.isl].go
+    : q.act === 'school'
+    ? SCHOOL.label(q)
     : q.act === 'door' || q.act === 'yard'
     ? ROOMS.doorLabel(q)
     : {
@@ -107,7 +110,7 @@ const nearJob = j => R.ents.find(e => e.kind === 'npc' && e.job === j && !e.hidd
 function interact(i = 0) {
   if (R.boss && R.boss.st === 'broken') return finishBoss(R.boss);
   const n = (R.nears && R.nears[i]) || R.near;
-  if (R.sail) return n && n.f && n.f();
+  if (R.sail || (n && n.f)) return n && n.f && n.f();
   if (!n || (R.boss && !R.boss.peace)) return;
   if (n.e) return talkTo(n.e);
   if (n.ship) return boardShip();
@@ -442,7 +445,7 @@ function masterTalk(e) {
     o = [];
   if (need) o.push({ t: `Learn ${BREATH[need[0]].n}: ${BREATH[need[0]].d}`, no: G.lvl < need[1], f: () => startTrial(need[0], e) });
   if (need && G.lvl < need[1]) o[0].t += ` (level ${need[1]})`;
-  o.push({ t: 'Spar with me: win to raise mastery', f: () => startTrial('spar', e) }, { t: 'Another day' });
+  o.push({ t: 'Spar with me: win to raise mastery', f: () => startTrial('spar', e) }, { t: 'Who teaches what you do not?', f: () => SCHOOL.others(e) }, { t: 'Another day' });
   UI.talk({
     n: e.n,
     t: 'Master-at-arms',
@@ -581,7 +584,7 @@ function recruitTalk(e) {
 
 /* ---------- loop ---------- */
 function moodNow() {
-  if (R.cine) return;
+  if (R.cine || (R.feat && R.feat.K.quiet)) return;
   if (R.boss && !R.boss.peace && R.boss.st !== 'broken') return Snd.music(bossMood(R.boss), clamp(0.55 + R.boss.ph * 0.2, 0, 1));
   if (R.eel) return;
   const fight = R.sail
@@ -789,7 +792,8 @@ function trouble(e) {
   R.timers = [];
   R.ents = R.ents.filter(q => q === R.p || q.kind === 'crew' || q.kind === 'npc');
   if (R.boss) R.boss = null;
-  R.raid = R.trial = R.duel = null;
+  R.raid = R.trial = R.duel = R.feat = null;
+  if (R.brawl) PLAY.settleQuiet();
   R.p.st = 'idle';
   R.p.pose = null;
   UI.bars(false);

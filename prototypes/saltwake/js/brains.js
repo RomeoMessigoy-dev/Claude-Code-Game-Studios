@@ -48,6 +48,8 @@ const FM = {
   nick2: { an: 'tw2', k: 'arc', w: 0.2, r: 0.16, d: 0.55, rg: 31, a: 140, st: 140, kb: 36, then: 'nick3', maybe: 0.75, got: pickpocket },
   nick3: { an: 'twh', k: 'arc', w: 0.36, r: 0.62, d: 1.2, rg: 35, a: 130, st: 220, kb: 130, big: 1 },
   slipby: { an: 'twq', k: 'through', w: 0.56, r: 0.5, d: 0.95, rg: 96, wd: 20, kb: 40, rc: 92, got: pickpocket },
+  /* thrown, and there is always another one */
+  knife: { an: 'throw', k: 'proj', w: 0.5, r: 0.4, d: 0.75, n: 1, sp: 235, rad: 4.5, rg: 220, wd: 5, kb: 50, el: 'steel', shp: 'knife', life: 1.2, rc: 210, on: e => ((e.bareW = 1), later(0.42, () => (e.bareW = 0))) },
   /* sword and shield */
   clout: { an: 'bk1', k: 'arc', w: 0.48, r: 0.22, d: 0.85, rg: 35, a: 130, st: 120, kb: 60, then: 'clout2', maybe: 0.7 },
   clout2: { an: 'bk2', k: 'arc', w: 0.26, r: 0.3, d: 0.85, rg: 35, a: 140, st: 120, kb: 60, then: 'prod', maybe: 0.5 },
@@ -120,6 +122,7 @@ const BRAIN = {
   cutter: { gap: 60, rest: [0.6, 1.3], mv: [['cut', 5], ['dart', 3, 62, 130]], hop: 0.2, away: 0.45 },
   gunner: { gap: 122, rest: [1.3, 2.2], mv: [['shoot', 5, 60, 230], ['scatter', 5, 0, 62]], shy: 64, load: 1 },
   cutpurse: { gap: 76, rest: [0.5, 1.1], mv: [['nick', 5], ['slipby', 4, 44, 140]], hop: 0.42, away: 0.85, prowl: 1 },
+  gannet: { gap: 92, rest: [0.7, 1.3], mv: [['knife', 5, 52, 230], ['nick', 4, 0, 60], ['slipby', 3, 40, 120]], shy: 34, hop: 0.45, away: 0.6 },
   hornpiper: { gap: 72, rest: [0.6, 1.3], mv: [['swat', 5], ['flyer', 4, 66, 170], ['axe', 2, 24, 80], ['hornpipe', 2, 0, 80]], hop: 0.36, away: 0.3, wake: 'hornpipe' },
   chainhand: { gap: 62, rest: [0.8, 1.6], mv: [['fling', 5, 26, 400], ['ankles', 2.5, 30, 90], ['letgo', 3, 44, 110], ['reel', 3, 60, 140], ['clear', 5, 0, 32]], shy: 28, away: 0.4 },
   reaver: { gap: 62, rest: [0.8, 1.7], mv: [['sweep', 4], ['pound', 2], ['mill', 2]] },
@@ -306,6 +309,14 @@ function aiFoe(e, dt) {
     lit = G.shard === 'lantern' ? 60 : 0;
   let t = e.tgt;
   if (!t || t.dead || t.gone || !hostile(e, t) || t.st === 'down' || dist(e, t) > 330) t = e.tgt = nearestFoe(e, e.alert ? 300 : 135 + lit);
+  if (t && t.kind === 'player' && (e.camp !== undefined || e.cache) && SCHOOL.here(170) && !(R.t - (e.lastHit || -99) < 6)) {
+    // there are people nobody follows you to
+    if (e.alert && !(e.shunT > R.t)) {
+      e.shunT = R.t + 12;
+      if (e.look) say(e, SCHOOL.shun());
+    }
+    t = e.tgt = null;
+  }
   if (!t) {
     e.alert = 0;
     e.next = null;

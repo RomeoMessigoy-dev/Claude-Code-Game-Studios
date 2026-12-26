@@ -350,7 +350,7 @@ const VFX = (() => {
       on = m && (e.st === 'atk' || e.st === 'plunge' || e.st === 'art') && an.phase >= 1 && !/proj|beam|rain|zone|ring|cast|summon|buff|ally/.test(m.k);
     let q = e.tr;
     if (on && an.phase < 2.95) {
-      if (!q) q = e.tr = { s: [], o: [], key: '', ph: 1, t: now, m: null };
+      if (!q) q = e.tr = { s: [], o: [], key: '', ph: 1, t: now, m: null, x: e.x, y: e.y };
       if (q.key !== an.key) {
         q.key = an.key;
         q.ph = /circle/.test(m.k) ? 1.3 : 1.02; // a spin begins by gathering: that part is not a cut
@@ -358,6 +358,10 @@ const VFX = (() => {
         q.s.length = q.o.length = 0;
       }
       q.m = m;
+      // gone from one place and there in another: the edge was never dragged across what lies between
+      if (Math.abs(e.x - q.x) + Math.abs(e.y - q.y) > 34) q.s.length = q.o.length = 0;
+      q.x = e.x;
+      q.y = e.y;
       // a flurry runs the same blow again and again: pick the trail up where the arm really is
       if (an.phase < q.ph - 0.3) {
         q.ph = Math.min(an.phase, 2);
@@ -461,14 +465,15 @@ const VFX = (() => {
     add({ k: 'guard', x: v.x, y: v.y + 1, z, a: Math.atan2(-Math.sin(dir) * 0.8, -Math.cos(dir)), r: 17, dur: 0.16, c: '#cfe4ff' });
     streaks(x, y, z, dir + Math.PI, hard ? 9 : 5, 220, ['#fff', '#ffe08a', '#cfe4ff'], 1.1, 0.2);
   }
-  function parry(v, dir) {
+  /** `q` how much of it: 1 for a blow turned aside, less for something small. */
+  function parry(v, dir, q = 1) {
     const x = v.x - Math.cos(dir) * 12,
       y = v.y + 1 - Math.sin(dir) * 8,
       z = v.z + 15;
-    add({ k: 'star', x, y, z, a: 0, r: 40, n: 4, dur: 0.24, c: '#ffe08a', c2: '#f2a541', cross: 1 });
-    add({ k: 'pop', x, y, z, r: 42, dur: 0.26, c: '#fff3c0' });
-    streaks(x, y, z, dir + Math.PI, 18, 420, ['#fff', '#ffe08a', '#ffb13b'], 1.5, 0.3);
-    ring(v.x, v.y, 60, '#ffe08a', 0.3);
+    add({ k: 'star', x, y, z, a: 0, r: 40 * q, n: 4, dur: 0.24, c: '#ffe08a', c2: '#f2a541', cross: 1 });
+    add({ k: 'pop', x, y, z, r: 42 * q, dur: 0.26, c: '#fff3c0' });
+    streaks(x, y, z, dir + Math.PI, Math.round(18 * q), 420, ['#fff', '#ffe08a', '#ffb13b'], 1.5, 0.3);
+    if (q > 0.6) ring(v.x, v.y, 60 * q, '#ffe08a', 0.3);
   }
 
   function drawFx(g, X, Y) {
@@ -1015,7 +1020,7 @@ const VFX = (() => {
           }
           if (BITS[h.m.shp]) {
             const s = Math.cos(h.dir) < 0 ? -1 : 1;
-            BITS[h.m.shp](g, x, yy, h.rad * (h.m.bs || 1), /glass|quill|shell/.test(h.m.shp) ? h.dir : h.t * 9 * s, h.el);
+            BITS[h.m.shp](g, x, yy, h.rad * (h.m.bs || 1), /glass|quill|shell/.test(h.m.shp) ? h.dir : h.t * 9 * s, h.el, undefined, h);
             break;
           }
           if (h.m.shp === 'spear') {

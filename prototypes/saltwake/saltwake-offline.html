@@ -19645,6 +19645,7 @@ function* raising(seed) {
     yield;
   }
   ALOFT.sow(z, seed);
+  SCHOOL.sow(z);
   WORLD = z;
   return z;
 }
@@ -21290,7 +21291,7 @@ const VFX = (() => {
       on = m && (e.st === 'atk' || e.st === 'plunge' || e.st === 'art') && an.phase >= 1 && !/proj|beam|rain|zone|ring|cast|summon|buff|ally/.test(m.k);
     let q = e.tr;
     if (on && an.phase < 2.95) {
-      if (!q) q = e.tr = { s: [], o: [], key: '', ph: 1, t: now, m: null };
+      if (!q) q = e.tr = { s: [], o: [], key: '', ph: 1, t: now, m: null, x: e.x, y: e.y };
       if (q.key !== an.key) {
         q.key = an.key;
         q.ph = /circle/.test(m.k) ? 1.3 : 1.02; // a spin begins by gathering: that part is not a cut
@@ -21298,6 +21299,10 @@ const VFX = (() => {
         q.s.length = q.o.length = 0;
       }
       q.m = m;
+      // gone from one place and there in another: the edge was never dragged across what lies between
+      if (Math.abs(e.x - q.x) + Math.abs(e.y - q.y) > 34) q.s.length = q.o.length = 0;
+      q.x = e.x;
+      q.y = e.y;
       // a flurry runs the same blow again and again: pick the trail up where the arm really is
       if (an.phase < q.ph - 0.3) {
         q.ph = Math.min(an.phase, 2);
@@ -21401,14 +21406,15 @@ const VFX = (() => {
     add({ k: 'guard', x: v.x, y: v.y + 1, z, a: Math.atan2(-Math.sin(dir) * 0.8, -Math.cos(dir)), r: 17, dur: 0.16, c: '#cfe4ff' });
     streaks(x, y, z, dir + Math.PI, hard ? 9 : 5, 220, ['#fff', '#ffe08a', '#cfe4ff'], 1.1, 0.2);
   }
-  function parry(v, dir) {
+  /** `q` how much of it: 1 for a blow turned aside, less for something small. */
+  function parry(v, dir, q = 1) {
     const x = v.x - Math.cos(dir) * 12,
       y = v.y + 1 - Math.sin(dir) * 8,
       z = v.z + 15;
-    add({ k: 'star', x, y, z, a: 0, r: 40, n: 4, dur: 0.24, c: '#ffe08a', c2: '#f2a541', cross: 1 });
-    add({ k: 'pop', x, y, z, r: 42, dur: 0.26, c: '#fff3c0' });
-    streaks(x, y, z, dir + Math.PI, 18, 420, ['#fff', '#ffe08a', '#ffb13b'], 1.5, 0.3);
-    ring(v.x, v.y, 60, '#ffe08a', 0.3);
+    add({ k: 'star', x, y, z, a: 0, r: 40 * q, n: 4, dur: 0.24, c: '#ffe08a', c2: '#f2a541', cross: 1 });
+    add({ k: 'pop', x, y, z, r: 42 * q, dur: 0.26, c: '#fff3c0' });
+    streaks(x, y, z, dir + Math.PI, Math.round(18 * q), 420, ['#fff', '#ffe08a', '#ffb13b'], 1.5, 0.3);
+    if (q > 0.6) ring(v.x, v.y, 60 * q, '#ffe08a', 0.3);
   }
 
   function drawFx(g, X, Y) {
@@ -21955,7 +21961,7 @@ const VFX = (() => {
           }
           if (BITS[h.m.shp]) {
             const s = Math.cos(h.dir) < 0 ? -1 : 1;
-            BITS[h.m.shp](g, x, yy, h.rad * (h.m.bs || 1), /glass|quill|shell/.test(h.m.shp) ? h.dir : h.t * 9 * s, h.el);
+            BITS[h.m.shp](g, x, yy, h.rad * (h.m.bs || 1), /glass|quill|shell/.test(h.m.shp) ? h.dir : h.t * 9 * s, h.el, undefined, h);
             break;
           }
           if (h.m.shp === 'spear') {
@@ -22403,6 +22409,8 @@ function mkEnt(o) {
     o,
   );
 }
+/** While a friendly match or somebody's exercise is going on, only those who are in it count: nobody else joins, and nobody else gets hurt. */
+const outOfIt = (a, b) => (R.brawl || R.feat) && a.team !== 'spar' && b.team !== 'spar' && a.kind !== 'thing' && b.kind !== 'thing';
 const hostile = (a, b) =>
   a !== b &&
   a.team !== b.team &&
@@ -22412,7 +22420,8 @@ const hostile = (a, b) =>
   b.kind !== 'npc' &&
   !b.dead &&
   b.st !== 'broken' &&
-  !(a.kind === 'boss' && b.kind === 'foe' && a.fac === b.fac);
+  !(a.kind === 'boss' && b.kind === 'foe' && a.fac === b.fac) &&
+  !outOfIt(a, b);
 /** Spawn a foe type at level. */
 function spawnFoe(type, x, y, lvl, o = {}) {
   const F = FOES[type],
@@ -23219,6 +23228,29 @@ const bulky = v => v.kind === 'boss' || v.kind === 'rival' || !!v.elite || v.poM
 /** A captain who will finish this blow whatever happens to them: some techniques, and heavy blows once they are second nature. */
 const sturdy = v => v.st === 'form' || (v.art && v.art.arm > 0) || (v.st === 'atk' && v.mv && v.mv.big && (G.shard === 'quarry' || (G.mast[artKey(v)] | 0) >= 10));
 /** Resolve one blow: dodge, parry, guard, then damage. Returns true if it connected. */
+/**
+ * Two quick blades and something flying: a light blow that is on its way when it arrives knocks it out of the air.
+ * Right on time and it goes back where it came from. Heavy things have to be met right on time or not at all.
+ */
+function swatted(v, m, dir) {
+  const clean = Math.abs(v.wd - v.t) < 0.055;
+  if (m.big && !clean) return;
+  hitstop(clean ? 0.07 : 0.03);
+  kick(dir + Math.PI, 2);
+  shake(clean ? 2 : 1);
+  Snd.play('ting');
+  Snd.noise(0.04, 5200, 0.4, 0.8, 'highpass', 3000);
+  VFX.parry(v, dir, clean ? 0.75 : 0.5);
+  v.inv = Math.max(v.inv, 0.08);
+  gainBreath(clean ? 10 : 4);
+  G.st.swat = (G.st.swat || 0) + 1;
+  if (clean) {
+    num(v.x, v.y, 42, 'Sent back!', '#ffe08a');
+    slowmo(0.5, 0.12);
+    useXp(G.wk(), 1.5);
+  }
+  return clean ? 'reflect' : 'drop';
+}
 function strike(a, v, m, sx, sy, isShot) {
   if (v.dead || v.inv > 0 || R.cine || v.st === 'held') return false;
   if (v.kind === 'thing') return hitThing(a, v, m, sx, sy);
@@ -23237,6 +23269,10 @@ function strike(a, v, m, sx, sy, isShot) {
     // in the middle of a technique that has an answer to this
     const r = v.art.on(a, v, m, dir, isShot);
     if (r !== undefined) return r;
+  }
+  if (isShot && pl && !v.form && STYLE[G.wk()].swat && v.st === 'atk' && v.mv && !v.mv.big && v.t < v.wd + 0.1 && Math.abs(angDiff(v.aim, dir + Math.PI)) < 1.6) {
+    const r = swatted(v, m, dir);
+    if (r) return r;
   }
   if (v.st === 'guard' && Math.abs(angDiff(v.aim, dir + Math.PI)) < (pl ? 1.9 : 1.25)) return guarded(a, v, m, dir, isShot);
   // `cov`: gathering for this one is done behind the shield
@@ -24119,6 +24155,7 @@ function hazStep(h, dt, quiet) {
             break;
           }
           const r = strike(o, v, m, h.x, h.y, true);
+          if (r === 'drop') return false;
           if (r === 'reflect') {
             h.own = v;
             h.vx *= -1.4;
@@ -24586,6 +24623,8 @@ const FM = {
   nick2: { an: 'tw2', k: 'arc', w: 0.2, r: 0.16, d: 0.55, rg: 31, a: 140, st: 140, kb: 36, then: 'nick3', maybe: 0.75, got: pickpocket },
   nick3: { an: 'twh', k: 'arc', w: 0.36, r: 0.62, d: 1.2, rg: 35, a: 130, st: 220, kb: 130, big: 1 },
   slipby: { an: 'twq', k: 'through', w: 0.56, r: 0.5, d: 0.95, rg: 96, wd: 20, kb: 40, rc: 92, got: pickpocket },
+  /* thrown, and there is always another one */
+  knife: { an: 'throw', k: 'proj', w: 0.5, r: 0.4, d: 0.75, n: 1, sp: 235, rad: 4.5, rg: 220, wd: 5, kb: 50, el: 'steel', shp: 'knife', life: 1.2, rc: 210, on: e => ((e.bareW = 1), later(0.42, () => (e.bareW = 0))) },
   /* sword and shield */
   clout: { an: 'bk1', k: 'arc', w: 0.48, r: 0.22, d: 0.85, rg: 35, a: 130, st: 120, kb: 60, then: 'clout2', maybe: 0.7 },
   clout2: { an: 'bk2', k: 'arc', w: 0.26, r: 0.3, d: 0.85, rg: 35, a: 140, st: 120, kb: 60, then: 'prod', maybe: 0.5 },
@@ -24658,6 +24697,7 @@ const BRAIN = {
   cutter: { gap: 60, rest: [0.6, 1.3], mv: [['cut', 5], ['dart', 3, 62, 130]], hop: 0.2, away: 0.45 },
   gunner: { gap: 122, rest: [1.3, 2.2], mv: [['shoot', 5, 60, 230], ['scatter', 5, 0, 62]], shy: 64, load: 1 },
   cutpurse: { gap: 76, rest: [0.5, 1.1], mv: [['nick', 5], ['slipby', 4, 44, 140]], hop: 0.42, away: 0.85, prowl: 1 },
+  gannet: { gap: 92, rest: [0.7, 1.3], mv: [['knife', 5, 52, 230], ['nick', 4, 0, 60], ['slipby', 3, 40, 120]], shy: 34, hop: 0.45, away: 0.6 },
   hornpiper: { gap: 72, rest: [0.6, 1.3], mv: [['swat', 5], ['flyer', 4, 66, 170], ['axe', 2, 24, 80], ['hornpipe', 2, 0, 80]], hop: 0.36, away: 0.3, wake: 'hornpipe' },
   chainhand: { gap: 62, rest: [0.8, 1.6], mv: [['fling', 5, 26, 400], ['ankles', 2.5, 30, 90], ['letgo', 3, 44, 110], ['reel', 3, 60, 140], ['clear', 5, 0, 32]], shy: 28, away: 0.4 },
   reaver: { gap: 62, rest: [0.8, 1.7], mv: [['sweep', 4], ['pound', 2], ['mill', 2]] },
@@ -24844,6 +24884,14 @@ function aiFoe(e, dt) {
     lit = G.shard === 'lantern' ? 60 : 0;
   let t = e.tgt;
   if (!t || t.dead || t.gone || !hostile(e, t) || t.st === 'down' || dist(e, t) > 330) t = e.tgt = nearestFoe(e, e.alert ? 300 : 135 + lit);
+  if (t && t.kind === 'player' && (e.camp !== undefined || e.cache) && SCHOOL.here(170) && !(R.t - (e.lastHit || -99) < 6)) {
+    // there are people nobody follows you to
+    if (e.alert && !(e.shunT > R.t)) {
+      e.shunT = R.t + 12;
+      if (e.look) say(e, SCHOOL.shun());
+    }
+    t = e.tgt = null;
+  }
   if (!t) {
     e.alert = 0;
     e.next = null;
@@ -34245,7 +34293,7 @@ const PUP = (() => {
     an.o.ex = an.p[36] || (e.ex | 0);
     an.o.flap = e.z > 1 || e.st === 'charging' ? 16 : 0;
     an.o.flying = e.z > 1;
-    an.o.empty = WET.has(name) || !!(e.art && e.art.bare === 1);
+    an.o.empty = WET.has(name) || !!(e.art && e.art.bare === 1) || !!e.bareW; // bareW: it has just been thrown
     if (e.art && e.art.bare === 2) an.o.stow = true; // both hands are needed for something else
     an.o.lone = !!e.plate && R.haz.includes(e.plate); // the shield has been thrown and is not back yet
     an.o.cast = !!e.cast && R.haz.includes(e.cast); // the chain has run out into the world: it is drawn out there
@@ -35913,6 +35961,7 @@ function updPlayer(p, dt) {
     deep = !water && tile === T.DEEP && p.z <= 0;
   p.mode = 'swim';
   if (p.st === 'exec') return;
+  if (R.feat && FEAT.hold(p, dt, mvv)) return;
   if (p.formT > 0 && (p.formT -= dt) <= 0) {
     p.form = null;
     p.look = G.look;
@@ -36533,6 +36582,7 @@ function populate(id) {
       mkEnt({ kind: 'npc', team: 'neutral', rival: 1, n: G.rival.n, isl: id, x: s.x, y: s.y, hx: s.x, hy: s.y, look: G.rival.look, spd: 50 }),
     );
   }
+  SCHOOL.populate(id);
   if (st.raid) startRaid(id);
   if (first) discover(id);
   questSpawn(id);
@@ -36553,6 +36603,7 @@ function depopulate() {
 /** Move the player to another place (cave, reef, deck, or back) and fill it with whoever lives there. */
 function enterZone(z, x, y) {
   R.out = null;
+  if (R.feat) FEAT.end(false);
   if (R.brawl) PLAY.settleQuiet();
   depopulate();
   goZone(z, x, y);
@@ -39794,6 +39845,7 @@ ART.pace = function* (e, m, t, a) {
  *   l h e g d r a x               strikes: the string, heavy, the two endings, out of a dodge, out of a run, in the air, out of a guard
  *   c                             its own answer after a parry, if it has one
  *   wall                          the share of a blocked blow that a shield keeps off (it also makes parrying easier)
+ *   swat                          its light blows knock whatever is thrown or shot out of the air
  *   hop fleet worn                at home in the air: one more jump and a way of standing on heads; how much faster on foot; the words for a weapon that is worn
  *   beyond                        beyond(p): what the last light blow of a string goes on to do once the style is well known, in place of a wave
  *   mv anim                       those strikes, and every movement the style has
@@ -39809,7 +39861,7 @@ ART.pace = function* (e, m, t, a) {
 function addStyle(k, s) {
   Object.assign(ANIM, s.anim);
   Object.assign(MV, s.mv);
-  STYLE[k] = Object.assign({}, STYLE[k], pickOf(s, 'n blurb play good bad late first l h e g d r a x c wall hop fleet worn beyond el tempo'));
+  STYLE[k] = Object.assign({}, STYLE[k], pickOf(s, 'n blurb play good bad late first l h e g d r a x c wall swat hop fleet worn beyond el tempo'));
   STYLE_VERB[k] = s.verb;
   STANCE[k] = pose3(REST, s.stance);
   if (s.ready) READY[k] = s.ready;
@@ -40203,11 +40255,12 @@ addStyle('twin', {
   n: 'Twin blades',
   blurb: 'Two short blades and no patience. Every blow that lands makes the next one quicker.',
   play: 'Fast and technical',
-  good: 'Anybody who lets you get started. Nobody can count that fast.',
+  good: 'Anybody who lets you get started, and anybody who throws or shoots: a light blow at the right moment knocks it out of the air.',
   bad: 'Guards, long arms, and being hit: one good answer and the tempo is gone.',
   verb: 'opens up',
   first: 'gutting',
   tempo: 1,
+  swat: 1,
   l: ['tw1', 'tw2', 'tw3', 'tw4'],
   h: 'twh',
   e: 'twe',
@@ -45584,6 +45637,9 @@ function tickSim(dt) {
   if (h1 !== h0) hourly(h1);
   updFleet(dt);
   if (R.trial) LESSON.tick(dt);
+  if (R.feat) FEAT.tick(dt);
+  // a fight for the sake of it stays where it was started
+  if (R.brawl && R.brawl.o.home && (R.raid || dist(R.p, R.brawl.o.home) > 380)) PLAY.flee(R.raid && 'The match can wait.');
   if (!R.cine && !UI.blocking()) encounters(dt);
   if (R.z.kind === 'world' && !R.sail) landWatch(dt);
   offerChoice(dt);
@@ -46007,6 +46063,7 @@ function rumour() {
     'Bubbles in a ring on calm water mean a wreck below. Take a breath first.',
     'Granny Thumb could breathe a man off his feet. North of the furnace, if she is still alive.',
     'The Ledger pays by the head. Whose head is a separate department.',
+    ...SCHOOL.rumours(),
   );
   return rnd.pick(o);
 }
@@ -46040,14 +46097,14 @@ function rivalTick(h) {
 /* ---------- encounters ---------- */
 R.enc = 40;
 function encounters(dt) {
-  if (R.boss || R.raid || R.trial || R.duel) return;
+  if (R.boss || R.raid || R.trial || R.duel || R.feat || R.brawl) return;
   if (R.poster) {
     R.poster = 0;
     UI.poster();
     return;
   }
   if (R.z.kind !== 'world') return;
-  const calm = R.sail ? !G.fleet.some(v => v.combat && dist(v, G.ship) < 400) && !R.eel : !inTown() && !nearestFoe(R.p, 200);
+  const calm = R.sail ? !G.fleet.some(v => v.combat && dist(v, G.ship) < 400) && !R.eel : !inTown() && !SCHOOL.here() && !nearestFoe(R.p, 200);
   if (R.sight && !R.sight.fixed && (R.sight.t += dt) > 80) R.sight = null;
   if (R.sail) ringWatch();
   if (!calm) return;
@@ -47402,7 +47459,7 @@ function startQuest(id, def) {
   G.quests[id] = { s: 0, c: 0, def };
   G.track = id;
   const Q = qDef(id);
-  toast(`New ${{ main: 'chapter', isle: 'island story', crew: 'crew story', job: 'job' }[Q.k] || 'quest'}: ${Q.n}`);
+  toast(`New ${{ main: 'chapter', isle: 'island story', crew: 'crew story', art: 'teacher’s story', job: 'job' }[Q.k] || 'quest'}: ${Q.n}`);
   if (R.isl) questSpawn(R.isl);
   qCheck(id);
   UI.hud(1);
@@ -47451,7 +47508,7 @@ function advance(id) {
  * so closing the game before choosing no longer loses the ending of the story.
  */
 function offerChoice(dt) {
-  if (R.cine || R.boss || R.raid || UI.blocking() || R.z.kind !== 'world') {
+  if (R.cine || R.boss || R.raid || R.feat || R.brawl || UI.blocking() || R.z.kind !== 'world') {
     R.calmT = 0.9;
     return;
   }
@@ -47651,7 +47708,9 @@ function questWho() {
           ? e => e.hermit || (e.d && e.d.job === 'master')
           : S.ev === 'recruit'
             ? e => e.rid
-            : null;
+            : S.ev === 'school'
+              ? e => SCHOOL.wants(S.m.k, e)
+              : null;
   let b = null,
     bd = Infinity;
   if (fit)
@@ -48028,6 +48087,10 @@ const UI = {
         G.track = v;
         this.body(1);
         break;
+      case 'school':
+        SCHOOL.follow(v);
+        this.body(1);
+        break;
       case 'con': {
         const c = G.crew[+v];
         if (!c.on && G.crew.filter(q => q.on).length >= TUNE.crewMax) {
@@ -48397,7 +48460,9 @@ const STREAKS = [
 ];
 /** What the prompt for something nearby looks like. */
 const nearIcon = n =>
-  n.q && PLAY.ICON[n.q.act]
+  n.ic
+    ? n.ic
+    : n.q && PLAY.ICON[n.q.act]
     ? PLAY.ICON[n.q.act]
     : n.e
     ? n.e.hurtE
@@ -48557,6 +48622,8 @@ Object.assign(UI, {
     if (R.brawl) {
       a = R.brawl.n;
       b = R.brawl.rounds.length > 1 ? `Round ${Math.max(1, R.brawl.i + 1)} of ${R.brawl.rounds.length}` : `${R.brawl.left} still standing`;
+    } else if (R.feat) {
+      [a, b, why] = FEAT.track();
     } else if (T_) {
       a = T_.L.t;
       b = T_.t < 1e6 ? `${T_.got} of ${T_.L.n}, ${Math.ceil(T_.t)}s left` : `${T_.got} of ${T_.L.n}`;
@@ -48586,8 +48653,8 @@ Object.assign(UI, {
     }
     // folded while there is something else to read on an upright phone
     const busy = innerHeight > innerWidth && !!$('toasts').firstChild;
-    setC(e, 'open', !busy && (this.tHold || (this.tOpen > R.t && !(this.hot > 0))));
-    setC(e, 'must', !!(T_ || R.raid || R.brawl));
+    setC(e, 'open', !busy && (this.tHold || !!R.feat || (this.tOpen > R.t && !(this.hot > 0))));
+    setC(e, 'must', !!(T_ || R.feat || R.raid || R.brawl));
     setH(e, `<b>${icon('quest')}<span>${esc(a)}</span></b><p>${esc(b)}</p>${why ? `<p class="why">${esc(why)}</p>` : ''}${far ? `<small>${far}</small>` : ''}`);
   },
   bossBar() {
@@ -48664,7 +48731,9 @@ Object.assign(UI, {
             ['L', 'Hard over', 'wheel', (R.gustCd || 0) / 5],
             ['I', 'Brace', 'guard', 0],
           ]
-        : powers()
+        : R.feat && R.feat.K.only
+          ? []
+          : powers()
             .map(q => q.open && ['UOPY'[q.i], q.nm, q.ic, q.left / q.full, q.c])
             .concat([
               G.shard && (artsOn() ? ['T', SHARDS[G.shard].n, 'shard', 0, EL[SHARDS[G.shard].el].c] : ['T', 'Techniques', G.wk(), 0, '#e9b44a']),
@@ -48961,7 +49030,7 @@ Object.assign(UI, {
   /* ---- journal ---- */
   p_log() {
     const L = Object.keys(G.quests).filter(q => qDef(q)),
-      K = { main: 'Chapter', isle: 'Island story', crew: 'Crew story', job: 'Job' },
+      K = { main: 'Chapter', isle: 'Island story', crew: 'Crew story', art: 'Teacher’s story', job: 'Job' },
       row = q => {
         const S = G.quests[q],
           Q = qDef(q),
@@ -49139,7 +49208,7 @@ Object.assign(UI, {
       })
       .join('')}</div><div class="cols"><div class="it"><div class="ti"><b>${S.n}</b><span class="tag">${ok ? 'Mastery ' + l : 'Not learned'}</span></div>${meter(((G.mx[k] || 0) / (30 + l * 26)) * 100, '', 'Towards the next mastery')}<div class="demo"><canvas></canvas><span id="wayn"></span></div><div class="row kit">${Object.keys(way)
       .map(q => `<button data-a="way:${q}">${way[q][0]}</button>`)
-      .join('')}</div><p>${S.blurb}</p>${S.late && !ok ? `<p class="warn">${S.late}</p>` : ''}<dl class="gb"><dt>${icon('compass')}</dt><dd>${S.play}</dd><dt class="up">${icon('buff')}</dt><dd>${S.good}</dd><dt class="dn">${icon('break')}</dt><dd>${S.bad}</dd></dl><div class="stats">${['Power', 'Speed', 'Reach']
+      .join('')}</div><p>${S.blurb}</p>${S.late && !ok ? `<p class="warn">${S.late}</p>${SCHOOL.HOME[k] ? `<button data-a="school:${k}">${G.track === 's_' + k ? 'Following this' : 'Go and find out'}</button>` : ''}` : ''}<dl class="gb"><dt>${icon('compass')}</dt><dd>${S.play}</dd><dt class="up">${icon('buff')}</dt><dd>${S.good}</dd><dt class="dn">${icon('break')}</dt><dd>${S.bad}</dd></dl><div class="stats">${['Power', 'Speed', 'Reach']
       .map((n, i) => `<span>${n}</span>${meter(Title.RATE[k][i] * 100, 'var(--brass)', `${n} ${Math.round(Title.RATE[k][i] * 100)} of 100`)}<em></em>`)
       .join('')}</div></div><div class="it"><h3>What practice brings</h3><ul class="rungs">${rungs
       .map(([n, ic, t, d, c]) => `<li class="${l >= n && ok ? 'ok' : ''}" ${c ? `style="--c:${c}"` : ''}><i>${n || ''}</i>${icon(ic)}<span><b>${esc(t)}</b>${esc(d)}</span></li>`)
@@ -50173,7 +50242,7 @@ const ROOMS = (() => {
   function barred(q) {
     const k = q.b ? q.b.room : 'hermit',
       h = hourOf();
-    if (R.trial) return 'Finish your lesson first';
+    if (R.trial || R.feat) return 'Finish your lesson first';
     if (R.raid) return 'Barred from the inside. They are waiting for this to be over.';
     if (R.boss && !R.boss.peace) return 'Not now';
     if (R.ents.some(e => e.kind === 'foe' && e.alert && !e.peace && !e.dead && dist(e, R.p) < 170)) return 'Not with a fight at your heels';
@@ -51472,6 +51541,7 @@ const PLAY = (() => {
   /**
    * A fight nobody dies in. rounds is a list of lists of opponents ({n, look, e the person who stands up, lvl, k toughness, type});
    * bare means everybody puts their weapons down. win() and lose() are called when it is settled.
+   * In the open: home is where it stays, quit() is called when you walk away from it, wake is what you come round to.
    */
   function bout(o) {
     const p = R.p;
@@ -51503,7 +51573,7 @@ const PLAY = (() => {
     L.forEach((q, i) => {
       const a = (i / L.length) * TAU + 0.4,
         at = q.e || q.at || { x: R.p.x + Math.cos(a) * 60, y: R.p.y + Math.sin(a) * 44 },
-        e = spawnFoe(q.type || 'bruiser', at.x, at.y, q.lvl || G.lvl, { name: q.n });
+        e = (q.foe = spawnFoe(q.type || 'bruiser', at.x, at.y, q.lvl || G.lvl, { name: q.n }));
       if (q.e) {
         q.e.gone = true;
         if (q.e.seat) q.e.seat.who = null;
@@ -51538,9 +51608,18 @@ const PLAY = (() => {
         return;
       }
       Object.assign(e, { kind: 'npc', team: 'neutral', st: 'idle', post: 1, act: 'slump', th: Math.PI / 2, noShade: 1, vx: 0, vy: 0, z: 0, on: x => say(x, rnd.pick(['I am not getting up. I like it here.', 'Good hit. Horrible, but good.', 'Tell people there were six of you.'])) });
-      say(e, rnd.pick(['Enough! Enough.', 'I yield. I yielded a while ago.', 'My tooth! No. Somebody else’s tooth.', 'You hit like a harbour wall.']));
+      say(e, q.sit || rnd.pick(['Enough! Enough.', 'I yield. I yielded a while ago.', 'My tooth! No. Somebody else’s tooth.', 'You hit like a harbour wall.']));
     });
     if (B && --B.left <= 0) later(1.5, nextRound);
+  }
+  /** Everybody who stopped to watch goes back to what they were doing. */
+  function dismiss() {
+    for (const e of R.ents)
+      if (e.was) {
+        e.act = e.was.act;
+        e.th = e.was.th;
+        e.was = null;
+      }
   }
   function settle(won) {
     const B = R.brawl;
@@ -51551,23 +51630,19 @@ const PLAY = (() => {
     R.bare = 0;
     derive();
     PAD.sync();
-    for (const e of R.ents) {
+    for (const e of R.ents)
       if (e.team === 'spar' && e.kind === 'foe') {
         e.peace = 1;
         e.alert = 0;
         e.onDown = null;
         if (!won) e.act = 'cheer';
       }
-      if (e.was) {
-        e.act = e.was.act;
-        e.th = e.was.th;
-        e.was = null;
-      }
-    }
+    dismiss();
     if (won) {
       Snd.play('level');
       for (const e of R.ents) if (e.kind === 'npc' && e.act !== 'slump' && rnd() < 0.5) later(rnd.r(0, 0.8), () => say(e, rnd.pick(['HA!', 'Did you SEE that?', 'Pay up. Pay UP.', 'Again! Again!'])));
-      useXp('fists', R.p.look.wpn && WEAPONS.wraps.look === R.p.look.wpn ? 10 : 4);
+      if (B.o.bare) useXp('fists', 10);
+      else useXp(G.wk(), B.o.xp || 4);
       giveXp(30 + G.lvl * 12);
       if (B.o.win) B.o.win();
       return;
@@ -51581,13 +51656,14 @@ const PLAY = (() => {
       yield 0.7;
       for (const e of R.ents) if (e.team === 'spar') e.gone = true;
       R.p.hp = Math.max(1, Math.round(R.p.max * 0.45));
+      if (B.o.home) homeward(B.o.home);
       R.p.st = 'idle';
       R.p.pose = 'kneel';
       yield 0.4;
       UI.fade(0);
       yield 0.6;
       R.p.pose = null;
-      toast(rnd.pick(['You come round with somebody else’s hat on.', 'You come round under a table. It is quite nice under there.', 'You come round. Everybody is being very polite about it.']));
+      toast(B.o.wake || rnd.pick(['You come round with somebody else’s hat on.', 'You come round under a table. It is quite nice under there.', 'You come round. Everybody is being very polite about it.']));
       if (B.o.lose) B.o.lose();
     });
   }
@@ -51596,13 +51672,28 @@ const PLAY = (() => {
     bout(Object.assign({ bare: 1, rounds: [L.map((e, i) => ({ e, n: e.n, look: e.look, k: i ? 0.8 : 1.1, say: i ? 'I am with THEM!' : 'Right.' }))] }, o));
   }
   /** Walking out on a fight. */
-  function flee() {
+  function flee(why) {
+    const o = (R.brawl && R.brawl.o) || {};
     settleQuiet();
-    toast('You leave by the door, which is not how that is done.');
-    crewReact('flee', 4);
+    toast(why || (o.quit ? 'You walk away, and nobody follows.' : 'You leave by the door, which is not how that is done.'));
+    if (o.quit) o.quit();
+    if (!why) crewReact('flee', 4);
+  }
+  /** Back to where a match began, while nobody can see how. */
+  function homeward(h) {
+    const s = freeSpot(R.z, h.x, h.y);
+    R.p.x = s.x;
+    R.p.y = s.y;
+    // and whoever had their eye on you out there has lost you
+    for (const e of R.ents)
+      if (e.kind === 'foe' && e.tgt === R.p) {
+        e.tgt = e.next = null;
+        e.alert = 0;
+      }
   }
   function settleQuiet() {
     R.brawl = null;
+    dismiss();
     R.p.onDown = null;
     R.bare = 0;
     derive();
@@ -53508,6 +53599,8 @@ const PLAY = (() => {
         return drums();
       case 'bells':
         return bells(q);
+      case 'school':
+        return SCHOOL.use(q);
     }
     return false;
   }
@@ -53544,8 +53637,1458 @@ const PLAY = (() => {
     drum: 'Play the drums',
     bells: 'Ring the hour',
   };
-  const ICON = { land: 'eye', stairs: 'moon', bed: 'moon', tea: 'heart', dice: 'dice', drawer: 'eye', stash: 'dig', strong: 'lock', cell: 'lock', war: 'map', mirror: 'opt', cask: 'heart', ring: 'fists', temper: 'heavy', reflect: 'eye', file: 'log', beat: 'heavy', drum: 'heavy', vigil: 'breath', sign: 'map', well: 'coin', wheel: 'circle', shy: 'circle', lamps: 'sun', flame: 'sun', plaque: 'eye', bells: 'peal', yard: 'ship', door: 'door' };
-  return { unseen, stage, gauge, lock, hammer, dice, bout, brawl, flee, fish, pet, favour, free, clerk, tea, use, found, land, HOST, LABEL, ICON, FISH, PAYS, beaten, settleQuiet, drums };
+  const ICON = { land: 'eye', stairs: 'moon', bed: 'moon', tea: 'heart', dice: 'dice', drawer: 'eye', stash: 'dig', strong: 'lock', cell: 'lock', war: 'map', mirror: 'opt', cask: 'heart', ring: 'fists', temper: 'heavy', reflect: 'eye', file: 'log', beat: 'heavy', drum: 'heavy', vigil: 'breath', sign: 'map', well: 'coin', wheel: 'circle', shy: 'circle', lamps: 'sun', flame: 'sun', plaque: 'eye', bells: 'peal', school: 'eye', yard: 'ship', door: 'door' };
+  return { unseen, stage, gauge, lock, hammer, dice, bout, brawl, flee, fish, pet, favour, free, clerk, tea, use, found, land, HOST, LABEL, ICON, FISH, PAYS, beaten, settleQuiet, homeward, drums };
+})();
+</script>
+    <script>/* PROTOTYPE - NOT FOR PRODUCTION
+   Saltwake feats: what the four teachers want done before they teach anything. Somebody stands at a knife board and is missed,
+   a pot of soup is held against all comers, seven letters are posted at a run, and a boat comes out of the ice.
+   R.feat is the one going on. Each is a script (a generator that yields seconds, or nothing for "the next frame") and a few hooks. */
+'use strict';
+
+const FEAT = (() => {
+  const { F, dim, glow, shape, wire } = ARCH,
+    { th, oval } = THING._;
+  const KIND = {};
+
+  /* ---------- the frame they all hang in ---------- */
+  /** Start one. `o` is added to its state: who is in it and where, win(S) when it is done, lose(S) when it is given up. */
+  function begin(k, o) {
+    const K = KIND[k];
+    R.ents = R.ents.filter(c => c.kind !== 'crew');
+    const S = (R.feat = Object.assign({ k, K, z: R.z, t: 0, dt: 0, real: 0, wait: 0, got: 0, ease: 0, cue: '', own: [], rng: RNG((G.seed ^ strHash(k)) + dayOf()) }, o));
+    In.clear();
+    // nobody is hit while they stand still for somebody else’s knives
+    if (K.safe) R.p.peace = true;
+    if (K.quiet) Snd.music(null, 0);
+    if (K.start) K.start(S);
+    S.g = K.run(S);
+    UI.hud(1);
+    return S;
+  }
+  /** Over, one way or the other. Whatever was only there for it goes, and the captain has their feet back. */
+  function end(ok) {
+    const S = R.feat,
+      p = R.p;
+    if (!S) return;
+    R.feat = null;
+    R.focus = null;
+    if (S.K.safe) p.peace = false;
+    if (S.K.stop) S.K.stop(S, ok);
+    for (const q of S.own) if (!q.stay) q.gone = true;
+    if (R.slowT > 0) {
+      R.slow = 1;
+      R.slowT = 0;
+    }
+    p.th = undefined;
+    p.pose = p.act = null;
+    if (!p.dead) p.st = 'idle';
+    In.clear();
+    if (!p.dead && !R.sail && R.z === S.z) placeCrew();
+    PAD.sync();
+    UI.hud(1);
+    if (ok) S.win && S.win(S);
+    else S.lose && !p.dead && R.z === S.z && S.lose(S);
+  }
+  function tick(dt) {
+    const S = R.feat;
+    if (R.z !== S.z || R.sail || R.raid || R.p.dead || (R.boss && !R.boss.peace)) return end(false);
+    S.dt = dt;
+    // real seconds, for the moments when the game's own clock is held back
+    S.real = R.slowT > 0 && R.slow > 0 ? dt / R.slow : dt;
+    S.t += dt;
+    if (S.K.every) S.K.every(S, dt);
+    S.wait -= dt;
+    while (R.feat === S && S.wait <= 0) {
+      const r = S.g.next();
+      if (r.done) return void (R.feat === S && end(true));
+      if (r.value === undefined) {
+        S.wait = 0;
+        break;
+      }
+      S.wait += r.value;
+    }
+  }
+  /** Has the feat taken over the captain's hands and feet? Called instead of the ordinary controls when it says so. */
+  function hold(p, dt, mvv) {
+    const S = R.feat;
+    if (!S.K.hold || !S.K.hold(S, p, dt, mvv)) return false;
+    if (In.hit('use')) interact();
+    return true;
+  }
+  const near = () => [{ label: R.feat.K.away || 'Step away', ic: 'back', f: () => end(false) }];
+  const cue = () => (R.feat && R.feat.cue) || '';
+  const track = () => R.feat.K.track(R.feat);
+  const draw = (...a) => R.feat.K.draw && R.feat.K.draw(R.feat, ...a);
+
+  /* ---------- the ring that says when ---------- */
+  let ring = null;
+  /** A ring closing on a point of the screen: `k` 1 far open, 0 shut. */
+  function closing(show, sx, x, y, k, a = 1) {
+    if (!ring) {
+      ring = [mkCanvas(168, 168), mkCanvas(168, 168)];
+      ring.forEach((c, i) => {
+        const g = c.getContext('2d');
+        for (const [w, s] of [[i ? 12 : 15, '#0a1822'], [i ? 6 : 8, i ? '#ffe08a' : '#f3e8cf']]) {
+          g.lineWidth = w;
+          g.strokeStyle = s;
+          g.beginPath();
+          g.arc(84, 84, 74, 0, TAU);
+          g.stroke();
+        }
+      });
+    }
+    const z = (sx(1) - sx(0)) / 74;
+    show(ring[1], x, y, z * 17, 0.9 * a);
+    if (k > 0) show(ring[0], x, y, z * (17 + k * 40), (1 - k * 0.6) * a);
+  }
+  const word = (s, key) => (In.touch ? s : `${s} (${key})`);
+  /** People who stop to watch: they walk in from the side, and go home when it is over. */
+  function watcher(S, x, y) {
+    const side = x < S.x ? -1 : 1,
+      q = freeSpot(R.z, S.x + side * S.rng.r(150, 190), y + S.rng.r(-16, 16), 'dry'),
+      e = mkEnt({ kind: 'npc', team: 'neutral', post: 1, brave: 1, n: '', look: ROOMS.someone(S.rng, R.isl), x: q.x, y: q.y, spd: 50 });
+    e.go = { x, y };
+    e.step = (e, dt) => {
+      if (!e.go || dt <= 0) return;
+      if (hypot(e.go.x - e.x, e.go.y - e.y) < 5 || (e.go.t = (e.go.t || 0) + dt) > 7) {
+        e.go = null;
+        e.f = -side;
+        e.act = e.was0 = S.rng.pick(['arms', 'look', 'guard2', 'arms']);
+      } else walkTo(e, e.go.x, e.go.y, 50, dt);
+    };
+    R.ents.push(e);
+    return e;
+  }
+  /** Everybody watching has an opinion. */
+  function crowd(S, L, loud) {
+    const C = S.crowd.filter(e => !e.go && !e.gone);
+    C.forEach(e => {
+      if (!loud && rnd() < 0.5) return;
+      e.act = 'cheer';
+      later(rnd.r(1.1, 1.9), () => !e.gone && e.act === 'cheer' && (e.act = e.was0));
+    });
+    if (C.length && L) say(rnd.pick(C), rnd.pick(L), 1.8);
+  }
+
+  /* ================================================ standing at the knife board ================================================ */
+  /** Half of the white outline: somebody with their hands on their hips. Across and up, from the feet of whoever stands there. */
+  const SHE = [5.8, 0, 6.8, 8, 7.4, 13.4, 14.4, 18.6, 9.2, 25, 5.4, 26.8, 6.4, 31, 4.4, 35.6, 0, 37.6];
+  /** Where the ones that miss end up, and nowhere else. */
+  const ROUND = [[11, 29], [-11, 29], [0, 42], [17, 19.5], [-17, 19.5], [10.6, 8], [-10.6, 8], [8, 38], [-8, 38], [14, 25], [-14, 25], [12, 13.6], [-12, 13.6], [6.4, 41.6], [-6.4, 41.6]];
+  const FEET = 4; // how far in front of the board the captain stands
+
+  /** A throwing knife about its middle, pointing along `a`. */
+  function knife(g, x, y, a, s = 1, tip = 1) {
+    g.save();
+    g.translate(x, y);
+    g.rotate(a);
+    g.scale(s, s);
+    g.fillStyle = '#1b1024';
+    g.beginPath();
+    g.moveTo(-6.6, -1.7);
+    g.lineTo(-1.2, -1.7);
+    g.lineTo(-1, -2.4);
+    g.lineTo(0.6, -2.4);
+    g.lineTo(5, -2);
+    g.lineTo(tip ? 8.4 : 4.4, 0.4);
+    g.lineTo(4, 2);
+    g.lineTo(0.6, 2.4);
+    g.lineTo(-1, 2.4);
+    g.lineTo(-1.2, 1.7);
+    g.lineTo(-6.6, 1.7);
+    g.fill();
+    g.fillStyle = '#8a3b4a';
+    g.fillRect(-6, -1, 5, 2);
+    g.fillStyle = '#c96a72';
+    g.fillRect(-6, -1, 5, 0.7);
+    g.fillStyle = '#e9b44a';
+    g.fillRect(-1.2, -1.8, 1.2, 3.6);
+    g.fillStyle = '#8f9db3';
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.lineTo(tip ? 7.4 : 4, 0.4);
+    g.lineTo(3.8, 1.4);
+    g.lineTo(0, 1.5);
+    g.fill();
+    g.fillStyle = '#eef4fb';
+    g.beginPath();
+    g.moveTo(0, -1.5);
+    g.lineTo(4.8, -1.3);
+    g.lineTo(tip ? 7.4 : 4, 0.4);
+    g.lineTo(0, 0.2);
+    g.fill();
+    g.restore();
+  }
+  /** One standing in the sand, blade down. */
+  function planted(S, x, y, a) {
+    const q = mkThing({
+      what: 'knife', x, y, rad: 0, ours: false, hp: 1e9, inv: 1e9, a, born: R.t,
+      draw(g, X, Y, q) {
+        g.fillStyle = 'rgba(16,12,34,.26)';
+        g.beginPath();
+        g.ellipse(X + 2, Y + 0.5, 5, 1.6, 0, 0, TAU);
+        g.fill();
+        knife(g, X, Y - 4.4, q.a + Math.sin((R.t - q.born) * 62) * Math.exp(-(R.t - q.born) * 8) * 0.4, 0.8, 0);
+      },
+    });
+    S.own.push(q);
+    return q;
+  }
+
+  /** The three rounds: who throws, how far apart, how long in the air. p is meant to miss, g is meant for you, 2 is one from each. */
+  const ACT = [
+    { by: [0], beat: 1.05, fl: 0.64, s: 'pgpgg' },
+    { by: [1], beat: 0.88, fl: 0.55, s: 'gpggpg' },
+    { by: [0, 1], beat: 0.74, fl: 0.47, s: 'gpgg2pg2' },
+  ];
+  const WIND = 0.34, // how long an arm takes to come over
+    EARLY = 0.27,
+    LATE = 0.11,
+    SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28];
+  /** Two buttons on the coat for show, three that matter. */
+  const buttons = n => (n === 1 ? 'one button left' : `${n} buttons left`);
+
+  /** Every time the buttons run out it goes a little slower, up to a point. */
+  const pace = S => 1 + Math.min(S.ease, 5) * 0.08;
+  /** The knives of one round, each with the moment it arrives. */
+  function deal(S, B) {
+    const k = pace(S),
+      L = [];
+    let t = B.beat * 2 * k,
+      n = 0;
+    while (t < B.fl * k + WIND + 0.3) t += B.beat * k;
+    for (const c of B.s) {
+      for (let i = 0; i < (c === '2' ? 2 : 1); i++) L.push({ by: c === '2' ? i : B.by[n % B.by.length], gold: c !== 'p', at: t + i * 0.25 * k, fl: B.fl * k, st: 0 });
+      n++;
+      t += B.beat * k;
+    }
+    return L;
+  }
+  /** An arm comes over, and there is a knife where a hand was. */
+  function throwing(S, q) {
+    const e = S.who[q.by];
+    e.th = undefined;
+    e.act = null;
+    e.bareW = 0;
+    e.holdW = 1;
+    startMove(e, { an: 'throw', k: 'do', el: 'steel', w: WIND, r: 0.36, d: 0, fn() {} }, R.p);
+    q.st = 1;
+  }
+  function away(S, q) {
+    const e = S.who[q.by],
+      H = handAt(e);
+    q.st = 2;
+    q.x0 = e.x + H[0];
+    q.y0 = e.y;
+    q.z0 = -H[1];
+    e.bareW = 1;
+    later(0.42, () => (e.bareW = 0));
+    if (!q.gold || S.K.spots(S)) q.to = ROUND[S.pin++ % ROUND.length];
+    Snd.play('dash');
+  }
+  /** Where a knife is at the moment `c`: [x, y, z, how far along]. */
+  function flight(S, q, c) {
+    const u = (c - q.at) / q.fl + 1,
+      cx_ = S.x + (q.by ? 3 : -3),
+      cy_ = S.y + 9;
+    if (q.gold && (u <= 1 || q.res)) {
+      const v = Math.min(1, u);
+      return [lerp(q.x0, cx_, v), lerp(q.y0, cy_, v), lerp(q.z0, 16, v) + Math.sin(v * Math.PI) * 5, v];
+    }
+    const bx = S.x + q.to[0],
+      by = S.y - FEET + 1,
+      bz = q.to[1];
+    if (q.gold) {
+      const v = Math.min(1, (c - q.at) / LATE);
+      return [lerp(cx_, bx, v), lerp(cy_, by, v), lerp(16, bz, v), 1 + v];
+    }
+    const v = Math.min(1, u);
+    return [lerp(q.x0, bx, v), lerp(q.y0, by, v), lerp(q.z0, bz, v) + Math.sin(v * Math.PI) * 5, v];
+  }
+  /** Into the board, a finger's width from somebody. */
+  function thunk(S, q) {
+    q.st = 9;
+    S.stuck.push({ x: q.to[0], z: q.to[1], t: R.t, set: S.set });
+    Snd.play('thunk');
+    Snd.noise(0.05, 900, 0.4, 0.8, 'lowpass', 240);
+    shake(1);
+    burst(S.x + q.to[0], S.y - FEET + 2, q.to[1], ['#e8d3a0', '#b58e5a'], 5, 50, { g: 200 });
+  }
+  /** A knife knocked out of the air goes up, turns over, and comes down in the sand. */
+  function struck(S, q) {
+    const p = R.p,
+      e = S.who[q.by],
+      dir = Math.atan2(p.y - e.y, p.x - e.x),
+      clean = q.err < 0.07,
+      n = Math.min(SCALE.length - 1, S.run++),
+      f = 523 * Math.pow(2, SCALE[n] / 12);
+    q.st = 9;
+    S.got++;
+    if (clean) S.clean++;
+    VFX.parry(p, dir, clean ? 0.55 : 0.42);
+    if (clean) VFX.add({ k: 'pop', x: S.x, y: S.y + 9, z: 16, r: 24, dur: 0.18, c: '#ffe08a' });
+    hitstop(clean ? 0.06 : 0.04);
+    S.debt += clean ? 0.06 : 0.04; // the drum catches up with what the pause took
+    kick(dir, 3);
+    shake(1.4);
+    Snd.play('ting');
+    Snd.noise(0.04, 5200, 0.4, 0.8, 'highpass', 3000);
+    Snd.tone(f, f * 0.995, 0.5, 'triangle', 0.17);
+    Snd.tone(f / 2, f / 2, 0.3, 'sine', 0.12);
+    if (clean) num(S.x, S.y, 44, 'Clean', '#ffe08a');
+    const side = q.by ? 1 : -1,
+      T_ = S.cross && S.cross[q.by],
+      vz = rnd.r(190, 230),
+      tm = (vz + Math.sqrt(vz * vz + 2 * 460 * 16)) / 460,
+      tx = T_ ? T_[0] : side * rnd.r(22, 60),
+      ty = T_ ? T_[1] : rnd.r(6, 50);
+    S.air.push({ x: S.x, y: S.y + 9, z: 16, vx: tx / tm, vy: (ty - 9) / tm, vz, a: rnd() * 6, w: rnd.r(16, 24) * -side, end: T_ ? T_[2] : Math.PI / 2 + rnd.r(-0.5, 0.5) });
+    if (S.run % 5 === 0) crowd(S, ['Ooh!', 'Did you SEE that?', 'Again!', 'I had my eyes shut!'], 0);
+  }
+  /** Something went wrong, and it cost a button. */
+  function fault(S, why) {
+    const p = R.p;
+    S.faults++;
+    S.run = 0;
+    p.st = 'hurt';
+    p.t = 0;
+    p.hurtT = 0.3;
+    p.hurtN = (p.hurtN || 0) + 1;
+    p.mv = null;
+    p.flash = 0.06;
+    S.lock = 0.2;
+    Snd.play('click');
+    part(S.x, S.y + 6, 16, { k: 0, vx: rnd.r(-50, 50), vy: 40, vz: 120, g: 380, c: '#e9b44a', l: 1.1, s: 2.2 });
+    const by = S.who[S.last ? S.last.by : 0];
+    if (S.faults < S.lim || why === 'flinch')
+      say(
+        by,
+        rnd.pick(
+          why === 'flinch'
+            ? ['That one was going to MISS.', 'Leave the pale ones. They are ours.', 'You flinched. It is only polite to stand still.']
+            : ['That was a button.', 'You were meant to meet that one.', 'Watch the ring. When it shuts, swing.'],
+        ),
+        2,
+      );
+  }
+  /** The captain swings. What at depends on what is on its way. */
+  function swat(S, p) {
+    if (S.lock > 0 || p.st === 'hurt' || !S.L) return;
+    const c = S.clock,
+      q = S.L.find(q => q.gold && q.st === 2 && !q.res && q.at - c < EARLY),
+      pale = !q && S.L.find(q => !q.gold && q.st === 2 && q.at - c < 0.4),
+      left = q ? Math.max(0.045, q.at - c) : 0.09;
+    p.st = 'idle';
+    p.aim = q ? Math.atan2(S.who[q.by].y - p.y, S.who[q.by].x - p.x) : Math.PI / 2;
+    startMove(p, { an: ['tw1', 'tw2', 'tw3'][S.nth++ % 3], k: 'do', el: 'steel', w: left, r: 0.24, d: 0, rg: 33, fn() {} });
+    p.wd = left;
+    if (q) {
+      q.res = 1;
+      q.err = Math.abs(q.at - c);
+      q.con = Math.max(q.at, c + 0.045);
+      if (S.hang) {
+        S.hang = 0;
+        R.slow = 1;
+        R.slowT = 0;
+      }
+      return;
+    }
+    S.lock = 0.28;
+    S.last = pale || S.last;
+    if (pale) {
+      pale.flin = 1;
+      fault(S, 'flinch');
+    }
+  }
+  function* round(S, B) {
+    const L = (S.L = deal(S, B)),
+      half = (B.beat * pace(S)) / 2;
+    S.clock = 0;
+    let drum = -1;
+    for (;;) {
+      const extra = Math.min(S.debt, S.dt * 0.12);
+      S.debt -= extra;
+      S.clock += S.dt + extra;
+      const c = S.clock,
+        n = Math.floor(c / half),
+        end_ = L.reduce((a, q) => Math.max(a, q.at), 0);
+      if (n !== drum && c < end_ + 0.1) {
+        // the drum keeps the count: they always arrive on it
+        drum = n;
+        if (n % 2 === 0) Snd.play('drum');
+        else Snd.play('click');
+      }
+      S.cue = '';
+      for (const q of L) {
+        if (q.st === 0 && c >= q.at - q.fl - WIND) throwing(S, q);
+        if (q.st === 1 && c >= q.at - q.fl) away(S, q);
+        if (q.st !== 2) continue;
+        const left = q.at - c;
+        if (q.gold && !q.res) {
+          if (left < 0.36 && S.got + S.faults * 2 < 4) S.cue = 'light';
+          // the very first one waits, a hand's breadth away, for as long as it takes
+          if (!S.met && left < 0.07) {
+            S.hang += S.real;
+            if (S.hang > 8) S.met = 1;
+            R.slow = S.hang > 8 ? 1 : 0.02;
+            R.slowT = S.hang > 8 ? 0 : 0.2;
+          }
+          // and for somebody who has run out of buttons three times, they all hang for a moment
+          if (S.met && S.ease > 2 && left < 0.24 && left > -LATE) {
+            R.slow = 0.4;
+            R.slowT = 0.05;
+          }
+          if (left < -LATE) {
+            S.last = q;
+            thunk(S, q);
+            fault(S, 'late');
+          }
+        } else if (q.res) {
+          S.met = 1;
+          if (c >= q.con) struck(S, q);
+        } else if (left <= 0) thunk(S, q);
+      }
+      if (S.faults >= S.lim) for (const q of L) if (q.st < 2) q.st = 9;
+      if (L.every(q => q.st === 9)) break;
+      yield;
+    }
+    S.cue = '';
+    yield 0.5;
+  }
+
+  KIND.knives = {
+    quiet: 1, // the drum is the music
+    safe: 1,
+    only: ['light'],
+    /** Does one that is meant for you need a place in the board too? Only if you let it by, but nobody knows that yet. */
+    spots: () => true,
+    start(S) {
+      const p = R.p;
+      Object.assign(S, { set: 0, faults: 0, lim: 3, debt: 0, clean: 0, run: 0, nth: 0, pin: 0, lock: 0, hang: 0, met: S.again ? 1 : 0, L: null, clock: 0, stuck: [], air: [], crowd: [], cross: null, last: null });
+      S.y = S.by + FEET;
+      p.x = S.x;
+      p.y = S.y;
+      for (const [x, y] of [[-84, 14], [-104, 40], [-76, 58], [82, 10], [102, 36], [78, 60]]) S.crowd.push(watcher(S, S.x + x, S.y + y));
+      // what sticks in the board hangs just in front of it, behind whoever stands there
+      S.own.push(
+        mkThing({
+          what: 'stuck', x: S.x, y: S.by + 1, rad: 0, ours: false, hp: 1e9, inv: 1e9,
+          draw(g, X, Y) {
+            const y0 = Y + FEET - 1;
+            for (const k of S.stuck) {
+              const u = R.t - k.t;
+              knife(g, X + k.x * 1.18, y0 - k.z - (k.z - 19) * 0.12, Math.atan2(k.z - 18, -k.x) + Math.sin(u * 60) * Math.exp(-u * 8) * 0.35, 0.8, 0);
+            }
+            // where the next one is going to land, for as long as it is on its way
+            for (const q of S.L || [])
+              if (!q.gold && q.st === 2) {
+                const u = clamp((q.at - S.clock) / q.fl, 0, 1);
+                g.globalAlpha = 0.9 - u * 0.5;
+                g.strokeStyle = '#e8f6ff';
+                g.lineWidth = 1;
+                g.beginPath();
+                g.arc(X + q.to[0], y0 - q.to[1], 2.5 + u * 5, 0, TAU);
+                g.stroke();
+                g.globalAlpha = 1;
+              }
+          },
+        }),
+      );
+      // and what is in the air is in front of everybody
+      R.haz.push({
+        k: 'fn', own: p, el: EL.steel, x: S.x, y: S.y, z: 0, t: 0, dur: 999,
+        fn(h, dt) {
+          for (const a of S.air) {
+            a.vz -= 460 * dt;
+            a.x += a.vx * dt;
+            a.y += a.vy * dt;
+            a.z += a.vz * dt;
+            a.a += a.w * dt;
+            if (a.z <= 0 && !a.down) {
+              a.down = 1;
+              planted(S, a.x, a.y, a.end);
+              Snd.play('step');
+              Snd.noise(0.06, 700, 0.3, 0.8, 'lowpass', 200);
+              VFX.dust(a.x, a.y, 3, 26);
+            }
+          }
+          S.air = S.air.filter(a => !a.down);
+          return R.feat === S;
+        },
+        draw(g, x, y) {
+          const ox = x - S.x,
+            oy = y - S.y;
+          for (const a of S.air) knife(g, a.x + ox, a.y + oy - a.z, a.a, 0.85);
+          for (const q of S.L || []) {
+            if (q.st === 1) {
+              // still in the hand: a gleam says which kind it is
+              const e = S.who[q.by],
+                H = handAt(e),
+                u = clamp((S.clock - (q.at - q.fl - WIND)) / WIND, 0, 1);
+              VFX.star(g, e.x + ox + H[0], e.y + oy + H[1] - 4, (q.gold ? 9 : 5) * Math.sin(u * Math.PI), 4, S.clock * 5, 0.24, q.gold ? '#ffd75e' : '#e8f6ff');
+            }
+            if (q.st !== 2) continue;
+            const [fx, fy, fz, v] = flight(S, q, S.clock),
+              [bx, by, bz] = flight(S, q, S.clock - 0.075),
+              c = q.gold ? '#ffd75e' : '#dff0ff',
+              turn = v >= 1 ? 0 : (1 - v) * q.fl * 24 * (q.by ? 1 : -1),
+              dir = Math.atan2(fy - fz - (by - bz), fx - bx);
+            g.fillStyle = 'rgba(16,12,34,.24)';
+            g.beginPath();
+            g.ellipse(fx + ox, fy + oy, 4, 1.6, 0, 0, TAU);
+            g.fill();
+            VFX.lens(g, bx + ox, by + oy - bz, fx + ox, fy + oy - fz, q.gold ? 5 : 3.4, c, q.gold ? 0.6 : 0.45, 0.8);
+            if (q.gold) VFX.dot(g, fx + ox, fy + oy - fz, 4.4, 'rgba(255,215,94,.35)');
+            knife(g, fx + ox, fy + oy - fz, dir + turn, 0.95);
+          }
+        },
+      });
+    },
+    *run(S) {
+      const p = R.p,
+        [a, b] = S.who;
+      yield 0.6;
+      if (S.again) {
+        // the long way round: faster and faster until the coat gives out
+        say(a, 'Until the buttons run out, then.', 2);
+        yield 1.6;
+        for (S.set = 0; S.faults < S.lim; S.set++) {
+          const n = S.set,
+            B = n < 3 ? ACT[n] : { by: [0, 1], beat: Math.max(0.52, 0.74 - (n - 2) * 0.035), fl: Math.max(0.35, 0.47 - (n - 2) * 0.018), s: Array.from({ length: 7 }, () => S.rng.pick('gggpp22')).join('') };
+          yield* round(S, B);
+          if (S.faults < S.lim) crowd(S, ['FASTER!', 'One more!', 'I cannot look. I am looking.'], 1);
+          S.stuck.length = 0;
+          yield 0.7;
+        }
+        crowd(S, ['Well STOOD!', 'What a night!'], 1);
+        yield 1.4;
+        return;
+      }
+      const LINES = [
+        [[a, 'The pale ones are going to miss. Let them.', 2.3], [b, 'The gold ones are not. That is where you come in.', 2.6]],
+        [[b, 'My turn. She was rushing.', 1.9], [a, 'He drags. You will see.', 1.9]],
+        [[b, 'Both, then. On three.', 1.7], [a, 'YOUR three or mine?', 1.7], [b, '...Hers.', 1.7]],
+      ];
+      for (S.set = 0; S.set < 3; S.set++) {
+        for (const [e, s, w] of LINES[S.set]) {
+          say(e, s, w + 0.5);
+          yield w;
+        }
+        if (S.set === 2) S.cross = null;
+        for (;;) {
+          const from = S.stuck.length;
+          S.faults = 0;
+          yield* round(S, ACT[S.set]);
+          if (S.faults < S.lim) break;
+          // out of buttons: from the top, a little slower, and nobody minds
+          S.ease++;
+          S.lim = Math.min(5, S.lim + 1);
+          say(S.who[ACT[S.set].by[0]], ['From the top. A little slower.', 'Again. We have pins.', 'Mother lost forty buttons her first year. Again.'][S.ease % 3], 2.4);
+          yield 1.6;
+          S.stuck.length = from;
+          Snd.play('scrape');
+          yield 1;
+        }
+        crowd(S, ['Bravo!', 'Not a scratch!', 'More!', 'They are not even bleeding!'], 1);
+        Snd.play('level');
+        yield 1.5;
+      }
+      // the last two come together, and land that way
+      say(a, 'And Mother’s.', 1.7);
+      yield 1.3;
+      S.set = 2;
+      S.cross = [[-5, 26, Math.PI / 2 - 0.5], [5, 26, Math.PI / 2 + 0.5]];
+      S.lim = 99;
+      yield* round(S, { by: [0, 1], beat: 1, fl: 0.6, s: '2' });
+      S.L = null;
+      yield 0.9;
+      for (let i = 0; i < 46; i++) part(S.x + rnd.r(-90, 90), S.y + rnd.r(0, 60), rnd.r(70, 120), { k: 0, vx: rnd.r(-20, 20), vz: rnd.r(-46, -24), g: 0, c: rnd.pick(['#ffe08a', '#ee6a4c', '#2fc2b2', '#f3e8cf']), l: rnd.r(1.4, 2.4), s: rnd.r(1.4, 2.4) });
+      p.pose = 'winT';
+      p.at = 0;
+      p.mvN = (p.mvN || 0) + 1;
+      Snd.play('level');
+      crowd(S, ['ENCORE!'], 1);
+      yield 2.6;
+    },
+    every(S, dt) {
+      const p = R.p;
+      if (S.lock > 0) S.lock -= dt;
+      R.focus = { x: S.x, y: S.y + 25, art: 1 };
+      for (const e of S.who)
+        if (e.st === 'idle') {
+          e.x = lerp(e.x, e.mk.x, Math.min(1, dt * 6));
+          e.y = lerp(e.y, e.mk.y, Math.min(1, dt * 6));
+          if (!e.act) e.th = -Math.PI / 2 + (e === S.who[0] ? 0.5 : -0.5);
+        }
+    },
+    hold(S, p) {
+      p.x = S.x;
+      p.y = S.y;
+      p.vx = p.vy = p.z = 0;
+      p.th = Math.PI / 2;
+      p.hotT = R.t;
+      p.run = 0;
+      if (In.hit('light', 160)) swat(S, p);
+      for (const b of ['heavy', 'dodge', 'jump', 'guard', 's1', 's2', 's3', 'ult', 'breath', 'swap', 'swapb', 'flip']) In.eat(b);
+      return true;
+    },
+    stop(S) {
+      for (const e of S.crowd) leaveScene(e);
+      for (const e of S.who) {
+        e.bareW = 0;
+        e.th = undefined;
+      }
+    },
+    track: S => [
+      'The Near Misses',
+      S.again ? `${S.got} met, ${buttons(Math.max(0, S.lim - S.faults))}` : `Round ${Math.min(3, S.set + 1)} of 3, ${buttons(Math.max(0, S.lim - S.faults))}`,
+      'Attack as a gold ring shuts. Stand still for the pale ones',
+    ],
+    draw(S, show, sx, sy, txt) {
+      if (!S.L) return;
+      const x = sx(S.x),
+        y = sy(S.y - 14);
+      for (const q of S.L) {
+        if (!q.gold || q.st < 1 || q.st > 2 || q.res) continue;
+        const left = q.at - S.clock;
+        closing(show, sx, x, y, clamp(left / (q.fl + WIND), 0, 1), clamp((q.fl + WIND - left) * 5, 0, 1));
+      }
+      if (S.cue) show(txt(word('Swing!', 'J'), 24, '#ffe08a'), x, sy(S.y - 52), 1 + Math.sin(performance.now() / 90) * 0.06);
+    },
+  };
+
+  VFX.BITS.knife = (g, x, y, r, a, E, n, h) => {
+    const c = h.own.kind === 'player' ? '#ffd75e' : '#dff0ff';
+    VFX.lens(g, x - Math.cos(h.dir) * 26, y - Math.sin(h.dir) * 26, x, y, r, c, 0.6, 0.8);
+    knife(g, x, y, a * 2.4, 0.92);
+  };
+
+  /* ---------- the board itself ---------- */
+  THING.knifeboard = {
+    hw: 19,
+    dep: 5,
+    light: 74,
+    lz: 26,
+    art: () =>
+      th('knifeboard', 50, 64, 3, g => {
+        // two stout legs behind, a foot across the bottom
+        for (const x of [-34, 30]) (F(g, 0x4a3226, x, -104, 7, 106), F(g, 0x7a5436, x, -104, 5, 106));
+        F(g, 0x4a3226, -46, -4, 92, 6);
+        F(g, 0x8a5f3e, -46, -4, 92, 3);
+        g.save();
+        g.beginPath();
+        g.rect(-38, -98, 76, 96);
+        g.clip();
+        F(g, 0xe6d2a2, -38, -98, 76, 96);
+        // a faded sunburst, from the heart of whoever stands there
+        for (let i = 0; i < 14; i++) {
+          const a = (i / 14) * TAU + 0.11,
+            b = a + TAU / 28;
+          shape(g, i % 2 ? 0xc4523f : 0xb9483a, [0, -36, Math.cos(a) * 160, -36 + Math.sin(a) * 160, Math.cos(b) * 160, -36 + Math.sin(b) * 160]);
+        }
+        // boards, and what thirty years of knives have done to them
+        for (let x = -38; x < 38; x += 15) (F(g, 'rgba(58,30,24,.55)', x, -98, 1, 96), F(g, 'rgba(255,240,206,.25)', x + 1, -98, 1, 96));
+        dim(g, 0.14, -38, -20, 76, 18);
+        dim(g, 0.1, 26, -98, 12, 96);
+        const r = RNG(81);
+        for (let i = 0; i < 74; i++) {
+          const [a, u] = r.pick(ROUND),
+            x = (a + r.r(-3, 3)) * 2,
+            y = (FEET - u + r.r(-3, 3)) * 2,
+            v = r.i(2, 4);
+          if (y > -4 || Math.abs(x) > 36) continue;
+          F(g, 'rgba(52,28,24,.8)', x, y - v, 1, v);
+          F(g, 'rgba(255,238,200,.5)', x + 1, y - v, 1, v);
+        }
+        // her outline, painted over every spring: nothing has ever landed inside it
+        const line = (c, w, dx) => {
+          g.strokeStyle = c;
+          g.lineWidth = w;
+          g.lineJoin = 'round';
+          for (const s of [-1, 1]) {
+            g.beginPath();
+            for (let i = 0; i < SHE.length; i += 2) g.lineTo(s * SHE[i] * 2 + dx, (FEET - SHE[i + 1]) * 2);
+            g.stroke();
+          }
+          for (const s of [-1, 1]) {
+            g.beginPath();
+            g.moveTo(s * 16 + dx, (FEET - 15) * 2);
+            g.lineTo(s * 24 + dx, (FEET - 18.6) * 2);
+            g.lineTo(s * 16.6 + dx, (FEET - 22.4) * 2);
+            g.closePath();
+            g.stroke();
+          }
+        };
+        line('rgba(120,90,80,.35)', 7, 1);
+        line('#cfc8c0', 5, 0);
+        line('#fffaf0', 3, 0);
+        g.restore();
+        F(g, 0x5a2a2c, -40, -100, 80, 3);
+        F(g, 0x5a2a2c, -40, -100, 3, 98);
+        F(g, 0x5a2a2c, 37, -100, 3, 98);
+        // a scalloped cloth along the top, and two knives crossed on it
+        F(g, 0x1f6f78, -44, -112, 88, 13);
+        F(g, 0x2f8f9a, -44, -112, 88, 9);
+        for (let x = -44; x < 44; x += 11) (oval(g, 0x1f6f78, x + 5.5, -99, 5.5, 5), oval(g, 0x2f8f9a, x + 5.5, -101, 5, 5), F(g, 0xe9b44a, x + 4, -96, 3, 2));
+        F(g, 0xe9b44a, -44, -113, 88, 2);
+        for (const s of [-1, 1]) (wire(g, 0x1b1024, 5, s * 11, -119, s * -9, -103), wire(g, 0xeef4fb, 3, s * 1, -111, s * -9, -103), wire(g, 0x8a3b4a, 3, s * 11, -119, s * 3, -112.6));
+        // a lamp on either shoulder
+        for (const x of [-42, 42]) (F(g, 0x2b2030, x - 4, -122, 8, 11), F(g, 0xffd98a, x - 2, -120, 4, 7), F(g, 0x2b2030, x - 1, -126, 2, 4), glow(g, 0.3, x - 2, -120, 4, 7));
+      }),
+  };
+
+  return { begin, end, tick, hold, near, cue, track, draw, knife, KIND, closing, watcher, crowd, word };
+})();
+</script>
+    <script>/* PROTOTYPE - NOT FOR PRODUCTION
+   Saltwake schools: four ways of fighting that no master in a town square can teach. Each belongs to somebody on an island,
+   and each of them has something the matter that is not about fighting. The deeds themselves are in feats.js. */
+'use strict';
+
+/* The four stories, told in steps like any other. The event is always `school`, with k (whose) and s (which part). */
+for (const [k, isl, n, d, r, s] of [
+  [
+    'twin', 'tombola', 'The Near Misses',
+    'Two knife throwers on Tombola share an act, a board and a mother, and have not spoken to each other since spring.',
+    { xp: 340, coin: 160 },
+    [['met', 'Find the knife throwers of Tombola'], ['word', 'Carry a few words between two people who are not speaking', 3], ['feat', 'Stand at the knife board'], ['spar', 'Face the Gannets, a knife in each hand']],
+  ],
+])
+  QUESTS['s_' + k] = { n, k: 'art', sty: k, isl, d, r, s: s.map(([s, t, n]) => st(t, 'school', { n: n || 1, m: { k, s }, go: isl, spot: 'school' })) };
+
+const SCHOOL = (() => {
+  /** Where each is taught. */
+  const HOME = { twin: 'tombola' };
+  const ISL_OF = {};
+  for (const k in HOME) ISL_OF[HOME[k]] = k;
+  const qid = k => 's_' + k;
+  /** How far along: 'new' before anybody has spoken to them, then the name of the step, then 'done'. */
+  const stage = k => {
+    const q = G.quests[qid(k)];
+    return !q ? 'new' : q.done || !QUESTS[qid(k)].s[q.s] ? 'done' : QUESTS[qid(k)].s[q.s].m.s;
+  };
+  const count = k => (G.quests[qid(k)] || { c: 0 }).c;
+  const tell = (k, s) => quest('school', { k, s });
+  /** Take the story up, wherever it stands, and be found by the arrow. */
+  function follow(k) {
+    if (!G.quests[qid(k)]) startQuest(qid(k));
+    else if (stage(k) !== 'done') G.track = qid(k);
+    UI.hud(1);
+  }
+  function meet(k) {
+    follow(k);
+    if (stage(k) === 'met') tell(k, 'met');
+  }
+  const spot = k => WORLD.info[HOME[k]].spots.school;
+  /** Is the captain where somebody teaches? Nothing comes out of the bushes there. */
+  const here = (r = 240) => {
+    const k = R.z === WORLD && ISL_OF[R.isl],
+      s = k && spot(k);
+    return !!s && dist(s, R.p) < r;
+  };
+  /** What the people from the nearest hideout think of the neighbours. */
+  const SHUN = {
+    twin: ['Not the KNIFE people.', 'Leave it. That board is over there.', 'I am not going near those two.'],
+  };
+  const shun = () => rnd.pick(SHUN[ISL_OF[R.isl]] || ['Leave it.']);
+
+  /* ---------- saying things ---------- */
+  /** A conversation that runs from line to line: [who, what they say, ...answers]. Every answer leads on, and `done` is told the last one. */
+  function chat(L, done) {
+    let i = 0;
+    const next = j => {
+      if (i >= L.length) return done && done(j);
+      const [e, s, ...r] = L[i++];
+      UI.talk({ n: e.n, t: e.t2, look: e.look, s, o: (r.length ? r : ['Go on']).map((t, j) => ({ t, f: () => next(j) })) });
+    };
+    next(0);
+  }
+
+  /* ---------- the weapon that goes with it ---------- */
+  /** Hand over the first one, if there is none in the bag yet. */
+  function hand(k, then) {
+    const id = STYLE[k].first;
+    if (G.weps.some(w => WEAPONS[w.id].k === k)) {
+      arm(k);
+      return then && then();
+    }
+    G.weps.push({ id, up: 0 });
+    arm(k);
+    const W = WEAPONS[id];
+    Snd.play('sheath');
+    UI.talk({ n: W.n, t: 'New weapon', s: `${W.d} ${STYLE[k].blurb}`, html: `<p>${esc(W.d)}</p><p><b>${esc(STYLE[k].blurb)}</b></p>`, o: [{ t: 'Take it', f: then }] });
+  }
+  /** Put a weapon of this kind in the captain's hand: the best in the bag, beside the one they had. */
+  function arm(k) {
+    if (WEAPONS[curWep() ? G.weps[G.eq[G.cur]].id : 'cutlass'].k !== k) {
+      const o = G.eq.findIndex(i => i !== null && G.weps[i] && WEAPONS[G.weps[i].id].k === k);
+      if (o >= 0) G.cur = o;
+      else {
+        let b = -1;
+        G.weps.forEach((w, i) => {
+          if (WEAPONS[w.id].k === k && (b < 0 || WEAPONS[w.id].gr * 20 + w.up > WEAPONS[G.weps[b].id].gr * 20 + G.weps[b].up)) b = i;
+        });
+        if (b < 0) return false;
+        G.cur = 1 - G.cur;
+        G.eq[G.cur] = b;
+      }
+    }
+    derive();
+    PAD.sync();
+    UI.hud(1);
+    return true;
+  }
+  /** Practice that counts for more: raise a style to a mastery, one step at a time, with everything that comes with it. */
+  function raise(k, to) {
+    while ((G.mast[k] | 0) < to) useXp(k, 30 + (G.mast[k] | 0) * 26 - (G.mx[k] || 0) + 0.01);
+  }
+
+  /* ---------- people ---------- */
+  /** Somebody of a school: stands where they are put, and walks to `go` when they are given one. */
+  function person(k, w, x, y, o) {
+    const e = mkEnt(Object.assign({ kind: 'npc', team: 'neutral', post: 1, brave: 1, school: k, who: w.id, n: w.n, t2: w.t2, look: w.look, x, y, hx: x, hy: y, spd: 60, on: () => TALK_[k](e), f: 1 }, o));
+    const own = e.step;
+    e.step = (e, dt) => {
+      if (dt <= 0) return;
+      if (e.go) {
+        e.act = null;
+        e.th = undefined;
+        if (hypot(e.go.x - e.x, e.go.y - e.y) < 4 || (e.goT = (e.goT || 0) + dt) > 6) {
+          e.x = e.go.x;
+          e.y = e.go.y;
+          e.goT = 0;
+          const f = e.go.f;
+          e.go = null;
+          if (f) f(e);
+        } else walkTo(e, e.go.x, e.go.y, 62, dt);
+      } else if (own) own(e, dt);
+    };
+    R.ents.push(e);
+    return e;
+  }
+  const cast = who => R.ents.find(e => e.who === who && !e.gone);
+  /** Everybody of a school back where the story has them. */
+  function restage(k) {
+    R.ents = R.ents.filter(e => !e.school);
+    if (R.isl === HOME[k] && R.z === WORLD) CAST[k](spot(k));
+  }
+  /** Filled in when somebody comes ashore. */
+  function populate(id) {
+    const k = ISL_OF[id];
+    if (k && R.z === WORLD && spot(k)) CAST[k](spot(k));
+  }
+  /** A fight for the sake of it, with the people of a school. `L` who takes part, `o` what follows. */
+  function spar(k, n, L, o) {
+    if (R.brawl || R.trial || R.feat || R.raid) return;
+    const home = { x: R.p.x, y: R.p.y };
+    arm(k);
+    R.ents = R.ents.filter(c => c.kind !== 'crew');
+    const back = () => {
+      restage(k);
+      placeCrew();
+      R.p.peace = false;
+      R.p.hp = Math.max(R.p.hp, R.p.max * 0.6);
+    };
+    PLAY.bout({
+      n,
+      rounds: [L],
+      dmg: o.dmg || 1,
+      xp: 20,
+      home,
+      wake: o.wake,
+      quit() {
+        for (const q of L) if (q.foe) q.foe.gone = true;
+        back();
+      },
+      win() {
+        R.p.peace = true; // nobody wanders in on the end of it
+        later(1.4, () =>
+          runCine(function* () {
+            UI.fade(1);
+            yield 0.6;
+            for (const q of L) if (q.foe) q.foe.gone = true;
+            PLAY.homeward(home);
+            back();
+            if (o.set) o.set();
+            yield 0.2;
+            UI.fade(0);
+            yield 0.5;
+            later(0.05, o.win);
+          }),
+        );
+      },
+      lose() {
+        for (const q of L) if (q.foe) q.foe.gone = true;
+        back();
+        if (o.lose) later(0.6, o.lose);
+      },
+    });
+  }
+
+  /** Is this a bad moment? Says so, and why. */
+  function busy(e) {
+    const s = R.raid ? 'Not while they are at the doors. Come back when it is quiet.' : R.ents.some(q => q.kind === 'foe' && q.alert && !q.peace && !q.dead && dist(q, R.p) < 210) ? 'You have brought company. See to them first.' : '';
+    if (s) say(e, s, 3);
+    return !!s;
+  }
+
+  /* ---------- finding them ---------- */
+  const HINT = {
+    twin: 'Two knives? Go and see the Gannets, on Tombola. Go and see BOTH of them. That is the difficult part.',
+  };
+  /** What is said in taverns about people nobody has introduced you to yet. */
+  const RUMOUR = {
+    twin: 'There is a knife board on Tombola with nobody standing at it. They still throw. You can hear it from the pier.',
+  };
+  const unmet = () => Object.keys(HOME).filter(k => stage(k) === 'new' || stage(k) === 'met');
+  const rumours = () => unmet().map(k => RUMOUR[k]);
+  /** Asking a master who teaches what they do not. */
+  function others(e) {
+    const L = unmet();
+    UI.talk({
+      n: e.n,
+      t: 'Master-at-arms',
+      look: e.look,
+      s: L.length ? 'I teach what fits in one pair of hands and one square of stone. There are people who do it differently.' : 'You have met everybody I would have sent you to. Now they send people to ME, and ask if I know you.',
+      o: [
+        ...L.map(k => ({
+          ic: k,
+          t: STYLE[k].n,
+          f: () => UI.talk({ n: e.n, t: 'Master-at-arms', look: e.look, s: HINT[k], o: [{ t: stage(k) === 'new' ? 'I will find them' : 'I am looking for them', f: () => follow(k) }, { t: 'Who else?', f: () => others(e) }, { t: 'Another day' }] }),
+        })),
+        { t: L.length ? 'Another day' : 'I will try to live up to it' },
+      ],
+    });
+  }
+
+  /* ---------- making room for them ---------- */
+  /** Things that grow or lie about, and can be cleared away; everything else on an island was put there on purpose. */
+  const LOOSE = { tree: 1, brush: 1, rock: 1, bones: 1 };
+  const put = (z, isl, k, x, y, o) => {
+    const H = THING[k];
+    return addProp(z, Object.assign({ k, x, y, isl, r: H.r === undefined ? (H.hw ? 1 : 0) : H.r, hw: H.hw, dep: H.dep, light: H.light, lz: H.lz, act: H.act, flat: H.flat }, o));
+  };
+  /** Every tile that can be walked to from a town square. */
+  function walkable(z, I) {
+    const seen = new Set(),
+      t0 = (I.spots.town.y >> 4) * z.w + (I.spots.town.x >> 4),
+      far = (I.r >> 4) + 8,
+      cx = I.cx >> 4,
+      cy = I.cy >> 4;
+    // the square itself has a fountain on it: start from the ground round it
+    const todo = [];
+    for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) todo.push(t0 + j * z.w + i);
+    while (todo.length) {
+      const k = todo.pop();
+      if (seen.has(k) || BLOCK[z.t[k]] || z.t[k] === T.DEEP) continue;
+      const x = k % z.w,
+        y = (k / z.w) | 0;
+      if (Math.abs(x - cx) > far || Math.abs(y - cy) > far) continue;
+      seen.add(k);
+      todo.push(k + 1, k - 1, k + z.w, k - z.w);
+    }
+    return seen;
+  }
+  const TOWN = new Set([T.PATH, T.DOCK, T.FLOOR, T.PLAZA, T.BLD, T.FIELD, T.TILE, T.STEP]);
+  /**
+   * An open round of ground, rx by ry tiles, near a town but not in it, that can be walked to and has nothing on it that matters.
+   * Worked out from the finished map, so it is the same place every time a voyage is loaded. Returns the tile in its middle.
+   */
+  function clearing(z, id, rx, ry, south) {
+    const I = z.info[id],
+      S = I.spots,
+      num = ISL.indexOf(id) + 1,
+      tx = S.town.x >> 4,
+      ty = S.town.y >> 4,
+      on = walkable(z, I),
+      keep = z.props.filter(p => p.isl === id && (p.act || !LOOSE[p.k])).map(p => [p.x / 16, p.y / 16, p.k === 'bld' ? p.w / 2 + 1 : 0.6, p.k === 'bld' ? 3 : 0.6]);
+    for (const [q, r] of [[S.arena, 9], [S.cave, 6], [S.hide, 7], [S.look, 8], [S.verse, 2], ...I.camps.map(c => [c, 10]), ...I.digs.map(c => [c, 1])]) if (q) keep.push([q.x / 16, q.y / 16, r, r]);
+    let best = null,
+      bd = 1e9;
+    for (let d = 14; d <= 34; d += 1.5)
+      for (let a = 0; a < 48; a++) {
+        const x = Math.round(tx + Math.cos((a / 48) * TAU) * d),
+          y = Math.round(ty + Math.sin((a / 48) * TAU) * d * 0.95);
+        // the cheap questions first
+        if (keep.some(q => ((q[0] - x) / (rx + 1 + q[2])) ** 2 + ((q[1] - y) / (ry + 1 + q[3])) ** 2 < 1)) continue;
+        // nothing tall in front, or it could not be seen
+        if (south && keep.some(q => q[1] > y && q[1] < y + ry + south && Math.abs(q[0] - x) < rx + q[2])) continue;
+        let c = (d - 14) * 1.6,
+          touch = 0;
+        for (let j = -ry - 1; j <= ry + 1 && c < bd; j++)
+          for (let i = -rx - 1; i <= rx + 1; i++) {
+            if ((i / (rx + 1)) ** 2 + (j / (ry + 1)) ** 2 > 1.08) continue;
+            const k = (y + j) * z.w + x + i,
+              t = z.t[k];
+            if (TOWN.has(t) || (z.is[k] && z.is[k] !== num)) c = 1e9;
+            else c += t === T.DEEP ? 5 : t === T.SHAL ? 1.2 : BLOCK[t] ? 0.7 : 0;
+            if (on.has(k)) touch++;
+          }
+        if (touch < rx * ry || c >= bd) continue;
+        bd = c;
+        best = { x, y };
+      }
+    return best;
+  }
+  /** Lay it open: sand or whatever is asked for, with an uneven edge, and nothing growing on it or in front of it. */
+  function lay(z, id, q, rx, ry, tile, south = 0) {
+    const num = ISL.indexOf(id) + 1;
+    for (let j = -ry - 2; j <= ry + 2; j++)
+      for (let i = -rx - 2; i <= rx + 2; i++) {
+        const k = (q.y + j) * z.w + q.x + i,
+          d = Math.sqrt((i / rx) ** 2 + (j / ry) ** 2) + (hash2(q.x + i, q.y + j) - 0.5) * 0.16;
+        if (d < 1) {
+          if (!TOWN.has(z.t[k])) z.t[k] = tile;
+          z.is[k] = num;
+        } else if (d < 1.3 && z.t[k] === T.DEEP) {
+          z.t[k] = T.SHAL;
+          z.is[k] = z.is[k] || num;
+        }
+      }
+    const X = q.x * 16 + 8,
+      Y = q.y * 16 + 8;
+    propsIn(z, X - rx * 16 - 16, Y - ry * 16 - 16, X + rx * 16 + 16, Y + (ry + south) * 16 + 16, p => {
+      if (!LOOSE[p.k] || p.act) return;
+      const a = (p.x - X) / (rx * 16),
+        b = (p.y - Y) / (ry * 16);
+      if (a * a + b * b < 1.04 || (p.y > Y && p.k === 'tree' && Math.abs(p.x - X) < rx * 14)) p.gone = true;
+    });
+    z.sol.clear();
+    z.nav = null;
+    return { x: X, y: Y };
+  }
+  const SOW = {
+    twin(z, id) {
+      const q = clearing(z, id, 8, 6, 4);
+      if (!q) return;
+      const c = lay(z, id, q, 8, 6, T.SAND, 4),
+        by = c.y - 40;
+      put(z, id, 'knifeboard', c.x, by, { act: 'school' });
+      z.info[id].spots.school = { x: c.x, y: by + 34, bx: c.x, by };
+    },
+  };
+  /** Called once, when all the islands are up. Uses no luck that they use, so nothing else on any map has moved. */
+  function sow(z) {
+    for (const k in HOME) SOW[k](z, HOME[k]);
+  }
+
+  /* ==================================================== the Near Misses ==================================================== */
+  const KNIFE = { k: 'blade', c: '#e3eaf3', l: 10.5, cv: 0.2, h: '#8a3b4a', g: '#e9b44a' };
+  const GILL = { id: 'gill', n: 'Gill Gannet', t2: 'She throws from the left', look: OF({ skin: '#e0b088', hair: 'bun', hairC: '#a8583a', outfit: 'vest', topC: '#c0304a', top2: '#f3ead6', pants: '#2b2740', boots: '#3a2a22', face: 'fierce', acc: 'earring', build: 0.95, sash: '#e9b44a', wpn: KNIFE }) },
+    FINN = { id: 'finn', n: 'Finn Gannet', t2: 'He throws from the right', look: OF({ skin: '#e0b088', hair: 'swept', hairC: '#a8583a', beard: 'moustache', outfit: 'vest', topC: '#2f8f9a', top2: '#f3ead6', pants: '#2b2740', boots: '#3a2a22', face: 'calm', scale: 1.04, sash: '#e9b44a', wpn: KNIFE }) };
+  const CAST = {
+    twin(s) {
+      const done = stage('twin') === 'done',
+        gone = done || stage('twin') === 'spar',
+        a = person('twin', GILL, s.bx - (gone ? 24 : 46), s.by + (gone ? 66 : 60), { f: gone ? 1 : -1, act: 'knToss' }),
+        b = person('twin', FINN, s.bx + (gone ? 20 : 46), s.by + (gone ? 68 : 60), { f: gone ? -1 : 1, act: 'knWhet', holdW: 1 });
+      a.step = tossing(a, a.step);
+    },
+  };
+  /** A knife thrown up and caught, again and again, by somebody thinking about something else. */
+  function tossing(e, step) {
+    const air = mkThing({
+      what: 'toss', x: e.x, y: e.y + 1, rad: 0, ours: false, hp: 1e9, inv: 1e9,
+      draw(g, X, Y, q) {
+        const u = phase();
+        if (e.act !== 'knToss' || u < 0.2 || u > 0.8) return;
+        const H = handAt(e),
+          v = (u - 0.2) / 0.6;
+        FEAT.knife(g, X + (e.x - q.x) + H[0], Y - 1 + (e.y + 1 - q.y) + H[1] - Math.sin(v * Math.PI) * 24, -Math.PI / 2 + v * TAU * 2, 0.75);
+      },
+      step(q) {
+        if (e.gone || !R.ents.includes(e)) return (q.gone = true);
+        q.x = e.x;
+        q.y = e.y + 1;
+      },
+    });
+    const phase = () => (e.an && e.an.t0 ? (((R.t - e.an.t0) / ANIM.knToss.d + e.an.sway) % 1 + 1) % 1 : 0);
+    return (e, dt) => {
+      if (dt > 0 && !R.feat && e.act === 'knToss') {
+        const u = phase();
+        e.holdW = 1;
+        e.bareW = u > 0.2 && u < 0.8 ? 1 : 0;
+      }
+      step(e, dt);
+      return air;
+    };
+  }
+
+  const TALK_ = {
+    twin(e) {
+      const s = stage('twin'),
+        g = GILL,
+        f = FINN,
+        G_ = cast('gill'),
+        F_ = cast('finn'),
+        gill = e === G_,
+        n = count('twin');
+      if (e.go) return;
+      if (s === 'new' || s === 'met') {
+        if (!gill)
+          return chat(
+            [
+              [f, 'Is she looking? Do not look round to see if she is looking.', 'She is looking'],
+              [f, 'Then I am having a wonderful time. We are the Near Misses. WERE. She throws, I throw, and in the middle somebody does not die.', 'And now?'],
+              [f, 'Now you had better ask her. She has had all the words this year.', 'I will ask her'],
+            ],
+            () => {
+              meet('twin');
+              say(G_, 'I can HEAR him, you know.', 3);
+            },
+          );
+        return chat(
+          [
+            [g, 'Do not stand there. That is where people stand.', 'What is this place?'],
+            [g, 'It is half an act. The Near Misses. Somebody stands at the board, and we miss them. Near.', 'Half an act?'],
+            [g, 'The other half is over there, being wrong. We have not spoken since spring, and since spring we have been getting worse at it.', 'At throwing?'],
+            [g, 'At MISSING. Anybody can hit a person. Go and tell him the second knife was LATE. He will know which second knife.', 'I will tell him', 'He is right there'],
+          ],
+          j => {
+            meet('twin');
+            G.done['s_twin.m'] = 1;
+            say(j ? G_ : F_, j ? 'I can see where he is.' : 'I can HEAR her, you know.', 3);
+          },
+        );
+      }
+      if (s === 'word') {
+        const said = G.done['s_twin.m'];
+        // the words go to him, back to her, and to him again
+        if (gill && !said)
+          return chat([[g, 'He sent you? Then tell him the second knife was LATE. He will know which second knife.', 'I will tell him']], () => {
+            G.done['s_twin.m'] = 1;
+            say(F_, 'I can HEAR her, you know.', 3);
+          });
+        if (gill && n === 1)
+          return chat(
+            [
+              [g, 'Well? What does he say?', 'He was ready in April, with his arm up'],
+              [g, '...He was. I heard him breathe in. He always breathes in. Ask him who was standing at the board, in April.', 'I will ask him'],
+            ],
+            () => {
+              tell('twin', 'word');
+              say(F_, '...', 2);
+            },
+          );
+        if (!gill && said && n === 0)
+          return chat(
+            [
+              [f, 'Did SHE send you?', 'She says the second knife was late'],
+              [f, 'LATE! I was ready in APRIL. I was standing here in April with my arm up, and it was her that never threw. Tell her that.', 'I will tell her'],
+            ],
+            () => {
+              tell('twin', 'word');
+              say(G_, 'I heard that.', 2.4);
+            },
+          );
+        if (!gill && n === 2)
+          return chat(
+            [
+              [f, 'What does she want now?', 'She asks who was at the board in April'],
+              [f, 'Nobody. That was the first night there was nobody. The drum was going, and there was only the paint.', 'Whose outline is it?'],
+              [f, 'Our mother’s. Thirty years she stood there with her hands on her hips. Twice a night, three times on feast days. She never so much as blinked at us.', 'What happened to her?'],
+              [f, 'She died in her bed, at eighty-one. Which is still the best notice this act ever had.'],
+            ],
+            () => {
+              // and here somebody walks over who has not walked over since April
+              G_.go = {
+                x: F_.x - 26,
+                y: F_.y + 2,
+                f: () =>
+                  chat(
+                    [
+                      [g, 'I could not bear it that the drum kept going.', 'Somebody could stand there again'],
+                      [f, 'Nobody will. There is a perfectly good outline and nobody will get into it.', 'I will'],
+                      [g, 'You do not know what you are offering. What can you do?', 'I can stand still', 'I can hit what you throw'],
+                      [f, 'BOTH. That is a new act. Here, take mine. I would sooner you had it than give it to HER.', 'Take his knife'],
+                      [g, 'And mine. I am not having his up there by itself.', 'Take hers'],
+                    ],
+                    () =>
+                      hand('twin', () => {
+                        tell('twin', 'word');
+                        say(G_, 'When you are ready, put your back to the board.', 4);
+                        G_.f = 1;
+                      }),
+                  ),
+              };
+            },
+          );
+        return void say(e, gill ? 'He is over there. You cannot miss him. I can.' : 'She is over THERE. Being right, I expect.', 2.8);
+      }
+      if (s === 'feat')
+        return UI.talk({
+          n: e.n, t: e.t2, look: e.look,
+          s: gill ? 'Back to the board, hands loose. Some of them are going to miss you. Do not help.' : 'And some of them are not. Those you hit.',
+          o: [{ ic: 'twin', t: 'Stand at the board', f: () => stand() }, { t: 'Not yet' }],
+        });
+      if (s === 'spar')
+        return chat([[gill ? g : f, gill ? 'We only ever had one each. You have two hands. We should like to see that from the front.' : 'Both of us, at once. It is the only way we do anything.', 'Both at once, then', 'Let me catch my breath']], j => !j && both());
+      // afterwards: the act is open again, and so are they
+      const best = G.flags.knives | 0;
+      UI.talk({
+        n: e.n, t: e.t2, look: e.look,
+        s: rnd.pick(
+          gill
+            ? ['Eight o’clock, every night. The harbour master stands for us now. He thinks it is a portrait.', 'He still drags. I have stopped minding what he drags.', 'We painted her outline again last week. Both of us. It has four arms now.']
+            : ['She counts out loud, you know. She does not know she does.', 'Mother would have liked you. She liked anybody who held still.', 'We argue in the evenings now, instead of all day. It leaves the afternoons free.'],
+        ),
+        o: [
+          { ic: 'twin', t: best ? `Stand at the board (best: ${best})` : 'Stand at the board', f: () => stand(1) },
+          { ic: 'fists', t: 'Spar with both of you', f: () => both(1) },
+          { ic: 'eye', t: 'Any advice?', f: () => advice(e, 'twin') },
+          { t: 'Goodbye' },
+        ],
+      });
+    },
+  };
+  /** What a teacher has to say about it, once you have been through it. */
+  const TIPS = {
+    twin: [
+      ['Keep your hands going. A pair gets quicker for as long as nobody stops you, and slow again the moment they do.', 'Two knives, one breath. We never managed it either.'],
+      ['You cannot hold a door with knives. Do not try to block it. Step past it and be behind it.', 'She means dodge. She has always had trouble with short words.'],
+      ['Light, light, then heavy, and you go in like a bird after a fish. One more light first, and both of them go out and come back.', 'They always come back. We have checked.'],
+    ],
+  };
+  let tipN = 0;
+  function advice(e, k) {
+    const L = TIPS[k][tipN++ % TIPS[k].length],
+      o = R.ents.find(q => q.school === k && q !== e && !q.gone);
+    chat(o ? [[e, L[0]], [o, L[1], 'I will remember that']] : [[e, L[0] + ' ' + L[1], 'I will remember that']]);
+  }
+  /** Take your place at the board: the first time for the story, and after that for as long as the buttons last. */
+  function stand(again) {
+    const a = cast('gill'),
+      b = cast('finn'),
+      s = spot('twin'),
+      p = R.p;
+    if (!a || !b || busy(a) || !arm('twin')) return;
+    [a, b].forEach((e, i) => {
+      e.mk = { x: s.bx + (i ? 40 : -40), y: s.by + 80 };
+      e.go = Object.assign({}, e.mk);
+      e.goT = 0;
+      e.bareW = 0;
+      e.holdW = 0;
+    });
+    runCine(
+      function* () {
+        UI.bars(true);
+        R.ents = R.ents.filter(c => c.kind !== 'crew');
+        R.focus = { x: s.bx, y: s.by + 29, art: 1 };
+        // round the board, not through it
+        if (p.y < s.by + 8 && Math.abs(p.x - s.bx) < 34) yield* walkIn(p, s.bx + (p.x < s.bx ? -36 : 36), s.by + 10, 110);
+        yield* walkIn(p, s.bx, s.by + 6, 96);
+        p.th = Math.PI / 2;
+        for (let i = 0; i < 16; i++) later(i * 0.055, () => Snd.noise(0.05, 700 + i * 30, 0.1 + i * 0.012, 0.9, 'bandpass', 300));
+        yield 1;
+        FEAT.begin('knives', {
+          x: s.bx, by: s.by, who: [a, b], again,
+          win(S) {
+            again ? encore(S) : counted(S);
+          },
+          lose() {
+            restage('twin');
+            say(cast('gill'), again ? 'Mind the step.' : 'It will still be here. So shall we.', 3);
+          },
+        });
+      },
+      { can: 1 },
+    );
+  }
+  /** The first time it has worked since April. */
+  function counted(S) {
+    const a = cast('gill'),
+      b = cast('finn'),
+      s = spot('twin');
+    a.go = { x: s.bx - 24, y: s.by + 62 };
+    b.go = {
+      x: s.bx + 22, y: s.by + 64,
+      f: () =>
+        chat(
+          [
+            [FINN, 'You counted us in.'],
+            [GILL, 'YOU counted. I heard you.'],
+            [FINN, 'I never. I was listening to them breathe.'],
+            [GILL, '...So was I.'],
+            [FINN, 'Nobody has breathed at that board since April.', 'What happens now?'],
+            [GILL, 'Now you know what it is like from the front. We only ever had one each, and you have two hands. We should like to see that.', 'Both of you at once?', 'Let me catch my breath'],
+          ],
+          j => {
+            tell('twin', 'feat');
+            restage('twin');
+            if (!j) both();
+          },
+        ),
+    };
+    a.f = 1;
+    b.f = -1;
+    if (S.clean) G.flags.knives = Math.max(G.flags.knives | 0, S.got);
+  }
+  function encore(S) {
+    const best = G.flags.knives | 0,
+      day = 's_twin@' + dayOf();
+    restage('twin');
+    if (S.got > best) {
+      G.flags.knives = S.got;
+      toast(`${S.got} knives met, and that is a new best`, 'big');
+      Snd.play('level');
+    } else toast(`${S.got} knives met. The best is ${best}`);
+    useXp('twin', Math.min(30, S.got));
+    if (!G.done[day]) {
+      G.done[day] = 1;
+      giveCoin(S.got * (6 + G.lvl));
+      say(cast('finn'), 'Your share of the hat.', 3);
+    } else say(cast('gill'), rnd.pick(['Not a mark on you. Shame about the coat.', 'We nearly missed.']), 3);
+  }
+  function both(again) {
+    const a = cast('gill'),
+      b = cast('finn');
+    if (!a || !b || busy(a)) return;
+    const L = [
+      { e: a, n: GILL.n, look: GILL.look, type: 'gannet', k: 2.5, say: 'On three.', sit: 'That was MY side he came in on.' },
+      { e: b, n: FINN.n, look: FINN.look, type: 'gannet', k: 2.5, say: 'Whose three?', sit: 'I breathed in. I always breathe in.' },
+    ];
+    spar(
+      'twin',
+      'Gill and Finn Gannet',
+      L,
+      {
+        wake: 'You come round with your collar pinned to the board, very neatly, on both sides.',
+        lose: () => say(cast('gill'), 'You were doing well up to the end of it.', 3.2),
+        win() {
+          if (again) {
+            say(cast('finn'), rnd.pick(['I had you! For a moment I had you.', 'That was my GOOD waistcoat.']), 3);
+            return;
+          }
+          chat(
+            [
+              [FINN, 'Did you see her come in on my count?'],
+              [GILL, 'It was MY count.'],
+              [GILL, 'Keep them, the pair. If they came back to us we should only have to decide who gets which.', 'And the act?'],
+              [FINN, 'Eight o’clock, every night. We have asked the harbour master to stand for us. He thinks it is a portrait.', 'I would pay to see that'],
+            ],
+            () => {
+              raise('twin', 2);
+              tell('twin', 'spar');
+              restage('twin');
+            },
+          );
+        },
+      },
+    );
+    if (L[0].foe && L[1].foe) duet(L[0].foe, L[1].foe);
+  }
+  /** Every so often they step out to either side of the captain and throw together, on a count. */
+  function duet(a, b) {
+    const up = e => !e.dead && !e.gone && e.kind === 'foe' && !e.peace,
+      free = e => e.st === 'idle' && e.z <= 0;
+    let t = 4.2,
+      part_ = 0,
+      side = 1,
+      n = 0;
+    a.step = (e, dt) => {
+      const p = R.p;
+      if (dt <= 0 || R.cine || !R.brawl) return;
+      if (!up(a) || !up(b)) {
+        if (part_) a.teach = b.teach = part_ = 0;
+        return;
+      }
+      t -= dt;
+      if (part_ === 0) {
+        if (t > 0 || !free(a) || !free(b)) return;
+        part_ = 1;
+        t = 2.4;
+        a.teach = b.teach = 1;
+        side = a.x < b.x ? -1 : 1;
+        say(a, ['On three.', 'And one.', 'Mother’s three.'][n % 3], 1.8);
+      } else if (part_ === 1) {
+        let off = 0;
+        for (const [e, s] of [[a, side], [b, -side]]) {
+          const x = p.x + s * 88;
+          e.f = p.x > e.x ? 1 : -1;
+          if (hypot(x - e.x, p.y - e.y) > 9 && free(e)) {
+            off++;
+            e.lockF = 1;
+            walkTo(e, x, p.y, 118, dt);
+            e.lockF = 0;
+          }
+        }
+        if (!off || t <= 0) {
+          part_ = 2;
+          t = 0.42;
+          say(b, ['YOUR three or mine?', 'Two...', 'Hers. Fine.'][n++ % 3], 1.6);
+        }
+      } else if (part_ === 2 && t <= 0) {
+        const K = foeMv(a, 'knife');
+        if (free(a)) startMove(a, K, p);
+        later(0.22, () => up(b) && free(b) && R.brawl && startMove(b, K, p));
+        part_ = 3;
+        t = 1.25;
+      } else if (part_ === 3 && t <= 0) {
+        a.teach = b.teach = part_ = 0;
+        t = rnd.r(5, 7.5);
+      }
+    };
+  }
+
+  /** In a fight they do what they do for a living. */
+  FOES.gannet = Object.assign({}, FOES.cutpurse, { n: 'Knife thrower', hp: 1, look: GILL.look });
+
+  /* ---------- things of theirs that can be looked at ---------- */
+  const label = q => (q.k === 'knifeboard' ? (stage('twin') === 'feat' ? 'Stand at the board' : 'Look at the board') : 'Look');
+  function use(q) {
+    if (q.k === 'knifeboard') {
+      if (stage('twin') === 'feat') return stand();
+      const done = stage('twin') === 'done';
+      return UI.talk({
+        n: 'The knife board',
+        s: done
+          ? 'The outline is fresh again, and there is a second one started inside it, about your size. There is not a mark in either.'
+          : 'Somebody has painted a white outline on it, hands on hips. It has been painted over again, and again over that, until the line stands out as thick as a thumb. All round it the wood is cut to splinters. There is not one mark inside.',
+        o: [done && { ic: 'twin', t: 'Stand at the board', f: () => stand(1) }, { t: 'Step back' }].filter(Boolean),
+      });
+    }
+  }
+  /** Is this the one to talk to next? */
+  function wants(k, e) {
+    if (e.school !== k) return false;
+    if (k === 'twin') {
+      const s = stage('twin');
+      if (s === 'word') return e.who === (!G.done['s_twin.m'] ? 'gill' : count('twin') === 1 ? 'gill' : 'finn');
+      return s === 'spar' || s === 'feat' || e.who === 'gill';
+    }
+    return true;
+  }
+  /** Somebody with something on their mind whom you have never spoken to. */
+  const fresh = e => e.school && stage(e.school) === 'new' && wants(e.school, e);
+
+  Object.assign(ANIM, {
+    /* a knife up, over, and into the hand again, without looking */
+    knToss: { d: 1.24, loop: 1, k: [
+      [0, { r: [0, 0, 0.3], t: [2, 0, -4], h: [-14, 4], R: [26, -30, 0.62], L: [-70, -62, 0.7], W: [10, 60], a: [-0.6, 2.6, 0, 0], b: [0.6, -2.4, 0, 0] }],
+      [0.12, { r: [0, 0, -0.3], t: [4, 0, -6], h: [-14, 6], R: [24, -46, 0.66], L: [-70, -62, 0.7], W: [10, 40], a: [-0.6, 2.6, 0, 0], b: [0.6, -2.4, 0, 0] }],
+      [0.2, { r: [0, 0, 0.6], t: [-1, 0, -2], h: [-12, -8], R: [26, -6, 0.68], L: [-70, -60, 0.7], W: [10, 86], a: [-0.6, 2.6, 0, 0], b: [0.6, -2.4, 0, 0] }],
+      [0.5, { r: [0, 0, 0.5], t: [-2, 0, -2], h: [-8, -22], R: [26, -14, 0.64], L: [-70, -61, 0.7], W: [10, 80], a: [-0.6, 2.6, 0, 0], b: [0.6, -2.4, 0, 0] }],
+      [0.8, { r: [0, 0, 0.4], t: [0, 0, -4], h: [-12, -4], R: [26, -16, 0.66], L: [-70, -62, 0.7], W: [10, 70], a: [-0.6, 2.6, 0, 0], b: [0.6, -2.4, 0, 0] }],
+      [0.88, { r: [0, 0, -0.1], t: [3, 0, -5], h: [-14, 4], R: [25, -40, 0.64], L: [-70, -62, 0.7], W: [10, 46], a: [-0.6, 2.6, 0, 0], b: [0.6, -2.4, 0, 0] }],
+      [1, { r: [0, 0, 0.3], t: [2, 0, -4], h: [-14, 4], R: [26, -30, 0.62], L: [-70, -62, 0.7], W: [10, 60], a: [-0.6, 2.6, 0, 0], b: [0.6, -2.4, 0, 0] }],
+    ] },
+    /* stone along steel, three strokes, and a look at the edge */
+    knWhet: { d: 3.2, loop: 1, k: [
+      [0, { r: [0, 0, 0.1], t: [12, 0, 4], h: [0, 16], R: [18, -34, 0.6], L: [-30, -30, 0.5], W: [-60, 24], a: [-0.4, 2.4, 0, 0], b: [0.8, -2.2, 0, 0] }],
+      [0.09, { r: [0, 0, 0], t: [13, 0, -6], h: [0, 16], R: [18, -34, 0.6], L: [-6, -26, 0.72], W: [-60, 24], a: [-0.4, 2.4, 0, 0], b: [0.8, -2.2, 0, 0] }],
+      [0.18, { r: [0, 0, 0.1], t: [12, 0, 4], h: [0, 16], R: [18, -34, 0.6], L: [-30, -30, 0.5], W: [-60, 24], a: [-0.4, 2.4, 0, 0], b: [0.8, -2.2, 0, 0] }],
+      [0.27, { r: [0, 0, 0], t: [13, 0, -6], h: [0, 16], R: [18, -34, 0.6], L: [-6, -26, 0.72], W: [-60, 24], a: [-0.4, 2.4, 0, 0], b: [0.8, -2.2, 0, 0] }],
+      [0.36, { r: [0, 0, 0.1], t: [12, 0, 4], h: [0, 16], R: [18, -34, 0.6], L: [-30, -30, 0.5], W: [-60, 24], a: [-0.4, 2.4, 0, 0], b: [0.8, -2.2, 0, 0] }],
+      [0.45, { r: [0, 0, 0], t: [13, 0, -6], h: [0, 16], R: [18, -34, 0.6], L: [-6, -26, 0.72], W: [-60, 24], a: [-0.4, 2.4, 0, 0], b: [0.8, -2.2, 0, 0] }],
+      [0.6, { r: [0, 0, 0.5], t: [-2, 0, 10], h: [10, -8], R: [14, 12, 0.66], L: [-56, -56, 0.6], W: [-20, 70], a: [-0.4, 2.4, 0, 0], b: [0.8, -2.2, 0, 0] }],
+      [0.84, { r: [0, 0, 0.5], t: [-3, 4, 12], h: [14, -10], R: [12, 14, 0.66], L: [-56, -56, 0.6], W: [-10, 74], a: [-0.4, 2.4, 0, 0], b: [0.8, -2.2, 0, 0] }],
+      [1, { r: [0, 0, 0.1], t: [12, 0, 4], h: [0, 16], R: [18, -34, 0.6], L: [-30, -30, 0.5], W: [-60, 24], a: [-0.4, 2.4, 0, 0], b: [0.8, -2.2, 0, 0] }],
+    ] },
+  });
+
+  return { HOME, here, shun, stage, count, follow, meet, spot, sow, populate, restage, cast, wants, fresh, label, use, others, rumours, chat, arm, raise, clearing, TALK_ };
 })();
 </script>
     <script>/* PROTOTYPE - NOT FOR PRODUCTION
@@ -56700,8 +58243,10 @@ const PAD = {
     if (T_.hidden) return;
     const sail = R.sail && !ed,
       W = powers(),
+      only = !ed && R.feat && R.feat.K.only, // some things are done with one button, and then there is only one
       set = (b, on, ic, c, nm) => {
         const q = this.el[b];
+        if (only && !only.includes(b)) on = 0;
         if (q.e.hidden === !!on) q.e.hidden = !on;
         if (!on) {
           // a button that goes away lets go of whatever it was holding
@@ -56713,6 +58258,7 @@ const PAD = {
         const n = nm || this.NAMES[b];
         if (q.nm !== n) q.e.setAttribute('aria-label', (q.nm = n));
       };
+    this.s.style.visibility = only ? 'hidden' : '';
     const broke = R.boss && R.boss.st === 'broken';
     set('light', 1, sail ? 'cannon' : broke ? 'finish' : G.wk(), '', sail ? 'Fire' : broke ? 'Finish it' : 'Attack. Hold for a heavy attack');
     this.el.light.e.classList.toggle('fin', !!broke);
@@ -56742,7 +58288,7 @@ const PAD = {
   /** Everything the pictures on the buttons depend on. When it changes, wherever that happened, they are drawn again. */
   sig() {
     const w = i => (G.weps[G.eq[i]] || 0).id;
-    return `${R.sail}|${G.ship.ammo}|${G.cur}|${w(0)}|${w(1)}|${G.shard}|${G.shard && G.shards[G.shard] ? G.shards[G.shard].lv : 0}|${G.breath}|${G.set}|${G.mast[artKey(R.p)]}|${R.p.form}|${!!(R.boss && R.boss.st === 'broken')}|${this.fin}|${this.wet}|${this.sl}`;
+    return `${R.sail}|${G.ship.ammo}|${G.cur}|${w(0)}|${w(1)}|${G.shard}|${G.shard && G.shards[G.shard] ? G.shards[G.shard].lv : 0}|${G.breath}|${G.set}|${G.mast[artKey(R.p)]}|${R.p.form}|${!!(R.boss && R.boss.st === 'broken')}|${this.fin}|${this.wet}|${this.sl}|${!!(R.feat && R.feat.K.only)}`;
   },
   /** Cooldowns and readiness, called with the HUD. */
   tick() {
@@ -56764,7 +58310,7 @@ const PAD = {
     // deep water turns dodge into a dive, and a sprint turns block into a slide
     this.wet = !R.sail && R.z === WORLD && p.z <= 0 && typeAt(R.z, p.x, p.y) === T.DEEP ? (p.under ? 2 : 1) : 0;
     this.sl = !R.sail && !this.wet && R.z.kind !== 'reef' && p.run > 0.5;
-    const cue = LESSON.cue();
+    const cue = LESSON.cue() || FEAT.cue();
     if (this.cq !== cue) {
       this.cq = cue;
       for (const b in this.el) this.el[b].e.classList.toggle('cue', b === cue);
@@ -58566,7 +60112,7 @@ const VIEW = (() => {
         const D = dist(e, R.p);
         e.lab = D;
         if ((e.kind === 'npc' && D < 62 && !e.pet) || (e.elite && e.kind === 'foe' && D < 190)) near.push(e);
-        if (e.kind === 'npc' && D < 260 && (e === W || e.rid || (e.d && e.d.job === 'elder' && QUESTS['i_' + e.isl] && !G.quests['i_' + e.isl])))
+        if (e.kind === 'npc' && D < 260 && !R.feat && !R.brawl && (e === W || e.rid || (e.school && SCHOOL.fresh(e)) || (e.d && e.d.job === 'elder' && QUESTS['i_' + e.isl] && !G.quests['i_' + e.isl])))
           show(txt('!', 24, '#ffe08a'), sx(e.x), sy(e.y - (D < 62 ? 52 : 42) * ((e.look && e.look.scale) || 1) + Math.sin(R.t * 4) * 2));
       }
       near.sort((a, b) => a.lab - b.lab);
@@ -58602,6 +60148,7 @@ const VIEW = (() => {
     }
     g.imageSmoothingEnabled = true;
     if (R.trial && talk) LESSON.draw(show, sx, sy, txt, d);
+    if (R.feat && talk) FEAT.draw(show, sx, sy, txt, d);
     if (R.moveNote && R.moveNote.t > 0 && !R.cine) show(txt(R.moveNote.s, 18, R.moveNote.c), sx(R.p.x), sy(R.p.y - R.p.z - 47), 1, clamp(R.moveNote.t * 4, 0, 1));
     // who is about to strike from outside the picture
     if (talk) {
@@ -58738,6 +60285,7 @@ function nearList() {
     return L.slice(0, 2);
   }
   if (p.cl) return p.st === 'perch' ? [{ down: 1, label: 'Climb down' }] : [];
+  if (R.feat) return FEAT.near();
   // the nearest person and the nearest thing are both offered, closest first
   const W = questWho();
   let who = null,
@@ -58786,6 +60334,8 @@ const reachTo = (q, p) =>
 const nearLabel = q =>
   q.act === 'land'
     ? WILD.LAND[q.isl].go
+    : q.act === 'school'
+    ? SCHOOL.label(q)
     : q.act === 'door' || q.act === 'yard'
     ? ROOMS.doorLabel(q)
     : {
@@ -58809,7 +60359,7 @@ const nearJob = j => R.ents.find(e => e.kind === 'npc' && e.job === j && !e.hidd
 function interact(i = 0) {
   if (R.boss && R.boss.st === 'broken') return finishBoss(R.boss);
   const n = (R.nears && R.nears[i]) || R.near;
-  if (R.sail) return n && n.f && n.f();
+  if (R.sail || (n && n.f)) return n && n.f && n.f();
   if (!n || (R.boss && !R.boss.peace)) return;
   if (n.e) return talkTo(n.e);
   if (n.ship) return boardShip();
@@ -59144,7 +60694,7 @@ function masterTalk(e) {
     o = [];
   if (need) o.push({ t: `Learn ${BREATH[need[0]].n}: ${BREATH[need[0]].d}`, no: G.lvl < need[1], f: () => startTrial(need[0], e) });
   if (need && G.lvl < need[1]) o[0].t += ` (level ${need[1]})`;
-  o.push({ t: 'Spar with me: win to raise mastery', f: () => startTrial('spar', e) }, { t: 'Another day' });
+  o.push({ t: 'Spar with me: win to raise mastery', f: () => startTrial('spar', e) }, { t: 'Who teaches what you do not?', f: () => SCHOOL.others(e) }, { t: 'Another day' });
   UI.talk({
     n: e.n,
     t: 'Master-at-arms',
@@ -59283,7 +60833,7 @@ function recruitTalk(e) {
 
 /* ---------- loop ---------- */
 function moodNow() {
-  if (R.cine) return;
+  if (R.cine || (R.feat && R.feat.K.quiet)) return;
   if (R.boss && !R.boss.peace && R.boss.st !== 'broken') return Snd.music(bossMood(R.boss), clamp(0.55 + R.boss.ph * 0.2, 0, 1));
   if (R.eel) return;
   const fight = R.sail
@@ -59491,7 +61041,8 @@ function trouble(e) {
   R.timers = [];
   R.ents = R.ents.filter(q => q === R.p || q.kind === 'crew' || q.kind === 'npc');
   if (R.boss) R.boss = null;
-  R.raid = R.trial = R.duel = null;
+  R.raid = R.trial = R.duel = R.feat = null;
+  if (R.brawl) PLAY.settleQuiet();
   R.p.st = 'idle';
   R.p.pose = null;
   UI.bars(false);

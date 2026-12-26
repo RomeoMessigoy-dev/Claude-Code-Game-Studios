@@ -28,7 +28,9 @@ const STREAKS = [
 ];
 /** What the prompt for something nearby looks like. */
 const nearIcon = n =>
-  n.q && PLAY.ICON[n.q.act]
+  n.ic
+    ? n.ic
+    : n.q && PLAY.ICON[n.q.act]
     ? PLAY.ICON[n.q.act]
     : n.e
     ? n.e.hurtE
@@ -188,6 +190,8 @@ Object.assign(UI, {
     if (R.brawl) {
       a = R.brawl.n;
       b = R.brawl.rounds.length > 1 ? `Round ${Math.max(1, R.brawl.i + 1)} of ${R.brawl.rounds.length}` : `${R.brawl.left} still standing`;
+    } else if (R.feat) {
+      [a, b, why] = FEAT.track();
     } else if (T_) {
       a = T_.L.t;
       b = T_.t < 1e6 ? `${T_.got} of ${T_.L.n}, ${Math.ceil(T_.t)}s left` : `${T_.got} of ${T_.L.n}`;
@@ -217,8 +221,8 @@ Object.assign(UI, {
     }
     // folded while there is something else to read on an upright phone
     const busy = innerHeight > innerWidth && !!$('toasts').firstChild;
-    setC(e, 'open', !busy && (this.tHold || (this.tOpen > R.t && !(this.hot > 0))));
-    setC(e, 'must', !!(T_ || R.raid || R.brawl));
+    setC(e, 'open', !busy && (this.tHold || !!R.feat || (this.tOpen > R.t && !(this.hot > 0))));
+    setC(e, 'must', !!(T_ || R.feat || R.raid || R.brawl));
     setH(e, `<b>${icon('quest')}<span>${esc(a)}</span></b><p>${esc(b)}</p>${why ? `<p class="why">${esc(why)}</p>` : ''}${far ? `<small>${far}</small>` : ''}`);
   },
   bossBar() {
@@ -295,7 +299,9 @@ Object.assign(UI, {
             ['L', 'Hard over', 'wheel', (R.gustCd || 0) / 5],
             ['I', 'Brace', 'guard', 0],
           ]
-        : powers()
+        : R.feat && R.feat.K.only
+          ? []
+          : powers()
             .map(q => q.open && ['UOPY'[q.i], q.nm, q.ic, q.left / q.full, q.c])
             .concat([
               G.shard && (artsOn() ? ['T', SHARDS[G.shard].n, 'shard', 0, EL[SHARDS[G.shard].el].c] : ['T', 'Techniques', G.wk(), 0, '#e9b44a']),

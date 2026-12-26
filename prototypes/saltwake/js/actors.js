@@ -440,6 +440,7 @@ function updPlayer(p, dt) {
     deep = !water && tile === T.DEEP && p.z <= 0;
   p.mode = 'swim';
   if (p.st === 'exec') return;
+  if (R.feat && FEAT.hold(p, dt, mvv)) return;
   if (p.formT > 0 && (p.formT -= dt) <= 0) {
     p.form = null;
     p.look = G.look;
@@ -1060,6 +1061,7 @@ function populate(id) {
       mkEnt({ kind: 'npc', team: 'neutral', rival: 1, n: G.rival.n, isl: id, x: s.x, y: s.y, hx: s.x, hy: s.y, look: G.rival.look, spd: 50 }),
     );
   }
+  SCHOOL.populate(id);
   if (st.raid) startRaid(id);
   if (first) discover(id);
   questSpawn(id);
@@ -1080,6 +1082,7 @@ function depopulate() {
 /** Move the player to another place (cave, reef, deck, or back) and fill it with whoever lives there. */
 function enterZone(z, x, y) {
   R.out = null;
+  if (R.feat) FEAT.end(false);
   if (R.brawl) PLAY.settleQuiet();
   depopulate();
   goZone(z, x, y);
