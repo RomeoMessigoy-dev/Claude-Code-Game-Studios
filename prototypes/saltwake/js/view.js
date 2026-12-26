@@ -915,7 +915,10 @@ const VIEW = (() => {
       x = Math.round((q.x - X + (q.jolt > R.t ? Math.sin((q.jolt - R.t) * 74) * (q.jolt - R.t) * 9 : 0)) * 2) / 2,
       y = Math.round((q.y - Y) * 2) / 2 + bob,
       tall = q.k === 'bld' || q.k === 'tree' || (s.h > 52 && !H_.noShade && q.k !== 'flagpole' && q.k !== 'lamp2'),
-      hide = tall && !R.sail && p.y < q.y && (covers(s, p.x - q.x, p.y - q.y - 10) || covers(s, p.x - q.x, p.y - q.y - 24));
+      // (a scarecrow is no house, but it can still stand between you and the captain: that takes both head and chest)
+      low = !tall && s.h > 40 && !H_.noShade && !q.flat,
+      over = z => covers(s, p.x - q.x, p.y - p.z - q.y - z),
+      hide = (tall || low) && !R.sail && p.y < q.y && (low ? over(10) && over(24) : over(10) || over(24));
     if (q.k === 'bld') {
       // the sun stands over the left shoulder, so a house shades the ground to its right
       const w = (q.w * 16 - 6) / 2;
@@ -1186,7 +1189,12 @@ const VIEW = (() => {
       if (p.cl) {
         tx += R.look.x;
         ty += R.look.y - p.z;
-      } else if (p.z > 44) ty -= (p.z - 44) * 0.8;
+      } else {
+        let up = p.z > 44 ? (p.z - 44) * 0.8 : 0;
+        // something over your head that has to be seen from the ground
+        if (R.feat && R.feat.tall) up = Math.max(up, R.feat.tall + 8 - VH * (tall && In.touch ? 0.43 : 0.5));
+        ty -= up;
+      }
       // keep the fight in frame
       const b = R.boss && !R.boss.dead && !R.boss.gone && dist(R.boss, p) < 260 ? R.boss : R.foeC && dist(R.foeC, p) < 150 ? R.foeC : null;
       if (b) {

@@ -38,7 +38,8 @@ function nearList() {
   if (p.cl) return p.st === 'perch' ? [{ down: 1, label: 'Climb down' }] : [];
   if (R.feat) return FEAT.near();
   // the nearest person and the nearest thing are both offered, closest first
-  const W = questWho();
+  const W = questWho(),
+    known = [];
   let who = null,
     wd = 34,
     q0 = null,
@@ -47,6 +48,7 @@ function nearList() {
     if (e.kind === 'npc' && !e.hidden && !e.dead && !e.gone && !e.leaving && !(e.scare > 0) && !(e.petT > R.t)) {
       // in a crowd, whoever your business is with
       const d = dist(e, p) - (e === W ? 14 : e.school && !e.on ? 9 : 0);
+      if (e.school && !e.on && d < 25) known.push({ e, d });
       if (d < wd) {
         wd = d;
         who = e;
@@ -60,12 +62,14 @@ function nearList() {
       q0 = q;
     }
   });
+  // two on one bench: both of them, before anything that lies about
   const L = [],
+    two = known.sort((a, b) => a.d - b.d).find(o => o.e !== who),
     A = who && { e: who, label: who.pet ? `Say hello to the ${who.n}` : who.hurtE ? 'Help' : `Talk to ${who.n}` },
-    B = q0 && { q: q0, label: nearLabel(q0) };
+    B = two ? { e: two.e, label: `Talk to ${two.e.n}` } : q0 && { q: q0, label: nearLabel(q0) };
   if (R.brawl) return L;
   if (R.star && dist(R.star, p) < 30) L.push({ star: 1, label: 'Touch the fallen light' });
-  if (A && B) L.push(...(wd < qd + 6 ? [A, B] : [B, A]));
+  if (A && B) L.push(...(two || wd < qd + 6 ? [A, B] : [B, A]));
   else if (A || B) L.push(A || B);
   if (R.z === WORLD) {
     const D = R.isl && WORLD.info[R.isl].spots.dock,

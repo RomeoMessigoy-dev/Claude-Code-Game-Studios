@@ -243,6 +243,7 @@ function aiPet(e, dt) {
     C = e.C,
     o = e.bo,
     d = dist(e, p);
+  if (e.led) return; // it has somewhere to be, and somebody else is seeing to that
   if (e.fly > 0) {
     // up, round, and down again somewhere quieter
     e.fly -= dt;
@@ -316,12 +317,13 @@ function aiNpc(e, dt) {
     walkTo(e, e.x + Math.cos(a) * 60, e.y + Math.sin(a) * 60, 70, dt);
     return;
   }
+  if (e.ringAt && R.brawl) return PLAY.onlooker(e, dt);
   if (e.post) return; // sitting or standing where the room put them
   if (!e.d) {
     idleWander(e, dt);
     return;
   }
-  const foe = R.ents.find(q => q.kind === 'foe' && !q.peace && !q.dead && dist(q, e) < 120 && q.team !== 'neutral');
+  const foe = R.ents.find(q => q.kind === 'foe' && !q.peace && !q.dead && dist(q, e) < 120 && q.team !== 'neutral' && q.team !== 'spar');
   if (foe && !e.brave) {
     e.scare = 3;
     if (often(1.2, dt)) say(e, rnd.pick(['Help!', 'Not again!', 'Run!', 'My roof!']));

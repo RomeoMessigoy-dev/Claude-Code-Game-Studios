@@ -175,7 +175,7 @@ const PAD = {
         const n = nm || this.NAMES[b];
         if (q.nm !== n) q.e.setAttribute('aria-label', (q.nm = n));
       };
-    this.s.style.visibility = only ? 'hidden' : '';
+    this.s.style.visibility = only && !only.includes('stick') ? 'hidden' : '';
     const broke = R.boss && R.boss.st === 'broken';
     set('light', 1, sail ? 'cannon' : broke ? 'finish' : G.wk(), '', sail ? 'Fire' : broke ? 'Finish it' : 'Attack. Hold for a heavy attack');
     this.el.light.e.classList.toggle('fin', !!broke);

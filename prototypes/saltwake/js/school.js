@@ -145,13 +145,30 @@ const SCHOOL = (() => {
       }
     BY[k].cast(s);
   }
+  /** Take what is in the way off the square for a match (the practice dummy, mostly), and put it back. */
+  let away = [];
+  function clearFor(at, r = 170) {
+    putBack();
+    if (R.z === WORLD)
+      propsIn(R.z, at.x - r, at.y - r * 0.75, at.x + r, at.y + r * 0.75, q => {
+        if (q.k !== 'dummy' || q.gone) return;
+        q.gone = true;
+        away.push(q);
+      });
+  }
+  function putBack() {
+    for (const q of away) q.gone = false;
+    away = [];
+  }
   /** A fight for the sake of it, with the people of a school. `L` who takes part, `o` what follows. */
   function spar(k, n, L, o) {
     if (R.brawl || R.trial || R.feat || R.raid) return;
     const home = { x: R.p.x, y: R.p.y };
+    clearFor(home);
     arm(k);
     R.ents = R.ents.filter(c => c.kind !== 'crew');
     const back = () => {
+      putBack();
       restage(k);
       placeCrew();
       R.p.peace = false;
@@ -764,5 +781,5 @@ const SCHOOL = (() => {
     ] },
   });
 
-  return { HOME, TALK_, add, here, shun, stage, count, tell, follow, meet, spot, sow, put, clearing, lay, populate, restage, person, cast, wants, fresh, label, use, others, rumours, chat, hand, arm, raise, spar, busy, advice, together, along };
+  return { HOME, TALK_, add, here, shun, stage, count, tell, follow, meet, spot, sow, put, clearing, lay, populate, restage, person, cast, wants, fresh, label, use, others, rumours, chat, hand, arm, raise, spar, putBack, busy, advice, together, along };
 })();

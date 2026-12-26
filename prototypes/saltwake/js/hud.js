@@ -187,11 +187,18 @@ Object.assign(UI, {
       b = '',
       why = '',
       far = '';
+    /** Which way, and how many paces. */
+    const way = (t, near) => {
+      const d = hypot(t.x - p.x, t.y - p.y),
+        k = Math.round((Math.atan2(t.y - p.y, t.x - p.x) * 180) / Math.PI / 15) * 15;
+      if (d > near) far = `<i style="transform:rotate(${k}deg)">${icon('charge')}</i><em>${d > 1600 ? (d / 1600).toFixed(1) + ' miles' : Math.round(d / 16) + ' paces'}${t.ship ? ' to your ship' : ''}</em>`;
+    };
     if (R.brawl) {
       a = R.brawl.n;
       b = R.brawl.rounds.length > 1 ? `Round ${Math.max(1, R.brawl.i + 1)} of ${R.brawl.rounds.length}` : `${R.brawl.left} still standing`;
     } else if (R.feat) {
       [a, b, why] = FEAT.track();
+      if (R.feat && R.feat.to) way(R.feat.to, 24);
     } else if (T_) {
       a = T_.L.t;
       b = T_.t < 1e6 ? `${T_.got} of ${T_.L.n}, ${Math.ceil(T_.t)}s left` : `${T_.got} of ${T_.L.n}`;
@@ -205,10 +212,7 @@ Object.assign(UI, {
       b = S ? S.d + (S.n > 1 ? ` (${q.c}/${S.n})` : '') : 'A decision is waiting ashore';
       const t = R.z === WORLD && questTarget();
       if (t) {
-        const d = hypot(t.x - p.x, t.y - p.y),
-          k = Math.round((Math.atan2(t.y - p.y, t.x - p.x) * 180) / Math.PI / 15) * 15,
-          to = t.ship ? ' to your ship' : '';
-        if (d > 60) far = `<i style="transform:rotate(${k}deg)">${icon('charge')}</i><em>${d > 1600 ? (d / 1600).toFixed(1) + ' miles' : Math.round(d / 16) + ' paces'}${to}</em>`;
+        way(t, 60);
         if (t.why && S && !b.includes(t.why)) why = t.why;
       }
     }

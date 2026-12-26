@@ -202,6 +202,19 @@ const FIG = (() => {
         ball(P(12.6, -0.5), 2.05 * s, c, id);
         ball(P(12.9, 0.75), 1.45 * s, ramp(w.c2 || '#c9783a'), id);
         break;
+      case 'letter': {
+        // held by the bottom, with the flat of it toward whoever is reading
+        const k = A.St[0] * W[0] + A.St[1] * W[1] + A.St[2] * W[2],
+          S = RIG.nrm(v3(A.St[0] - W[0] * k, A.St[1] - W[1] * k, A.St[2] - W[2] * k));
+        bar(P(0.4), P(5.6), 2.1, 2.1, v3(S[0] * s, S[1] * s, S[2] * s), ramp(w.c || '#fbf6e6'), id);
+        ball(P(3.2), 0.7 * s, ramp(w.g || '#c0304a'), id);
+        break;
+      }
+      case 'watch':
+        cap(P(-1.6), P(-4.6, -0.8), 0.28 * s, 0.2 * s, g, id);
+        ball(P(1.2), 1.75 * s, g, id);
+        ball(P(2, 0.55), 1.25 * s, ramp('#fff6dc'), id);
+        break;
       case 'hat': {
         // taken off, and held by the brim
         const S = v3(W[1] * E[2] - W[2] * E[1], W[2] * E[0] - W[0] * E[2], W[0] * E[1] - W[1] * E[0]);
@@ -511,7 +524,7 @@ const FIG = (() => {
       const { Fp, Sp } = A,
         U = A.U,
         B = J.N;
-      if (/tool|mug|ladle|bowl|hat/.test(w.k)) return;
+      if (/tool|mug|ladle|bowl|hat|letter|watch/.test(w.k)) return;
       if (w.k === 'anchor') return o.lone ? undefined : slung(w, s, L.build || 1);
       if (w.k === 'twin') {
         // one over each shoulder, crossed
@@ -1196,6 +1209,18 @@ const FIG = (() => {
           return Math.abs(k) < 0.13 ? lt : null;
         });
         for (let i = 0; i < 4; i++) ball(pt(N, Ft, 2.8 * b * s, St, (i - 1.5) * 1.15 * s, Ut, (-3.2 + (i - 1.5) * 1.3) * s), 0.5 * s, M.gold, BODY);
+      }
+      if (L.bag) {
+        // a mailbag: a strap from one shoulder, and other people's news on the opposite hip, the one toward the picture
+        const lt = ramp('#8a5430'),
+          fl = ramp('#c07c48'),
+          pa = ramp('#fbf6e6');
+        ell(add(N, Ut, -3.3 * s), Ft, St, Ut, 2.98 * b * s, 4.05 * b * s, 4.6 * s, lt, BODY, (f, q, u) => (Math.abs(q * 0.74 + u * 0.66) < 0.15 ? lt : null));
+        const c = add(pt(H, Ft, -1.3 * s, St, 4.5 * b * s, Ut, -1.1 * s), G, 0.2);
+        const F1 = v3(Ft[0] * s, Ft[1] * s, Ft[2] * s);
+        for (const [f, u, m] of [[1.2, 4.9, pa], [-1.1, 4.1, ramp('#b9d4f0')]]) bar(pt(c, Ft, f * s, St, 0.1, Ut, s), pt(c, Ft, f * s, St, 0.1, Ut, u * s), 1.5, 1.5, F1, m, CLOTH);
+        ell(c, Ft, St, Ut, 3.5 * s, 1.7 * s, 3 * s, lt, CLOTH, (f, q, u) => (u > 0.05 - 0.5 * (1 - f * f) ? fl : lt));
+        ball(pt(c, Ft, 0, St, 1.7 * s, Ut, -1.1 * s), 0.62 * s, M.gold, CLOTH);
       }
       if (L.emblem) ball(pt(N, Ft, 2.5 * b * s, St, -1.7 * b * s, Ut, -2.4 * s), 0.8 * s, ramp(L.emblem), BODY);
     }

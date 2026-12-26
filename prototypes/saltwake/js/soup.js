@@ -768,6 +768,7 @@ const SOUP = (() => {
       R.ents = R.ents.filter(c => c.kind !== 'crew');
       Object.assign(m, { x: s.bx + 30, y: s.by - 58, f: -1, act: null, look: Object.assign({}, WOKEN, { wpn: LID }) });
       Object.assign(p, { x: s.bx - 30, y: s.by - 58, f: 1, vx: 0, vy: 0, th: undefined });
+      PLAY.gather({ x: s.bx, y: s.by - 58 });
       const d = R.ents.find(e => e.who === 'out1');
       if (d) Object.assign(d, { x: s.bx + 23, y: s.by + 1, f: -1, act: 'soStirs', look: Object.assign({}, face(1), { wpn: LADLE }), holdW: 1 });
       R.focus = { x: s.bx, y: s.by - 46 };

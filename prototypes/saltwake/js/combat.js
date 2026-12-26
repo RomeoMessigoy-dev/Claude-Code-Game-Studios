@@ -1580,7 +1580,9 @@ function updFighter(e, dt) {
   if (!e.cl && !(e.art && e.art.fly) && (e.z > 0 || e.vz > 0)) {
     e.vz -= TUNE.gravity * fl * dt;
     e.z += e.vz * dt;
-    if (e.z <= 0 && e.vz <= 0) {
+    if (e.kind === 'player' && e.vz < 0 && e.z < 13 && (e.st === 'idle' || e.st === 'plunge') && woolly(e)) {
+      // off again
+    } else if (e.z <= 0 && e.vz <= 0) {
       // (only on the way down: while a hit holds time still, somebody leaving the ground has not left it yet)
       e.z = 0;
       const imp = e.vz;
@@ -1817,6 +1819,28 @@ function stomp(e) {
     Snd.play('jump2');
     return;
   }
+}
+/** There is nothing in the world as good to land on as a sheep. The harder, the higher. */
+function woolly(e) {
+  for (const v of R.ents) {
+    if (v.cre !== 'sheep' || v.dead || v.gone || v.z > 0 || hypot(v.x - e.x, (v.y - e.y) * 1.2) > 14) continue;
+    e.vz = e.st === 'plunge' ? 292 : 244;
+    e.z = 13;
+    e.st = 'idle';
+    e.t = e.plg = e.air2 = 0;
+    e.mv = null;
+    e.jumps = 1;
+    e.leg = '';
+    e.flip = rnd() < 0.5 ? 'flip' : 'twirl';
+    e.flipT = R.t;
+    v.sqT = R.t;
+    VFX.add({ k: 'ring', x: v.x, y: v.y, z: 11, r: 22, dur: 0.24, c: '#fff6dc' });
+    for (let i = 0; i < 7; i++) part(v.x + rnd.r(-6, 6), v.y, 11, { k: 2, vx: rnd.r(-46, 46), vy: rnd.r(-20, 20), vz: rnd.r(20, 70), g: 90, c: '#fff6dc', l: 0.6, s: rnd.r(1.6, 3) });
+    Snd.play('baa');
+    Snd.play('jump2');
+    return true;
+  }
+  return false;
 }
 function landed(e, v) {
   e.pogo = e.hopB = 0;

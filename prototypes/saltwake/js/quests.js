@@ -829,6 +829,7 @@ function questWho() {
  * Marker for the tracked quest. On foot, a place that needs a ship is marked by your own ship; `far` gives the place itself.
  */
 function questTarget(far) {
+  if (R.feat && R.feat.to) return R.feat.to; // the next one on the round
   const id = G.track,
     q = id && G.quests[id];
   if (!q || q.done) return null;

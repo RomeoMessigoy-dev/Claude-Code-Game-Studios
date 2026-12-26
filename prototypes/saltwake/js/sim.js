@@ -23,6 +23,7 @@ function tickSim(dt) {
   if (R.trial) LESSON.tick(dt);
   if (R.feat) FEAT.tick(dt);
   // a fight for the sake of it stays where it was started
+  if (R.brawl && R.brawl.C) PLAY.commentary();
   if (R.brawl && R.brawl.o.home && (R.raid || dist(R.p, R.brawl.o.home) > 380)) PLAY.flee(R.raid && 'The match can wait.');
   if (!R.cine && !UI.blocking()) encounters(dt);
   if (R.z.kind === 'world' && !R.sail) landWatch(dt);

@@ -418,6 +418,121 @@ const PLAY = (() => {
     p.onDown = () => settle(false);
     Snd.play('bell');
     nextRound();
+    if (R.z.kind === 'world') ringside();
+  }
+  /* ---------- the town comes to look ---------- */
+  const NOISE = {
+    good: ['Ooh!', 'Did you SEE that?', 'HA!', 'Do that again!', 'Was that on PURPOSE?', 'My money is on that one.'],
+    bad: ['Ooof.', 'Mind the nose!', 'That will be blue tomorrow.', 'Get UP!', 'Is there a doctor?', 'Ow. I felt that.'],
+  };
+  /** Who is fighting, and where the middle of it is. */
+  function middle() {
+    const p = R.p,
+      f = R.ents.filter(e => e.kind === 'foe' && e.team === 'spar' && !e.gone && !e.dead);
+    let x = p.x,
+      y = p.y;
+    for (const e of f) ((x += e.x), (y += e.y));
+    return { x: x / (f.length + 1), y: y / (f.length + 1), t: R.t };
+  }
+  /** They have heard about it beforehand, and are standing there when the picture comes back. */
+  function gather(C) {
+    ringside(C);
+    for (const e of R.ents)
+      if (e.ringAt) {
+        Object.assign(e, { x: e.ringAt.x, y: e.ringAt.y, vx: 0, vy: 0, path: null, act: 'arms', inRing: 1, th: angTo(e.ringAt, C) });
+        if (e.seat) e.seat.who = null;
+      }
+  }
+  /** Places to stand and see, all round the fight, except between it and whoever is looking at the picture; and somebody for each. */
+  function ringside(C = middle()) {
+    const L = [],
+      who = R.ents.filter(e => e.kind === 'npc' && (e.d || e.rid) && !e.post && !e.hidden && !e.pet && !e.school && e.st !== 'down' && dist(e, C) < 280).sort((a, b) => dist(a, C) - dist(b, C));
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * TAU + 0.26;
+      if (Math.sin(a) > 0.8) continue;
+      for (const k of [1, 1.18, 0.86, 1.36]) {
+        const x = C.x + Math.cos(a) * 114 * k,
+          y = C.y + Math.sin(a) * 78 * k;
+        if ([-7, 0, 7].some(d => solid(R.z, x + d, y, 'walk'))) continue;
+        L.push({ x, y });
+        break;
+      }
+    }
+    for (const e of who) {
+      e.ringAt = null;
+      let s = null;
+      for (const q of L) if (!q.e && (!s || dist(q, e) < dist(s, e))) s = q;
+      if (!s) continue;
+      s.e = e;
+      e.ringAt = s;
+      e.scare = 0;
+      if (dist(e, s) > 9) e.inRing = 0;
+    }
+    if (R.brawl) R.brawl.C = C;
+  }
+  /** Somebody at the ringside: goes to their place, watches from it, and gives way when the fight comes to them. */
+  function onlooker(e, dt) {
+    const w = e.ringAt,
+      C = R.brawl.C,
+      p = R.p;
+    let q = null,
+      qd = 42;
+    for (const v of R.ents)
+      if (v === p || (v.kind === 'foe' && v.team === 'spar' && !v.peace)) {
+        const d = dist(v, e);
+        if (d < qd) {
+          qd = d;
+          q = v;
+        }
+      }
+    e.there = false;
+    e.carry = 0;
+    if (q) {
+      // a step back, or several; round the bench, if there is a bench
+      const a0 = angTo(q, e),
+        ok = a => !solid(R.z, e.x + Math.cos(a) * 9, e.y + Math.sin(a) * 9, 'walk') && !solid(R.z, e.x + Math.cos(a) * 20, e.y + Math.sin(a) * 18, 'walk');
+      if (!(e.backT > R.t && ok(e.backA))) {
+        const side = e.id & 1 ? 1 : -1,
+          d = [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2].find(d => ok(a0 + d * side));
+        e.backA = a0 + (d || 0) * side;
+        e.backT = R.t + 0.35;
+      }
+      e.act = null;
+      e.th = undefined;
+      e.inRing = 0;
+      e.path = null;
+      walkTo(e, e.x + Math.cos(e.backA) * 40, e.y + Math.sin(e.backA) * 40, 112, dt);
+      if (rnd() < dt * 0.5) say(e, rnd.pick(['Whoa!', 'Not on MY foot!', 'Give them ROOM!', 'Back, back, back!']), 1.6);
+      return;
+    }
+    if (dist(e, w) > (e.inRing ? 24 : 9)) {
+      e.inRing = 0;
+      e.act = null;
+      e.th = undefined;
+      return void goTo(e, w.x, w.y, 80, dt);
+    }
+    e.inRing = 1;
+    e.th = angTo(e, C);
+    e.act = e.whoop > R.t ? 'cheer' : ['arms', 'look', 'arms', null][e.id & 3];
+  }
+  /** They have opinions. */
+  function commentary() {
+    const B = R.brawl,
+      p = R.p;
+    if (!B || !B.C || R.cine) return;
+    const m = middle();
+    if (R.t - B.C.t > 2.4 && hypot(m.x - B.C.x, (m.y - B.C.y) * 1.3) > 62) ringside();
+    const good = G.st.parry + G.st.perfect + Math.floor((R.combo || 0) / 8),
+      hurt = B.hp0 !== undefined && p.hp < B.hp0 - p.max * 0.08,
+      k = hurt ? 'bad' : B.good0 !== undefined && good > B.good0 ? 'good' : '';
+    if (hurt || B.hp0 === undefined || p.hp > B.hp0) B.hp0 = p.hp;
+    B.good0 = good;
+    if (!k || B.said > R.t) return;
+    const L = rnd.shuffle(R.ents.filter(e => e.ringAt && e.inRing));
+    if (!L.length) return;
+    B.said = R.t + 2.6;
+    say(L[0], rnd.pick(NOISE[k]), 1.8);
+    if (k === 'good') L.slice(0, 1 + (L.length >> 1)).forEach((e, i) => later(i * 0.09, () => (e.whoop = R.t + 1.5)));
   }
   function nextRound() {
     const B = R.brawl;
@@ -442,7 +557,7 @@ const PLAY = (() => {
       e.atk = TUNE.eAtk(G.lvl) * (B.o.dmg || 0.7);
       e.poMax = 22 * (q.k || 1);
       e.onDown = () => beaten(e, q);
-      if (q.say) say(e, q.say);
+      if (q.say) say(e, q.say, 1.5);
     });
   }
   function beaten(e, q) {
@@ -470,6 +585,7 @@ const PLAY = (() => {
   }
   /** Everybody who stopped to watch goes back to what they were doing. */
   function dismiss() {
+    for (const e of R.ents) e.ringAt = null;
     for (const e of R.ents)
       if (e.was) {
         e.act = e.was.act;
@@ -550,6 +666,7 @@ const PLAY = (() => {
   function settleQuiet() {
     R.brawl = null;
     dismiss();
+    SCHOOL.putBack();
     R.p.onDown = null;
     R.bare = 0;
     derive();
@@ -2494,5 +2611,5 @@ const PLAY = (() => {
     bells: 'Ring the hour',
   };
   const ICON = { land: 'eye', stairs: 'moon', bed: 'moon', tea: 'heart', dice: 'dice', drawer: 'eye', stash: 'dig', strong: 'lock', cell: 'lock', war: 'map', mirror: 'opt', cask: 'heart', ring: 'fists', temper: 'heavy', reflect: 'eye', file: 'log', beat: 'heavy', drum: 'heavy', vigil: 'breath', sign: 'map', well: 'coin', wheel: 'circle', shy: 'circle', lamps: 'sun', flame: 'sun', plaque: 'eye', bells: 'peal', school: 'eye', yard: 'ship', door: 'door' };
-  return { unseen, stage, gauge, lock, hammer, dice, bout, brawl, flee, fish, pet, favour, free, clerk, tea, use, found, land, HOST, LABEL, ICON, FISH, PAYS, beaten, settleQuiet, homeward, drums };
+  return { unseen, stage, gauge, lock, hammer, dice, bout, brawl, flee, fish, pet, favour, free, clerk, tea, use, found, land, HOST, LABEL, ICON, FISH, PAYS, beaten, settleQuiet, homeward, drums, gather, onlooker, commentary };
 })();

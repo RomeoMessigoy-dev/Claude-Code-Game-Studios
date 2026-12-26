@@ -192,6 +192,8 @@ const BEAST = (() => {
     sheep(q) {
       const wool = ramp(q.c || '#f3ead6'),
         d = ramp('#3b3140'),
+        k = 1 - 0.46 * (q.sq || 0),
+        w = 1 + 0.2 * (q.sq || 0),
         bob = Math.sin(q.ph * TAU * 2) * 0.6 * q.m;
       [
         [3.6, 1.8, 0],
@@ -200,17 +202,17 @@ const BEAST = (() => {
         [-3.6, -1.8, 0],
       ].forEach(([f, s, o]) => {
         const [x, u] = step(q.ph + o, 5 * q.m, 2 * q.m);
-        C([f, s, 4.6], [f + x, s, 0.8 + u], 0.95, 0.75, d, 1);
+        C([f, s, 4.6 * k], [f + x, s, 0.8 + u], 0.95, 0.75, d, 1);
       });
       const n = 11;
       for (let i = 0; i < n; i++) {
         const a = i * 2.4,
           u = 1 - (i / n) * 1.7,
           r = Math.sqrt(Math.max(0, 1 - u * u));
-        O([Math.cos(a) * r * 4.4 - 0.6, Math.sin(a) * r * 2.9, 7.6 + u * 2.6 + bob], 2.7, wool, 3);
+        O([Math.cos(a) * r * 4.4 * w - 0.6, Math.sin(a) * r * 2.9 * w, (7.6 + u * 2.6 + bob) * k], 2.7, wool, 3);
       }
-      E([-0.6, 0, 7.4 + bob], 5.6, 4, 3.8, wool, 3);
-      const hz = 8.6 + bob * 1.4 - (q.graze ? 5 : 0),
+      E([-0.6, 0, (7.4 + bob) * k], 5.6 * w, 4 * w, 3.8 * k, wool, 3);
+      const hz = (8.6 + bob * 1.4) * (1 - 0.3 * (q.sq || 0)) - (q.graze ? 5 : 0),
         hf = 6.4 + (q.graze ? 1 : 0);
       E([hf, 0, hz], 2.7, 1.8, 2, d, 5);
       O([hf - 1.8, 0, hz + 1.8], 1.7, wool, 3);
@@ -406,6 +408,8 @@ const BEAST = (() => {
     q.rest = o.rest || 0;
     q.graze = o.graze || 0;
     q.glide = o.glide || 0;
+    const sq = now - (e.sqT || -9); // since somebody landed on it
+    q.sq = sq < 0.7 ? Math.exp(-6 * sq) * Math.cos(19 * sq) : 0;
     const roll = e.dead ? Math.min(1, e.t * 4) * 1.5 : e.st === 'knock' || e.st === 'air' ? Math.sin(e.t * 9) * 0.6 : e.st === 'stagger' ? Math.sin(now * 9) * 0.16 : e.st === 'hurt' ? 0.22 : 0;
     begin(2, 176, 236);
     draw(kind, an.th, q, o.sc || 1, roll, e.dead ? Math.min(1, e.t * 4) * 3 : 0);
@@ -422,6 +426,7 @@ const BEAST = (() => {
     q.rest = o.rest || 0;
     q.graze = o.graze || 0;
     q.glide = o.glide || 0;
+    q.sq = o.sq || 0;
     begin(o.k || 2, 176, 236);
     draw(kind, o.th || 0, q, o.sc || 1);
     return PUP.bake(slot || PUP.mkSlot(), o.fl || 0);
