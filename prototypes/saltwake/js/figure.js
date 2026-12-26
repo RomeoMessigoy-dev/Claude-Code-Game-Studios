@@ -223,6 +223,11 @@ const FIG = (() => {
         ell(P(1.5), W, E, S, 0.6 * s, 2.75 * s, 2.75 * s, ramp(w.g || '#d8a94a'), id);
         break;
       }
+      case 'fiddle':
+        // the bow; what it is drawn across is in the other hand, and under the chin
+        cap(P(-2), P(15), 0.34 * s, 0.26 * s, h, id);
+        cap(P(-0.6, -0.9), P(14.4, -0.6), 0.2 * s, 0.2 * s, ramp('#f6efdc'), id);
+        break;
       case 'tool':
         cap(P(-2.6), P(7), 0.55 * s, 0.55 * s, h, id);
         cap(P(7, -2.6), P(7, 2.2), 1.35 * s, 1.35 * s, c, id);
@@ -534,7 +539,7 @@ const FIG = (() => {
       const { Fp, Sp } = A,
         U = A.U,
         B = J.N;
-      if (/tool|mug|ladle|bowl|hat|letter|watch/.test(w.k)) return;
+      if (/tool|mug|ladle|bowl|hat|letter|watch|fiddle/.test(w.k)) return;
       if (w.k === 'anchor') return o.lone ? undefined : slung(w, s, L.build || 1);
       if (w.k === 'twin') {
         // one over each shoulder, crossed
@@ -573,6 +578,21 @@ const FIG = (() => {
       cap(J.haR, add(J.haR, A.W, 3.4 * s), 0.36 * s, 0.3 * s, ramp('#d8c49a'), WPN);
       ball(add(J.haR, A.W, 4 * s), 0.75 * s, ramp('#d8c49a'), WPN);
       return void RIG.ground(0);
+    }
+    if (w.k === 'fiddle') {
+      const H = J.haL,
+        N = pt(J.N, A.Ft, 2.3 * s, A.St, -2.2 * s, A.Ut, -0.2 * s),
+        D = RIG.nrm(v3(N[0] - H[0], N[1] - H[1], N[2] - H[2])),
+        q = t => add(H, D, t * s),
+        S_ = RIG.nrm(v3(D[1], -D[0], 0)),
+        U_ = v3(D[1] * S_[2] - D[2] * S_[1], D[2] * S_[0] - D[0] * S_[2], D[0] * S_[1] - D[1] * S_[0]),
+        up = U_[2] < 0 ? v3(-U_[0], -U_[1], -U_[2]) : U_,
+        L = hypot(N[0] - H[0], N[1] - H[1], N[2] - H[2]) / s,
+        wood = ramp(w.c || '#a8542c'),
+        dark = ramp('#2a1c20');
+      cap(q(-1.2), q(L - 4), 0.42 * s, 0.42 * s, dark, OFF);
+      ell(q(L - 4.4), D, S_, up, 1.9 * s, 1.75 * s, 0.75 * s, wood, OFF);
+      ell(q(L - 1.7), D, S_, up, 2.1 * s, 2.25 * s, 0.8 * s, wood, OFF);
     }
     if (w.k === 'whip') whip(w, J.haR, A.W, A.E, s, o, WPN);
     else weapon(w, J.haR, A.W, A.E, s, WPN);

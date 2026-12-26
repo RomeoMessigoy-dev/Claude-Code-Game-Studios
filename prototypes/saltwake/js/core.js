@@ -532,6 +532,44 @@ const Snd = {
     o.start(t);
     o.stop(t + d + 0.02);
   },
+  /** A note that is drawn out instead of struck: it swells, trembles a little and lets go. Fiddles, pipes, anybody who hums. */
+  bow(f, d, g = 0.2, at = 0, bus, type = 'sawtooth', cut = 2600) {
+    if (!this.ac || this.n > 44) return;
+    const t = this.ac.currentTime + at,
+      o = this.ac.createOscillator(),
+      w = this.ac.createOscillator(),
+      k = this.ac.createGain(),
+      b = this.ac.createBiquadFilter(),
+      v = this.ac.createGain(),
+      a = g * this.amp;
+    o.type = type;
+    o.frequency.setValueAtTime(f * 0.985, t);
+    o.frequency.exponentialRampToValueAtTime(f, t + Math.min(0.06, d * 0.3));
+    w.frequency.value = 5.6;
+    k.gain.setValueAtTime(0, t);
+    k.gain.linearRampToValueAtTime(f * 0.006, t + Math.min(0.3, d * 0.6));
+    b.type = 'lowpass';
+    b.frequency.value = Math.min(cut, f * 6);
+    v.gain.setValueAtTime(0, t);
+    v.gain.linearRampToValueAtTime(a, t + Math.min(0.05, d * 0.25));
+    v.gain.linearRampToValueAtTime(a * 0.8, t + d * 0.7);
+    v.gain.linearRampToValueAtTime(0, t + d);
+    w.connect(k);
+    k.connect(o.frequency);
+    o.connect(b);
+    b.connect(v);
+    v.connect(bus || this.out);
+    this.voice(o, v);
+    const done = o.onended;
+    o.onended = () => {
+      done();
+      for (const q of [w, k, b]) q.disconnect();
+    };
+    for (const q of [o, w]) {
+      q.start(t);
+      q.stop(t + d + 0.02);
+    }
+  },
   noise(d, f, g = 0.3, q = 1, type = 'bandpass', f1 = f, at = 0, bus) {
     if (!this.ac || this.n > 48) return;
     const t = this.ac.currentTime + at,

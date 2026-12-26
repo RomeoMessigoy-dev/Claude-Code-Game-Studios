@@ -927,6 +927,7 @@ const POST = (() => {
         { ic: 'fists', t: 'Spar, boots on', f: () => dance(1) },
         { ic: 'news', t: 'Any post for me?', f: () => mail(cast('perp')) },
         { ic: 'eye', t: 'Any advice?', f: () => advice(e, K, 'eben') },
+        ...LAST.offer(e, K),
         { t: 'Goodbye' },
       ],
     });

@@ -233,7 +233,7 @@ Object.assign(UI, {
             .slice(1, 14)
             .map(n => `<div><h3>${esc(n.h)}</h3><div class="dt">${when(n)}</div>${esc(n.b)}</div>`)
             .join('')}<div><h3>Overheard</h3>${esc(this.rum || (this.rum = rumour()))}</div><div><h3>Prices on heads</h3>${esc(G.name)}, ${fmt(G.bounty)}<br>${esc(G.rival.n)}, ${fmt(G.rival.lvl * G.rival.lvl * 90)}<br>${Object.keys(BOSS)
-            .filter(b => b !== 'rival' && b !== 'nobody' && b !== 'ringer' && !BOSS[b].fac && b !== 'quill')
+            .filter(b => b !== 'rival' && b !== 'nobody' && b !== 'ringer' && !BOSS[b].fac && !BOSS[b].master && b !== 'quill')
             .slice(0, 6)
             .map(b => `${BOSS[b].n}, ${(G.boss[b] || {}).fate === 'claim' ? '<s>collected</s>' : fmt(BOSS[b].lvl * BOSS[b].lvl * 160)}`)
             .join('<br>')}</div></div>`

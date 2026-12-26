@@ -35,6 +35,7 @@ function tickSim(dt) {
   if ((R.titleT = (R.titleT || 0) - dt) < 0) {
     R.titleT = 1;
     checkTitles();
+    LAST.check();
   }
 }
 function checkTitles() {

@@ -250,9 +250,11 @@ Object.assign(UI, {
             .join('') + `<q>${Array.from({ length: n }, (_, i) => `<i class="${i < (b.ph || 0) ? 'past' : ''}"></i>`).join('')}</q>`
         : '',
     );
-    setB(H.bbo, b.st === 'stagger' ? 1 : (b.po || 0) / (b.poMax || 1));
-    setC(H.boss, 'stag', b.st === 'stagger');
-    setT(H.bmv, b.st === 'stagger' ? 'Staggered! Hit hard now' : R.moveName && R.moveName.t > 0 ? R.moveName.s : (b.B && b.B.t) || '');
+    // two on one bar: whichever of them is worse off says how they stand
+    const w = b.mate && (b.mate.st === 'stagger' || (b.st !== 'stagger' && (b.mate.po || 0) > (b.po || 0))) ? b.mate : b;
+    setB(H.bbo, w.st === 'stagger' ? 1 : (w.po || 0) / (w.poMax || 1));
+    setC(H.boss, 'stag', w.st === 'stagger');
+    setT(H.bmv, w.st === 'stagger' ? 'Staggered! Hit hard now' : R.moveName && R.moveName.t > 0 ? R.moveName.s : (b.B && b.B.t) || '');
   },
   comboTick() {
     const e = this.h.combo,
@@ -277,7 +279,7 @@ Object.assign(UI, {
         R.cine || this.talking || R.p.dead
           ? []
           : broke
-            ? [{ label: 'Finish it', fin: 1 }]
+            ? [{ label: R.boss.B.touch || 'Finish it', fin: 1 }]
             : R.boss && !R.boss.peace && !R.sail
               ? []
               : (R.nears && R.nears.length ? R.nears : R.near ? [R.near] : []).slice(0, 2);

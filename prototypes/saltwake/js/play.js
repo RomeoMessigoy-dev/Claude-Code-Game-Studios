@@ -2578,6 +2578,8 @@ const PLAY = (() => {
         return bells(q);
       case 'school':
         return SCHOOL.use(q);
+      case 'dancesign':
+        return LAST.sign();
     }
     return false;
   }

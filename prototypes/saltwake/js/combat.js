@@ -243,19 +243,23 @@ function spawnFoe(type, x, y, lvl, o = {}) {
   R.ents.push(e);
   return e;
 }
-const bossRec = id => G.boss[id] || (G.boss[id] = { met: 0, beat: 0, lost: 0, esc: 0, up: 0 });
+/** What has passed between you and a captain. Teachers are written down somewhere else: they are nobody's captain. */
+const bossRec = id => {
+  const B = /^m_/.test(id) ? G.flags.last || (G.flags.last = {}) : G.boss;
+  return B[id] || (B[id] = { met: 0, beat: 0, lost: 0, esc: 0, up: 0 });
+};
 /** Bring a captain into the scene at a level that respects past meetings. */
 function spawnBoss(id, x, y, o = {}) {
   if (REBOOK[id]) REBOOK[id]();
   const B = BOSS[id],
     rec = bossRec(id),
-    lvl = Math.max(B.lvl, B.legend || rec.beat ? Math.min(G.lvl + 2, 40) : 0) + rec.up,
+    lvl = B.master ? Math.max(B.lvl, G.lvl + 1) : Math.max(B.lvl, B.legend || rec.beat ? Math.min(G.lvl + 2, 40) : 0) + rec.up,
     D = DUEL[id],
     dif = [0.75, 1, 1.35][G.opt.diff],
     hp = TUNE.bHp(lvl) * (B.vit || 1) * (0.7 + dif * 0.3),
     look = Object.assign({}, B.look, D && D.sta ? { sta: D.sta } : STANCE[id] ? { sta: id } : null);
   if (B.mirrorPlayer) Object.assign(look, { hair: G.look.hair, hat: G.look.hat, outfit: G.look.outfit, beard: G.look.beard, build: G.look.build, wpn: shadeWep() });
-  if (rec.beat) look.scar = 'cross';
+  if (rec.beat && !B.master) look.scar = 'cross';
   const e = mkEnt(
     Object.assign(
       {
@@ -1038,6 +1042,7 @@ function strike(a, v, m, sx, sy, isShot) {
     const r = swatted(v, m, dir);
     if (r) return r;
   }
+  if (m.take) return m.take(a, v, m, dir); // not a blow: a hand, and it has got hold of you
   if (v.st === 'guard' && Math.abs(angDiff(v.aim, dir + Math.PI)) < (pl ? 1.9 : 1.25)) return guarded(a, v, m, dir, isShot);
   // `cov`: gathering for this one is done behind the shield
   if (v.st === 'atk' && v.mv && v.mv.cov && !v.fired && !v.plate && (isShot || canParry(m)) && Math.abs(angDiff(v.aim, dir + Math.PI)) < 1.3) return guarded(a, v, m, dir, isShot);
@@ -1431,6 +1436,8 @@ function domino(e) {
   }
 }
 /** A swing in progress: aiming, gathering, stepping in, striking, recovering. */
+/** The gaps in a flurry are in seconds, except for those who keep time: theirs are in beats. */
+const gapOf = e => (e.D && e.D.beat ? (e.beatT || e.D.beat[e.ph]) * (e.hs || 1) : 1);
 function updSwing(e, dt) {
   const m = e.mv;
   if (!m) {
@@ -1508,7 +1515,7 @@ function updSwing(e, dt) {
     }
   } else if (m.mt) {
     // a flurry: one blow after another for as long as the arms keep going
-    while (e.st === 'atk' && e.mv === m && e.mtN < m.mt[0] && e.t >= e.wd + (e.mtN * m.mt[1]) / e.hs) {
+    while (e.st === 'atk' && e.mv === m && e.mtN < m.mt[0] && e.t >= e.wd + (e.mtN * m.mt[1] * gapOf(e)) / e.hs) {
       e.mtN++;
       if (m.el !== 'shot' && e.mtN % 2) Snd.swing((e.look && e.look.wpn && e.look.wpn.k) || 'fists', 0, pl);
       fireMove(e, m.end && e.mtN === m.mt[0] ? Object.assign({}, m, m.end) : m); // `end`: what is different about the last one

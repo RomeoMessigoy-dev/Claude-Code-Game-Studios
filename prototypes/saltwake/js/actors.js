@@ -717,6 +717,7 @@ function useBreath(p) {
 }
 function playerDown(a) {
   const b = R.boss;
+  if (b && b.B && b.B.master) return LAST.lost(b); // a lesson is not a death
   G.st.deaths++;
   if (b && b.bid) {
     bossRec(b.bid).lost++;

@@ -17,6 +17,8 @@ function bossMove(e, m, t, more) {
     // a drummer only ever lands on the beat
     const b = B[e.ph];
     e.wd = (m.wb || 1) * b;
+    // on the beat itself, and not a frame or two after the beat they set out on
+    if (e.D.meter) e.wd = Math.max(0.5, Math.round((e.bt || 0) / b + (m.wb || 1))) * b - (e.bt || 0);
     e.rc = (more ? m.cb || 0.5 : m.rb || 1.5) * b;
     if (m.mt) e.hold = m.mt[0] * m.mt[1] * b;
   } else {
@@ -360,7 +362,7 @@ function bossMind(e, t, d, dt, P, D) {
   }
   e.farT = d > 150 ? (e.farT || 0) + dt : 0;
   const sp = e.spd * P.spd;
-  if ((e.think -= dt) <= 0 && (!D.beat || e.onBeat)) {
+  if ((e.think -= dt) <= 0 && (!D.beat || (e.onBeat && (!P.from || P.from.includes(e.beatN))))) {
     // you cannot stay over there for ever
     const s = (e.farT > 2.2 && P.far && e.D.mv[P.far[0]] && P.far) || pickString(e, d, P);
     if (s) {
@@ -392,11 +394,11 @@ function bossSwing(e, t, d, dt) {
 }
 /** The drummer's clock. Everything they do begins on it. */
 function bossBeat(e, D, dt) {
-  const b = D.beat[e.ph];
+  const b = e.beatT || D.beat[e.ph];
   e.onBeat = 0;
   if ((e.bt = (e.bt || 0) + dt) < b) return;
   e.bt -= b;
-  e.beatN = ((e.beatN || 0) + 1) % 4;
+  e.beatN = ((e.beatN || 0) + 1) % (D.meter || 4);
   e.onBeat = 1;
   e.bop = R.t;
   if (D.onBeat) D.onBeat(e, e.beatN);
@@ -412,6 +414,7 @@ function bossReel(e) {
   bark(e, 'stag');
 }
 function bossPhase(e) {
+  if (e.lead) return false; // the other one of two: it is the first who counts
   const n = e.B.ph[e.ph + 1];
   if (n && e.hp / e.max <= n.hp + 1e-6 && !R.cine) {
     e.ph++;
@@ -428,7 +431,7 @@ function bossPhase(e) {
 /** Whatever belonged to the arena as it was goes, in a puff. */
 const strikeSet = () => {
   for (const q of R.ents)
-    if (q.kind === 'thing' && !q.scene && !q.gone) {
+    if (q.kind === 'thing' && !q.scene && !q.gone && !q.keep) {
       q.gone = true;
       if (q.z < 30) puff(q.x, q.y, '#e8e0f0');
     }
@@ -596,7 +599,7 @@ const eruptAt = (e, n = 3, sp = 220) => {
   for (let i = 1; i <= n; i++) ringFx(e.x, e.y, 46 * i, E.c);
   burst(e.x, e.y, 14, [E.c, E.c2, '#fff'], 40, sp, { g: 0 });
 };
-const bossMood = e => ({
+const bossMood = e => (e.D && e.D.score ? null : { // whoever plays their own music needs no other
   id: 'b' + e.bid,
   root: 73 + (strHash(e.bid) % 7) * 6,
   scale: SC[['min', 'phr', 'dor'][strHash(e.bid) % 3]],
@@ -736,6 +739,7 @@ function phaseCine(e, n) {
 }
 /** Out of phases: the captain can fight no more and the finish is yours to take. */
 function bossDown(e, a) {
+  if (e.lead) e = e.lead;
   if (e.st === 'broken' || e.gone || e.felled) return;
   const rec = bossRec(e.bid);
   if (e.ph < e.B.ph.length - 1) {
@@ -765,8 +769,9 @@ function bossDown(e, a) {
       q.t = 0;
       q.hp = 0;
     }
-    if (q.kind === 'thing') q.gone = true;
+    if (q.kind === 'thing' && !q.keep) q.gone = true;
   }
+  if (e.D.fell) e.D.fell(e, a);
   slowmo(0.2, 0.9);
   R.impact = 0.15;
   R.impA = [R.p, e];
@@ -817,6 +822,7 @@ const FINAL = { blade: 'Slack Water', heavy: 'Harbour Bell', spear: 'Keel to Cro
   LAST_POSE = { blade: 'blc', heavy: 'hvh', spear: 'sp3', fists: 'fih', gun: 'guh' };
 /** You walk up, you say something, your weapon does what it does best, and they go down in their own way. */
 function finishBoss(e) {
+  if (e.B.master) return LAST.finish(e); // nobody finishes a teacher
   const p = R.p,
     k = p.form === 'bear' ? 'fists' : G.wk(),
     S = G.shard && SHARDS[G.shard],

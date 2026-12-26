@@ -706,6 +706,7 @@ function step(dt) {
   R.haz = R.haz.filter(h => h.dur > 0);
   R.ents = R.ents.filter(e => !(e.gone && e.kind !== 'player') && !(e.dead && e.t > 2.4 && e.kind !== 'player' && e.kind !== 'boss'));
   if (!cine) {
+    if (R.duel === 'last') LAST.tick(sd);
     tickSim(sd);
     deckCheck();
     ROOMS.tick(sd);

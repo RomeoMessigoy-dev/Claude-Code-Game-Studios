@@ -509,7 +509,11 @@ const PUP = (() => {
         const t = e.fired ? Math.max(e.t, e.wd) : Math.min(e.t, e.wd - 0.001);
         // a charged blow trembles at the top of the swing for as long as it is held back, and then comes down like any other
         if (e.chg > 0 && !e.fired && (e.hld || a.held)) ph = a.held ? 1 : 1 + Math.sin(now * 46) * 0.02 * Math.min(1, e.chg * 2);
-        else ph = strikePhase(t, e.wd, Math.max(0.1, e.rc), e.hold || 0, a.cyc && e.mv.mt ? (e.mv.mt[1] * a.cyc) / (e.hs || 1) : 0);
+        else {
+          ph = strikePhase(t, e.wd, Math.max(0.1, e.rc), e.hold || 0, a.cyc && e.mv.mt ? (e.mv.mt[1] * a.cyc * gapOf(e)) / (e.hs || 1) : 0);
+          // danced rather than swung: the steps on the way to it are evenly spaced
+          if (a.lin && ph < 1) ph = Math.min(1, t / (e.wd - Math.min(0.085, e.wd * 0.46)));
+        }
       } else if (how === 'art') ph = strikePhase(e.art.at, e.art.pw || 0.1, Math.max(0.1, e.art.pr), e.art.ph, e.art.pl);
       else if (how === 'plunge') ph = 1 + (e.plg === 2 ? Math.min(0.96, 0.3 + (since - 0.08) * 9) : Math.min(0.55, since * 3)); // through somebody, or saved for the ground
       else ph = strikePhase(since, 0.2, 0.42);
@@ -537,7 +541,7 @@ const PUP = (() => {
     else if (name === 'knock') u = Math.min(1, e.t / 0.4);
     else {
       const t = how === 'st' ? e.t : since;
-      u = a.loop ? (t / a.d) % 1 : Math.min(1, t / (e.kind === 'player' && (e.st === 'dodge' || e.st === 'tumble') ? e.dgT || a.d : name === 'roll' ? e.dgT || a.d : name === 'slide' ? MOVE.slideT : a.d));
+      u = a.loop ? (e.lu !== undefined ? ((e.lu % 1) + 1) % 1 : (t / a.d) % 1) : Math.min(1, t / (e.kind === 'player' && (e.st === 'dodge' || e.st === 'tumble') ? e.dgT || a.d : name === 'roll' ? e.dgT || a.d : name === 'slide' ? MOVE.slideT : a.d));
     }
     readAnim(tp, nm, (how === 'cine' || how === 'act' ? 'r' + (e.idle || e.look.stance || '') : '') + sty, how === 'cine' || how === 'act' ? rel : base, u);
     if (a.live) a.live(tp, e, an);
@@ -568,12 +572,12 @@ const PUP = (() => {
     const an = state(e),
       now = e.clock !== undefined ? e.clock : R.t,
       s = an.slot,
-      busy = e.kind === 'player' || e.kind === 'boss' || e.st !== 'idle' || e.pose,
+      busy = e.kind === 'player' || e.kind === 'boss' || e.st !== 'idle' || (e.pose && !e.lazy), // lazy: far at the back, and there are many of them
       moving = an.mv > 0 || R.t - (e.mvA || -9) < 0.09;
     wear(e);
     if (s.w && fl === an.fl) {
       if (now === an.t) return s;
-      const gap = busy ? 0 : moving ? 0.03 : 0.085;
+      const gap = busy ? 0 : e.lazy || (moving ? 0.03 : 0.085);
       if (now - an.t < gap || (!busy && spent > 5 && now - an.t < 0.2)) return s;
     }
     const t = performance.now();

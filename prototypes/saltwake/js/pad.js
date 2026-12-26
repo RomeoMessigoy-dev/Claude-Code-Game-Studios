@@ -229,7 +229,7 @@ const PAD = {
     // deep water turns dodge into a dive, and a sprint turns block into a slide
     this.wet = !R.sail && R.z === WORLD && p.z <= 0 && typeAt(R.z, p.x, p.y) === T.DEEP ? (p.under ? 2 : 1) : 0;
     this.sl = !R.sail && !this.wet && R.z.kind !== 'reef' && p.run > 0.5;
-    const cue = LESSON.cue() || FEAT.cue();
+    const cue = LESSON.cue() || FEAT.cue() || LAST.cue();
     if (this.cq !== cue) {
       this.cq = cue;
       for (const b in this.el) this.el[b].e.classList.toggle('cue', b === cue);
