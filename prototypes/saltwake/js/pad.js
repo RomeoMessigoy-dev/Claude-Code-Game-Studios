@@ -75,7 +75,7 @@ const PAD = {
       let [r, a, d] = this.B[b];
       // held sideways there is room beside the others, and none above them
       if (b === 'swap' && land) [r, a] = [214, 170];
-      if (b === 'flip' && land) [r, a] = [214, 148];
+      if (b === 'flip' && land) [r, a] = [211, 191];
       // a separate heavy button takes a place on the inner arc and everything else makes room
       if (L.heavy) {
         if (b === 'heavy') a = 152;
@@ -191,7 +191,7 @@ const PAD = {
     set('jump', !sail, 'jump', '');
     ['s1', 's2', 's3', 'ult'].forEach((b, i) => set(b, !sail && (ed || W[i].open), W[i].ic, W[i].c, W[i].nm));
     const w0 = artsOn();
-    set('flip', !sail && (ed || !!G.shard), w0 ? 'shard' : G.wk(), w0 && G.shard ? EL[SHARDS[G.shard].el].c : '#e9b44a', w0 ? 'Use shard powers' : 'Use weapon techniques');
+    set('flip', !sail && (ed || !!G.shard), w0 ? 'toshard' : 'toarts', w0 && G.shard ? EL[SHARDS[G.shard].el].c : '#e9b44a', w0 ? 'Use shard powers' : 'Use weapon techniques');
     set('breath', !sail && (ed || !!G.breath), 'breath', '#c9f3ff', G.breath && BREATH[G.breath].n);
     const o = G.weps[G.eq[1 - G.cur]];
     set('swap', !sail && (ed || !!o), o ? WEAPONS[o.id].k : 'swap', '#e9b44a', 'Swap weapon');

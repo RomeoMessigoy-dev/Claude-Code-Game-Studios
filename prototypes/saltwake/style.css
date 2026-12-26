@@ -3169,10 +3169,12 @@ canvas.f {
   }
 }
 /* a short one: a message takes the place of the quest for a moment */
-@media (max-aspect-ratio: 1/1) and (max-height: 700px) {
+@media (max-aspect-ratio: 1/1) and (max-height: 830px) {
   .said #track:not(.must) {
     display: none;
   }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 700px) {
   #track .why {
     display: none;
   }
@@ -3200,6 +3202,9 @@ canvas.f {
 @media (max-width: 359px) {
   #toasts,
   #toasts .big {
+    font-size: 13px;
+  }
+  #combo small {
     font-size: 13px;
   }
   #me {

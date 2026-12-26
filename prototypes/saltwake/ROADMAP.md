@@ -58,3 +58,17 @@ Added below as each stage is finished.
 **5. Unfinished.** Footsteps were checked in code and in the test browser, not by ear on a phone. Crew and foes use the new stepping, leaning and landing, but do not slide or climb.
 
 **6. Next.** Stage B: running attacks, guard breaking, techniques and an ultimate for every weapon style, and new styles.
+
+### Stage B: fighting styles and techniques
+
+**1. Implemented.** Four new fighting styles beside the first five: Twin Blades (fast, cuts shots out of the air), Sabre and Buckler (the guard that hits back), Ironshod (kicks, three jumps, always moving) and Ground Tackle (an anchor on a chain: slow, long, holds a whole square). Every one of the nine styles has three techniques and an ultimate, two scripted endings to its combos, its own running attack, guard breaker, air combo and slam, and its own closing blow on a captain. The new styles are found, not chosen: four stories on four islands (The Near Misses, Nobody Gets Past the Soup, The Four O'Clock, The Tenth Day) lead to the people who teach them, each with things to do that happen nowhere else: standing still on a knife board, guarding a soup pot, a post round, hauling a boat out of the ice. Good pupils can ask for a last lesson: four duels in three phases with their own rules, music and endings, each for the best weapon of its style. 19 new weapons, eight new kinds of enemy, five titles. The Styles page shows every move on a figure and says where a style is taught.
+
+**2. Animations added.** 269, from 326 to 595: a stance, guard, walk, run and readiness for each new style; its light and heavy blows, endings, techniques, ultimate and finisher; technique animations for the five old styles; and everything the people in the stories and duels do, from tying a rope to being asked to dance.
+
+**3. Systems improved.** Air combos keep you and the enemy level with each other. Blows that break a guard are announced. Enemies, masters and captains react to techniques. Trails follow the weapon and the height you are at. The moment of impact shows the contact. Friendly matches keep strangers out and have people round the ring. The person a story waits for is offered first. Captains can now share a bar, change the ground they fight on, and answer to the button that suits the moment. The black and white flash, the hush after an ultimate and the pull-back of the camera cover the whole screen on every phone shape.
+
+**4. Bugs fixed.** G46 to G65, U26 to U29 and V18 to V28 in the tracker, 35 in all.
+
+**5. Unfinished.** Sounds and the four duel tunes were checked as signals (loudness, beat), not by ear. Nothing has run on a physical iPhone. Raids and boarding parties that contain the new enemies were played by the test players, but not measured for balance. The heaviest place in the game is the last phase of the knife act: 13 ms a frame on the test machine without a graphics chip, where a town takes 2 to 4.
+
+**6. Next.** Stage C: skill points and trees that change techniques, achievements, statistics, collections and exploration progress.
