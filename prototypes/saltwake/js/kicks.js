@@ -361,6 +361,7 @@ addStyle('kicks', {
   good: 'Being somewhere else. Whoever goes up with you comes down when you have finished.',
   bad: 'Raised guards and thick skulls. A kick does not open a door that is being held shut.',
   verb: 'walks over',
+  late: 'The letter boxes on Orchard-on-the-Back hang three men high, and the postwoman has never been seen with a ladder. Ask her.',
   first: 'clogs',
   hop: 1,
   fleet: 1.06,

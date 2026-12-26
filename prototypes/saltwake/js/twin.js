@@ -350,6 +350,7 @@ addStyle('twin', {
   good: 'Anybody who lets you get started, and anybody who throws or shoots: a light blow at the right moment knocks it out of the air.',
   bad: 'Guards, long arms, and being hit: one good answer and the tempo is gone.',
   verb: 'opens up',
+  late: 'It cannot be learned from one person. There are two knife throwers on Tombola who could teach it, if somebody got them to speak to each other.',
   first: 'gutting',
   tempo: 1,
   swat: 1,

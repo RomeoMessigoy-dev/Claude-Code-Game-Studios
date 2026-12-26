@@ -395,6 +395,7 @@ addStyle('buckler', {
   good: 'Whoever attacks first, and crowds: the shield does not mind how many there are.',
   bad: 'Short arms and light cuts. Somebody patient, far away, is a long afternoon.',
   verb: 'shuts out',
+  late: 'There is a cook on Cinderquay who has held a kitchen against a whole company with the lid of a pot. She may show you how.',
   first: 'potlid',
   wall: 0.5,
   l: ['bk1', 'bk2', 'fbk3', 'bk4'],

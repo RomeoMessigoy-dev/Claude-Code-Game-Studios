@@ -841,6 +841,11 @@ function mendSave(s) {
       }
       return to;
     };
+  // a pair used to count as one blade: whoever has been carrying the Gullwings knows a good half of it already
+  if (!(s.flags && s.flags.pair) && Array.isArray(s.weps) && s.weps.some(w => w && w.id === 'gullwing')) {
+    s.mast = s.mast || {};
+    s.mast.twin = Math.max(s.mast.twin | 0, Math.min(8, Math.ceil((s.mast.blade | 0) * 0.6)));
+  }
   fill(s, d, 2);
   s.lvl = clamp(Math.floor(s.lvl), 1, 50);
   s.coin = Math.max(0, Math.round(s.coin));
@@ -926,7 +931,7 @@ function newG(o) {
     titles: [],
     title: null,
     news: [],
-    flags: {},
+    flags: { pair: 1 },
     home: o.start,
     st: {
       kills: 0,

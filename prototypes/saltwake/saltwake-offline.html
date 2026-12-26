@@ -9678,7 +9678,7 @@ const CREW = {
     n: 'Yrsa Lamplit',
     role: 'Duellist',
     isl: 'hollowpine',
-    sty: 'blade',
+    sty: 'twin',
     wpn: 'gullwing',
     trait: 'bold',
     likes: 'fight',
@@ -9770,6 +9770,8 @@ const ROLE_FX = {
   Deckhand: 'Extra hands',
 };
 
+/** Has the last lesson of a style been won? */
+const taughtBy = (g, k) => ((g.flags.last || {})['m_' + k] || {}).beat > 0;
 const TITLES = [
   ['wash', 'Driftwood', 'Wash ashore.', g => true],
   ['rookie', 'Name on a Poster', 'Reach a price of 1,000.', g => g.bounty >= 1000],
@@ -9794,6 +9796,11 @@ const TITLES = [
   ['nobody', 'Somebody', 'Defeat what waits at Nowhere.', g => (g.boss.nobody || {}).beat > 0],
   ['legend', 'Legend-Taker', 'Beat every wandering legend.', g => ['marrow', 'dice', 'holt'].every(b => (g.boss[b] || {}).beat > 0)],
   ['eel', 'Eel-Rider', 'Bring down the Long Eel.', g => g.st.eel > 0],
+  ['gannet', 'The Third Gannet', 'Get through the last act on Tombola in one piece.', g => taughtBy(g, 'twin')],
+  ['soup', 'Soup Thief', 'Get one spoonful past Marjoram Stock.', g => taughtBy(g, 'buckler')],
+  ['waltz', 'Asked to Dance', 'Lead in the last waltz of the harvest.', g => taughtBy(g, 'kicks')],
+  ['haul', 'The Other End of the Line', 'Haul Oda Bitt out of the sea.', g => taughtBy(g, 'anchor')],
+  ['pupil', 'Everybody’s Pupil', 'Learn the last thing from all four of them.', g => ['twin', 'buckler', 'kicks', 'anchor'].every(k => taughtBy(g, k))],
 ];
 const VERSES = [
   'The bell was not made to be heard. It was made so the sea would have something to listen to.',
@@ -30739,7 +30746,7 @@ REBOOK.nobody = () => {
       const now = p.st === 'art' ? p.art : p.st === 'atk' && p.mv ? p.mvN : 0;
       if (now && now !== e.sawN) {
         e.sawN = now;
-        const n = p.st === 'art' ? ECHO_ART[ARTS[G.wk()].indexOf(p.art.m)] || (p.art.m.art === 'heave' ? 'cross' : '') : ECHO[p.mv.an];
+        const n = p.st === 'art' ? ECHO_ART[ARTS[G.wk()].indexOf(p.art.m)] || ECHO[p.art.m.an] || (p.art.m.art === 'heave' ? 'cross' : '') : ECHO[p.mv.an];
         if (n) {
           if (R.t - (e.tapeT || 0) > 1.6) e.tape = [];
           e.tapeT = R.t;
@@ -40561,6 +40568,7 @@ addStyle('twin', {
   good: 'Anybody who lets you get started, and anybody who throws or shoots: a light blow at the right moment knocks it out of the air.',
   bad: 'Guards, long arms, and being hit: one good answer and the tempo is gone.',
   verb: 'opens up',
+  late: 'It cannot be learned from one person. There are two knife throwers on Tombola who could teach it, if somebody got them to speak to each other.',
   first: 'gutting',
   tempo: 1,
   swat: 1,
@@ -41498,6 +41506,7 @@ addStyle('buckler', {
   good: 'Whoever attacks first, and crowds: the shield does not mind how many there are.',
   bad: 'Short arms and light cuts. Somebody patient, far away, is a long afternoon.',
   verb: 'shuts out',
+  late: 'There is a cook on Cinderquay who has held a kitchen against a whole company with the lid of a pot. She may show you how.',
   first: 'potlid',
   wall: 0.5,
   l: ['bk1', 'bk2', 'fbk3', 'bk4'],
@@ -42323,6 +42332,7 @@ addStyle('kicks', {
   good: 'Being somewhere else. Whoever goes up with you comes down when you have finished.',
   bad: 'Raised guards and thick skulls. A kick does not open a door that is being held shut.',
   verb: 'walks over',
+  late: 'The letter boxes on Orchard-on-the-Back hang three men high, and the postwoman has never been seen with a ladder. Ask her.',
   first: 'clogs',
   hop: 1,
   fleet: 1.06,
@@ -43417,6 +43427,7 @@ addStyle('anchor', {
   good: 'Crowds, and keeping them where you want them. All of it hurts most at the very end of the chain.',
   bad: 'Somebody standing on your toes. The first few feet of a chain never hurt anybody.',
   verb: 'drops anchor on',
+  late: 'There is a woman on Hollowpine who pulls boats out of the sea with forty feet of chain. She may show you, if you are heavy enough.',
   first: 'killick',
   l: ['an1', 'an2', 'an3', 'an4'],
   h: 'anh',
@@ -49523,9 +49534,9 @@ Object.assign(UI, {
         const y = this.knows(q);
         return `<button data-a="sty:${q}" class="${q === k ? 'on' : ''} ${y ? '' : 'no'}" aria-pressed="${q === k}" aria-label="${STYLE[q].n}${y ? `, mastery ${G.mast[q] | 0}` : ', not learned'}">${icon(q)}<b>${y ? G.mast[q] | 0 : icon('lock')}</b></button>`;
       })
-      .join('')}</div><div class="cols"><div class="it"><div class="ti"><b>${S.n}</b><span class="tag">${ok ? 'Mastery ' + l : 'Not learned'}</span></div>${meter(((G.mx[k] || 0) / (30 + l * 26)) * 100, '', 'Towards the next mastery')}<div class="demo"><canvas></canvas><span id="wayn"></span></div><div class="row kit">${Object.keys(way)
+      .join('')}</div><div class="cols"><div class="it"><div class="ti"><b>${S.n}</b><span class="tag">${ok ? 'Mastery ' + l : 'Not learned'}</span></div>${ok ? meter(((G.mx[k] || 0) / (30 + l * 26)) * 100, '', 'Towards the next mastery') : `<p>${S.late}</p>${SCHOOL.HOME[k] ? `<button class="${G.track === 's_' + k ? 'on' : ''}" data-a="school:${k}">${G.track === 's_' + k ? 'Following this' : 'Go and find out'}</button>` : ''}`}<div class="demo"><canvas></canvas><span id="wayn"></span></div><div class="row kit">${Object.keys(way)
       .map(q => `<button data-a="way:${q}">${way[q][0]}</button>`)
-      .join('')}</div><p>${S.blurb}</p>${S.late && !ok ? `<p class="warn">${S.late}</p>${SCHOOL.HOME[k] ? `<button data-a="school:${k}">${G.track === 's_' + k ? 'Following this' : 'Go and find out'}</button>` : ''}` : ''}<dl class="gb"><dt>${icon('compass')}</dt><dd>${S.play}</dd><dt class="up">${icon('buff')}</dt><dd>${S.good}</dd><dt class="dn">${icon('break')}</dt><dd>${S.bad}</dd></dl><div class="stats">${['Power', 'Speed', 'Reach']
+      .join('')}</div><p>${S.blurb}</p><dl class="gb"><dt>${icon('compass')}</dt><dd>${S.play}</dd><dt class="up">${icon('buff')}</dt><dd>${S.good}</dd><dt class="dn">${icon('break')}</dt><dd>${S.bad}</dd></dl><div class="stats">${['Power', 'Speed', 'Reach']
       .map((n, i) => `<span>${n}</span>${meter(Title.RATE[k][i] * 100, 'var(--brass)', `${n} ${Math.round(Title.RATE[k][i] * 100)} of 100`)}<em></em>`)
       .join('')}</div></div><div class="it"><h3>What practice brings</h3><ul class="rungs">${rungs
       .map(([n, ic, t, d, c]) => `<li class="${l >= n && ok ? 'ok' : ''}" ${c ? `style="--c:${c}"` : ''}><i>${n || ''}</i>${icon(ic)}<span><b>${esc(t)}</b>${esc(d)}</span></li>`)
@@ -72099,6 +72110,11 @@ function mendSave(s) {
       }
       return to;
     };
+  // a pair used to count as one blade: whoever has been carrying the Gullwings knows a good half of it already
+  if (!(s.flags && s.flags.pair) && Array.isArray(s.weps) && s.weps.some(w => w && w.id === 'gullwing')) {
+    s.mast = s.mast || {};
+    s.mast.twin = Math.max(s.mast.twin | 0, Math.min(8, Math.ceil((s.mast.blade | 0) * 0.6)));
+  }
   fill(s, d, 2);
   s.lvl = clamp(Math.floor(s.lvl), 1, 50);
   s.coin = Math.max(0, Math.round(s.coin));
@@ -72184,7 +72200,7 @@ function newG(o) {
     titles: [],
     title: null,
     news: [],
-    flags: {},
+    flags: { pair: 1 },
     home: o.start,
     st: {
       kills: 0,

@@ -1983,7 +1983,7 @@ const CREW = {
     n: 'Yrsa Lamplit',
     role: 'Duellist',
     isl: 'hollowpine',
-    sty: 'blade',
+    sty: 'twin',
     wpn: 'gullwing',
     trait: 'bold',
     likes: 'fight',
@@ -2075,6 +2075,8 @@ const ROLE_FX = {
   Deckhand: 'Extra hands',
 };
 
+/** Has the last lesson of a style been won? */
+const taughtBy = (g, k) => ((g.flags.last || {})['m_' + k] || {}).beat > 0;
 const TITLES = [
   ['wash', 'Driftwood', 'Wash ashore.', g => true],
   ['rookie', 'Name on a Poster', 'Reach a price of 1,000.', g => g.bounty >= 1000],
@@ -2099,6 +2101,11 @@ const TITLES = [
   ['nobody', 'Somebody', 'Defeat what waits at Nowhere.', g => (g.boss.nobody || {}).beat > 0],
   ['legend', 'Legend-Taker', 'Beat every wandering legend.', g => ['marrow', 'dice', 'holt'].every(b => (g.boss[b] || {}).beat > 0)],
   ['eel', 'Eel-Rider', 'Bring down the Long Eel.', g => g.st.eel > 0],
+  ['gannet', 'The Third Gannet', 'Get through the last act on Tombola in one piece.', g => taughtBy(g, 'twin')],
+  ['soup', 'Soup Thief', 'Get one spoonful past Marjoram Stock.', g => taughtBy(g, 'buckler')],
+  ['waltz', 'Asked to Dance', 'Lead in the last waltz of the harvest.', g => taughtBy(g, 'kicks')],
+  ['haul', 'The Other End of the Line', 'Haul Oda Bitt out of the sea.', g => taughtBy(g, 'anchor')],
+  ['pupil', 'Everybody’s Pupil', 'Learn the last thing from all four of them.', g => ['twin', 'buckler', 'kicks', 'anchor'].every(k => taughtBy(g, k))],
 ];
 const VERSES = [
   'The bell was not made to be heard. It was made so the sea would have something to listen to.',

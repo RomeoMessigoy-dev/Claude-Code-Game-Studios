@@ -610,6 +610,7 @@ addStyle('anchor', {
   good: 'Crowds, and keeping them where you want them. All of it hurts most at the very end of the chain.',
   bad: 'Somebody standing on your toes. The first few feet of a chain never hurt anybody.',
   verb: 'drops anchor on',
+  late: 'There is a woman on Hollowpine who pulls boats out of the sea with forty feet of chain. She may show you, if you are heavy enough.',
   first: 'killick',
   l: ['an1', 'an2', 'an3', 'an4'],
   h: 'anh',

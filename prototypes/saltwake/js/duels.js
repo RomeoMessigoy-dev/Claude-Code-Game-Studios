@@ -4516,7 +4516,7 @@ REBOOK.nobody = () => {
       const now = p.st === 'art' ? p.art : p.st === 'atk' && p.mv ? p.mvN : 0;
       if (now && now !== e.sawN) {
         e.sawN = now;
-        const n = p.st === 'art' ? ECHO_ART[ARTS[G.wk()].indexOf(p.art.m)] || (p.art.m.art === 'heave' ? 'cross' : '') : ECHO[p.mv.an];
+        const n = p.st === 'art' ? ECHO_ART[ARTS[G.wk()].indexOf(p.art.m)] || ECHO[p.art.m.an] || (p.art.m.art === 'heave' ? 'cross' : '') : ECHO[p.mv.an];
         if (n) {
           if (R.t - (e.tapeT || 0) > 1.6) e.tape = [];
           e.tapeT = R.t;
