@@ -1717,6 +1717,13 @@ table.file {
 .ti b {
   flex: 1;
 }
+/* an island's name keeps its distance: on a narrow phone the tags go below it */
+#isl .ti {
+  flex-wrap: wrap;
+}
+#isl .ti b {
+  flex: 1 0 auto;
+}
 .tag {
   font: 700 13px/20px var(--f);
   background: var(--deep);

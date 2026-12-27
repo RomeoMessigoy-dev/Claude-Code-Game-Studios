@@ -326,7 +326,10 @@
         return;
       }
       if (a === 'node') this.node = v;
+      // "Take it back" appears where "Learn" was: the second half of a double tap does not count
+      if (a === 'unlearn' && performance.now() - (this.learnt || -9e9) < 700) return;
       if (a === 'learn' && SKILL.learn(v)) {
+        this.learnt = performance.now();
         Snd.play('taut' + SKILL.cost(v));
         this.rig.mark();
         this.rig.tug([v], true);

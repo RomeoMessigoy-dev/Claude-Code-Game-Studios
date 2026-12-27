@@ -91,6 +91,7 @@ and drags at iPhone sizes. Nobody has playtested this build and it has not run o
 | G68 | Blows meant not to push still pushed, so people slid out of storms and pools | No push was read as "nothing said", and the usual push was used | No push means none, for enemies | Seconds spent inside a zone, before and after | Fixed |
 | G69 | Binding another shard made every power ready again at once | It emptied the list of waits | The waits stay | Binding in the middle of a wait | Fixed |
 | G70 | Most reefs had one small chest too few, and some chests stood inside the coral where nobody could reach them | Chests were dropped blindly and left out where coral grew | They are placed where one can swim to from the rope, with room beside them | 3,885 reefs: none missing, none out of reach (before: 901 faults in 885 reefs) | Fixed |
+| G71 | With shadow skills learned the game could stop in a captain's fight | A skill copied the captain's body before it had ever been drawn | The body is given its pose first | 189 captain fights with trees learned, none stopped (before: 4 in 45) | Fixed |
 
 ## Animation
 
@@ -140,6 +141,8 @@ and drags at iPhone sizes. Nobody has playtested this build and it has not run o
 | U31 | Sixteen weapon pictures were cut off at the edge | Long and large ones were drawn bigger than their frame | They are drawn smaller until they fit | All 45 looked at | Fixed |
 | U32 | For one version, tapping a skill on the Skills page did nothing | A new case was put in the middle of the old one | Order restored; a test now presses every button of every page | 319 buttons on 18 pages, both phone layouts | Fixed |
 | U33 | The card of a captain on the wall could open below the edge of the screen | The page looked for it under an old name | It scrolls into view | By touch, both layouts | Fixed |
+| U34 | A quick double tap on "Learn" learned the skill and took it straight back | "Take it back" appears in the same place | It does not react for the first 0.7 seconds | Double taps 60 to 400 ms apart; a later second tap still takes it back | Fixed |
+| U35 | On a very narrow phone the name of an island touched the level beside it | No room was kept between them | The labels go below the name | Looked at, 320 px wide | Fixed |
 
 ## Performance
 

@@ -1758,6 +1758,13 @@ table.file {
 .ti b {
   flex: 1;
 }
+/* an island's name keeps its distance: on a narrow phone the tags go below it */
+#isl .ti {
+  flex-wrap: wrap;
+}
+#isl .ti b {
+  flex: 1 0 auto;
+}
 .tag {
   font: 700 13px/20px var(--f);
   background: var(--deep);
@@ -36055,9 +36062,14 @@ const PUP = (() => {
     solve(e.look, an.p, an.th, an.mir);
     return J;
   }
+  /** Somebody who has not been drawn yet has no pose; anything that copies a body asks here first. */
+  function body(e) {
+    if (state(e).t < 0) pose(e, e.clock !== undefined ? e.clock : R.t);
+    return e.an;
+  }
   /** A silhouette of the current sprite, for afterimages. */
   function ghost(e, colour) {
-    const an = e.an;
+    const an = body(e);
     begin(2, 176, 236);
     FIG.draw(e.look, an.p, an.th, an.mir, an.o);
     return bake(mkSlot(), 0, RIG.abgr(rgb(colour)));
@@ -36109,6 +36121,7 @@ const PUP = (() => {
     state,
     solveNow,
     wear,
+    body,
     ghost,
     still,
     tick,
@@ -46676,7 +46689,7 @@ function dropShade(s) {
 }
 /** The same, but standing ready. */
 function likeness(p, c) {
-  const an = p.an,
+  const an = PUP.body(p),
     was = an.p,
     S = STANCE[styleOf(p.look)];
   if (S) an.p = Float32Array.from(was, (v, i) => (i < S.length ? S[i] : v));
@@ -53971,7 +53984,10 @@ function drawChart(c, V, sel) {
         return;
       }
       if (a === 'node') this.node = v;
+      // "Take it back" appears where "Learn" was: the second half of a double tap does not count
+      if (a === 'unlearn' && performance.now() - (this.learnt || -9e9) < 700) return;
       if (a === 'learn' && SKILL.learn(v)) {
+        this.learnt = performance.now();
         Snd.play('taut' + SKILL.cost(v));
         this.rig.mark();
         this.rig.tug([v], true);

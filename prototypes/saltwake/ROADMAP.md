@@ -72,3 +72,17 @@ Added below as each stage is finished.
 **5. Unfinished.** Sounds and the four duel tunes were checked as signals (loudness, beat), not by ear. Nothing has run on a physical iPhone. Raids and boarding parties that contain the new enemies were played by the test players, but not measured for balance. The heaviest place in the game is the last phase of the knife act: 13 ms a frame on the test machine without a graphics chip, where a town takes 2 to 4.
 
 **6. Next.** Stage C: skill points and trees that change techniques, achievements, statistics, collections and exploration progress.
+
+### Stage C: progression
+
+**1. Implemented.** Skill points and thirteen trees: one for each fighting style, and one each for movement, breaths, shards and seamanship. 104 skills in all, and every one changes what a move does instead of adding a percentage: a third wave behind the last cut, a shield that comes back for a second throw, a shadow of yourself that repeats your power, a broadside that is ready again when you brake. Points come from levels, captains, last lessons, deeds and islands seen to the last corner, and can be taken back free of charge. 38 deeds in three steps each, with coin, skill points, titles and 14 rare pieces of clothing as prizes. A captain's record with everything you have done and how, and a wall with a poster of every captain you have met, your best time against each and what you beat them with. A Finds page: a passport with a stamp from every island and what is still missing there, the 36 things lost at sea, all 45 weapons, the bell in its fourteen pieces, everything that can be landed with a line. An island seen to the last corner pays a skill point and coin, makes everything there a tenth cheaper, and people talk about it.
+
+**2. Animations added.** The three breaths have a gesture of their own (before, the captain only glowed). The figure beside the tree does the technique you are reading about. Ropes on the skill board pull tight when something is learned and go slack when it is taken back. The last knot of a tree is celebrated in a short scene that can be skipped. Medals and stamps come down on paper; people nearby cheer. Upgraded techniques have their own effects: lingering cuts, burning ground, echoes, afterimages that fight.
+
+**3. Systems improved.** The menu keeps its place, its open drawers and its pictures when something changes. Long pages paint their pictures a few at a time. Small messages wait for each other instead of pushing one another off a phone's screen. Reefs always have their full number of chests, all within reach. Everything a save of an earlier version has already earned is counted and paid once.
+
+**4. Bugs fixed.** G66 to G71, U30 to U35, V29 and P12 in the tracker, 14 in all.
+
+**5. Unfinished.** New sounds were checked as signals, not by ear. Nothing has run on a physical iPhone. The sea skills were measured but not filmed.
+
+**6. Next.** Stage D: giant bosses with weak points, a last stand for every captain, themes of their own and more destruction.

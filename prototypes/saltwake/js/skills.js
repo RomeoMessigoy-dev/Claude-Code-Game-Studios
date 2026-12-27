@@ -710,7 +710,7 @@ function dropShade(s) {
 }
 /** The same, but standing ready. */
 function likeness(p, c) {
-  const an = p.an,
+  const an = PUP.body(p),
     was = an.p,
     S = STANCE[styleOf(p.look)];
   if (S) an.p = Float32Array.from(was, (v, i) => (i < S.length ? S[i] : v));

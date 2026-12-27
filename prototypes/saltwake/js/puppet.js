@@ -600,9 +600,14 @@ const PUP = (() => {
     solve(e.look, an.p, an.th, an.mir);
     return J;
   }
+  /** Somebody who has not been drawn yet has no pose; anything that copies a body asks here first. */
+  function body(e) {
+    if (state(e).t < 0) pose(e, e.clock !== undefined ? e.clock : R.t);
+    return e.an;
+  }
   /** A silhouette of the current sprite, for afterimages. */
   function ghost(e, colour) {
-    const an = e.an;
+    const an = body(e);
     begin(2, 176, 236);
     FIG.draw(e.look, an.p, an.th, an.mir, an.o);
     return bake(mkSlot(), 0, RIG.abgr(rgb(colour)));
@@ -654,6 +659,7 @@ const PUP = (() => {
     state,
     solveNow,
     wear,
+    body,
     ghost,
     still,
     tick,
