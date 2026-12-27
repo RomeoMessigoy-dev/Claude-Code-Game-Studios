@@ -1644,14 +1644,14 @@ const FIG = (() => {
     }
   }
   /** A weapon by itself, drawn slantwise into a sprite about 64 pixels across. */
-  function alone(slot, w) {
+  function lying(slot, w, f) {
     const W = v3(0.74, 0, 0.67),
       E = v3(-0.67, 0, 0.74);
     if (w.k === 'fists') {
       const g = ramp(w.c || '#d8b48a', 'metal'),
         t = ramp(w.g || w.c || '#d8b48a', 'metal'),
         h = ramp(w.h || '#5a3b28');
-      RIG.begin(6, 176, 176);
+      RIG.begin(6 * f, 176, 176);
       for (const [x, z, i] of [
         [-2.6, 1.6, ARM_L],
         [2.4, -1.4, ARM_R],
@@ -1665,7 +1665,7 @@ const FIG = (() => {
     }
     if (w.k === 'kicks') {
       // the pair of them, standing by the door
-      RIG.begin(5, 176, 176);
+      RIG.begin(5 * f, 176, 176);
       const none = v3(0, 0, 0);
       for (const [x, y, z, id] of [
         [-1.9, 1.4, -4.2, LEG_L],
@@ -1676,19 +1676,19 @@ const FIG = (() => {
     }
     if (w.k === 'twin') {
       const l = w.l || 15;
-      RIG.begin(Math.min(4.2, 62 / ((l + 5) * 0.8)), 176, 176);
+      RIG.begin(Math.min(4.2, 62 / ((l + 5) * 0.8)) * f, 176, 176);
       for (const sd of [-1, 1]) weapon(w, v3(sd * l * 0.36, sd * 0.6, -l * 0.34), v3(-0.66 * sd, 0, 0.75), v3(0.75 * sd, 0, 0.66), 1, sd > 0 ? WPN : OFF);
       return PUP.bake(slot);
     }
     if (w.k === 'buckler') {
-      RIG.begin(3.5, 176, 176);
+      RIG.begin(3.5 * f, 176, 176);
       weapon(w, v3(-6.4, -2, -6.4), v3(0.72, 0, 0.69), v3(-0.69, 0, 0.72), 1, WPN);
       plate(w, v3(1.6, 3, -1.8), RIG.nrm(v3(0.2, 0.94, 0.3)), v3(0.16, 0, 1), 1.12, OFF);
       return PUP.bake(slot);
     }
     if (w.k === 'anchor') {
       // hung up by its chain, with the rest of it in a heap behind
-      RIG.begin(3.9, 176, 176);
+      RIG.begin(3.9 * f, 176, 176);
       const m = ramp(w.cc || '#9aa3b2', 'metal'),
         D = RIG.nrm(v3(0.62, 0.1, -0.78)),
         E = RIG.nrm(v3(0.78, 0.2, 0.62)),
@@ -1700,9 +1700,15 @@ const FIG = (() => {
     }
     const l = w.k === 'spear' || w.k === 'staff' ? 34 : (w.l || 17) + 6,
       K = Math.min(4.2, 62 / (l * 0.74));
-    RIG.begin(K, 176, 176);
+    RIG.begin(K * f, 176, 176);
     weapon(w, v3(0, 0, 0), W, E, 1, WPN);
     return PUP.bake(slot);
+  }
+  /** A weapon by itself, no larger than `fit` pixels either way: whatever is longer is drawn smaller, not cut off. */
+  function alone(slot, w, fit) {
+    const s = lying(slot, w, 1),
+      m = Math.max(slot.w, slot.h);
+    return fit && m > fit ? lying(slot, w, (fit / m) * 0.985) : s;
   }
   /** A shield the size of a gate, standing on its rim and facing `a`; `tilt` degrees further forward, 90 is flat on its face. */
   function giant(slot, w, a, tilt) {

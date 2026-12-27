@@ -93,6 +93,7 @@ const TALK = (() => {
       if (rec.fate === 'spare') add('mercy', `You let ${N} walk away. I would not have. I have thought about it a good deal since.`);
     } else if (rec && rec.lost) add('lost', `${N} did that to you? You ought to see what the last one looked like.`);
     else if (bo) add('boss', `${N}? We do not say that name after dark.`);
+    if (FINDS.whole(d.isl)) add('whole', 'You have seen more of this island than I have, and I live here.', 'What is in the cave? ...No. Do not tell me. I like not knowing.', 'A tenth off, for you, everywhere. Forty years I have lived here. I pay the full price.');
     if (p.hp < p.max * 0.4) add('hurt', 'You are bleeding. I only mention it because of the step.');
     if (G.coin > 6000) add('rich', 'You jingle when you walk. I would see to that before Gloamharbour.');
     if (G.bounty > 60000) add('poster', `${fmt(G.bounty)} coin! I could buy the island. I would not. But I could.`);

@@ -2222,7 +2222,7 @@ canvas.f {
 }
 .vs4 {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(74px, 1fr));
   gap: 6px;
   margin: 8px 0 10px;
 }
@@ -4310,6 +4310,273 @@ canvas.f {
   .whc > .qt,
   .whc > .dim {
     grid-column: 1 / span 2;
+  }
+}
+
+/* ---- what has been found: the passport, the shelves, the bell ---- */
+.stamps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
+  grid-auto-flow: dense;
+  gap: 6px;
+}
+.stamp {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 9px 5px 8px;
+  border-radius: 3px;
+  text-align: center;
+  color: #2a1d14;
+  background: #ecdcb4;
+  box-shadow: inset 0 0 0 1px #cbb27f;
+}
+.stamp canvas {
+  width: 96px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  image-rendering: pixelated;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.stamp canvas.in {
+  opacity: 0.36;
+}
+.stamp.fin canvas.in {
+  opacity: 1;
+}
+.stamp.fin:nth-of-type(3n + 1) canvas {
+  transform: rotate(-6deg);
+}
+.stamp.fin:nth-of-type(3n) canvas {
+  transform: rotate(5deg);
+}
+.stamp b {
+  font: 700 16px/1.05 var(--h);
+}
+.stamp small {
+  margin-top: auto;
+  font: 700 13px/1.2 var(--f);
+  color: #6b4a22;
+}
+.stamp .m {
+  width: 76%;
+  height: 5px;
+  margin: 1px 0;
+  background: #cbb27f;
+}
+.stamp .m i {
+  background: #a5552a;
+}
+.stamp.fin small {
+  color: #a02c1c;
+}
+.stamp.un {
+  background: #d3c096;
+}
+.stamp.un :is(b, small) {
+  font-weight: 400;
+  color: #6b5a3c;
+}
+.stamp.on {
+  box-shadow: 0 0 0 3px var(--brass), 0 0 0 5px #0a1822;
+}
+.lft {
+  list-style: none;
+  margin: 10px 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 9px 16px;
+}
+.lft li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.lft li > .ic {
+  flex: none;
+  margin-top: 1px;
+  font-size: 20px;
+  color: var(--brass);
+}
+.lft b {
+  font: 700 16px/1.25 var(--f);
+}
+.lft em {
+  margin-left: 7px;
+  font-style: normal;
+  font-weight: 400;
+  color: #ffd98a;
+}
+.lft.in {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+  color: #9df5b5;
+}
+.lft.in li {
+  gap: 6px;
+}
+.lft.in li > .ic {
+  font-size: 17px;
+  color: #7fd18b;
+}
+.lft.in b {
+  font-weight: 400;
+  font-size: 15px;
+}
+.shs {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+}
+.shelf {
+  padding: 10px 12px 12px;
+}
+.shelf .ti > .ic {
+  font-size: 21px;
+  color: var(--brass);
+}
+.fr {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+.five .fr {
+  grid-template-columns: repeat(5, 1fr);
+}
+.fsh .fr {
+  grid-template-columns: repeat(auto-fill, minmax(94px, 1fr));
+}
+.fd {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 6px 3px 7px;
+  /* the plank it stands on */
+  background: linear-gradient(#0f2f3e calc(100% - 5px), var(--c, #6a4a2e) 0);
+  border-radius: 7px 7px 3px 3px;
+  box-shadow: none;
+}
+.fd canvas {
+  display: block;
+  width: 64px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  image-rendering: pixelated;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.fd canvas.in {
+  opacity: 1;
+}
+.fd small {
+  margin: auto 0 3px;
+  color: #dcebf0;
+  font: 400 14px/1.15 var(--f);
+}
+.fd.un small {
+  color: #7f9ea9;
+}
+.fd.on {
+  background: linear-gradient(#1f566c calc(100% - 5px), var(--brass) 0);
+}
+.shelf .say:empty {
+  display: none;
+}
+.shelf .say {
+  margin-top: 9px;
+}
+.shelf .say p {
+  margin: 4px 0 0;
+}
+.belr {
+  display: grid;
+  gap: 14px;
+  align-items: start;
+}
+.bel {
+  display: block;
+  width: min(100%, 300px);
+  margin: 0 auto;
+  aspect-ratio: 132/140;
+  image-rendering: pixelated;
+  cursor: pointer;
+}
+.pcs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+}
+.pcs button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 8px;
+  font-size: 14px;
+  line-height: 1.1;
+  text-align: left;
+}
+.pcs i {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 7px var(--c);
+}
+.pcs .un {
+  color: #8fb0ba;
+  background: #11303f;
+}
+.pcs .un i {
+  background: none;
+  box-shadow: inset 0 0 0 2px #35505c;
+}
+.pcs .on {
+  color: #2b1c04;
+  background: var(--brass);
+}
+@media (min-width: 640px) {
+  .belr {
+    grid-template-columns: minmax(200px, 300px) 1fr;
+  }
+}
+/* the paper a stamp has just come down on */
+.dd .ppr {
+  flex: none;
+  width: 82px;
+  height: 82px;
+  border-radius: 3px;
+  background: #ecdcb4;
+  transform: rotate(-3deg);
+  overflow: hidden;
+}
+.dd .ppr canvas {
+  display: block;
+  width: 82px;
+  height: 82px;
+  image-rendering: pixelated;
+  animation: stampd 0.34s 0.02s both;
+}
+@keyframes stampd {
+  0% {
+    opacity: 0;
+    transform: scale(2.1) rotate(9deg);
+  }
+  55% {
+    opacity: 0.5;
+    transform: scale(1.5) rotate(5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
   }
 }
 </style>
@@ -7573,14 +7840,14 @@ const FIG = (() => {
     }
   }
   /** A weapon by itself, drawn slantwise into a sprite about 64 pixels across. */
-  function alone(slot, w) {
+  function lying(slot, w, f) {
     const W = v3(0.74, 0, 0.67),
       E = v3(-0.67, 0, 0.74);
     if (w.k === 'fists') {
       const g = ramp(w.c || '#d8b48a', 'metal'),
         t = ramp(w.g || w.c || '#d8b48a', 'metal'),
         h = ramp(w.h || '#5a3b28');
-      RIG.begin(6, 176, 176);
+      RIG.begin(6 * f, 176, 176);
       for (const [x, z, i] of [
         [-2.6, 1.6, ARM_L],
         [2.4, -1.4, ARM_R],
@@ -7594,7 +7861,7 @@ const FIG = (() => {
     }
     if (w.k === 'kicks') {
       // the pair of them, standing by the door
-      RIG.begin(5, 176, 176);
+      RIG.begin(5 * f, 176, 176);
       const none = v3(0, 0, 0);
       for (const [x, y, z, id] of [
         [-1.9, 1.4, -4.2, LEG_L],
@@ -7605,19 +7872,19 @@ const FIG = (() => {
     }
     if (w.k === 'twin') {
       const l = w.l || 15;
-      RIG.begin(Math.min(4.2, 62 / ((l + 5) * 0.8)), 176, 176);
+      RIG.begin(Math.min(4.2, 62 / ((l + 5) * 0.8)) * f, 176, 176);
       for (const sd of [-1, 1]) weapon(w, v3(sd * l * 0.36, sd * 0.6, -l * 0.34), v3(-0.66 * sd, 0, 0.75), v3(0.75 * sd, 0, 0.66), 1, sd > 0 ? WPN : OFF);
       return PUP.bake(slot);
     }
     if (w.k === 'buckler') {
-      RIG.begin(3.5, 176, 176);
+      RIG.begin(3.5 * f, 176, 176);
       weapon(w, v3(-6.4, -2, -6.4), v3(0.72, 0, 0.69), v3(-0.69, 0, 0.72), 1, WPN);
       plate(w, v3(1.6, 3, -1.8), RIG.nrm(v3(0.2, 0.94, 0.3)), v3(0.16, 0, 1), 1.12, OFF);
       return PUP.bake(slot);
     }
     if (w.k === 'anchor') {
       // hung up by its chain, with the rest of it in a heap behind
-      RIG.begin(3.9, 176, 176);
+      RIG.begin(3.9 * f, 176, 176);
       const m = ramp(w.cc || '#9aa3b2', 'metal'),
         D = RIG.nrm(v3(0.62, 0.1, -0.78)),
         E = RIG.nrm(v3(0.78, 0.2, 0.62)),
@@ -7629,9 +7896,15 @@ const FIG = (() => {
     }
     const l = w.k === 'spear' || w.k === 'staff' ? 34 : (w.l || 17) + 6,
       K = Math.min(4.2, 62 / (l * 0.74));
-    RIG.begin(K, 176, 176);
+    RIG.begin(K * f, 176, 176);
     weapon(w, v3(0, 0, 0), W, E, 1, WPN);
     return PUP.bake(slot);
+  }
+  /** A weapon by itself, no larger than `fit` pixels either way: whatever is longer is drawn smaller, not cut off. */
+  function alone(slot, w, fit) {
+    const s = lying(slot, w, 1),
+      m = Math.max(slot.w, slot.h);
+    return fit && m > fit ? lying(slot, w, (fit / m) * 0.985) : s;
   }
   /** A shield the size of a gate, standing on its rim and facing `a`; `tilt` degrees further forward, 90 is flat on its face. */
   function giant(slot, w, a, tilt) {
@@ -21018,12 +21291,48 @@ function genReef(id, seed, lvl) {
     addProp(z, { k: 'pillar', c: 0x8fb0a8, v: i % 3, x: E.x + Math.cos((i / 7) * TAU) * 120, y: E.y + Math.sin((i / 7) * TAU) * 90, r: 8 });
   addProp(z, { k: 'chest', act: 'chest', id: 'reef.' + id, x: E.x + 40, y: E.y + 10, r: 7, tier: 3, deep: 1 });
   z.rooms = [];
+  // what can be swum to from the rope; the wreck always can, if need be through a channel somebody has cut
+  let open;
+  const flood = () => {
+      open = new Uint8Array(84 * 58);
+      const L = [12 * 84 + 12];
+      open[L[0]] = 1;
+      for (const k of L)
+        for (const d of [1, -1, 84, -84])
+          if (!open[k + d] && z.t[k + d] !== T.CORAL) {
+            open[k + d] = 1;
+            L.push(k + d);
+          }
+    },
+    // room for a chest and somebody beside it, and nothing else standing there
+    room = (a, b) => [0, 1, -1, 84, -84, 85, -83].every(d => open[b * 84 + a + d]) && z.props.every(p => !p.r || hypot(p.x - a * TS - 8, p.y - b * TS - 8) > p.r + 24);
+  flood();
+  if (!open[38 * 84 + 62]) {
+    for (let k = 0; k <= 60; k++) {
+      const x = Math.round(lerp(12, 62, k / 60) + Math.sin(k * 0.21) * 3),
+        y = Math.round(lerp(12, 38, k / 60) + Math.sin(k * 0.13) * 4);
+      for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (hypot(i, j) < 2.4 && z.t[(y + j) * 84 + x + i] === T.CORAL) z.t[(y + j) * 84 + x + i] = T.SAND;
+    }
+    flood();
+  }
+  /** The nearest place to a tile where a chest can stand and somebody beside it. */
+  const beside = (x, y) => {
+    for (let n = 0; n < 60; n++)
+      for (let j = -n; j <= n; j++)
+        for (let i = -n; i <= n; i++) {
+          const a = x + i,
+            b = y + j;
+          if (Math.max(Math.abs(i), Math.abs(j)) === n && a > 4 && a < 79 && b > 4 && b < 52 && room(a, b)) return { x: a * TS + 8, y: b * TS + 8 };
+        }
+    return { x: z.spawn.x + 60, y: z.spawn.y + 30 };
+  };
   for (let i = 0; i < 8; i++) {
     const x = r.i(18, 76),
-      y = r.i(8, 50);
-    if (z.t[y * 84 + x] === T.CORAL) continue;
-    z.rooms.push({ x: x * TS, y: y * TS });
-    if (i < 3) addProp(z, { k: 'chest', act: 'chest', id: 'reef.' + id + i, x: x * TS + 20, y: y * TS, r: 7, tier: 1, deep: 1 });
+      y = r.i(8, 50),
+      reef = z.t[y * 84 + x] === T.CORAL;
+    if (!reef) z.rooms.push({ x: x * TS, y: y * TS });
+    // three small chests to every reef, none of them inside the coral
+    if (i < 3) addProp(z, Object.assign({ k: 'chest', act: 'chest', id: 'reef.' + id + i, r: 7, tier: 1, deep: 1 }, room(x + 1, y) && room(x + 1, y - 1) ? { x: x * TS + 20, y: y * TS } : beside(x + 1, y)));
   }
   for (let i = 0; i < 90; i++) {
     const x = r.i(4, 79),
@@ -36769,6 +37078,7 @@ const TALK = (() => {
       if (rec.fate === 'spare') add('mercy', `You let ${N} walk away. I would not have. I have thought about it a good deal since.`);
     } else if (rec && rec.lost) add('lost', `${N} did that to you? You ought to see what the last one looked like.`);
     else if (bo) add('boss', `${N}? We do not say that name after dark.`);
+    if (FINDS.whole(d.isl)) add('whole', 'You have seen more of this island than I have, and I live here.', 'What is in the cave? ...No. Do not tell me. I like not knowing.', 'A tenth off, for you, everywhere. Forty years I have lived here. I pay the full price.');
     if (p.hp < p.max * 0.4) add('hurt', 'You are bleeding. I only mention it because of the step.');
     if (G.coin > 6000) add('rich', 'You jingle when you walk. I would see to that before Gloamharbour.');
     if (G.bounty > 60000) add('poster', `${fmt(G.bounty)} coin! I could buy the island. I would not. But I could.`);
@@ -45824,6 +46134,7 @@ const SKILL = (() => {
       captains: Object.keys(g.boss || {}).filter(b => BOSS[b] && !BOSS[b].master && g.boss[b].beat > 0).length,
       lessons: Object.values((g.flags && g.flags.last) || {}).filter(q => q && q.beat).length,
       deeds: typeof DEEDS === 'undefined' ? 0 : DEEDS.points(g),
+      isles: typeof FINDS === 'undefined' ? 0 : FINDS.wholes(g),
     };
   }
   const total = (g = G) => Object.values(sources(g)).reduce((a, b) => a + b, 0),
@@ -45833,7 +46144,8 @@ const SKILL = (() => {
     UI.points();
     const t = total(),
       n = t - (G.flags.skTold | 0);
-    if (n <= 0 || UI.hot > 0 || fightOn()) return;
+    // whatever the points were for is told first, and stays up until it has been read
+    if (n <= 0 || UI.hot > 0 || fightOn() || $('toasts').firstChild) return;
     const old = G.flags.skTold | 0;
     G.flags.skTold = t;
     toast(`${old ? (n === 1 ? 'A skill point' : n + ' skill points') : n === 1 ? 'Your first skill point' : n + ' skill points to spend'}${old > 2 ? '' : ': menu, Captain, Skills'}`);
@@ -49295,6 +49607,7 @@ function tickSim(dt) {
     R.titleT = 1;
     checkTitles();
     LAST.check();
+    FINDS.check();
     DEEDS.check();
     SKILL.tell();
   }
@@ -50195,6 +50508,7 @@ function giveWeapon(id) {
     return;
   }
   G.weps.push({ id, up: 0 });
+  FINDS.held(id);
   if (G.eq[1] === null) G.eq[1] = G.weps.length - 1;
   const W = WEAPONS[id];
   UI.item({ n: W.n, s: `${GRADE[W.gr]} ${STYLE[W.k].n.toLowerCase()}. ${W.d}`, w: W });
@@ -51866,6 +52180,11 @@ const UI = {
         }
       // falls through
       case 'node':
+      case 'learn':
+      case 'unlearn':
+      case 'moves':
+        this.skill(a, v);
+        break;
       case 'deed':
         this.dg = v;
         this.body(1);
@@ -51873,10 +52192,17 @@ const UI = {
       case 'who': {
         this.who = this.who === v ? null : v;
         this.body(1);
-        const c = $('body').querySelector('.who');
+        const c = $('body').querySelector('.whoc');
         if (c) c.scrollIntoView({ block: 'nearest', behavior: G.opt.fx === 0 ? 'auto' : 'smooth' });
         break;
       }
+      case 'find':
+        this.fg = v;
+        this.body();
+        break;
+      case 'look':
+        this.peek(v);
+        break;
       case 'onmap': {
         const I = WORLD.info[v];
         this.menu('map');
@@ -51887,11 +52213,6 @@ const UI = {
         this.body();
         break;
       }
-      case 'learn':
-      case 'unlearn':
-      case 'moves':
-        this.skill(a, v);
-        break;
       case 'reskill':
         // asked twice, because putting it all back together takes a while
         if (el.dataset.sure) this.skill(a, v);
@@ -52567,6 +52888,7 @@ const PAGES = {
     ['log', 'Stories'],
     ['news', 'News'],
     ['caps', 'Captains'],
+    ['find', 'Finds'],
     ['verse', 'Verses'],
   ],
   gear: [
@@ -52633,6 +52955,9 @@ Object.assign(UI, {
     const b = $('body'),
       y = keep ? b.scrollTop : 0,
       op = keep ? [...b.querySelectorAll('details[data-k]')].filter(d => d.open).map(d => d.dataset.k) : null,
+      // pictures that are still right are hung up again instead of being drawn again, and the focus stays on its button
+      pics = keep ? new Map([...b.querySelectorAll('canvas[data-ck]')].map(c => [c.dataset.ck, c])) : null,
+      at = keep && b.contains(document.activeElement) ? document.activeElement.dataset.a : null,
       pl = placeOf(this.tab),
       P = PAGES[pl];
     $('mcoin').textContent = fmt(G.coin);
@@ -52640,8 +52965,11 @@ Object.assign(UI, {
       (P ? `<div class="seg" role="tablist">${P.map(p => `<button role="tab" aria-selected="${p[0] === this.tab}" class="${p[0] === this.tab ? 'on' : ''}" data-a="tab:${p[0]}">${p[1]}</button>`).join('')}</div>` : '') +
       this['p_' + this.tab]();
     if (op) b.querySelectorAll('details[data-k]').forEach(d => (d.open = op.includes(d.dataset.k)));
+    if (pics) b.querySelectorAll('canvas[data-ck]').forEach(c => pics.has(c.dataset.ck) && c.replaceWith(pics.get(c.dataset.ck)));
     this['d_' + this.tab] && this['d_' + this.tab](b);
     b.scrollTop = y;
+    const el = at && [...b.querySelectorAll('[data-a]')].find(q => q.dataset.a === at);
+    if (el) el.focus({ preventScroll: true });
     if (P) this.points();
   },
 
@@ -52661,23 +52989,24 @@ Object.assign(UI, {
     const s = G.isl[id],
       D = ISLES[id],
       bo = D.boss && G.boss[D.boss],
-      I = WORLD.info[id],
-      had = k => (G.done[k] ? 1 : 0),
-      box = WORLD.props.filter(p => p.isl === id && p.act === 'chest').map(p => p.id).concat(I.spots.cave ? [id + '.cave', id + '.side'] : []),
-      stone = WORLD.props.find(p => p.isl === id && p.act === 'verse'),
-      land = WILD.LAND[id],
-      seek = !s.seen
+      c = s.seen && FINDS.count(id),
+      say = {
+        chest: (n, m) => `${n} of ${m} chests`,
+        dig: (n, m) => `${n} of ${m} buried`,
+        sunk: (n, m) => `${n} of ${m} off the beach`,
+        reef: (n, m) => `${n} of ${m} in the reef`,
+        top: n => (n ? 'Lookout climbed' : 'A lookout'),
+        verse: n => (n ? 'Stone read' : 'A stone, unread'),
+        land: n => (n ? WILD.LAND[id].n : 'A sight, unseen'),
+        tale: n => (n ? 'Story told' : 'A story'),
+      },
+      seek = !c
         ? ''
-        : `<ul class="seek">${[
-            box.length && ['bag', `${box.filter(had).length} of ${box.length} chests`, box.every(had)],
-            I.digs.length && ['dig', `${I.digs.filter(d => had(d.id)).length} of ${I.digs.length} buried`, I.digs.every(d => had(d.id))],
-            stone && ['breath', G.verses.includes(stone.v) ? 'Stone read' : 'A stone, unread', G.verses.includes(stone.v)],
-            land && ['eye', had('land.' + id) ? land.n : 'A landmark, unseen', had('land.' + id)],
-          ]
-            .filter(Boolean)
-            .map(([i, t, ok]) => `<li class="${ok ? 'ok' : ''}">${icon(i)}<span>${esc(t)}</span></li>`)
+        : `${FINDS.whole(id) ? '' : meter((c.have / c.all) * 100, '', `${c.have} of ${c.all} found`)}<ul class="seek">${c.parts
+            .filter(p => say[p[0]])
+            .map(([k, n, m]) => `<li class="${n >= m ? 'ok' : ''}">${icon(FINDS.PARTS[k][0])}<span>${esc(say[k](n, m))}</span></li>`)
             .join('')}</ul>`;
-    return `<div class="it"><div class="ti"><b>${D.n}</b><span class="tag" style="--c:${D.lvl > G.lvl + 4 ? '#ff9d86' : D.lvl > G.lvl ? '#ffce5a' : '#7fd18b'}">Level ${D.lvl}</span></div><p>${esc(D.cul)}</p><p class="dim"><i class="flag" style="background:${FAC[s.own].c}"></i>Held by ${FAC[s.own].n}, garrison ${Math.round(s.str)}${s.dmg > 0.1 ? `, ${s.dmg > 0.6 ? 'badly' : 'partly'} damaged` : ''}${s.raid ? '. <b class="warn">Under attack</b>' : ''}</p>${
+    return `<div class="it"><div class="ti"><b>${D.n}</b><span class="tag" style="--c:${D.lvl > G.lvl + 4 ? '#ff9d86' : D.lvl > G.lvl ? '#ffce5a' : '#7fd18b'}">Level ${D.lvl}</span>${c ? `<span class="tag">${FINDS.whole(id) ? 'All found' : `${c.have} of ${c.all} found`}</span>` : ''}</div><p>${esc(D.cul)}</p><p class="dim"><i class="flag" style="background:${FAC[s.own].c}"></i>Held by ${FAC[s.own].n}, garrison ${Math.round(s.str)}${s.dmg > 0.1 ? `, ${s.dmg > 0.6 ? 'badly' : 'partly'} damaged` : ''}${s.raid ? '. <b class="warn">Under attack</b>' : ''}</p>${
       D.boss ? `<p class="dim">${icon('finish')} ${bo && bo.beat ? `${BOSS[D.boss].n}: ${bo.fate === 'claim' ? 'taken' : 'beaten, at large'}` : s.seen ? `${BOSS[D.boss].n} rules here` : 'Somebody dangerous rules here'}</p>` : ''
     }${seek}</div>`;
   },
@@ -53148,7 +53477,7 @@ const wepPics = new Map();
 /** Draw a weapon on its own, slantwise. */
 function drawWep(c, id) {
   let s = wepPics.get(id);
-  if (!s) wepPics.set(id, (s = PUP.mkSlot()), FIG.alone(s, WEAPONS[id].look));
+  if (!s) wepPics.set(id, (s = PUP.mkSlot()), FIG.alone(s, WEAPONS[id].look, 70));
   c.width = c.height = 72;
   c.getContext('2d').drawImage(s.c, 0, 0, s.w, s.h, Math.round(36 - s.w / 2), Math.round(36 - s.h / 2), s.w, s.h);
 }
@@ -53221,6 +53550,17 @@ function drawChart(c, V, sel) {
     g.fillStyle = FAC[s.own].c;
     g.fillRect(x + 1, y - 17, 13, 9);
     if (s.raid) lab('!', x + 20, y - 8, '#ff7d5a', 17);
+    if (FINDS.whole(id)) {
+      // nothing left to find: a star on the flagpole
+      g.beginPath();
+      for (let i = 0; i < 10; i++) g.lineTo(x - 8 + Math.sin((i / 10) * TAU) * (i % 2 ? 3 : 7), y - 10 - Math.cos((i / 10) * TAU) * (i % 2 ? 3 : 7));
+      g.closePath();
+      g.lineWidth = 3;
+      g.strokeStyle = '#0d2230';
+      g.stroke();
+      g.fillStyle = '#ffce5a';
+      g.fill();
+    }
     if (id === sel) {
       g.strokeStyle = '#ffe08a';
       g.lineWidth = 3;
@@ -53242,11 +53582,13 @@ function drawChart(c, V, sel) {
   g.lineWidth = 2;
   for (const id of ISL)
     if (known(id)) {
-      const r = diveRing(id);
+      const r = diveRing(id),
+        dry = FINDS.count(id).parts.some(p => p[0] === 'reef' && p[1] >= p[2]), // nothing left down there
+        light = dry ? '#5b8fa6' : '#d8f6f2';
       for (const [c, k] of [
         ['#0d2230', 5.5],
-        ['#d8f6f2', 4.5],
-        ['#d8f6f2', 1.5],
+        [light, 4.5],
+        [light, 1.5],
       ]) {
         g.strokeStyle = c;
         g.beginPath();
@@ -53561,7 +53903,7 @@ function drawChart(c, V, sel) {
         return `<button data-a="tree:${q}" class="${q === k ? 'on' : ''} ${y ? '' : 'no'}" aria-pressed="${q === k}" aria-label="${V.n}${y ? `, ${n} learned` : ', not learned yet'}">${icon(V.ic)}<b>${y ? n || '' : icon('lock')}</b></button>`;
       }).join('')}</div><div class="tree"><div class="rig" style="--c:${W.c}"><canvas></canvas><div class="nm"><b>${W.n}</b><small></small></div><div class="pts"></div>${STYLE[k] ? `<button class="mv" data-a="moves:${k}">${icon('play')}Its moves</button>` : ''}${SKILL.SLOTS.map(
         s => `<button data-a="node:${s}" data-s="${s}" class="nd"></button>`,
-      ).join('')}</div><div class="it nod" aria-live="polite"><canvas class="f"></canvas><div class="hd"></div><div class="bd"></div></div></div><details class="it" data-k="pts"><summary><b>Where points come from</b></summary><div class="vs4"><div><b>${S.level}</b>Levels</div><div><b>${S.captains}</b>Captains beaten</div><div><b>${S.lessons}</b>Last lessons</div><div><b>${S.deeds}</b>Deeds</div></div><p>Taking something back costs nothing, and you have its points again at once.</p><button data-a="reskill:1" ${SKILL.spent() ? '' : 'disabled'}>Take everything back</button></details>`;
+      ).join('')}</div><div class="it nod" aria-live="polite"><canvas class="f"></canvas><div class="hd"></div><div class="bd"></div></div></div><details class="it" data-k="pts"><summary><b>Where points come from</b></summary><div class="vs4"><div><b>${S.level}</b>Levels</div><div><b>${S.captains}</b>Captains beaten</div><div><b>${S.lessons}</b>Last lessons</div><div><b>${S.deeds}</b>Deeds</div><div><b>${S.isles}</b>Islands seen to the last corner</div></div><p>Taking something back costs nothing, and you have its points again at once.</p><button data-a="reskill:1" ${SKILL.spent() ? '' : 'disabled'}>Take everything back</button></details>`;
     },
     d_skill(b) {
       const k = this.tree,
@@ -53780,6 +54122,985 @@ function drawChart(c, V, sel) {
 })();
 </script>
     <script>/* PROTOTYPE - NOT FOR PRODUCTION
+   Saltwake finds: what every island still has to show and how much of it has been seen, the stamp an island gives to somebody who
+   has seen all of it, and a picture of everything that was ever brought up, landed or carried. The album is in findpage.js. */
+'use strict';
+const FINDS = (() => {
+  /* ---------- pictures: 32 units across, drawn round 0,0 ---------- */
+  /** Only on what is already there: shade, light and marks that must not leave the thing. */
+  const on = (B, f) => {
+    B.g.globalCompositeOperation = 'source-atop';
+    f(B);
+    B.g.globalCompositeOperation = 'source-over';
+    return B;
+  };
+  const turn = (B, a, f, x = 0, y = 0) => {
+    B.g.save();
+    B.g.translate(x, y);
+    B.g.rotate(a);
+    f(B);
+    B.g.restore();
+    return B;
+  };
+  const glowing = (B, x, y, r, c) => {
+    // soft light cannot be made of hard pixels: rings of it, each a little brighter
+    for (const [k, a] of [[1, 0.24], [0.72, 0.4], [0.46, 0.7]]) {
+      B.g.globalAlpha = a;
+      B.disc(x, y, r * k, c);
+    }
+    B.g.globalAlpha = 1;
+    return B;
+  };
+  /* what the sea kept, in the order of ALOFT.LOST */
+  const KEPT = {
+    brinehook: [
+      B => {
+        // the seal: a turned handle and a brass foot, thumbed smooth
+        B.path('#8a5530', 'M-3 -2 Q-6.4 -6 -4.8 -10.5 Q-3 -14.5 0 -14.5 Q3 -14.5 4.8 -10.5 Q6.4 -6 3 -2 L3.4 3 L-3.4 3 Z');
+        B.path('#d8a94a', 'M-5 2.4 L5 2.4 L9.4 7 L9.4 11 Q0 15 -9.4 11 L-9.4 7 Z');
+        on(B, () => {
+          B.path('#c08048', 'M-4 -9 Q-2.6 -13.4 0.4 -13.8 Q-2 -9 -1.4 -3 L-3 -3 Z');
+          B.path('#5e361c', 'M2.4 -14 Q5.4 -9 2.2 -3 L2.6 2.2 L7 2.2 L7 -14 Z');
+          B.path('#fbe3a0', 'M-8.6 7.2 L-4.8 3.2 L-2.4 3.2 L-5.4 12.6 L-8.6 11.4 Z');
+          B.path('#94692a', 'M4.4 2.4 L10 7 L10 12 L4 14 Z');
+          B.line('#94692a', 0.9, -9.4, 7.4, 0, 9.8, 9.4, 7.4);
+          B.line('#5e361c', 0.8, -3.4, -1.6, 3.4, -1.6);
+        });
+      },
+      B => {
+        // one left clog
+        B.path('#d9a35c', 'M-14 3 Q-14 -4 -9.4 -5.4 Q-6 -6 -3.4 -3.4 Q2 -1.6 7 -2.6 Q12 -5 14.4 -2.4 Q15.4 1 12 4.4 Q6 8.6 -4 8.4 L-12 8.4 Q-14 7.4 -14 3 Z');
+        on(B, () => {
+          B.path('#a8733a', 'M-15 5 Q0 7 15 1 L15 12 L-15 12 Z');
+          B.path('#f0c88a', 'M3 -1.4 Q9 -2.4 13 -2.8 Q12 -0.6 6 0.6 Z');
+          B.path('#c0392e', 'M-3 -3.6 Q1 -1.6 4 -2 Q5.6 2 4.4 8.6 L0 8.6 Q1.4 2 -3 -3.6 Z');
+          B.path('#e8685a', 'M-2 -3 Q1 -1.6 3 -1.8 L3.4 0 Q0.6 0 -2 -3 Z');
+          B.disc(2.6, 2.6, 1.3, '#f7ead0');
+        });
+        B.disc(-8.2, -3, 4.6, '#3a2416', 2.2);
+        B.disc(-8.2, -2.4, 3.6, '#5a3820', 1.4);
+      },
+      B => {
+        // a crate of tea, still dry
+        B.rect(-12, -7, 24, 18, '#b07a44').poly('#c9935a', -12, -7, -8.4, -11.4, 14.6, -11.4, 12, -7).poly('#7e5228', 12, -7, 14.6, -11.4, 14.6, 6.4, 12, 11);
+        on(B, () => {
+          for (const y of [-1, 5]) B.rect(-12, y, 24, 0.8, '#7e5228');
+          B.rect(-12, -7, 2.6, 18, '#94632f').rect(9.4, -7, 2.6, 18, '#94632f').rect(-12, -7, 24, 0.8, '#e2b47c');
+          for (const [x, y] of [[-10.7, -5], [10.7, -5], [-10.7, 9], [10.7, 9]]) B.disc(x, y, 0.8, '#4a2e16');
+          B.path('#2f6a45', 'M-6 5.6 Q-6.6 -2.6 2 -4 Q6.4 -4 6.4 -4 Q6.4 4.6 -2.4 6.6 Z').line('#8fc487', 0.9, -5.4, 5.8, 0, 0.6, 5, -3);
+        });
+      },
+    ],
+    thistledown: [
+      B => {
+        // the whistle, on its cord
+        B.line('#6a4a34', 1.3, -8, -5, -13, -10, -8, -14, 0, -13, 4, -9, 1, -5.4);
+        turn(B, -0.32, () => {
+          B.path('#ece0c4', 'M-13 -3.4 L8 -4.6 Q13.6 -4 13.6 0 Q13.6 4 8 4.6 L-13 3 Z');
+          on(B, () => {
+            B.path('#c2ae86', 'M-14 1 L14 1.4 L14 6 L-14 6 Z').rect(-14, -3, 26, 1.1, '#fffaea');
+            B.rect(-9, -5, 1.6, 10, '#8a6a44').rect(9, -6, 1.4, 12, '#8a6a44');
+          });
+          B.path('#2a1c16', 'M2 -4.8 L6.6 -5 L5 -1.2 L2 -1.2 Z').disc(-3.4, -1.6, 1.2, '#2a1c16');
+        }, 0, 3);
+      },
+      B => {
+        // good for one sack
+        B.disc(0, 0, 12.4, '#7a4220').disc(0, -0.5, 11.6, '#c4753a').disc(0, 0, 9.4, '#a85e2c').disc(0, 0.5, 8.8, '#bd6c34');
+        B.path('#e6a468', 'M-8.8 -7 Q-3 -12.4 4 -10.8 Q-3 -10 -7.6 -4.8 Z');
+        for (let i = 0; i < 4; i++) turn(B, i * (Math.PI / 2) + 0.36, () => B.poly('#7a4220', -0.8, -0.8, -0.8, -8, 3, -7, 3, -2).line('#e6a468', 0.6, 0, -2, 0, -7.4));
+        B.rect(-1.6, -1.6, 3.2, 3.2, '#2a1610');
+      },
+      B => {
+        // a very old kite
+        B.line('#8a7a5a', 0.9, -4, 9, -7, 12, -3, 13.4, -6, 15.6);
+        B.poly('#c0392e', -7.6, 11, -4.8, 10.6, -5.4, 12.6).poly('#e9b44a', -4.6, 13, -2, 13, -3.2, 15);
+        B.poly('#d8574a', 1, -15, 11, -3.4, 1.4, -2.6).poly('#e9c06a', 1, -15, -9.4, -2, 1.4, -2.6).poly('#3f7f8f', 11, -3.4, -4, 9.6, 1.4, -2.6).poly('#b8443a', -9.4, -2, -4, 9.6, 1.4, -2.6);
+        on(B, () => {
+          B.line('#5a3a22', 1, 1, -15, 1.4, -2.6, -4, 9.6).line('#5a3a22', 1, -9.4, -2, 1.4, -2.6, 11, -3.4);
+          B.poly('#efe2c0', 4.6, -9, 8.6, -7.8, 6.4, -4.6, 3.6, -5.8).line('#8a5a34', 0.5, 4.6, -9, 5.4, -8, 5, -7.2, 6, -6);
+          B.poly('#7a2f28', -7, -0.6, -4.4, 0.6, -5.6, 3);
+        });
+      },
+    ],
+    tombola: [
+      B => {
+        // it lands on six even down there
+        B.poly('#f6eed8', 0, -13, 12, -7, 0, -1, -12, -7).poly('#dccfae', -12, -7, 0, -1, 0, 13, -12, 7).poly('#b9a884', 12, -7, 0, -1, 0, 13, 12, 7);
+        for (const [x, y] of [[-4, -9], [0, -7], [4, -5], [-0.4, -10.8], [3.8, -8.8], [7.8, -7]]) B.disc(x - 1.6, y + 0.8, 1.35, '#a02c2c', 0.95);
+        for (const [x, y] of [[-9, -1], [-6, 3], [-3, 7]]) B.disc(x, y, 1.1, '#3a2a30', 1.5);
+        for (const [x, y] of [[4, 3], [8.4, 5]]) B.disc(x, y, 1.1, '#2a1e26', 1.5);
+        B.line('#fffdf2', 0.8, -11.6, -7, 0, -1.2, 11.6, -7);
+      },
+      B => {
+        // the clown's other shoe
+        B.path('#c0303a', 'M-14 -4 Q-14 -9 -8 -8.6 L-3 -8 Q-2 -3 5 -2.8 Q14.6 -4.4 15 2.4 Q15 6.4 10 6.6 L-13 6.6 Z');
+        on(B, () => {
+          B.path('#8a1c2a', 'M-15 3 Q2 5 15 3.4 L15 8 L-15 8 Z').path('#e8606a', 'M4 -1.6 Q11 -3 13.6 0 Q9 -0.6 4 0.4 Z');
+          B.rect(-15, 5.4, 32, 2, '#f3dc9a');
+          for (let i = 0; i < 3; i++) B.line('#fff3cf', 0.9, -5 + i * 2.6, -5.4 + i * 1.5, -2.4 + i * 2.6, -6.4 + i * 1.7);
+        });
+        B.path('#5a1420', 'M-13.4 -5 Q-13 -8.4 -8 -8.2 L-3.6 -7.6 Q-6 -5 -13.4 -5 Z');
+        for (const [x, y, r] of [[12, -3.4, 3.2], [9.8, -5, 2.2], [14, -5.4, 2.2], [12, -6.6, 2.2]]) B.disc(x, y, r, '#f0b83a');
+        B.disc(11, -5.4, 1.3, '#ffe49a');
+      },
+      B => {
+        // fakes, and good ones
+        for (let i = 0; i < 17; i++) {
+          const a = (i / 17) * TAU + 0.6,
+            x = Math.cos(a) * 11.4 * (1 + 0.12 * Math.sin(a * 2)),
+            y = Math.sin(a) * 9.4 + 1;
+          B.disc(x, y, 2.15, i % 5 === 2 ? '#e6b9c8' : '#cfd9e6').disc(x - 0.6, y - 0.7, 0.9, '#ffffff').disc(x + 0.7, y + 0.9, 0.7, i % 5 === 2 ? '#b57f94' : '#93a4bd');
+        }
+        B.rect(-2.2, -11.4, 4.4, 3.2, '#d8a94a').rect(-2.2, -11.4, 4.4, 1, '#fbe3a0');
+      },
+    ],
+    lanternfen: [
+      B => {
+        // it is very pleased to see you
+        B.path('#6fa8a0', 'M-3.6 -8 L3.6 -8 L3.6 -4 Q10 -1.4 10 5 Q10 13.6 0 13.6 Q-10 13.6 -10 5 Q-10 -1.4 -3.6 -4 Z');
+        on(B, () => {
+          B.path('#a9dccb', 'M-2.6 -8 L2.6 -8 L2.6 -3.2 Q8.6 -1 8.6 5 Q8.6 12.2 0 12.2 Q-8.6 12.2 -8.6 5 Q-8.6 -1 -2.6 -3.2 Z');
+          glowing(B, 0, 5.4, 8.4, '#fff2a8');
+          B.disc(0, 5.4, 2.5, '#ffffff').line('#ffffff', 0.9, -6.6, 1.6, -7, 5, -5.6, 8.6);
+        });
+        B.rect(-3, -13, 6, 6, '#b98a56').rect(-3, -13, 6, 1.4, '#e0b888').rect(1.4, -13, 1.6, 6, '#8a5f36');
+      },
+      B => {
+        // the note the frogs are always looking for
+        turn(B, -0.7, () => {
+          B.path('#8fa05a', 'M-15 -2 L14 -2.8 L15.4 0 L14 2.8 L-15 2.2 Z');
+          on(B, () => {
+            B.rect(-16, 0.6, 33, 3, '#5f7038').rect(-16, -2.2, 33, 1, '#cdd894');
+            for (const x of [-9, 9]) B.rect(x, -4, 1.4, 8, '#5f7038');
+            B.rect(-13, -4, 3, 8, '#c0563f').rect(-12, -4, 0.7, 8, '#f0a080');
+          });
+          for (const x of [-4.6, -0.6, 3.4, 7]) B.disc(x, -0.5, 1, '#24301a');
+          B.line('#c0563f', 0.8, -11, 2, -9, 7, -11, 9.6).path('#e7f0e2', 'M-11.6 8.6 Q-9 11 -10.6 15.4 Q-13.6 12.6 -11.6 8.6 Z');
+        });
+      },
+      B => {
+        // one for each child
+        B.path('#8a919c', 'M-14 0 Q-12 -1.6 -10 -0.6 Q0 2.6 10 -0.6 Q12 -1.8 14 -2.4 Q12.6 9.8 3 10 L-4 10 Q-13 9.6 -14 0 Z');
+        on(B, () => {
+          B.path('#666d7a', 'M-15 5 Q0 9 15 3 L15 12 L-15 12 Z').path('#b7bdc6', 'M-12.6 0.8 Q-6 3.6 0 3.6 Q-6 5.4 -11.4 4 Z');
+          for (const [x, y] of [[-6, 6], [3, 5], [8, 3.6], [-1, 8]]) B.disc(x, y, 0.6, '#4c5260');
+          B.path('#5f7f4a', 'M3 11 Q7 7 13 4 L12 10 Z');
+        });
+        B.rect(-2, -6, 4, 7.4, '#f3e6c4').rect(0.8, -6, 1.2, 7.4, '#cbb88a').line('#2a1c16', 0.7, 0, -6, 0, -8).disc(0, -10, 1.7, '#ffce5a', 2.6).disc(0, -9.4, 0.8, '#fff6cf', 1.4);
+      },
+    ],
+    cinderquay: [
+      B => {
+        // from the first furnace
+        turn(B, 0.5, () => {
+          B.rect(-3.4, -4, 6.8, 17, '#5c6473').path('#6f7889', 'M-9.4 -3 Q-9.4 -12.4 0 -12.4 Q9.4 -12.4 9.4 -3 Z');
+          on(B, () => {
+            B.rect(-3.4, -3, 1.7, 17, '#8b95a6').rect(1.6, -3, 2, 17, '#3c4250');
+            B.path('#a9b4c4', 'M-7.8 -4.6 Q-7 -10.6 -1 -11 Q-5 -8 -5 -4.6 Z').path('#444b5a', 'M4 -12 Q9.6 -10 9.6 -3 L5 -3 Q7 -8 4 -12 Z');
+            B.rect(-9.4, -4, 18.8, 1.2, '#444b5a');
+            for (const [x, y] of [[-1, 6], [1, 10], [3, -7]]) B.disc(x, y, 1.1, '#a8613a');
+          });
+        });
+      },
+      B => {
+        // stopped at the end of a shift
+        B.line('#b98a34', 1.6, 2, -12, 7, -14.6, 12, -12, 14, -6.4).line('#f2d27a', 0.6, 2, -12.2, 7, -14.8, 12, -12.2);
+        B.rect(-2, -12.6, 4, 4, '#d8a94a').disc(0, 2, 11, '#8a6424').disc(0, 1.6, 10.4, '#dcae4e').disc(0, 2, 8.2, '#f7f0dc');
+        for (let i = 0; i < 12; i++) B.rect(Math.sin((i / 12) * TAU) * 6.7 - 0.5, 2 - Math.cos((i / 12) * TAU) * 6.7 - 0.5, 1, 1, i % 3 ? '#9a8a6a' : '#2a1c16');
+        B.line('#2a1c16', 1.1, 0, 2, 0, 6.4).line('#2a1c16', 0.8, 0, 2, 0, -4).disc(0, 2, 0.9, '#a02c2c');
+        B.path('#fbe3a0', 'M-9 -2 Q-6 -8.4 0 -8.4 Q-6 -6.6 -7.8 -1 Z').line('#c9d4d8', 0.8, 2.6, -2.6, 5.4, 1);
+      },
+      B => {
+        // a fire in it, a long way in
+        B.poly('#1c1826', -12, 5, -8.6, -7, 0, -13, 8, -8.6, 13, 3, 7, 11, -5, 11.6);
+        on(B, () => {
+          B.poly('#33304a', -8.6, -7, 0, -13, 1.4, -3, -5, 1).poly('#12101a', 1.4, -3, 13, 3, 7, 11, 0, 8).poly('#544f78', -8.6, -7, 0, -13, -3, -6.6).poly('#262338', -12, 5, -5, 1, 0, 8, -5, 11.6);
+          glowing(B, 1.6, 2.4, 5.6, '#ff7a3a');
+          B.disc(1.6, 2.4, 1.5, '#ffe0a0').line('#a9a4d8', 0.8, 0, -12, 1.4, -3, -5, 1).line('#8a86b8', 0.7, 1.4, -3, 8, -8.6);
+        });
+      },
+    ],
+    orchardback: [
+      B => {
+        // not from a fish
+        B.path('#3f7f5a', 'M-12 -5 Q-10 -13 0 -13.6 Q10 -13 12 -5 Q12 7 0 14 Q-12 7 -12 -5 Z');
+        on(B, () => {
+          B.path('#5fa873', 'M-10 -5 Q-8 -11 0 -11.6 Q8 -11 10 -5 Q9.6 5.4 0 11.4 Q-9.6 5.4 -10 -5 Z').path('#84c98d', 'M-7.4 -5 Q-6 -9.4 0 -9.6 Q6 -9.4 7.4 -5 Q7 3 0 8 Q-7 3 -7.4 -5 Z').path('#b5e6a8', 'M-4.4 -5 Q-3.4 -7.4 0 -7.4 Q3.4 -7.4 4.4 -5 Q4 0.4 0 4 Q-4 0.4 -4.4 -5 Z');
+          for (const x of [-7, -3.4, 0, 3.4, 7]) B.line('rgba(31,84,58,.55)', 0.6, 0, 13, x, -12);
+          B.path('#2a5c44', 'M6 -13 Q12.6 -10 12 -4 Q12 7 1 14 Q10 4 6 -13 Z');
+        });
+      },
+      B => {
+        // the initials match a tree
+        turn(B, 0.62, () => {
+          B.path('#cfd8e2', 'M-1.4 -2.4 L-12 -3 Q-16 -1 -14.4 3.6 Q-12.4 1.6 -10 1.6 L-1.4 2.4 Z');
+          on(B, () => B.path('#8b97a8', 'M-16 1 L0 1 L0 3 L-10 3 L-15 5 Z').line('#ffffff', 0.7, -12, -2.2, -2, -1.6));
+          B.path('#9a5c34', 'M-2 -3.4 L10 -3.8 Q15 -3 14.6 1.4 Q14 4.4 10 4 L-2 3.4 Z');
+          on(B, () => {
+            B.path('#6a3c1e', 'M-2 1.2 L15 1.6 L15 5 L-2 5 Z').rect(-2, -3, 14, 0.9, '#c98a58').rect(-2, -4, 1.8, 9, '#d8a94a');
+            B.line('#f3dcae', 0.7, 3, -1.6, 3, 1, 4.6, 1).line('#f3dcae', 0.7, 7, 1, 8, -1.6, 9, 1);
+          });
+        });
+      },
+      B => {
+        // seventy years old, perfect
+        B.path('#9fc4c8', 'M-8 -6 L8 -6 Q10.4 -4 10.4 0 L10 11 Q9.6 13.4 7 13.4 L-7 13.4 Q-9.6 13.4 -10 11 L-10.4 0 Q-10.4 -4 -8 -6 Z');
+        on(B, () => {
+          B.path('#5c2a58', 'M-10 -2 L10 -2 L10 14 L-10 14 Z');
+          for (const [x, y] of [[-6, 0.4], [0.6, -0.4], [6.6, 0.8], [-3, 5.4], [3.8, 5.8], [-7.6, 6.6], [8.6, 7], [-5, 10.8], [1, 11], [6.4, 11.4]]) B.disc(x, y, 3.3, '#7d3a72').disc(x - 0.9, y - 1, 1.3, '#b06aa0');
+          B.line('#e4f6f4', 1.2, -8, -3.6, -8.6, 9).line('#e4f6f4', 0.7, 8.4, -3, 8.6, 4);
+        });
+        B.path('#d8574a', 'M-9.6 -6 Q-9 -11.4 -6 -12 L6 -12 Q9 -11.4 9.6 -6 L6.4 -4.4 L3 -6 L0 -4.2 L-3 -6 L-6.4 -4.4 Z');
+        on(B, () => {
+          for (let x = -8; x < 10; x += 4) B.rect(x, -13, 1.4, 10, 'rgba(255,240,220,.55)');
+          B.rect(-10, -8.2, 20, 1.2, '#e9d9a8');
+        });
+      },
+    ],
+    vireglass: [
+      B => {
+        // face down: better so
+        turn(B, 0.5, () => {
+          B.path('#9aa4b4', 'M-1.8 5 L1.8 5 L2.4 14 Q0 16 -2.4 14 Z').disc(0, -4, 9, '#7b8596', 10.4).disc(-0.4, -4.6, 8.2, '#b4bfcd', 9.4).disc(0, -4, 6.4, '#8f9bac', 7.6).disc(-0.3, -4.3, 5.8, '#a7b3c3', 7);
+          for (let i = 0; i < 6; i++) B.disc(Math.cos(i * 1.047) * 2.8, -4 + Math.sin(i * 1.047) * 3.2, 1.7, '#dfe7f0');
+          B.disc(0, -4, 1.4, '#e98bb0').line('#f4f8fc', 0.9, -7, -8.6, -4, -12.2, 0, -13.2).line('#e6ecf4', 0.7, -0.8, 6.4, -0.8, 13.4);
+        });
+      },
+      B => {
+        // it swam until you touched it
+        B.path('#7fc0dc', 'M-9 0 Q-4 -8.6 5 -6.4 Q11.4 -4 13 0.6 Q9 6.6 2 7 Q-5 6.6 -9 0 Z').path('#a4d8ec', 'M-7.6 0 L-14.6 -6.6 Q-12 0 -14.6 7 Z').path('#a4d8ec', 'M-1 -7 Q2 -12 7.4 -11 Q5 -8.6 5 -6 Z').path('#a4d8ec', 'M0 6.4 Q1 10.4 5.4 10.6 Q4.4 8 5 6 Z');
+        on(B, () => {
+          B.path('#c6ecf7', 'M-7 0 Q-3 -6.6 4 -5.2 Q9 -4 11 -0.4 Q4 -2.6 -7 0 Z').path('#4f97bd', 'M-8 1 Q0 6.6 11 3.4 L8 8 L-4 8 Z').line('#ffffff', 1, -3, -3.6, 1, -5, 5, -4.6).line('rgba(255,255,255,.7)', 0.6, -13, -4, -9, -0.4);
+          for (const x of [-3.4, 0, 3.4]) B.line('#e8f8fc', 0.6, x, -2.4, x + 1.4, 0.4, x, 3);
+        });
+        B.disc(8.4, -0.8, 1.5, '#ffffff').disc(8.8, -0.8, 0.8, '#1f3f5a');
+      },
+      B => {
+        // it still runs, down there
+        B.rect(-11, 11, 22, 3, '#b98a34').rect(-11, 11, 22, 1, '#f2d27a').rect(-10, -14, 1.8, 26, '#d8a94a').rect(8.2, -14, 1.8, 26, '#94692a').rect(-11, -14.6, 22, 2, '#dcae4e');
+        B.path('#9fd0e0', 'M-7 -11 L7 -11 Q6.4 -3.6 1 -2.4 L-1 -2.4 Q-6.4 -3.6 -7 -11 Z').path('#3f8fb4', 'M-6.2 -7.6 L6.2 -7.6 Q5 -3.8 1 -3 L-1 -3 Q-5 -3.8 -6.2 -7.6 Z').line('#e8f8fc', 0.8, -5.4, -10, -4.6, -6.6);
+        B.rect(-0.4, -2.4, 0.9, 5, '#7fd0ee');
+        B.path('#9fd0e0', 'M-6.4 1 L6.4 1 L7 10.6 L-7 10.6 Z').path('#3f8fb4', 'M-6.6 5 L6.6 5 L7 10.6 L-7 10.6 Z').line('#e8f8fc', 0.8, -5, 2.4, -5.4, 9);
+        for (const y of [3, 5.4, 7.8]) B.rect(3.6, y, 2, 0.6, '#1f3f5a');
+      },
+    ],
+    hollowpine: [
+      B => {
+        // lit for everybody who has not come home
+        B.line('#4a4656', 1.3, -6, -7, -6, -12, 0, -15, 6, -12, 6, -7);
+        B.rect(-7.4, 9, 14.8, 4, '#3a3646').path('#4a4656', 'M-7 -8 L7 -8 L4.4 -12 L-4.4 -12 Z').rect(-6.6, -8, 13.2, 17.4, '#ffd98a');
+        on(B, () => {
+          B.disc(0, 2.4, 7, '#ffe9ae').disc(0, 2.4, 4.4, '#fff8dc');
+          B.path('#ff9a3a', 'M-2.4 6.6 Q-3 2.6 0 -3 Q3.4 2.4 2.4 6.6 Z').path('#fff3b0', 'M-1.2 6.6 Q-1.4 4 0 1 Q1.6 4 1.2 6.6 Z');
+          for (const x of [-6.6, 5.2]) B.rect(x, -8, 1.5, 18, '#4a4656');
+          B.rect(-0.5, -8, 1, 3.6, '#4a4656').rect(-7, 0, 14, 0.8, '#6a6478');
+        });
+        B.line('#8a8698', 0.7, -4, -11.2, 3.4, -11.2).rect(-7.4, 9, 14.8, 0.9, '#6a6478');
+      },
+      B => {
+        // you hear dogs. there are no dogs
+        B.path('#7a4a2c', 'M-14.6 -9 Q0 0 14.6 -9 L15 -4.6 Q0 4.6 -15 -4.6 Z');
+        on(B, () => B.line('#a86c44', 0.9, -14.6, -8, 0, -2.6, 14.6, -8).line('#4a2a18', 0.8, -15, -5.4, 0, 1.4, 15, -5.4));
+        for (const [x, y] of [[-8.6, 3], [0, 6.4], [8.6, 3]]) {
+          B.disc(x, y, 4.7, '#94692a').disc(x - 0.4, y - 0.4, 4.1, '#e0b04c').disc(x - 1.4, y - 1.6, 1.4, '#fff0b8');
+          B.line('#5a3c14', 1, x - 3.4, y + 1.6, x + 3.4, y + 1.6).disc(x, y + 2.6, 1, '#5a3c14').rect(x - 1, y - 6, 2, 2.4, '#d8a94a');
+        }
+      },
+      B => {
+        // "Nearly there."
+        turn(B, -0.12, () => {
+          B.path('#f3ead6', 'M-9 -11 L8.6 -11 L8.6 -2 L-9 -2 Z').line('#8a7a66', 0.6, -6.6, -8.8, 5.6, -8.8).line('#8a7a66', 0.6, -6.6, -7, 3, -7);
+          B.path('#7a7440', 'M-13 -5 L13 -5 L13 11 L-13 11 Z');
+          on(B, () => {
+            B.path('#5c5830', 'M-13 6 L13 2 L13 12 L-13 12 Z').poly('#948e54', -13, -5, 13, -5, 0, 4).line('#4a4626', 0.8, -13, -5, 0, 4, 13, -5);
+            B.line('#d9c79a', 1.2, 0, -5, 0, 11).line('#d9c79a', 1.2, -13, 3, 13, 3);
+          });
+          B.line('#d9c79a', 1.1, 0, 3, -4, 0.4, -1, -0.4, 0, 3, 4, 0.4, 1.4, -0.6, 0, 3).disc(0, 3, 1.1, '#f3e6c0');
+        });
+      },
+    ],
+    paperwick: [
+      B => {
+        // all of the others refer to it
+        turn(B, 0.09, () => {
+          B.path('#f6f0de', 'M-10 -14 L6 -14 L10.4 -9.6 L10.4 14 L-10 14 Z').poly('#cfc4a4', 6, -14, 10.4, -9.6, 6, -9.6);
+          on(B, () => {
+            B.rect(-10, 11, 21, 4, '#e0d6bc').line('#2a3a5a', 1.8, -6.4, -10.4, -4.4, -12, -4.4, -5.4).line('#2a3a5a', 1.2, -6.8, -5.4, -2, -5.4);
+            for (let i = 0; i < 5; i++) B.rect(-7, -2.4 + i * 2.2, [14, 12, 14, 9, 12][i], 0.7, '#9aa0ae');
+            B.rect(0, -11.6, 5, 0.8, '#9aa0ae').rect(0, -9.4, 5, 0.8, '#9aa0ae');
+            for (let x = -1; x < 8; x += 2) B.rect(x, 10.4, 1, 0.8, '#a02c2c');
+            B.line('#a02c2c', 0.7, -3, 9, -1.4, 10.6).line('#a02c2c', 0.7, -1.4, 9, -3, 10.6);
+          });
+        });
+      },
+      B => {
+        // it says LATE
+        turn(B, -0.16, () => {
+          B.path('#f3ead6', 'M-14 3 L13 3 L13 13 L-14 13 Z').line('#b3261a', 1, -11.4, 5, 10.6, 5, 10.6, 11.4, -11.4, 11.4, -11.4, 5);
+          // four letters, small enough to be cross
+          const w = 1;
+          B.line('#b3261a', w, -9, 6.4, -9, 10, -7, 10).line('#b3261a', w, -5, 10, -4, 6.4, -3, 10).line('#b3261a', w, -0.8, 6.4, 1.8, 6.4).line('#b3261a', w, 0.5, 6.4, 0.5, 10).line('#b3261a', w, 6.4, 6.4, 4.2, 6.4, 4.2, 10, 6.4, 10).line('#b3261a', w, 4.2, 8.2, 6, 8.2);
+        });
+        turn(B, 0.3, () => {
+          B.rect(-7, -3.4, 14, 5, '#8a5530').rect(-7, 0.8, 14, 1.8, '#5a1c22').path('#a8683a', 'M-2 -3.4 L2 -3.4 L2.8 -9 Q3.6 -14 0 -14 Q-3.6 -14 -2.8 -9 Z');
+          on(B, () => B.rect(-7, -3.4, 14, 1, '#c98a58').rect(3, -3, 5, 5, '#5e361c').line('#e0a870', 1, -1.4, -12, -1.2, -5));
+        }, 3.4, -1);
+      },
+      B => {
+        // expired
+        B.path('#e9dcbc', 'M-14 -9.4 L14 -9.4 L14 9.4 L-14 9.4 Z');
+        on(B, () => {
+          B.rect(-14, -9.4, 28, 2.8, '#4a6fa5').rect(-14, 8.2, 28, 1.4, '#cbb88a').rect(-12, -5, 11, 11.6, '#b9d0dc');
+          B.path('#7f8b9e', 'M-9.4 6.6 Q-11 1 -7.4 -0.6 Q-7.8 -4 -5 -4 Q-2.2 -3.6 -2.8 -0.4 Q-1 2 -2 6.6 Z').path('#5f8f7a', 'M-7.6 0.4 Q-5 1.8 -2.7 0.2 L-2.4 2 Q-5 3.2 -8 2 Z').poly('#e0b04c', -2.9, -2.6, -0.8, -1.9, -2.8, -1.4).disc(-4.4, -2.5, 0.75, '#d8574a');
+          for (let i = 0; i < 4; i++) B.rect(1.6, -4.2 + i * 2.3, [9, 7, 9, 5][i], 0.8, '#8a7a66');
+          B.disc(9.4, 5, 2.6, '#c0303a').disc(9, 4.6, 1.3, '#e8707a').line('#c0303a', 0.8, 2, 6.2, 6, 5);
+        });
+      },
+    ],
+    kettledrum: [
+      B => {
+        // it was in somebody's hand at the time
+        turn(B, -0.72, () => {
+          B.path('#b07a44', 'M-14 -1.4 L8 -1.8 L8 1.8 L-14 1.6 Z');
+          on(B, () => B.rect(-15, 0.4, 24, 2, '#7e5228').path('#221a20', 'M-15 -3 L-8.4 -3 L-7 -1 L-8.8 0.4 L-6.6 2 L-15 3 Z').rect(-13.6, -0.8, 1.4, 1, '#ff7a3a').rect(-10.6, 0.6, 1, 0.8, '#ffb060').rect(5, -2, 1.2, 4, '#d8574a'));
+          B.disc(10.4, 0, 5, '#c9b58c', 5.4).disc(9.8, -0.8, 3.9, '#f3e8cc', 4.2).disc(8.8, -2, 1.7, '#fffdf2');
+        });
+      },
+      B => {
+        // tingles when it is going to rain
+        B.path('#b5622c', 'M-8 -10 Q-4 -12.6 0 -10 Q4 -12.6 8 -10 Q10.6 -5.6 8.4 0 Q7.4 9 5.4 12.6 Q3.6 13.6 3 9.6 Q2.4 4 0 4 Q-2.4 4 -3 9.6 Q-3.6 13.6 -5.4 12.6 Q-7.4 9 -8.4 0 Q-10.6 -5.6 -8 -10 Z');
+        on(B, () => {
+          B.path('#d98a4a', 'M-7 -9 Q-4 -11.4 -0.6 -9 Q3 -10.6 6 -9.4 Q7.4 -5 5.6 0 Q3 1.4 -2 2 Q-5 4 -5.4 10 Q-7 0 -8 -4 Z').path('#f7c890', 'M-6 -8 Q-4 -9.6 -2.4 -8.4 Q-5 -5 -5 0 Q-7 -4 -6 -8 Z').path('#7a3c18', 'M6 -11 Q11 -6 8.4 0 Q7.4 9 5.4 13 L4 12 Q7 0 6 -11 Z');
+          B.line('#4f9a8a', 1.1, -1, -9.6, 0.6, -6, -0.4, -3.4).disc(2.6, -5, 0.9, '#4f9a8a');
+        });
+        for (const [x, y, a] of [[-12.6, -8, 0.3], [12.4, -9.4, -0.3], [12.6, 5, 0.4]]) turn(B, a, () => B.poly('#bfe9ff', 0.6, -3.4, -1.8, 0.4, -0.2, 0.4, -0.8, 3.4, 1.8, -0.6, 0.2, -0.6), x, y);
+      },
+      B => {
+        // the crack is in time
+        B.disc(0, 0, 13.6, '#8a6424', 12.4).disc(-0.3, -0.5, 12.8, '#dcae4e', 11.6);
+        on(B, () => {
+          for (const r of [10.6, 8.2, 5.8]) {
+            B.g.strokeStyle = '#b98a34';
+            B.g.lineWidth = 0.7;
+            B.g.beginPath();
+            B.g.ellipse(0, 0, r, r * 0.91, 0, 0, TAU);
+            B.g.stroke();
+          }
+          B.path('#fbe9ac', 'M0 0 L-11.6 -7 Q-8 -11 -3.4 -12 Z').path('#f7dc8c', 'M0 0 L11.6 6 Q9 9.6 5.4 11 Z');
+        });
+        B.disc(0, 0, 3.4, '#b98a34').disc(-0.4, -0.4, 2.6, '#f2d27a').disc(0, 0, 1, '#3a2416');
+        // through to nothing
+        B.g.globalCompositeOperation = 'destination-out';
+        B.poly('#000', 14, -7.4, 9, -4.8, 7.4, -5.6, 4, -2.4, 3.6, -3.4, 7, -7.2, 8.6, -6.4, 13, -10.4);
+        B.g.globalCompositeOperation = 'source-over';
+      },
+    ],
+    gloamharbour: [
+      B => {
+        // the king wrote it
+        turn(B, -0.1, () => {
+          B.path('#e8d4a4', 'M-11 -13 L-7 -12 L-2 -13.4 L4 -12.2 L11 -13 L10.4 -4 L11.2 4 L10.4 13 L4 12.4 L-2 13.4 L-7 12.4 L-11 13.2 L-10.4 3 L-11.2 -5 Z');
+          on(B, () => {
+            B.path('#cbb27a', 'M-12 9 Q0 12 12 8 L12 15 L-12 15 Z').poly('#d8a94a', -4.4, -6, -5.4, -11, -2.4, -8.6, 0, -11.8, 2.4, -8.6, 5.4, -11, 4.4, -6).rect(-4.4, -6.6, 8.8, 1.2, '#a87a2a');
+            // letters cut from other people's proclamations
+            [['#c0303a', -8.4, -2.4, 3.4, 4], ['#f7f1e0', -4, -3, 3, 4.4], ['#26315a', 0, -2.2, 3.4, 3.8], ['#f7f1e0', 4.4, -3, 3.6, 4.4], ['#e9b44a', -7.4, 4, 3, 3.8], ['#26315a', -3.4, 3.4, 3.6, 4.2], ['#c0303a', 1.2, 4, 3, 3.8], ['#f7f1e0', 5, 3.4, 3, 4.2]].forEach(([c, x, y, w, h], i) => {
+              B.rect(x, y, w, h, c);
+              const k = c === '#f7f1e0' || c === '#e9b44a' ? '#2a1c26' : '#f7f1e0';
+              if (i % 3 === 0) B.line(k, 0.7, x + 0.9, y + h - 0.8, x + w / 2, y + 0.8, x + w - 0.9, y + h - 0.8);
+              else if (i % 3 === 1) B.line(k, 0.7, x + 0.9, y + 0.8, x + 0.9, y + h - 0.8, x + w - 0.7, y + h - 0.8);
+              else B.line(k, 0.7, x + 0.8, y + 0.9, x + w - 0.8, y + 0.9, x + 0.8, y + h - 0.9, x + w - 0.8, y + h - 0.9);
+            });
+          });
+        });
+      },
+      B => {
+        // one of them is yours
+        const g = B.g;
+        for (let i = 0; i < 11; i++)
+          turn(
+            B,
+            -1.25 + i * 0.25,
+            () => {
+              const c = ['#b98a34', '#8b95a6', '#a8613a', '#d8a94a', '#6f7889'][i % 5],
+                l = 11 + (i % 3) * 1.8;
+              g.strokeStyle = c;
+              g.lineWidth = 1.3;
+              g.beginPath();
+              g.arc(0, 8, 1.7, 0, TAU);
+              g.stroke();
+              B.line(c, 1.3, 0, 9.6, 0, 9.6 + l - 4).rect(0, 7.6 + l - 4, 2.6, 1.2, c).rect(0, 9.8 + l - 4, 2, 1.2, c);
+            },
+            0,
+            -9,
+          );
+        g.strokeStyle = '#5c6473';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.arc(0, -7.4, 6.4, 0, TAU);
+        g.stroke();
+        g.strokeStyle = '#c3cbd8';
+        g.lineWidth = 0.8;
+        g.beginPath();
+        g.arc(0, -7.4, 6.6, Math.PI * 1.05, Math.PI * 1.7);
+        g.stroke();
+      },
+      B => {
+        // folded properly, by somebody who was sorry
+        B.poly('#1c1824', -14, 8, 0, -12, 14, 8);
+        on(B, () => {
+          B.poly('#33304a', -14, 8, 0, -12, -2, 8).poly('#100e18', 5, -5, 14, 8, 2, 8).line('#5a5678', 0.8, 0, -12, -3.4, 8).line('#45415e', 0.8, 0, -12, 5, 8);
+          B.disc(0.6, 0.2, 3.8, '#f3ead6', 3.6).rect(-1.6, 2.4, 4.4, 2.6, '#f3ead6').disc(-0.9, 0, 1.1, '#1c1824').disc(2.1, 0, 1.1, '#1c1824').rect(0.2, 3, 0.8, 2.4, '#1c1824').poly('#1c1824', 0.6, 1.2, 0, 2.2, 1.2, 2.2);
+          B.poly('#1c1824', 3.4, -4, 9, 8, 3.4, 8).line('#45415e', 0.7, 3.4, -4.6, 3.6, 8);
+        });
+        B.poly('#26222f', -14, 8, 14, 8, 12.4, 11, -12.4, 11).line('#5a5678', 0.8, -13.4, 8.6, 13.4, 8.6);
+      },
+    ],
+    toll: [
+      B => {
+        // hold it to your ear, but you should not
+        B.path('#8a5f22', 'M-9 11 L-6.6 -4 L0 -14 L3 -5 L9.6 -8 L7.4 4 L11 9 L2 12.6 Z');
+        on(B, () => {
+          B.path('#c98f3c', 'M-9 11 L-6.6 -4 L0 -14 L1 -3 L-2 5 L-1 12 Z').path('#f2cf7c', 'M-6.6 -3 L-0.6 -12.4 L-1.6 -4 L-5 4 Z').path('#6b471a', 'M3 -5 L9.6 -8 L7.4 4 L11 9 L5 11 L4 3 Z').line('#fff3c8', 0.8, 0, -13.4, 1, -3, -2, 5);
+          B.line('#7df9e9', 1, -7, 7, -3, 3.4, 0, 4.6, 4, 0.6).line('#e4fffa', 0.6, -3, 3.4, 0, 4.6);
+        });
+        for (const [x, y, w] of [[13, -2, 3], [14.4, 3, 2.4], [-12.6, -3, 3]]) B.line('#7df9e9', 0.9, x - w / 2, y - 1, x + w / 2, y + 1);
+      },
+      B => {
+        // warm from feet
+        B.poly('#aab0a8', -14.6, -2, -9, -8, 14.6, -8, 11, -2).poly('#7f867f', -14.6, -2, 11, -2, 11, 8, -14.6, 8).poly('#5d645f', 11, -2, 14.6, -8, 14.6, 2, 11, 8);
+        on(B, () => {
+          B.disc(0, -4.8, 9, '#c9cfc4', 2.6).disc(1, -4.4, 6.4, '#959c94', 1.8).line('#d9ded4', 0.8, -14, -2, 11, -2);
+          B.rect(-9, 1.4, 7, 0.8, '#666d68').rect(1, 4, 8, 0.8, '#666d68').line('#5d645f', 0.8, 5, -1.6, 6.6, 1.4, 5.8, 4);
+          B.path('#6f8f4a', 'M-14.6 8 Q-12 4.4 -8 6 L-6 8 Z');
+        });
+        for (const x of [-3, 2.4]) B.disc(x, -5, 1.9, '#e9a45a', 1).disc(x + 2.2, -5.5, 0.7, '#e9a45a', 0.5);
+      },
+      B => {
+        // the sand stays where it is
+        B.rect(-9.4, -14.6, 18.8, 3, '#8a5530').rect(-9.4, -14.6, 18.8, 1, '#c98a58').rect(-9.4, 11.4, 18.8, 3, '#7a4826').rect(-9.4, 11.4, 18.8, 1, '#c98a58');
+        for (const x of [-8.4, 6.8]) B.rect(x, -11.6, 1.6, 23, x < 0 ? '#b5773f' : '#5e361c');
+        B.path('#e6c479', 'M-5 -8 L5 -8 Q4 -3.4 0.6 -0.6 L-0.6 -0.6 Q-4 -3.4 -5 -8 Z').rect(-0.4, -0.8, 0.9, 7, '#f7e2a8').path('#e6c479', 'M-6 11.4 Q-3.4 6.4 0 5.4 Q3.4 6.4 6 11.4 Z');
+        on(B, () => B.path('#fbefc6', 'M-5 -8 L5 -8 L4.4 -6.6 L-4.4 -6.6 Z').path('#b98f45', 'M1.4 6 Q4 7 6 11.4 L2.4 11.4 Z').path('#b98f45', 'M2 -6.6 L4.4 -6.6 Q3.4 -3 0.6 -0.6 Z'));
+      },
+    ],
+  };
+  /* what bites, by name (js/play.js FISH) */
+  const eye = (B, x, y, r = 1.5) => B.disc(x, y, r, '#fbf7e8').disc(x + r * 0.2, y, r * 0.55, '#1a1420');
+  const CATCH = {
+    'Common grumbler': B => {
+      B.path('#7f8f5a', 'M-8 0 L-14.6 -6 L-13 0 L-14.6 6.4 Z').path('#93a468', 'M-10 0 Q-6 -9 3 -8.6 Q12.6 -7.6 13.6 0.6 Q12 8.6 2 8.6 Q-6 8 -10 0 Z').path('#6a7a48', 'M-4 -7.8 Q1 -13.6 6 -8.4 Z');
+      on(B, () => {
+        B.path('#d9d8a8', 'M-9 2 Q2 6 13 3.4 L10 10 L-6 10 Z').line('#5a683a', 0.7, 5, -6, 3.6, 0, 5, 5);
+        for (const [x, y] of [[-4, -3], [-1, -5], [0, -1], [-5, 0.6]]) B.disc(x, y, 1, '#76864c');
+      });
+      eye(B, 8, -2.4, 1.9);
+      B.line('#3f4a28', 1.1, 5.6, -5.6, 10.4, -4).line('#3f4a28', 1.1, 8.6, 4, 10.6, 2.6, 13, 3.6);
+    },
+    'Harbour sprat': B => {
+      for (const [x, y, k] of [[-1, -5.6, 1], [2, 1.4, 1.1], [-2, 8, 0.95]])
+        turn(B, 0.05, () => {
+          B.g.scale(k, k);
+          B.path('#8fb0c4', 'M-8 0 L-12.6 -3 L-11.4 0 L-12.6 3 Z').path('#b8d3e0', 'M-9 0 Q-3 -4 4 -3 Q10 -2 11 0.4 Q8 3.4 1 3.4 Q-5 3 -9 0 Z');
+          on(B, () => B.path('#5f86a4', 'M-9 -0.4 Q0 -5 11 -0.6 L10 -4 L-8 -5 Z').line('#ffffff', 0.7, -5, 1, 5, 1.2));
+          eye(B, 7.6, -0.4, 1);
+        }, x, y);
+    },
+    'Two-faced flounder': B => {
+      B.path('#a8804e', 'M-9 0 L-14.6 -5 Q-13 0 -14.6 5 Z').path('#8a6438', 'M-11 0 Q-6 -12.6 2 -12 Q12 -9 14.4 0 Q12 9 2 12 Q-6 12.6 -11 0 Z').path('#c09a62', 'M-9 0 Q-4 -9 2 -9 Q10 -7 12.6 0 Q10 7 2 9 Q-4 9 -9 0 Z');
+      on(B, () => {
+        for (const [x, y, r] of [[-3, -4, 1.6], [1, 3, 2], [-4, 4, 1.2], [3, -5, 1.2], [-1, 0, 1]]) B.disc(x, y, r, '#9a7440').disc(x, y, r * 0.5, '#dcbf8a');
+        B.line('#7a5830', 0.7, 5.4, -7, 5, 0, 5.4, 7);
+      });
+      eye(B, 8, -3.6, 1.6);
+      eye(B, 8, 3.6, 1.6);
+      B.line('#4a3018', 0.9, 10.4, -1.6, 11.8, -2.6, 12.8, -1.2).line('#4a3018', 0.9, 10.4, 2, 11.6, 1, 12.8, 2.2);
+    },
+    'Bell eel': B => {
+      const P = [-13, 7, -9, 10, -3, 8, 0, 2, -3, -4, 0, -9, 6, -9.6, 10, -6];
+      B.line('#1f5a5e', 6.4, ...P).line('#2f8f8f', 5, ...P).line('#7fe0d0', 1.2, -12, 6, -8.6, 8.4, -3.6, 6.4, -1.4, 2, -4, -4.4, -0.6, -10, 5.4, -11);
+      B.path('#2f8f8f', 'M6 -12.4 Q13.6 -12 14 -6 Q12 -2.6 7 -3.6 Z');
+      for (const [x, y] of [[-10, 9.6], [-5, 9.4], [-0.6, 5], [-2, -1], [-1.4, -6]]) B.disc(x, y, 1, '#f2d27a');
+      eye(B, 10, -8, 1.3);
+      B.line('#e4fffa', 0.8, 8, 2, 11, 1, 13.4, 3).line('#e4fffa', 0.8, 8.6, 6, 12, 4.6, 15, 7);
+    },
+    Ledgerfish: B => {
+      B.path('#aeb8c8', 'M-8 0 L-14.6 -6.4 L-14.6 6.4 Z').path('#eef1ee', 'M-10 0 Q-9 -8 -2 -9 L8 -8 Q13.6 -5 14 0 Q13.6 5 8 8 L-2 9 Q-9 8 -10 0 Z').path('#aeb8c8', 'M-4 -8.8 L0 -12.4 L7 -11.6 L6 -8 Z');
+      on(B, () => {
+        for (const x of [-7, -4, -1, 2, 5]) B.rect(x, -10, 1.1, 20, '#3f4f78');
+        for (let y = -6; y < 8; y += 3) B.rect(-9, y, 15, 0.6, '#c0303a');
+        B.path('#d5dbe0', 'M-10 4 Q0 8 14 3 L10 10 L-6 10 Z');
+        for (const x of [-7, -4, -1, 2, 5]) B.rect(x, 4, 1.1, 6, '#3f4f78');
+      });
+      eye(B, 10, -1.6, 1.6);
+      B.line('#2a3050', 0.8, 7.6, -4.4, 12, -4.4).line('#2a3050', 0.8, 11.4, 2.8, 13.4, 2.4);
+    },
+    'Moon bream': B => {
+      glowing(B, 1, 0, 14.6, '#cfe0ff');
+      B.path('#b9c6ea', 'M-8 0 L-14 -7 Q-11.6 0 -14 7 Z').disc(1.4, 0, 10.6, '#dfe6fa', 9.6);
+      on(B, () => {
+        B.path('#a9b7e0', 'M-9 0 A10.6 9.6 0 0 0 12 1 A13 12 0 0 1 -9 0 Z');
+        for (const [x, y, r] of [[-3, -3, 1.8], [2, 3, 2.2], [-4, 3, 1.2], [3, -5, 1.2]]) B.disc(x, y, r, '#c3cef0').disc(x - 0.3, y - 0.3, r * 0.6, '#eef2ff');
+      });
+      eye(B, 8, -1.6, 1.7);
+      B.line('#7f8cc0', 0.8, 9.4, 2.8, 11.4, 2.4);
+    },
+    'Old Forty': B => {
+      B.path('#4a4a5e', 'M-9 -1 L-15 -8 Q-12.6 0 -15 8 Z').path('#5f6078', 'M-11 0 Q-7 -9.6 3 -9.8 Q13 -9 14.8 0 Q13 9 2 9.6 Q-7 9 -11 0 Z').path('#3f3f52', 'M-6 -8 Q-3 -14 1 -11 Q4 -14.4 8 -9 Z');
+      on(B, () => {
+        B.path('#8d8ea6', 'M-10 3 Q3 6.6 14.4 2 L11 11 L-6 11 Z').line('#c9cad8', 0.8, -6, -4, -2, -1).line('#c9cad8', 0.8, -4, -5, 0, -2.4).line('#3f3f52', 0.8, 6, -7, 4.6, 0, 6, 6);
+      });
+      eye(B, 9, -2.4, 1.9);
+      B.line('#2a2a3a', 1, 6.6, -5.2, 11, -4.8).line('#2a2a3a', 1, 9, 4.6, 11.6, 3.6, 14, 3);
+      // other people's hooks
+      for (const [x, y] of [[12, 4.4], [9.6, 5.6], [7, 6.4]]) B.line('#e9b44a', 0.8, x, y, x + 0.6, y + 3, x - 1, y + 4, x - 1.8, y + 2.6);
+    },
+    'A boot': B => {
+      B.path('#5a3f2c', 'M-7 -14 L4 -14 L4.4 0 Q12.6 1 13.6 6 L13.6 9.6 L-8 9.6 L-7 0 Z');
+      on(B, () => {
+        B.path('#7a5840', 'M-6 -13 L-2 -13 L-2.4 2 L-6.4 6 Z').path('#3a281c', 'M-9 7.6 L15 7.6 L15 11 L-9 11 Z').rect(-8, -14, 13, 3, '#7a5840').line('#c9b48a', 0.8, 0.6, -8, 4.4, -7).line('#c9b48a', 0.8, 0.6, -4.6, 4.4, -3.6).path('#5f8f6a', 'M-8 4 Q-4 2 -4.6 -2 L-9 -4 Z');
+      });
+      B.disc(-1.4, -14, 5.2, '#2a1c14', 1.8);
+      // the tenant
+      B.disc(-2.4, -14.4, 1, '#e8624a').disc(1.2, -14.4, 1, '#e8624a').disc(-2.4, -14.8, 0.5, '#1a1420').disc(1.2, -14.8, 0.5, '#1a1420').line('#e8624a', 1.6, 4, -12.6, 7.4, -13.4).path('#e8624a', 'M7 -15.4 Q11 -15 10.4 -11.8 L8.6 -13 L7 -11.6 Z');
+    },
+    'A bottle': B => {
+      turn(B, 0.5, () => {
+        B.path('#3f7f5a', 'M-3 -9 L3 -9 L3 -5 Q7 -3 7 1 L7 13 L-7 13 L-7 1 Q-7 -3 -3 -5 Z');
+        on(B, () => {
+          B.path('#6fb488', 'M-2 -9 L2 -9 L2 -4 Q5.8 -2.6 5.8 1 L5.8 11.8 L-5.8 11.8 L-5.8 1 Q-5.8 -2.6 -2 -4 Z').path('#f3ead6', 'M-3 0 L3 -0.6 L3.6 10 L-2.4 10.6 Z').line('#8a7a66', 0.6, -1.6, 3, 2, 2.6).line('#8a7a66', 0.6, -1.4, 5.4, 2.2, 5).line('#8a7a66', 0.6, -1.2, 7.8, 1.4, 7.6).line('#dff5e6', 0.9, -4.6, 1, -4.6, 9).rect(-4, 3.6, 9, 1, '#c0303a');
+        });
+        B.rect(-2.4, -13, 4.8, 5, '#b98a56').rect(-2.4, -13, 4.8, 1.2, '#e0b888');
+      });
+    },
+  };
+  /** The picture of a keepsake, or of something from the end of a line. */
+  const look = (isl, i) => pic('find|' + isl + i, 32, 16, 16, KEPT[isl][i]);
+  const fishPic = n => pic('catch|' + n, 32, 16, 16, CATCH[n]);
+
+  /* ---------- what an island has to show ---------- */
+  /** key: icon, what it is called, where to look for what is missing. */
+  const PARTS = {
+    chest: ['bag', 'Chests', 'In camps and coves, and two of them under the ground.'],
+    dig: ['dig', 'Buried things', 'Look for a cross. Barkeeps know more, and so does whoever has been up the lookout.'],
+    sunk: ['dive', 'Lost things', 'Swim out a little way and dive where the bottom glints.'],
+    reef: ['ship', 'Chests in the reef', 'Sail to the ring of bubbles off the coast and go down the rope.'],
+    verse: ['breath', 'The humming stone', 'Follow the humming.'],
+    land: ['sight', 'The sight to see', 'It is bigger than a house. Keep walking.'],
+    top: ['eye', 'The lookout', 'A tower with a ladder up the front.'],
+    boss: ['finish', 'The captain', 'Still waiting for you.'],
+    tale: ['quest', 'The story', 'Somebody in town could use a hand.'],
+  };
+  const had = k => (G.done[k] ? 1 : 0);
+  /** What there is, for every island at once; the world is made anew from its seed, and so is this. */
+  function lay() {
+    const F = {};
+    for (const id of ISL) {
+      const D = ISLES[id],
+        I = WORLD.info[id],
+        o = (F[id] = { chest: [], dig: I.digs.map(q => q.id), sunk: [], reef: ['', 0, 1, 2].map(i => `reef.i_${id}${i}`), verse: null, land: WILD.LAND[id] ? ['land.' + id] : [], top: [], boss: D.boss || null, tale: QUESTS['i_' + id] ? 'i_' + id : id === 'toll' ? 'm8' : null });
+      if (ALOFT.LOST[id]) o.sunk = ALOFT.LOST[id].map((_, i) => ALOFT.KEEP(id) + '.' + i);
+    }
+    for (const q of WORLD.props) {
+      const o = F[q.isl];
+      if (!o) continue;
+      if (q.act === 'chest') o.chest.push(q.id);
+      else if (q.act === 'cave') o.chest.push(q.isl + '.cave', q.isl + '.side'); // where there is a way in there are two more
+      else if (q.act === 'verse') o.verse = q.v;
+      else if (q.k === 'lookout') o.top.push('top.' + q.isl);
+    }
+    return (WORLD.finds = F);
+  }
+  /** One island, counted: { have, all, parts: [[key, have, all]…] }. */
+  function count(id) {
+    const o = (WORLD.finds || lay())[id],
+      parts = [];
+    for (const k of ['chest', 'dig', 'sunk', 'reef', 'top']) if (o[k].length) parts.push([k, o[k].reduce((n, i) => n + had(i), 0), o[k].length]);
+    if (o.land.length) parts.push(['land', had(o.land[0]), 1]);
+    if (o.verse !== null) parts.push(['verse', G.verses.includes(o.verse) ? 1 : 0, 1]);
+    if (o.tale) parts.push(['tale', (G.quests[o.tale] || {}).done ? 1 : 0, 1]);
+    if (o.boss) parts.push(['boss', (G.boss[o.boss] || {}).beat > 0 ? 1 : 0, 1]);
+    let have = 0,
+      all = 0;
+    for (const p of parts) {
+      have += p[1];
+      all += p[2];
+    }
+    return { have, all, parts };
+  }
+  const whole = (id, g = G) => !!g.done['whole.' + id],
+    wholes = (g = G) => ISL.reduce((n, id) => n + (g.done['whole.' + id] ? 1 : 0), 0);
+  /* what it means to have seen all of a place, there */
+  const THANKS = {
+    brinehook: 'The harbourmaster has put you on the list of people who do not have to be on the list.',
+    thistledown: 'Four hundred and one sheep know your face. One of them has told the others.',
+    tombola: 'Every ride is free for you now. The clown would like you to stop asking how it works.',
+    lanternfen: 'They have hung a light at the end of the pier. If you ask whose it is, they say: guess.',
+    cinderquay: 'Your name is on the board with the shifts. Under hours it says: whenever.',
+    orchardback: 'It opened one eye, looked at you for a while, and closed it again. Nobody alive has been looked at for so long.',
+    vireglass: 'By a vote of eleven to one, every mirror on the island now shows you at your best.',
+    hollowpine: 'There is a twelfth lamp in the tree. Nobody will say who lit it. They look at you when they do not say it.',
+    paperwick: 'You have been issued with Form Nought. It has one box, and the box is ticked.',
+    kettledrum: 'When you walk down the street, somebody always finds the beat. You have not heard your own footsteps here for days.',
+    gloamharbour: 'There is a price on anybody who bothers you. It is a good one. Some people are tempted to bother you themselves.',
+    toll: 'You know all of the steps by now. They have started to know you.',
+    nowhere: 'There was nothing here. You have seen all of it.',
+    wreckchoir: 'Forty hulls turn a little when you walk past, and one of them hums.',
+    hermit: 'She has put out a second cup. She says it is for the cat. There is no cat.',
+  };
+  const PAY = id => 160 + ISLES[id].lvl * 26;
+  /** An island with nothing left to find. Paid at once; told when there is a quiet moment (js/findpage.js). */
+  function done(id) {
+    G.done['whole.' + id] = dayOf();
+    giveCoin(PAY(id) / coinMul());
+    giveXp(90 + ISLES[id].lvl * 30);
+    crewReact('secret', 4);
+    if (ISLES[id].own !== 'none') rep(G.isl[id].own === 'player' ? 'free' : G.isl[id].own, 6);
+    addNews('story', { isl: id, h: `Nothing left to find on ${ISLES[id].n}`, b: `${G.name} has now looked under all of it. ${THANKS[id]}` });
+    DEEDS.queue.push({ isl: id });
+    save();
+  }
+
+  /* ---------- what has been in the hand, and at the end of the line ---------- */
+  /** A weapon that has been carried stays in the book after it is sold. */
+  const held = id => (G.got.w[id] = 1);
+  /** Something has been landed. */
+  function caught(n, inch) {
+    const f = G.got.f[n] || (G.got.f[n] = [0, 0]);
+    f[0]++;
+    f[1] = Math.max(f[1], inch);
+  }
+  /** A save from before anybody kept this book: what is in the bag, and what must have been. */
+  function mend(s) {
+    const w = s.got.w;
+    for (const q of s.weps) w[q.id] = 1;
+    for (const b in s.boss) if (BOSS[b] && s.boss[b] && s.boss[b].beat > 0 && BOSS[b].drop && BOSS[b].drop.w) w[BOSS[b].drop.w] = 1;
+    for (const b in s.flags.last || {}) if (BOSS[b] && s.flags.last[b].beat && BOSS[b].drop && BOSS[b].drop.w) w[BOSS[b].drop.w] = 1;
+    if (s.st.eel > 0) w.lowtide = 1;
+    for (const k in w) if (!WEAPONS[k]) delete w[k];
+  }
+  /** Where a weapon that nobody has shown you yet might be. */
+  function lead(id) {
+    const b = Object.keys(BOSS).find(k => BOSS[k].drop && BOSS[k].drop.w === id),
+      W = WEAPONS[id];
+    if (id === 'lowtide') return 'Something very long swallowed it. It still has it.';
+    if (b && BOSS[b].master) return (G.mast[W.k] | 0) > 0 ? `${BOSS[b].n} keeps it for the last lesson.` : 'Somebody who teaches keeps it for the last lesson.';
+    if (b) return (G.boss[b] || {}).met ? `${BOSS[b].n} carries it.` : 'A captain you have not met carries it.';
+    return W.gr < 2 ? 'Any market sells one.' : 'It could be in a chest, under a cross, or on a market stall. A smith can melt something down for it.';
+  }
+  /** The same for a shard. */
+  function trail(k) {
+    const b = Object.keys(BOSS).find(q => BOSS[q].drop && BOSS[q].drop.shard === k);
+    if (b) return (G.boss[b] || {}).met ? `${BOSS[b].n} has it, and it has ${BOSS[b].n}.` : 'A captain you have not met has it.';
+    return 'Nobody has it. It fell. Watch the sky at sea, and look twice at what peddlers keep in boxes.';
+  }
+
+  /** Coming ashore again: how far you got last time. */
+  function greet(id) {
+    const c = count(id);
+    if (c.have && !whole(id)) toast(`${c.have} of ${c.all} found here`);
+  }
+  let told = null; // how much of every island has been mentioned, in this voyage
+  /** Once a second: what is in the bag has been held, what was found is mentioned, and an island with nothing left says thank you. */
+  function check() {
+    for (const w of G.weps) G.got.w[w.id] = 1;
+    const fresh = !told || told.g !== G;
+    if (fresh) told = { g: G };
+    for (const id of ISL) {
+      if (!G.isl[id].seen) continue;
+      const c = count(id);
+      if (fresh || told[id] === undefined) told[id] = c.have;
+      if (c.have >= c.all) {
+        told[id] = c.have;
+        if (!whole(id)) done(id);
+      } else if (c.have > told[id] && !fightOn() && !UI.blocking() && !UI.open && !$('toasts').firstChild) {
+        // after whatever it was has been said, and only once for several
+        told[id] = c.have;
+        toast(`${ISLES[id].n}: ${c.have} of ${c.all} found`);
+      }
+    }
+  }
+
+  /* ---------- the stamp of an island ---------- */
+  const INK = { brinehook: '#1f4f86', thistledown: '#2f6b3c', tombola: '#a32a3a', lanternfen: '#1f6f6a', cinderquay: '#8f3a1c', orchardback: '#4c6a1e', vireglass: '#8a2f63', hollowpine: '#2a5a86', paperwick: '#3a3f52', kettledrum: '#8a5410', gloamharbour: '#54307c', toll: '#6a4a12', nowhere: '#4a4a4a', wreckchoir: '#1f5a5f', hermit: '#5f4a34' },
+    SHAPE = { brinehook: 'round', thistledown: 'oval', tombola: 'burst', lanternfen: 'round', cinderquay: 'octa', orchardback: 'oval', vireglass: 'hexa', hollowpine: 'octa', paperwick: 'box', kettledrum: 'burst', gloamharbour: 'shield', toll: 'arch', nowhere: 'dots', wreckchoir: 'round', hermit: 'arch' };
+  /* the two islands without a sight of their own, drawn for the stamp only */
+  const SMALL = {
+    // forty hulls, standing up like the pipes of an organ
+    wreckchoir: B => {
+      for (const [x, h, a] of [[-24, 34, -0.12], [-12, 48, -0.05], [2, 58, 0.02], [16, 44, 0.08], [27, 30, 0.14]])
+        turn(B, a, () => {
+          B.path('#6a5038', `M-7 0 L-8 ${-h * 0.55} Q-6 ${-h} 0 ${-h - 4} Q6 ${-h} 8 ${-h * 0.55} L7 0 Z`).path('#a98a62', `M-7 0 L-8 ${-h * 0.55} Q-6 ${-h} -1 ${-h - 3} L-2 0 Z`);
+          for (let y = 8; y < h; y += 9) B.rect(-8, -y, 16, 1.4, '#2a1c14');
+        }, x, 0);
+      B.path('#8fb0b8', 'M-40 0 Q-30 -5 -20 0 Q-10 -5 0 0 Q10 -5 20 0 Q30 -5 40 0 L40 5 L-40 5 Z');
+    },
+    // a thumb of rock with a hut on the nail
+    hermit: B => {
+      B.path('#8a8478', 'M-20 0 Q-26 -30 -17 -50 Q-8 -64 6 -60 Q20 -54 19 -34 Q24 -14 24 0 Z').path('#c3bcab', 'M-19 0 Q-24 -30 -15 -48 Q-8 -58 -1 -57 Q-9 -34 -8 0 Z').path('#5f5a50', 'M12 -56 Q21 -48 18 -32 Q24 -14 24 0 L10 0 Q18 -30 12 -56 Z');
+      B.rect(-8, -72, 17, 13, '#c9a26a').poly('#5a3a22', -13, -71, 1, -85, 15, -71).rect(-2, -68, 5, 9, '#2a1c14').rect(8, -84, 3, 9, '#5a3a22').line('#e8e4da', 1.6, 9.5, -88, 12, -92, 9, -96);
+      B.line('#2a1c14', 1.2, -18, -12, -8, -16, 2, -10).line('#2a1c14', 1.2, 2, -34, 14, -38);
+    },
+  };
+  /** The outline of a stamp, twice: once outside, once a little further in. */
+  function edge(g, k, r) {
+    g.beginPath();
+    if (k === 'round' || k === 'dots') g.arc(48, 48, r, 0, TAU);
+    else if (k === 'oval') g.ellipse(48, 48, r, r * 0.82, 0, 0, TAU);
+    else if (k === 'box') g.rect(48 - r, 48 - r * 0.84, r * 2, r * 1.68);
+    else if (k === 'arch') {
+      g.moveTo(48 - r * 0.86, 48 + r * 0.92);
+      g.lineTo(48 - r * 0.86, 48 - r * 0.1);
+      g.arc(48, 48 - r * 0.1, r * 0.86, Math.PI, TAU);
+      g.lineTo(48 + r * 0.86, 48 + r * 0.92);
+    } else if (k === 'shield') {
+      g.moveTo(48 - r * 0.88, 48 - r * 0.86);
+      g.lineTo(48 + r * 0.88, 48 - r * 0.86);
+      g.lineTo(48 + r * 0.88, 48 + r * 0.2);
+      g.quadraticCurveTo(48 + r * 0.7, 48 + r * 0.8, 48, 48 + r);
+      g.quadraticCurveTo(48 - r * 0.7, 48 + r * 0.8, 48 - r * 0.88, 48 + r * 0.2);
+    } else {
+      const n = { octa: 8, hexa: 6, burst: 28 }[k];
+      for (let i = 0; i < n; i++) {
+        const a = ((i + (k === 'octa' ? 0.5 : 0)) / n) * TAU - Math.PI / 2,
+          q = k === 'burst' ? r * (i % 2 ? 0.91 : 1) : r * 1.03;
+        g.lineTo(48 + Math.cos(a) * q, 48 + Math.sin(a) * q);
+      }
+    }
+    g.closePath();
+  }
+  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  /** An island's stamp, 96 dots square: its sight in one ink, inside a frame of its own, with the day it was given. */
+  function stamp(id) {
+    const day = G.done['whole.' + id] | 0;
+    return prop('stamp|' + id + day, () => {
+      const c = mkCanvas(96, 96),
+        g = c.getContext('2d', { willReadFrequently: true }),
+        k = SHAPE[id],
+        q = WILD.LAND[id] ? THING.land.art(WILD.landmark(id)) : SMALL[id] ? pic('stamp0|' + id, 92, 100, 8, SMALL[id]) : null,
+        low = !day ? 74 : k === 'oval' ? 63 : k === 'box' ? 65 : 68; // where the picture stands: the date goes underneath it
+      const ink = rgb(INK[id]) & 0xffffff,
+        col = 0xff000000 | ((ink & 255) << 16) | (ink & 0xff00) | (ink >> 16);
+      const im = g.createImageData(96, 96),
+        d = new Uint32Array(im.data.buffer);
+      if (q) {
+        const box = { hexa: [54, 52], oval: [58, 46], box: [62, 48], shield: [56, 50], arch: [54, 56] }[k] || [58, 52],
+          f = Math.min(box[0] / q.w, box[1] / -q.oy),
+          t = mkCanvas(96, 96),
+          tg = t.getContext('2d', { willReadFrequently: true });
+        tg.imageSmoothingQuality = 'high';
+        tg.drawImage(q.c, 48 + q.ox * f, low + q.oy * f, q.w * f, q.h * f);
+        const s = tg.getImageData(0, 0, 96, 96).data;
+        // how dark the picture is altogether decides how it is cut, so that a white tower and a black ship both read
+        let sum = 0,
+          sq = 0,
+          n = 0;
+        const L = new Float32Array(96 * 96);
+        for (let i = 0; i < L.length; i++) {
+          L[i] = s[i * 4 + 3] < 110 ? -1 : (s[i * 4] * 0.3 + s[i * 4 + 1] * 0.59 + s[i * 4 + 2] * 0.11) / 255;
+          if (L[i] >= 0) {
+            sum += L[i];
+            sq += L[i] * L[i];
+            n++;
+          }
+        }
+        const m = sum / n,
+          dev = Math.sqrt(Math.max(0.0001, sq / n - m * m));
+        for (let y = 1; y < 95; y++)
+          for (let x = 1; x < 95; x++) {
+            const i = y * 96 + x;
+            if (L[i] < 0) continue;
+            const rim = L[i - 1] < 0 || L[i + 1] < 0 || L[i - 96] < 0 || L[i + 96] < 0,
+              v = 0.5 + ((L[i] - m) / dev) * 0.3; // 0 dark, 1 light
+            if (rim || v < 0.18 + (BAYER[(y & 3) * 4 + (x & 3)] / 16) * 0.52) d[i] = col;
+          }
+      }
+      g.putImageData(im, 0, 0);
+      g.strokeStyle = g.fillStyle = INK[id];
+      g.lineJoin = 'round';
+      if (k === 'dots') g.setLineDash([3, 5]);
+      edge(g, k, 45);
+      g.lineWidth = 3;
+      g.stroke();
+      edge(g, k, 40.5);
+      g.lineWidth = 1.2;
+      g.stroke();
+      g.setLineDash([]);
+      if (day) {
+        g.font = '700 13px "Pixelify Sans", sans-serif';
+        g.textAlign = 'center';
+        g.fillText(`DAY ${day}`, 48, { oval: 77, box: 78, hexa: 80, shield: 79, arch: 84 }[k] || 82);
+        // three strokes through it, the way a clerk does who has a great many to do
+        g.globalAlpha = 0.5;
+        g.lineWidth = 1.3;
+        for (let j = 0; j < 3; j++) {
+          g.beginPath();
+          for (let x = 2; x <= 94; x += 2) g.lineTo(x, 14 + j * 5 + Math.sin(x * 0.17 + j * 0.4) * 2.4);
+          g.stroke();
+        }
+        g.globalAlpha = 1;
+      }
+      // ink never takes everywhere: a few specks where the paper would not have it
+      const all = g.getImageData(0, 0, 96, 96),
+        D = all.data,
+        r = RNG(strHash('ink' + id));
+      for (let i = 0; i < 96 * 96; i++) {
+        const a = D[i * 4 + 3];
+        D[i * 4 + 3] = a < 90 ? 0 : r() < 0.035 ? 0 : 255;
+      }
+      g.putImageData(all, 0, 0);
+      return { c };
+    });
+  }
+
+  /* ---------- the bell, as far as you have it together ---------- */
+  const BW = 132,
+    BH = 140;
+  /** Which of the fourteen pieces is where: for every dot -1 for nothing, 0 to 13 a piece, 20 a crack. */
+  const plan = () =>
+    prop('bell|plan', () => {
+      const P = new Int8Array(BW * BH).fill(-1),
+        N = Object.keys(SHARDS).length,
+        r = RNG(4242),
+        // half the width of the bell at each height, from the crown down to the lip
+        half = y => {
+          const u = (y - 16) / 112;
+          if (u < 0 || u > 1) return 0;
+          return u < 0.1 ? 20 + Math.sqrt(u / 0.1) * 11 : u < 0.74 ? 31 + (u - 0.1) * 13 : u < 0.93 ? 39.3 + Math.pow((u - 0.74) / 0.19, 1.7) * 19 : 58.3 + (u < 0.97 ? 1.6 : 0);
+        },
+        at = [];
+      // the pieces are about as big as one another: throw many places, keep those that are furthest from the rest
+      for (let i = 0; i < N; i++) {
+        let best = null,
+          bd = -1;
+        for (let j = 0; j < 90; j++) {
+          const y = 18 + r() * 108,
+            x = 66 + (r() * 2 - 1) * (half(y) - 3),
+            d = Math.min(99, ...at.map(q => hypot((q[0] - x) * 1.02, q[1] - y)), half(y) - Math.abs(x - 66) + 9);
+          if (d > bd) {
+            bd = d;
+            best = [x, y];
+          }
+        }
+        at.push(best);
+      }
+      at.sort((a, b) => a[1] - b[1]);
+      for (let y = 0; y < BH; y++)
+        for (let x = 0; x < BW; x++) {
+          const h = half(y);
+          if (Math.abs(x + 0.5 - 66) > h) continue;
+          const wx = x + Math.sin(y * 0.31) * 1.5 + Math.sin(y * 0.11 + x * 0.2) * 1.8,
+            wy = y + Math.sin(x * 0.27) * 1.6;
+          let a = 1e9,
+            b = 1e9,
+            k = 0;
+          at.forEach((q, i) => {
+            const d = hypot(q[0] - wx, q[1] - wy);
+            if (d < a) (b = a), (a = d), (k = i);
+            else if (d < b) b = d;
+          });
+          P[y * BW + x] = b - a < 1.5 ? 20 : k;
+        }
+      // where each piece has its middle
+      const mid = at.map(() => [0, 0, 0]);
+      for (let i = 0; i < P.length; i++)
+        if (P[i] >= 0 && P[i] < 20) {
+          const m = mid[P[i]];
+          m[0] += i % BW;
+          m[1] += (i / BW) | 0;
+          m[2]++;
+        }
+      return { P, mid: mid.map(m => [m[0] / m[2], m[1] / m[2], m[2]]), half };
+    });
+  /** Draw it: the pieces you hold in bronze with their own light in them, the others as a gap. */
+  function drawBell(c, sel) {
+    const { P, mid, half } = plan(),
+      K = Object.keys(SHARDS),
+      own = K.map(k => !!G.shards[k]),
+      E = K.map(k => rgb(EL[SHARDS[k].el].c)),
+      E2 = K.map(k => rgb(EL[SHARDS[k].el].c2)),
+      full = own.every(Boolean);
+    c.width = BW;
+    c.height = BH;
+    const g = c.getContext('2d'),
+      im = g.createImageData(BW, BH),
+      d = new Uint32Array(im.data.buffer),
+      put = (i, v) => (d[i] = 0xff000000 | ((v & 255) << 16) | (v & 0xff00) | ((v >> 16) & 255));
+    for (let y = 0; y < BH; y++)
+      for (let x = 0; x < BW; x++) {
+        const i = y * BW + x,
+          k = P[i];
+        if (k < 0) {
+          // the outline round all of it
+          if ((x && P[i - 1] >= 0) || (x < BW - 1 && P[i + 1] >= 0) || (y && P[i - BW] >= 0) || (y < BH - 1 && P[i + BW] >= 0)) put(i, 0x1b1330);
+          continue;
+        }
+        if (k === 20) {
+          put(i, full ? ((x * 7 + y * 3) % 11 ? 0xffe7a0 : 0xffffff) : 0x0a1822);
+          continue;
+        }
+        const h = half(y),
+          u = (x + 0.5 - 66) / h, // -1 left edge, 1 right edge
+          edgy = P[i - 1] !== k || P[i + 1] !== k || P[i - BW] !== k || P[i + BW] !== k;
+        if (!own[k]) {
+          put(i, k === sel ? (edgy ? 0xffce5a : 0x1d4456) : edgy ? 0x2b5a6d : (x + y) % 6 === 0 ? 0x153a4a : 0x0f2c3a);
+          continue;
+        }
+        // bronze, round, lit from the upper left
+        let l = 0.2 + 0.66 * Math.max(0, Math.cos((u + 0.38) * 1.55)) + (u > 0.86 ? 0.14 : 0); // the last strip has the sky in it
+        const v = (y - 16) / 112;
+        for (const [a, b] of [[0.12, 0.15], [0.19, 0.205], [0.7, 0.715], [0.9, 0.925]]) if (v > a && v < b) l += 0.24;
+        for (const a of [0.155, 0.21, 0.72, 0.93]) if (v > a && v < a + 0.018) l -= 0.26;
+        if (v > 0.955) l -= 0.16;
+        l = Math.round(clamp(l, 0, 1.2) * 7) / 7;
+        let q = l < 0.5 ? mixC(0x3a2018, 0x8a5626, l * 2) : mixC(0x8a5626, 0xf0c768, Math.min(1, (l - 0.5) * 1.9));
+        // the light inside it, strongest at its heart and along the break
+        const s = hypot(x - mid[k][0], (y - mid[k][1]) * 1.1);
+        q = mixC(q, E2[k], edgy ? 0.55 : clamp(0.62 - s / 17, 0, 0.5));
+        if (s < 1.6) q = 0xffffff;
+        else if (s < 3.4) q = E[k];
+        else if (edgy && P[i - 1] !== k) q = mixC(q, E[k], 0.4);
+        put(i, k === sel && edgy ? 0xffffff : q);
+      }
+    // the crown it hangs by, once there is something to hang
+    g.putImageData(im, 0, 0);
+    g.strokeStyle = '#1b1330';
+    g.lineWidth = 7;
+    g.beginPath();
+    g.arc(66, 12, 7.5, Math.PI, TAU);
+    g.stroke();
+    g.strokeStyle = own.some(Boolean) ? '#b98a3c' : '#2b5a6d';
+    g.lineWidth = 4;
+    g.stroke();
+    // and the clapper under it
+    g.fillStyle = '#1b1330';
+    g.beginPath();
+    g.arc(66, 130, 7.5, 0, TAU);
+    g.fill();
+    g.fillStyle = full ? '#f2cf7c' : '#3a5a68';
+    g.beginPath();
+    g.arc(66, 130, 6, 0, TAU);
+    g.fill();
+  }
+  /** Which piece of the bell is at x, y of the picture (0 to 1 each)? The nearest one counts within a finger's width. */
+  function pieceAt(x, y) {
+    const { P, mid } = plan(),
+      X = Math.floor(x * BW),
+      Y = Math.floor(y * BH),
+      k = X < 0 || Y < 0 || X >= BW || Y >= BH ? -1 : P[Y * BW + X];
+    if (k >= 0 && k < 20) return k;
+    let n = -1,
+      b = 16;
+    mid.forEach((m, i) => {
+      const d = hypot(m[0] - X, m[1] - Y);
+      if (d < b) (b = d), (n = i);
+    });
+    return n;
+  }
+  return { PARTS, PAY, THANKS, INK, KEPT, CATCH, look, fishPic, count, lay, whole, wholes, held, caught, mend, lead, trail, greet, check, stamp, drawBell, pieceAt };
+})();
+</script>
+    <script>/* PROTOTYPE - NOT FOR PRODUCTION
    Saltwake deeds: what a captain has done, counted while it happens and paid for in three steps. Also the book the numbers
    come from: how far, how often, with what, and how the captains of the Meridian fared. The pages that show it are in deedpage.js. */
 'use strict';
@@ -53818,6 +55139,7 @@ const DEEDS = (() => {
     D('arts', 'fight', 'atide', 'The Whole Book', n => `Use ${n} different techniques.`, [8, 20, 36], g => size(g.st.arts), PT, m => ['There is nothing left in the book', `${m} is said to have used all thirty-six techniques there are. Nine masters have written in. Six of them were polite.`]),
     D('styles', 'fight', 'swap', 'Nine Ways to Say It', n => `Reach mastery 6 in ${n === 1 ? 'a fighting style' : n + ' fighting styles'}.`, [1, 4, 9], g => Object.keys(STYLE).filter(k => (g.mast[k] | 0) >= 6).length, PT, m => ['Nine weapons, one person', `${m} has now been seen being good with every single one of them. "It is a bit much," said a smith.`]),
     D('pows', 'fight', 'shard', 'Everything That Rings', n => `Use ${n} different powers of the bell-shards.`, [6, 20, 40], g => size(g.st.pows), { title: 'carillon' }, m => ['Forty things that should not happen', `Witnesses describe fire, ice, a bear and a very large bird. All of them were ${m}.`]),
+    D('racks', 'fight', 'blade', 'A Different One Every Day', n => `Hold ${n} different weapons.`, [10, 22, 40], g => size(g.got.w), OWE, m => ['Smith asks for a list', `"It would be quicker," said the smith at Cinderquay, "if ${m} told me which ones they have NOT had."`]),
     D('finish', 'fight', 'finish', 'The Last Word', n => `End it with a finisher ${n} times.`, [10, 50, 150], g => g.st.finish, OWE, m => ['"It was the way they walked up"', `One hundred and fifty people agree on very little except what it is like when ${m} has had enough.`]),
 
     D('caps', 'caps', 'crew', 'Every Name on the List', n => `Beat ${n} different captains.`, [3, 8, 15], g => g.st.captains, { look: 'admiral' }, m => ['There are no captains left', `Every captain on the Meridian has now been beaten by ${m}. Their guild meets on Thursday. It is expected to be quiet.`]),
@@ -53833,6 +55155,7 @@ const DEEDS = (() => {
     D('sunk', 'land', 'dive', 'What the Sea Kept', n => `Bring up ${n} keepsakes from the sea floor.`, [6, 18, 36], g => done(g, /^sunk\./), { look: 'coral' }, m => ['The sea has nothing left to hide', `Thirty-six things that were lost are found. ${m} came up for the last time with something growing on their head.`]),
     D('dug', 'land', 'dig', 'Somebody Buried This', n => `Open ${n} chests, or dig up what somebody buried.`, [10, 45, 90], g => done(g, HID), { look: 'lamp' }, m => ['Meridian running out of ground', `${m} has now dug up most of what anybody ever buried. Several people have asked for theirs back.`]),
     D('verses', 'land', 'breath', 'Good Listener', n => `Read ${n} humming stones.`, [3, 7, 12], g => g.verses.length, { look: 'light' }, m => ['The stones have stopped humming', `Or perhaps they are humming something else. ${m} was seen walking home with a small light behind them.`]),
+    D('whole', 'land', 'map', 'Every Last Corner', n => `See all there is to see on ${n === 1 ? 'an island' : n + ' islands'}.`, [1, 5, 12], g => FINDS.wholes(g), { title: 'welcome' }, m => ['Nothing left to hide from them', `Twelve islands have stamped the passport of ${m} from edge to edge. The office that prints the passports has been asked for a bigger one.`]),
     D('miles', 'land', 'kicks', 'Worn Boots', n => `Walk ${n} miles.`, [2, 10, 30], g => Math.floor((g.st.walk || 0) / MILE), PT, m => ['Thirty miles in the same boots', `Every cobbler between here and Toll has an opinion about ${m}. All of the opinions are about the left heel.`]),
 
     D('ships', 'sea', 'cannon', 'Down They Go', n => `Sink ${n} ships.`, [3, 12, 40], g => g.st.sunk, PT, m => ['Fish report new housing', `Forty hulls lie on the bottom with the compliments of ${m}. The rents are said to be reasonable.`]),
@@ -53840,6 +55163,7 @@ const DEEDS = (() => {
     D('leag', 'sea', 'ship', 'Salt in Everything', n => `Sail ${n} leagues.`, [40, 200, 600], g => Math.floor((g.st.sail || 0) / LEAGUE), { title: 'salted' }, m => ['Six hundred leagues, and back for supper', `The sea has asked ${m} whether they have considered buying it.`]),
     D('storm', 'sea', 'squall', 'It Is Only Weather', n => `Spend ${n === 1 ? 'a minute' : n + ' minutes'} under sail in storms.`, [1, 5, 12], g => Math.floor((g.st.storm || 0) / 60), { look: 'storm' }, m => ['Storm seeks shelter from captain', `A squall off the south coast is reported to have turned round when it saw whose ship it was. ${m} waved.`]),
     D('fish', 'sea', 'fish', 'The Ones That Did Not Get Away', n => `Land ${n} fish.`, [5, 25, 80], g => g.st.fish, { title: 'fish' }, m => ['Eighty fish, one rod', `Fish were not available for comment. ${m} was, at length.`]),
+    D('kinds', 'sea', 'moon', 'One of Each', n => `Land ${n} different kinds of catch.`, [3, 6, 9], g => size(g.got.f), PT, m => ['Includes the boot', `${m} has now landed everything that can be landed, the boot among it. The crab has moved out. It says it could not relax.`]),
     D('flags', 'sea', 'flag', 'A Flag on It', n => `Hold ${n === 1 ? 'an island' : n + ' islands at once'}.`, [1, 3, 6], g => Object.values(g.isl).filter(i => i.own === 'player').length, { look: 'crown' }, m => ['Six harbours, one flag', `The Ledger calls it theft. The harbours call it Tuesday. ${m} has been given a crown, by a carpenter, as a joke, and has kept it.`]),
 
     D('quests', 'folk', 'quest', 'One More Thing', n => `See ${n} stories through.`, [5, 20, 45], g => g.st.quests, PT, m => ['"Could you just", say islands', `Forty-five times somebody has asked ${m} for one more thing. Forty-five times it has got done.`]),
@@ -53861,6 +55185,7 @@ const DEEDS = (() => {
     arts: 'You know all of them? All thirty-six? I know two knots.',
     styles: 'What are you going to hit people with next? Is there anything left? We have a very good ladder.',
     pows: 'I heard you coming. We all did. The glasses heard you coming.',
+    racks: 'Forty different weapons! I have had the same spoon since I was nine.',
     finish: 'They say it goes quiet, just before. That you walk up quite slowly. I would rather you did not show me.',
     caps: 'Every captain there is. So who are we supposed to be frightened of now? I had it all worked out.',
     clean: 'Not a mark on you. I walked into a door this morning.',
@@ -53874,12 +55199,14 @@ const DEEDS = (() => {
     sunk: 'That ring you brought up. It was not mine. I only wanted to say that I hoped it was, for a moment. It was a good moment.',
     dug: 'If you happen to dig up a tin box with a blue lid, there is nothing in it. Nothing at all. Do not open it.',
     verses: 'You stand and listen to them. The stones. I walked past ours for forty years. I thought it was the drains.',
+    whole: 'Twelve islands, every corner. And this corner? The one we are standing in? ...I only ask because I have never looked at it properly.',
     miles: 'You have walked here from WHERE? There are boats, you know. You have one.',
     ships: 'My cousin dives for scrap. He sends his thanks. He has bought a house.',
     board: 'You would knock, though, if it was a house? Yes? Good. I only wondered.',
     leag: 'You still walk as if the floor were moving. You know that? It is rather charming, on a floor.',
     storm: 'The barometer goes down when you go out and up again when you come home. I have been writing it down.',
     fish: 'The fish have started leaving when they see your ship. It is very bad for the rest of us.',
+    kinds: 'You caught Old Forty? And you let go again? Or did it? ...Which of you let go?',
     flags: 'Six harbours! And you still carry your own bag.',
     quests: 'I was going to ask you something. No, no. You have done quite enough. ...It is only small.',
     help: 'You are the one who stops. When everybody else has seen something interesting on the other side of the road.',
@@ -53895,6 +55222,7 @@ const DEEDS = (() => {
     carillon: ['One-Person Carillon', 'pows'],
     everywhere: ['Been Everywhere', 'isles'],
     sights: ['Seen the Sights', 'land'],
+    welcome: ['Welcome Anywhere', 'whole'],
     uninvited: ['The Uninvited', 'board'],
     salted: ['Salted Through', 'leag'],
     fish: ['Friend to No Fish', 'fish'],
@@ -53995,8 +55323,10 @@ const DEEDS = (() => {
     }
     if (wait > 0) wait--;
     else if (queue.length && !(UI.hot > 0) && !fightOn() && !UI.blocking() && !UI.open && !$('toasts').firstChild) {
-      UI.deed(queue.shift());
-      wait = 2;
+      const o = queue.shift();
+      if (o.isl) UI.whole(o.isl);
+      else UI.deed(o);
+      wait = o.isl ? 4 : 2;
     }
   }
 
@@ -54177,7 +55507,7 @@ const DEEDS = (() => {
             r = this.bossRec(b),
             isl = B.isl || SCHOOL.HOME[B.master],
             know = r.met > 0;
-          return `<button class="bill ${know ? '' : 'un'} ${sel === b ? 'on' : ''}" data-a="who:${b}" aria-pressed="${sel === b}"><canvas data-b="${b}" width="96" height="96"></canvas><b>${know ? esc(short(B)) : '?'}</b><small>${
+          return `<button class="bill ${know ? '' : 'un'} ${sel === b ? 'on' : ''}" data-a="who:${b}" aria-pressed="${sel === b}"><canvas data-b="${b}" data-ck="p${b}${know ? 1 : 0}" width="96" height="96"></canvas><b>${know ? esc(short(B)) : '?'}</b><small>${
             know ? (B.master ? STYLE[B.master].n : `${fmt(this.price(b))}`) : isl && (G.isl[isl].seen || G.isl[isl].spot) ? ISLES[isl].n : 'Nowhere you know'
           }</small>${r.beat ? `<i class="st">${B.master ? 'Learned' : r.fate === 'claim' ? 'Collected' : 'Beaten'}</i>` : ''}</button>${sel === b ? `<div class="whoc">${this.whoCard(b)}</div>` : ''}`;
         };
@@ -54212,7 +55542,7 @@ const DEEDS = (() => {
       }${isl && ISLES[isl] && (G.isl[isl].seen || G.isl[isl].spot) ? `<button data-a="onmap:${B.legend ? G.legend[b] || isl : isl}">Show it on the map</button>` : ''}</div>`;
     },
     d_caps(b) {
-      const L = [...b.querySelectorAll('canvas[data-b]')],
+      const L = [...b.querySelectorAll('canvas[data-b]:not(.in)')],
         big = b.querySelector('canvas[data-big]');
       if (big) portrait(big, BOSS[big.dataset.big].look, BOSS[big.dataset.big].idle || 'idle', 0, 1);
       // one face to a frame, so that the page is there at once
@@ -54246,6 +55576,298 @@ const DEEDS = (() => {
     [392, 494, 587, 784, 988].forEach((f, i) => S.tone(f, f * 0.999, i > 3 ? 1.1 : 0.24, i > 2 ? 'sine' : 'triangle', 0.13, i * 0.085));
     S.tone(196, 195.6, 1.4, 'sine', 0.12, 0.34);
     S.noise(0.3, 6000, 0.045, 1.5, 'highpass', 9000, 0.36);
+  };
+})();
+</script>
+    <script>/* PROTOTYPE - NOT FOR PRODUCTION
+   Saltwake finds, on paper: the passport with a stamp from every island, the shelves with what was brought up, carried and
+   landed, and the bell as far as it is together. What is in them is counted in finds.js. */
+'use strict';
+(() => {
+  const SETS = {
+      isle: ['Islands', 'map'],
+      sea: ['Lost things', 'dive'],
+      wep: ['Weapons', 'blade'],
+      bell: ['The bell', 'peal'],
+      fish: ['Catch', 'fish'],
+    },
+    SAY = {
+      isle: 'islands seen to the last corner',
+      sea: 'brought up from the sea floor',
+      wep: 'weapons have been in your hand',
+      bell: 'pieces of the bell',
+      fish: 'kinds of catch',
+    };
+  /** How much there is of each, and how much of it has been found. */
+  const tally = k =>
+    k === 'isle'
+      ? [FINDS.wholes(), ISL.length]
+      : k === 'sea'
+        ? [ALOFT.foundN(), ALOFT.COUNT]
+        : k === 'wep'
+          ? [Object.keys(G.got.w).length, Object.keys(WEAPONS).length]
+          : k === 'bell'
+            ? [Object.keys(G.shards).length, Object.keys(SHARDS).length]
+            : [Object.keys(G.got.f).length, PLAY.FISH.length];
+  const known_ = id => G.isl[id].seen || G.isl[id].spot,
+    cut = s => s.split(',')[0].replace(/^(A|An|One) /, m => (m === 'One ' ? 'One ' : '')).replace(/^./, c => c.toUpperCase());
+
+  /* ---------- the passport ---------- */
+  /** What a part of an island is called, once it is known what it is. */
+  const partName = (id, k, ok) => {
+    const D = ISLES[id];
+    if (k === 'boss') return (G.boss[D.boss] || {}).met ? BOSS[D.boss].n : 'A captain';
+    if (k === 'land') return ok ? WILD.LAND[id].n : FINDS.PARTS.land[1];
+    if (k === 'tale') {
+      const q = QUESTS['i_' + id] ? 'i_' + id : 'm8';
+      return G.quests[q] ? QUESTS[q].n : FINDS.PARTS.tale[1];
+    }
+    return FINDS.PARTS[k][1];
+  };
+  function page(id) {
+    const s = G.isl[id];
+    if (!s.seen)
+      return `<div class="it"><b>${s.spot ? ISLES[id].n : 'An empty page'}</b><p>${
+        s.spot ? 'You have only seen it from the sea, or on a chart. The stamp is given ashore.' : ISLES[id].hidden ? 'It is not on any chart. Somebody must have been there, or there would not be a page for it.' : 'Nowhere you have heard of yet.'
+      }</p>${s.spot ? `<button data-a="onmap:${id}">Show it on the map</button>` : ''}</div>`;
+    const c = FINDS.count(id),
+      w = FINDS.whole(id),
+      left = c.parts.filter(p => p[1] < p[2]),
+      full = c.parts.filter(p => p[1] >= p[2]),
+      row = ([k, a, b]) =>
+        `<li class="${a >= b ? 'ok' : ''}">${icon(FINDS.PARTS[k][0])}<span><b>${esc(partName(id, k, a >= b))}${b > 1 ? `<em>${a} of ${b}</em>` : ''}</b>${a < b ? `<small>${k === 'boss' && !(G.boss[ISLES[id].boss] || {}).met ? 'Not met yet, and not far.' : k === 'chest' && ISLES[id].small ? 'There is one. Nobody has been here to take it.' : FINDS.PARTS[k][2]}</small>` : ''}</span></li>`;
+    return `<div class="it"><div class="ti"><b>${ISLES[id].n}</b><span class="tag">${c.have} of ${c.all}</span></div>${
+      w
+        ? `<p class="qt">${esc(FINDS.THANKS[id])}</p><p class="dim">${ISLES[id].small ? 'Nothing left to find here.' : 'Everything you buy here is a tenth cheaper, for good.'}</p>`
+        : meter((c.have / c.all) * 100, '', `${c.have} of ${c.all} found`)
+    }<ul class="lft">${left.map(row).join('')}</ul>${full.length ? `<ul class="lft in">${full.map(row).join('')}</ul>` : ''}<button data-a="onmap:${id}">Show it on the map</button></div>`;
+  }
+  const stampCell = (id, i) => {
+    const s = G.isl[id],
+      w = FINDS.whole(id),
+      c = s.seen ? FINDS.count(id) : null,
+      n = known_(id) ? ISLES[id].n : 'Somewhere';
+    return `<button class="stamp ${w ? 'fin' : s.seen ? '' : 'un'}" data-a="look:${id}" aria-expanded="false" aria-label="${esc(n)}: ${w ? 'all of it found' : c ? `${c.have} of ${c.all} found` : 'not been there'}"><canvas data-s="${s.seen ? id : ''}" data-ck="s${id}${w ? 1 : 0}${s.seen ? 1 : 0}" width="96" height="96"></canvas><b>${esc(n)}</b>${
+      c && !w ? meter((c.have / c.all) * 100) : ''
+    }<small>${w ? 'All of it' : c ? `${c.have} of ${c.all}` : s.spot ? 'Not been ashore' : 'Not found'}</small></button>`;
+  };
+
+  /* ---------- the shelves ---------- */
+  /** One thing on a shelf. `u` is what it is known by, `t` the kind of picture. */
+  const cell = (u, t, ok, label, say, c) =>
+    `<button class="fd ${ok ? '' : 'un'}" data-a="look:${u}" aria-expanded="false" ${ok && c ? `style="--c:${c}"` : ''} ${label ? '' : `aria-label="${esc(say)}"`}><canvas data-t="${t}" data-u="${u}" data-ck="${t}${u}${ok ? 1 : 0}" ${ok ? '' : 'data-un="1"'}></canvas>${label ? `<small>${esc(label)}</small>` : ''}</button>`;
+  /** What is written on the card beside it. */
+  function card(u) {
+    const [a, b] = u.split('/');
+    if (WEAPONS[a]) {
+      const W = WEAPONS[a];
+      return G.got.w[a] ? `<b style="color:${RARE[W.gr]}">${esc(W.n)}</b><small>${GRADE[W.gr]}${W.sp ? `. ${SPECIAL[W.sp]}` : ''}</small><p>${esc(W.d)}</p>` : `<b>${GRADE[W.gr]}, and not yours yet</b><p>${esc(FINDS.lead(a))}</p>`;
+    }
+    if (ALOFT.LOST[a]) {
+      const [n, s] = ALOFT.LOST[a][+b];
+      return G.done[`${ALOFT.KEEP(a)}.${b}`] ? `<b>${esc(n)}</b><p>${esc(s)}</p>` : `<b>Still down there</b><p>${FINDS.PARTS.sunk[2]}</p>`;
+    }
+    const f = PLAY.FISH.find(q => q[0] === u),
+      g = f && G.got.f[u];
+    if (f) return g ? `<b>${esc(f[0])}</b><small>${g[0]} landed${f[3] ? `, the biggest ${g[1]} inches` : ''}</small><p>${esc(f[5])}</p>` : `<b>Not landed yet</b><p>${BITES[u] || 'It is out there, and it has seen your line. Any harbour with a jetty will do.'}</p>`;
+    return '';
+  }
+  const BITES = {
+    'Moon bream': 'It bites more at night, when somebody is thinking about something else.',
+    'Bell eel': 'It comes up in foul weather. You will hear it before you see it.',
+    'Old Forty': 'It has been hooked forty times and landed none. Bring patience.',
+    'A boot': 'Sooner or later everybody lands one.',
+    'A bottle': 'Somebody threw it in. Somebody is meant to get it out.',
+  };
+  const shelf = (head, n, cells, k = '') => `<div class="it shelf ${k}"><div class="ti">${head}<span class="tag">${n}</span></div><div class="fr">${cells}</div><div class="say" aria-live="polite"></div></div>`;
+
+  /* ---------- the bell ---------- */
+  function piece(k) {
+    const S = SHARDS[k],
+      v = G.shards[k],
+      c = EL[S.el].c;
+    return v
+      ? `<div class="ti"><span style="color:${c}">${icon('shard')}</span><b>${S.n}</b><span class="tag">${v.lv >= 10 ? 'Awake' : 'Mastery ' + v.lv}</span></div><p>${esc(S.d)} ${esc(S.pass)}</p><p class="dim">${esc(S.toll)}</p><button data-a="tab:shard">Look at its powers</button>`
+      : `<div class="ti">${icon('lock')}<b>A piece is missing</b></div><p>${esc(FINDS.trail(k))}</p>`;
+  }
+
+  Object.assign(UI, {
+    p_find() {
+      const k = SETS[this.fg] ? this.fg : (this.fg = 'isle'),
+        [a, b] = tally(k),
+        P = {
+          isle: () => `<div class="stamps">${ISL.map(stampCell).join('')}</div>`,
+          sea: () => {
+            const L = Object.keys(ALOFT.LOST).filter(id => G.isl[id].seen),
+              more = Object.keys(ALOFT.LOST).length - L.length;
+            return `<div class="cols shs">${L.map(id => {
+              const got = [0, 1, 2].map(i => !!G.done[`${ALOFT.KEEP(id)}.${i}`]);
+              return shelf(`<b>${ISLES[id].n}</b>`, `${got.filter(Boolean).length} of 3`, got.map((ok, i) => cell(`${id}/${i}`, 'k', ok, ok ? cut(ALOFT.LOST[id][i][0]) : 'Not found')).join(''));
+            }).join('')}</div>${more ? `<p class="dim">${more === 1 ? 'One more island has' : `${more} more islands have`} something on the bottom, close to the shore.</p>` : ''}`;
+          },
+          wep: () =>
+            `<div class="cols shs">${Object.keys(STYLE)
+              .map(s => {
+                const W = Object.keys(WEAPONS)
+                  .filter(w => WEAPONS[w].k === s)
+                  .sort((x, y) => WEAPONS[x].gr - WEAPONS[y].gr);
+                return shelf(`${icon(SKILL.what(s).ic)}<b>${STYLE[s].n}</b>`, `${W.filter(w => G.got.w[w]).length} of ${W.length}`, W.map(w => cell(w, 'w', !!G.got.w[w], '', G.got.w[w] ? WEAPONS[w].n : `${GRADE[WEAPONS[w].gr]}, not held yet`, RARE[WEAPONS[w].gr])).join(''), 'five');
+              })
+              .join('')}</div>`,
+          bell: () => {
+            const K = Object.keys(SHARDS),
+              sel = SHARDS[this.fp] ? this.fp : (this.fp = K.find(q => G.shards[q]) || K[0]);
+            return `<div class="belr"><canvas class="bel" data-ck="bell" width="132" height="140" role="img" aria-label="The bell: ${a} of ${b} pieces"></canvas><div><div class="it say" aria-live="polite">${piece(sel)}</div><div class="pcs" role="group" aria-label="The pieces">${K.map(
+              q => `<button data-a="look:${q}" class="${q === sel ? 'on' : ''} ${G.shards[q] ? '' : 'un'}" aria-pressed="${q === sel}" style="--c:${EL[SHARDS[q].el].c}"><i></i>${G.shards[q] ? SHARDS[q].n.replace(' Shard', '') : 'Missing'}</button>`,
+            ).join('')}</div></div></div>${a === b ? '<p class="qt">It is whole. It hums when you put your hand on the page. Nobody is on the stairs.</p>' : ''}`;
+          },
+          fish: () =>
+            shelf('<b>From the end of a line</b>', `${a} of ${b}`, PLAY.FISH.map(f => cell(f[0], 'f', !!G.got.f[f[0]], G.got.f[f[0]] ? cut(f[0]) : 'Not landed')).join(''), 'fsh'),
+        };
+      return `<div class="dsum"><b>${a}</b><span>of ${b} ${SAY[k]}</span>${meter((a / b) * 100, '', `${a} of ${b}`)}</div><div class="ways dgs" role="group" aria-label="Which finds">${Object.keys(SETS)
+        .map(q => {
+          const n = tally(q);
+          return `<button data-a="find:${q}" class="${q === k ? 'on' : ''}" aria-pressed="${q === k}">${icon(SETS[q][1])}<span>${SETS[q][0]}</span><b>${n[0]}/${n[1]}</b></button>`;
+        })
+        .join('')}</div>${P[k]()}`;
+    },
+    d_find(b) {
+      const bel = b.querySelector('canvas.bel');
+      if (bel) {
+        const K = Object.keys(SHARDS);
+        FINDS.drawBell(bel, K.indexOf(this.fp));
+        bel.onclick = e => {
+          const r = bel.getBoundingClientRect(),
+            i = FINDS.pieceAt((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+          if (i >= 0) this.act('look', K[i]);
+        };
+      }
+      const L = [...b.querySelectorAll('canvas[data-s], canvas[data-t]')].filter(c => !c.dataset.ok);
+      // a few pictures to a frame, so that the page is there at once
+      const go = () => {
+        const t0 = performance.now();
+        do {
+          const c = L.shift();
+          if (!c) return;
+          if (c.isConnected) paint(c);
+        } while (performance.now() - t0 < 7);
+        requestAnimationFrame(go);
+      };
+      go();
+    },
+    /** Something on the page is looked at, or put back. The page stays where it is: only the words come and go. */
+    peek(v) {
+      const b = $('body');
+      if (SHARDS[v]) {
+        this.fp = v;
+        b.querySelector('.belr .say').innerHTML = piece(v);
+        FINDS.drawBell(b.querySelector('.bel'), Object.keys(SHARDS).indexOf(v));
+        b.querySelectorAll('.pcs button').forEach(q => {
+          const on = q.dataset.a === 'look:' + v;
+          q.classList.toggle('on', on);
+          q.setAttribute('aria-pressed', on);
+        });
+        return;
+      }
+      const el = [...b.querySelectorAll('.stamp, .fd')].find(q => q.dataset.a === 'look:' + v);
+      if (!el) return;
+      const was = el.classList.contains('on');
+      b.querySelectorAll('.stamp.on, .fd.on').forEach(q => {
+        q.classList.remove('on');
+        q.setAttribute('aria-expanded', false);
+      });
+      b.querySelectorAll('.shelf .say').forEach(q => (q.innerHTML = ''));
+      b.querySelectorAll('.stamps > .whoc').forEach(q => q.remove());
+      if (was) return;
+      el.classList.add('on');
+      el.setAttribute('aria-expanded', true);
+      let d;
+      if (el.classList.contains('stamp')) {
+        d = document.createElement('div');
+        d.className = 'whoc';
+        d.innerHTML = page(v);
+        el.after(d);
+      } else {
+        d = el.closest('.shelf').querySelector('.say');
+        d.innerHTML = card(v);
+      }
+      d.scrollIntoView({ block: 'nearest', behavior: G.opt.fx === 0 ? 'auto' : 'smooth' });
+    },
+    /** All of an island has been found: its stamp comes down on the table where the messages hang. */
+    whole(id) {
+      const d = document.createElement('div');
+      d.className = 'dd';
+      d.style.animationDuration = '6.8s';
+      d.innerHTML = `<span class="ppr"><canvas width="96" height="96"></canvas></span><span><b>All of ${esc(ISLES[id].n)}</b><small>${esc(FINDS.THANKS[id])}</small><em>${icon('star')}A skill point, ${fmt(FINDS.PAY(id))} coin</em></span>`;
+      const c = d.querySelector('canvas');
+      c.getContext('2d').drawImage(FINDS.stamp(id).c, 0, 0);
+      putUp(d, 6800);
+      Snd.play('stamp');
+      later(0.62, () => Snd.play('deed3'));
+      // whoever is about when it is said has something to say to it
+      if (!R.sail && R.z === WORLD && R.isl === id)
+        nearby(id).forEach((q, i) =>
+          later(0.5 + i * 0.35, () => {
+            if (q.gone || q.hidden || R.cine) return;
+            q.talk = R.t + 2.6; // they stop where they are for as long
+            q.act = 'cheer';
+            q.holdW = q.carry = 0;
+            q.th = undefined;
+            q.f = R.p.x > q.x ? 1 : -1;
+            say(q, HAIL[(i + dayOf()) % HAIL.length].replace('NAME', G.name), 3);
+          }),
+        );
+    },
+  });
+  const HAIL = ['Somebody who has seen ALL of it!', 'NAME! You found it!', 'Even the bit behind the shed?', 'That is one of ours now.', 'I have lived here all my life and I have not done that.'];
+  /** The nearest few people of the town who are free to look up. */
+  const nearby = id =>
+    R.ents
+      .filter(q => q.kind === 'npc' && !q.post && !q.pet && !q.hidden && !q.pose && !q.hurtE && q.isl === id && dist(q, R.p) < 170)
+      .sort((a, b) => dist(a, R.p) + (a.y < R.p.y - 20 ? 90 : 0) - dist(b, R.p) - (b.y < R.p.y - 20 ? 90 : 0)) // behind the captain the paper hangs in front of them
+      .slice(0, 3);
+
+  /** One picture on the page. What has not been found is a shape and nothing else. */
+  function paint(c) {
+    const D = c.dataset;
+    if (D.s !== undefined) {
+      const g = c.getContext('2d');
+      if (D.s) g.drawImage(FINDS.stamp(D.s).c, 0, 0);
+      else {
+        g.strokeStyle = g.fillStyle = '#a08a5e';
+        g.lineWidth = 2;
+        g.setLineDash([5, 6]);
+        g.beginPath();
+        g.arc(48, 48, 40, 0, TAU);
+        g.stroke();
+        g.font = '700 40px "Pixelify Sans", sans-serif';
+        g.textAlign = 'center';
+        g.fillText('?', 48, 62);
+      }
+    } else if (D.t === 'w') drawWep(c, D.u);
+    else {
+      const s = D.t === 'k' ? FINDS.look(...D.u.split('/')) : FINDS.fishPic(D.u);
+      c.width = s.c.width;
+      c.height = s.c.height;
+      c.getContext('2d').drawImage(s.c, 0, 0);
+    }
+    if (D.un) {
+      const g = c.getContext('2d');
+      g.globalCompositeOperation = 'source-in';
+      g.fillStyle = '#41788b';
+      g.fillRect(0, 0, c.width, c.height);
+      g.globalCompositeOperation = 'source-over';
+    }
+    D.ok = 1;
+    c.classList.add('in');
+  }
+  SFX.stamp = S => {
+    // a drawer, a breath, and the clerk's fist
+    S.noise(0.07, 900, 0.06, 1.2, 'bandpass', 1500, 0.06);
+    S.tone(118, 46, 0.2, 'sine', 0.42, 0.3);
+    S.noise(0.06, 420, 0.32, 0.8, 'lowpass', 0, 0.3);
+    S.noise(0.05, 3200, 0.05, 1.6, 'highpass', 0, 0.31);
+    S.tone(640, 610, 0.05, 'square', 0.03, 0.3);
   };
 })();
 </script>
@@ -55420,6 +57042,7 @@ const TRADE = (() => {
                   t: `${WEAPONS[k].n}: ${STYLE[WEAPONS[k].k].n.toLowerCase()}. ${WEAPONS[k].d}`,
                   f: pay(cS, () => {
                     G.weps[G.eq[G.cur]] = { id: k, up: Math.floor(w.up / 2) };
+                    FINDS.held(k);
                     derive();
                     PAD.sync();
                     Snd.play('anvil');
@@ -56786,6 +58409,7 @@ const PLAY = (() => {
       v = Math.round(s * f[3] * (1 + lvl() * 0.09)),
       best = f[3] && s > (G.st.big || 0);
     Snd.play('splash');
+    FINDS.caught(f[0], s);
     if (f[0] === 'A bottle') {
       return line('A bottle, with a note in it', TRADE.tip(id), [{ t: 'Whose handwriting is this?' }]);
     }
@@ -75969,7 +77593,7 @@ function wreckChoir() {
   });
 }
 const price = v =>
-  Math.round(v * (toll('ursine') ? 1.1 : 1) * (fed('paperwick') ? 0.86 : 1) * (R.isl && G.isl[R.isl].own === 'player' ? 0.8 : 1) * (1 - clamp(G.rep.free || 0, 0, 60) / 300));
+  Math.round(v * (toll('ursine') ? 1.1 : 1) * (fed('paperwick') ? 0.86 : 1) * (R.isl && G.isl[R.isl].own === 'player' ? 0.8 : 1) * (R.isl && FINDS.whole(R.isl) ? 0.9 : 1) * (1 - clamp(G.rep.free || 0, 0, 60) / 300));
 /** The market stall, or the pack of a peddler met on the road. */
 const stall = (e, line) =>
   TRADE.store({ n: e ? `${e.n}, ${ISLES[TRADE.isl()].n} market` : undefined, look: e && e.look, line, chat: e && (() => talkTo(e, 1)) });
@@ -76406,6 +78030,7 @@ function step(dt) {
         depopulate();
         populate(id);
         toast(ISLES[id].n, 'big');
+        FINDS.greet(id);
         quest('ashore', { isl: id });
       }
     }
@@ -76543,6 +78168,7 @@ function mendSave(s) {
   s.coin = Math.max(0, Math.round(s.coin));
   s.weps = s.weps.filter(w => w && WEAPONS[w.id]).map(w => ({ id: w.id, up: clamp(w.up | 0, 0, 10) }));
   if (!s.weps.length) s.weps = d.weps;
+  FINDS.mend(s);
   s.eq = [s.eq[0], s.eq[1]].map(i => (s.weps[i] ? i : null));
   if (s.eq[0] === null) s.eq[0] = 0;
   if (s.eq[0] === s.eq[1]) s.eq[1] = null;
@@ -76629,6 +78255,7 @@ function newG(o) {
     news: [],
     flags: { pair: 1, deeds: 1 },
     deeds: {}, // how many steps of each have been taken (js/deeds.js)
+    got: { w: {}, f: {} }, // weapons that have been held, and what was landed: how often, and the biggest (js/finds.js)
     home: o.start,
     st: {
       kills: 0,

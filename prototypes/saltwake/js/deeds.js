@@ -37,6 +37,7 @@ const DEEDS = (() => {
     D('arts', 'fight', 'atide', 'The Whole Book', n => `Use ${n} different techniques.`, [8, 20, 36], g => size(g.st.arts), PT, m => ['There is nothing left in the book', `${m} is said to have used all thirty-six techniques there are. Nine masters have written in. Six of them were polite.`]),
     D('styles', 'fight', 'swap', 'Nine Ways to Say It', n => `Reach mastery 6 in ${n === 1 ? 'a fighting style' : n + ' fighting styles'}.`, [1, 4, 9], g => Object.keys(STYLE).filter(k => (g.mast[k] | 0) >= 6).length, PT, m => ['Nine weapons, one person', `${m} has now been seen being good with every single one of them. "It is a bit much," said a smith.`]),
     D('pows', 'fight', 'shard', 'Everything That Rings', n => `Use ${n} different powers of the bell-shards.`, [6, 20, 40], g => size(g.st.pows), { title: 'carillon' }, m => ['Forty things that should not happen', `Witnesses describe fire, ice, a bear and a very large bird. All of them were ${m}.`]),
+    D('racks', 'fight', 'blade', 'A Different One Every Day', n => `Hold ${n} different weapons.`, [10, 22, 40], g => size(g.got.w), OWE, m => ['Smith asks for a list', `"It would be quicker," said the smith at Cinderquay, "if ${m} told me which ones they have NOT had."`]),
     D('finish', 'fight', 'finish', 'The Last Word', n => `End it with a finisher ${n} times.`, [10, 50, 150], g => g.st.finish, OWE, m => ['"It was the way they walked up"', `One hundred and fifty people agree on very little except what it is like when ${m} has had enough.`]),
 
     D('caps', 'caps', 'crew', 'Every Name on the List', n => `Beat ${n} different captains.`, [3, 8, 15], g => g.st.captains, { look: 'admiral' }, m => ['There are no captains left', `Every captain on the Meridian has now been beaten by ${m}. Their guild meets on Thursday. It is expected to be quiet.`]),
@@ -52,6 +53,7 @@ const DEEDS = (() => {
     D('sunk', 'land', 'dive', 'What the Sea Kept', n => `Bring up ${n} keepsakes from the sea floor.`, [6, 18, 36], g => done(g, /^sunk\./), { look: 'coral' }, m => ['The sea has nothing left to hide', `Thirty-six things that were lost are found. ${m} came up for the last time with something growing on their head.`]),
     D('dug', 'land', 'dig', 'Somebody Buried This', n => `Open ${n} chests, or dig up what somebody buried.`, [10, 45, 90], g => done(g, HID), { look: 'lamp' }, m => ['Meridian running out of ground', `${m} has now dug up most of what anybody ever buried. Several people have asked for theirs back.`]),
     D('verses', 'land', 'breath', 'Good Listener', n => `Read ${n} humming stones.`, [3, 7, 12], g => g.verses.length, { look: 'light' }, m => ['The stones have stopped humming', `Or perhaps they are humming something else. ${m} was seen walking home with a small light behind them.`]),
+    D('whole', 'land', 'map', 'Every Last Corner', n => `See all there is to see on ${n === 1 ? 'an island' : n + ' islands'}.`, [1, 5, 12], g => FINDS.wholes(g), { title: 'welcome' }, m => ['Nothing left to hide from them', `Twelve islands have stamped the passport of ${m} from edge to edge. The office that prints the passports has been asked for a bigger one.`]),
     D('miles', 'land', 'kicks', 'Worn Boots', n => `Walk ${n} miles.`, [2, 10, 30], g => Math.floor((g.st.walk || 0) / MILE), PT, m => ['Thirty miles in the same boots', `Every cobbler between here and Toll has an opinion about ${m}. All of the opinions are about the left heel.`]),
 
     D('ships', 'sea', 'cannon', 'Down They Go', n => `Sink ${n} ships.`, [3, 12, 40], g => g.st.sunk, PT, m => ['Fish report new housing', `Forty hulls lie on the bottom with the compliments of ${m}. The rents are said to be reasonable.`]),
@@ -59,6 +61,7 @@ const DEEDS = (() => {
     D('leag', 'sea', 'ship', 'Salt in Everything', n => `Sail ${n} leagues.`, [40, 200, 600], g => Math.floor((g.st.sail || 0) / LEAGUE), { title: 'salted' }, m => ['Six hundred leagues, and back for supper', `The sea has asked ${m} whether they have considered buying it.`]),
     D('storm', 'sea', 'squall', 'It Is Only Weather', n => `Spend ${n === 1 ? 'a minute' : n + ' minutes'} under sail in storms.`, [1, 5, 12], g => Math.floor((g.st.storm || 0) / 60), { look: 'storm' }, m => ['Storm seeks shelter from captain', `A squall off the south coast is reported to have turned round when it saw whose ship it was. ${m} waved.`]),
     D('fish', 'sea', 'fish', 'The Ones That Did Not Get Away', n => `Land ${n} fish.`, [5, 25, 80], g => g.st.fish, { title: 'fish' }, m => ['Eighty fish, one rod', `Fish were not available for comment. ${m} was, at length.`]),
+    D('kinds', 'sea', 'moon', 'One of Each', n => `Land ${n} different kinds of catch.`, [3, 6, 9], g => size(g.got.f), PT, m => ['Includes the boot', `${m} has now landed everything that can be landed, the boot among it. The crab has moved out. It says it could not relax.`]),
     D('flags', 'sea', 'flag', 'A Flag on It', n => `Hold ${n === 1 ? 'an island' : n + ' islands at once'}.`, [1, 3, 6], g => Object.values(g.isl).filter(i => i.own === 'player').length, { look: 'crown' }, m => ['Six harbours, one flag', `The Ledger calls it theft. The harbours call it Tuesday. ${m} has been given a crown, by a carpenter, as a joke, and has kept it.`]),
 
     D('quests', 'folk', 'quest', 'One More Thing', n => `See ${n} stories through.`, [5, 20, 45], g => g.st.quests, PT, m => ['"Could you just", say islands', `Forty-five times somebody has asked ${m} for one more thing. Forty-five times it has got done.`]),
@@ -80,6 +83,7 @@ const DEEDS = (() => {
     arts: 'You know all of them? All thirty-six? I know two knots.',
     styles: 'What are you going to hit people with next? Is there anything left? We have a very good ladder.',
     pows: 'I heard you coming. We all did. The glasses heard you coming.',
+    racks: 'Forty different weapons! I have had the same spoon since I was nine.',
     finish: 'They say it goes quiet, just before. That you walk up quite slowly. I would rather you did not show me.',
     caps: 'Every captain there is. So who are we supposed to be frightened of now? I had it all worked out.',
     clean: 'Not a mark on you. I walked into a door this morning.',
@@ -93,12 +97,14 @@ const DEEDS = (() => {
     sunk: 'That ring you brought up. It was not mine. I only wanted to say that I hoped it was, for a moment. It was a good moment.',
     dug: 'If you happen to dig up a tin box with a blue lid, there is nothing in it. Nothing at all. Do not open it.',
     verses: 'You stand and listen to them. The stones. I walked past ours for forty years. I thought it was the drains.',
+    whole: 'Twelve islands, every corner. And this corner? The one we are standing in? ...I only ask because I have never looked at it properly.',
     miles: 'You have walked here from WHERE? There are boats, you know. You have one.',
     ships: 'My cousin dives for scrap. He sends his thanks. He has bought a house.',
     board: 'You would knock, though, if it was a house? Yes? Good. I only wondered.',
     leag: 'You still walk as if the floor were moving. You know that? It is rather charming, on a floor.',
     storm: 'The barometer goes down when you go out and up again when you come home. I have been writing it down.',
     fish: 'The fish have started leaving when they see your ship. It is very bad for the rest of us.',
+    kinds: 'You caught Old Forty? And you let go again? Or did it? ...Which of you let go?',
     flags: 'Six harbours! And you still carry your own bag.',
     quests: 'I was going to ask you something. No, no. You have done quite enough. ...It is only small.',
     help: 'You are the one who stops. When everybody else has seen something interesting on the other side of the road.',
@@ -114,6 +120,7 @@ const DEEDS = (() => {
     carillon: ['One-Person Carillon', 'pows'],
     everywhere: ['Been Everywhere', 'isles'],
     sights: ['Seen the Sights', 'land'],
+    welcome: ['Welcome Anywhere', 'whole'],
     uninvited: ['The Uninvited', 'board'],
     salted: ['Salted Through', 'leag'],
     fish: ['Friend to No Fish', 'fish'],
@@ -214,8 +221,10 @@ const DEEDS = (() => {
     }
     if (wait > 0) wait--;
     else if (queue.length && !(UI.hot > 0) && !fightOn() && !UI.blocking() && !UI.open && !$('toasts').firstChild) {
-      UI.deed(queue.shift());
-      wait = 2;
+      const o = queue.shift();
+      if (o.isl) UI.whole(o.isl);
+      else UI.deed(o);
+      wait = o.isl ? 4 : 2;
     }
   }
 

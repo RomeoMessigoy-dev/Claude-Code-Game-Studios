@@ -37,6 +37,7 @@ function tickSim(dt) {
     R.titleT = 1;
     checkTitles();
     LAST.check();
+    FINDS.check();
     DEEDS.check();
     SKILL.tell();
   }
@@ -937,6 +938,7 @@ function giveWeapon(id) {
     return;
   }
   G.weps.push({ id, up: 0 });
+  FINDS.held(id);
   if (G.eq[1] === null) G.eq[1] = G.weps.length - 1;
   const W = WEAPONS[id];
   UI.item({ n: W.n, s: `${GRADE[W.gr]} ${STYLE[W.k].n.toLowerCase()}. ${W.d}`, w: W });

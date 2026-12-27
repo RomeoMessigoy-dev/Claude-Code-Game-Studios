@@ -283,7 +283,7 @@ function wreckChoir() {
   });
 }
 const price = v =>
-  Math.round(v * (toll('ursine') ? 1.1 : 1) * (fed('paperwick') ? 0.86 : 1) * (R.isl && G.isl[R.isl].own === 'player' ? 0.8 : 1) * (1 - clamp(G.rep.free || 0, 0, 60) / 300));
+  Math.round(v * (toll('ursine') ? 1.1 : 1) * (fed('paperwick') ? 0.86 : 1) * (R.isl && G.isl[R.isl].own === 'player' ? 0.8 : 1) * (R.isl && FINDS.whole(R.isl) ? 0.9 : 1) * (1 - clamp(G.rep.free || 0, 0, 60) / 300));
 /** The market stall, or the pack of a peddler met on the road. */
 const stall = (e, line) =>
   TRADE.store({ n: e ? `${e.n}, ${ISLES[TRADE.isl()].n} market` : undefined, look: e && e.look, line, chat: e && (() => talkTo(e, 1)) });
@@ -720,6 +720,7 @@ function step(dt) {
         depopulate();
         populate(id);
         toast(ISLES[id].n, 'big');
+        FINDS.greet(id);
         quest('ashore', { isl: id });
       }
     }
@@ -857,6 +858,7 @@ function mendSave(s) {
   s.coin = Math.max(0, Math.round(s.coin));
   s.weps = s.weps.filter(w => w && WEAPONS[w.id]).map(w => ({ id: w.id, up: clamp(w.up | 0, 0, 10) }));
   if (!s.weps.length) s.weps = d.weps;
+  FINDS.mend(s);
   s.eq = [s.eq[0], s.eq[1]].map(i => (s.weps[i] ? i : null));
   if (s.eq[0] === null) s.eq[0] = 0;
   if (s.eq[0] === s.eq[1]) s.eq[1] = null;
@@ -943,6 +945,7 @@ function newG(o) {
     news: [],
     flags: { pair: 1, deeds: 1 },
     deeds: {}, // how many steps of each have been taken (js/deeds.js)
+    got: { w: {}, f: {} }, // weapons that have been held, and what was landed: how often, and the biggest (js/finds.js)
     home: o.start,
     st: {
       kills: 0,

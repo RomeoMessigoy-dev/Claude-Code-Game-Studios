@@ -349,6 +349,7 @@ const TRADE = (() => {
                   t: `${WEAPONS[k].n}: ${STYLE[WEAPONS[k].k].n.toLowerCase()}. ${WEAPONS[k].d}`,
                   f: pay(cS, () => {
                     G.weps[G.eq[G.cur]] = { id: k, up: Math.floor(w.up / 2) };
+                    FINDS.held(k);
                     derive();
                     PAD.sync();
                     Snd.play('anvil');

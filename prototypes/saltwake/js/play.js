@@ -982,6 +982,7 @@ const PLAY = (() => {
       v = Math.round(s * f[3] * (1 + lvl() * 0.09)),
       best = f[3] && s > (G.st.big || 0);
     Snd.play('splash');
+    FINDS.caught(f[0], s);
     if (f[0] === 'A bottle') {
       return line('A bottle, with a note in it', TRADE.tip(id), [{ t: 'Whose handwriting is this?' }]);
     }

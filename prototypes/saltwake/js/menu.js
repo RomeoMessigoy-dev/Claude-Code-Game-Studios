@@ -16,6 +16,7 @@ const PAGES = {
     ['log', 'Stories'],
     ['news', 'News'],
     ['caps', 'Captains'],
+    ['find', 'Finds'],
     ['verse', 'Verses'],
   ],
   gear: [
@@ -82,6 +83,9 @@ Object.assign(UI, {
     const b = $('body'),
       y = keep ? b.scrollTop : 0,
       op = keep ? [...b.querySelectorAll('details[data-k]')].filter(d => d.open).map(d => d.dataset.k) : null,
+      // pictures that are still right are hung up again instead of being drawn again, and the focus stays on its button
+      pics = keep ? new Map([...b.querySelectorAll('canvas[data-ck]')].map(c => [c.dataset.ck, c])) : null,
+      at = keep && b.contains(document.activeElement) ? document.activeElement.dataset.a : null,
       pl = placeOf(this.tab),
       P = PAGES[pl];
     $('mcoin').textContent = fmt(G.coin);
@@ -89,8 +93,11 @@ Object.assign(UI, {
       (P ? `<div class="seg" role="tablist">${P.map(p => `<button role="tab" aria-selected="${p[0] === this.tab}" class="${p[0] === this.tab ? 'on' : ''}" data-a="tab:${p[0]}">${p[1]}</button>`).join('')}</div>` : '') +
       this['p_' + this.tab]();
     if (op) b.querySelectorAll('details[data-k]').forEach(d => (d.open = op.includes(d.dataset.k)));
+    if (pics) b.querySelectorAll('canvas[data-ck]').forEach(c => pics.has(c.dataset.ck) && c.replaceWith(pics.get(c.dataset.ck)));
     this['d_' + this.tab] && this['d_' + this.tab](b);
     b.scrollTop = y;
+    const el = at && [...b.querySelectorAll('[data-a]')].find(q => q.dataset.a === at);
+    if (el) el.focus({ preventScroll: true });
     if (P) this.points();
   },
 
@@ -110,23 +117,24 @@ Object.assign(UI, {
     const s = G.isl[id],
       D = ISLES[id],
       bo = D.boss && G.boss[D.boss],
-      I = WORLD.info[id],
-      had = k => (G.done[k] ? 1 : 0),
-      box = WORLD.props.filter(p => p.isl === id && p.act === 'chest').map(p => p.id).concat(I.spots.cave ? [id + '.cave', id + '.side'] : []),
-      stone = WORLD.props.find(p => p.isl === id && p.act === 'verse'),
-      land = WILD.LAND[id],
-      seek = !s.seen
+      c = s.seen && FINDS.count(id),
+      say = {
+        chest: (n, m) => `${n} of ${m} chests`,
+        dig: (n, m) => `${n} of ${m} buried`,
+        sunk: (n, m) => `${n} of ${m} off the beach`,
+        reef: (n, m) => `${n} of ${m} in the reef`,
+        top: n => (n ? 'Lookout climbed' : 'A lookout'),
+        verse: n => (n ? 'Stone read' : 'A stone, unread'),
+        land: n => (n ? WILD.LAND[id].n : 'A sight, unseen'),
+        tale: n => (n ? 'Story told' : 'A story'),
+      },
+      seek = !c
         ? ''
-        : `<ul class="seek">${[
-            box.length && ['bag', `${box.filter(had).length} of ${box.length} chests`, box.every(had)],
-            I.digs.length && ['dig', `${I.digs.filter(d => had(d.id)).length} of ${I.digs.length} buried`, I.digs.every(d => had(d.id))],
-            stone && ['breath', G.verses.includes(stone.v) ? 'Stone read' : 'A stone, unread', G.verses.includes(stone.v)],
-            land && ['eye', had('land.' + id) ? land.n : 'A landmark, unseen', had('land.' + id)],
-          ]
-            .filter(Boolean)
-            .map(([i, t, ok]) => `<li class="${ok ? 'ok' : ''}">${icon(i)}<span>${esc(t)}</span></li>`)
+        : `${FINDS.whole(id) ? '' : meter((c.have / c.all) * 100, '', `${c.have} of ${c.all} found`)}<ul class="seek">${c.parts
+            .filter(p => say[p[0]])
+            .map(([k, n, m]) => `<li class="${n >= m ? 'ok' : ''}">${icon(FINDS.PARTS[k][0])}<span>${esc(say[k](n, m))}</span></li>`)
             .join('')}</ul>`;
-    return `<div class="it"><div class="ti"><b>${D.n}</b><span class="tag" style="--c:${D.lvl > G.lvl + 4 ? '#ff9d86' : D.lvl > G.lvl ? '#ffce5a' : '#7fd18b'}">Level ${D.lvl}</span></div><p>${esc(D.cul)}</p><p class="dim"><i class="flag" style="background:${FAC[s.own].c}"></i>Held by ${FAC[s.own].n}, garrison ${Math.round(s.str)}${s.dmg > 0.1 ? `, ${s.dmg > 0.6 ? 'badly' : 'partly'} damaged` : ''}${s.raid ? '. <b class="warn">Under attack</b>' : ''}</p>${
+    return `<div class="it"><div class="ti"><b>${D.n}</b><span class="tag" style="--c:${D.lvl > G.lvl + 4 ? '#ff9d86' : D.lvl > G.lvl ? '#ffce5a' : '#7fd18b'}">Level ${D.lvl}</span>${c ? `<span class="tag">${FINDS.whole(id) ? 'All found' : `${c.have} of ${c.all} found`}</span>` : ''}</div><p>${esc(D.cul)}</p><p class="dim"><i class="flag" style="background:${FAC[s.own].c}"></i>Held by ${FAC[s.own].n}, garrison ${Math.round(s.str)}${s.dmg > 0.1 ? `, ${s.dmg > 0.6 ? 'badly' : 'partly'} damaged` : ''}${s.raid ? '. <b class="warn">Under attack</b>' : ''}</p>${
       D.boss ? `<p class="dim">${icon('finish')} ${bo && bo.beat ? `${BOSS[D.boss].n}: ${bo.fate === 'claim' ? 'taken' : 'beaten, at large'}` : s.seen ? `${BOSS[D.boss].n} rules here` : 'Somebody dangerous rules here'}</p>` : ''
     }${seek}</div>`;
   },
@@ -597,7 +605,7 @@ const wepPics = new Map();
 /** Draw a weapon on its own, slantwise. */
 function drawWep(c, id) {
   let s = wepPics.get(id);
-  if (!s) wepPics.set(id, (s = PUP.mkSlot()), FIG.alone(s, WEAPONS[id].look));
+  if (!s) wepPics.set(id, (s = PUP.mkSlot()), FIG.alone(s, WEAPONS[id].look, 70));
   c.width = c.height = 72;
   c.getContext('2d').drawImage(s.c, 0, 0, s.w, s.h, Math.round(36 - s.w / 2), Math.round(36 - s.h / 2), s.w, s.h);
 }
@@ -670,6 +678,17 @@ function drawChart(c, V, sel) {
     g.fillStyle = FAC[s.own].c;
     g.fillRect(x + 1, y - 17, 13, 9);
     if (s.raid) lab('!', x + 20, y - 8, '#ff7d5a', 17);
+    if (FINDS.whole(id)) {
+      // nothing left to find: a star on the flagpole
+      g.beginPath();
+      for (let i = 0; i < 10; i++) g.lineTo(x - 8 + Math.sin((i / 10) * TAU) * (i % 2 ? 3 : 7), y - 10 - Math.cos((i / 10) * TAU) * (i % 2 ? 3 : 7));
+      g.closePath();
+      g.lineWidth = 3;
+      g.strokeStyle = '#0d2230';
+      g.stroke();
+      g.fillStyle = '#ffce5a';
+      g.fill();
+    }
     if (id === sel) {
       g.strokeStyle = '#ffe08a';
       g.lineWidth = 3;
@@ -691,11 +710,13 @@ function drawChart(c, V, sel) {
   g.lineWidth = 2;
   for (const id of ISL)
     if (known(id)) {
-      const r = diveRing(id);
+      const r = diveRing(id),
+        dry = FINDS.count(id).parts.some(p => p[0] === 'reef' && p[1] >= p[2]), // nothing left down there
+        light = dry ? '#5b8fa6' : '#d8f6f2';
       for (const [c, k] of [
         ['#0d2230', 5.5],
-        ['#d8f6f2', 4.5],
-        ['#d8f6f2', 1.5],
+        [light, 4.5],
+        [light, 1.5],
       ]) {
         g.strokeStyle = c;
         g.beginPath();

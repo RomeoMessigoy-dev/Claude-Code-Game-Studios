@@ -848,12 +848,48 @@ function genReef(id, seed, lvl) {
     addProp(z, { k: 'pillar', c: 0x8fb0a8, v: i % 3, x: E.x + Math.cos((i / 7) * TAU) * 120, y: E.y + Math.sin((i / 7) * TAU) * 90, r: 8 });
   addProp(z, { k: 'chest', act: 'chest', id: 'reef.' + id, x: E.x + 40, y: E.y + 10, r: 7, tier: 3, deep: 1 });
   z.rooms = [];
+  // what can be swum to from the rope; the wreck always can, if need be through a channel somebody has cut
+  let open;
+  const flood = () => {
+      open = new Uint8Array(84 * 58);
+      const L = [12 * 84 + 12];
+      open[L[0]] = 1;
+      for (const k of L)
+        for (const d of [1, -1, 84, -84])
+          if (!open[k + d] && z.t[k + d] !== T.CORAL) {
+            open[k + d] = 1;
+            L.push(k + d);
+          }
+    },
+    // room for a chest and somebody beside it, and nothing else standing there
+    room = (a, b) => [0, 1, -1, 84, -84, 85, -83].every(d => open[b * 84 + a + d]) && z.props.every(p => !p.r || hypot(p.x - a * TS - 8, p.y - b * TS - 8) > p.r + 24);
+  flood();
+  if (!open[38 * 84 + 62]) {
+    for (let k = 0; k <= 60; k++) {
+      const x = Math.round(lerp(12, 62, k / 60) + Math.sin(k * 0.21) * 3),
+        y = Math.round(lerp(12, 38, k / 60) + Math.sin(k * 0.13) * 4);
+      for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (hypot(i, j) < 2.4 && z.t[(y + j) * 84 + x + i] === T.CORAL) z.t[(y + j) * 84 + x + i] = T.SAND;
+    }
+    flood();
+  }
+  /** The nearest place to a tile where a chest can stand and somebody beside it. */
+  const beside = (x, y) => {
+    for (let n = 0; n < 60; n++)
+      for (let j = -n; j <= n; j++)
+        for (let i = -n; i <= n; i++) {
+          const a = x + i,
+            b = y + j;
+          if (Math.max(Math.abs(i), Math.abs(j)) === n && a > 4 && a < 79 && b > 4 && b < 52 && room(a, b)) return { x: a * TS + 8, y: b * TS + 8 };
+        }
+    return { x: z.spawn.x + 60, y: z.spawn.y + 30 };
+  };
   for (let i = 0; i < 8; i++) {
     const x = r.i(18, 76),
-      y = r.i(8, 50);
-    if (z.t[y * 84 + x] === T.CORAL) continue;
-    z.rooms.push({ x: x * TS, y: y * TS });
-    if (i < 3) addProp(z, { k: 'chest', act: 'chest', id: 'reef.' + id + i, x: x * TS + 20, y: y * TS, r: 7, tier: 1, deep: 1 });
+      y = r.i(8, 50),
+      reef = z.t[y * 84 + x] === T.CORAL;
+    if (!reef) z.rooms.push({ x: x * TS, y: y * TS });
+    // three small chests to every reef, none of them inside the coral
+    if (i < 3) addProp(z, Object.assign({ k: 'chest', act: 'chest', id: 'reef.' + id + i, r: 7, tier: 1, deep: 1 }, room(x + 1, y) && room(x + 1, y - 1) ? { x: x * TS + 20, y: y * TS } : beside(x + 1, y)));
   }
   for (let i = 0; i < 90; i++) {
     const x = r.i(4, 79),

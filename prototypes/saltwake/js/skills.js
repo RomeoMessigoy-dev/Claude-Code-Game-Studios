@@ -168,6 +168,7 @@ const SKILL = (() => {
       captains: Object.keys(g.boss || {}).filter(b => BOSS[b] && !BOSS[b].master && g.boss[b].beat > 0).length,
       lessons: Object.values((g.flags && g.flags.last) || {}).filter(q => q && q.beat).length,
       deeds: typeof DEEDS === 'undefined' ? 0 : DEEDS.points(g),
+      isles: typeof FINDS === 'undefined' ? 0 : FINDS.wholes(g),
     };
   }
   const total = (g = G) => Object.values(sources(g)).reduce((a, b) => a + b, 0),
@@ -177,7 +178,8 @@ const SKILL = (() => {
     UI.points();
     const t = total(),
       n = t - (G.flags.skTold | 0);
-    if (n <= 0 || UI.hot > 0 || fightOn()) return;
+    // whatever the points were for is told first, and stays up until it has been read
+    if (n <= 0 || UI.hot > 0 || fightOn() || $('toasts').firstChild) return;
     const old = G.flags.skTold | 0;
     G.flags.skTold = t;
     toast(`${old ? (n === 1 ? 'A skill point' : n + ' skill points') : n === 1 ? 'Your first skill point' : n + ' skill points to spend'}${old > 2 ? '' : ': menu, Captain, Skills'}`);

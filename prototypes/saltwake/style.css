@@ -2181,7 +2181,7 @@ canvas.f {
 }
 .vs4 {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(74px, 1fr));
   gap: 6px;
   margin: 8px 0 10px;
 }
@@ -4269,5 +4269,272 @@ canvas.f {
   .whc > .qt,
   .whc > .dim {
     grid-column: 1 / span 2;
+  }
+}
+
+/* ---- what has been found: the passport, the shelves, the bell ---- */
+.stamps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
+  grid-auto-flow: dense;
+  gap: 6px;
+}
+.stamp {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 9px 5px 8px;
+  border-radius: 3px;
+  text-align: center;
+  color: #2a1d14;
+  background: #ecdcb4;
+  box-shadow: inset 0 0 0 1px #cbb27f;
+}
+.stamp canvas {
+  width: 96px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  image-rendering: pixelated;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.stamp canvas.in {
+  opacity: 0.36;
+}
+.stamp.fin canvas.in {
+  opacity: 1;
+}
+.stamp.fin:nth-of-type(3n + 1) canvas {
+  transform: rotate(-6deg);
+}
+.stamp.fin:nth-of-type(3n) canvas {
+  transform: rotate(5deg);
+}
+.stamp b {
+  font: 700 16px/1.05 var(--h);
+}
+.stamp small {
+  margin-top: auto;
+  font: 700 13px/1.2 var(--f);
+  color: #6b4a22;
+}
+.stamp .m {
+  width: 76%;
+  height: 5px;
+  margin: 1px 0;
+  background: #cbb27f;
+}
+.stamp .m i {
+  background: #a5552a;
+}
+.stamp.fin small {
+  color: #a02c1c;
+}
+.stamp.un {
+  background: #d3c096;
+}
+.stamp.un :is(b, small) {
+  font-weight: 400;
+  color: #6b5a3c;
+}
+.stamp.on {
+  box-shadow: 0 0 0 3px var(--brass), 0 0 0 5px #0a1822;
+}
+.lft {
+  list-style: none;
+  margin: 10px 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 9px 16px;
+}
+.lft li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.lft li > .ic {
+  flex: none;
+  margin-top: 1px;
+  font-size: 20px;
+  color: var(--brass);
+}
+.lft b {
+  font: 700 16px/1.25 var(--f);
+}
+.lft em {
+  margin-left: 7px;
+  font-style: normal;
+  font-weight: 400;
+  color: #ffd98a;
+}
+.lft.in {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+  color: #9df5b5;
+}
+.lft.in li {
+  gap: 6px;
+}
+.lft.in li > .ic {
+  font-size: 17px;
+  color: #7fd18b;
+}
+.lft.in b {
+  font-weight: 400;
+  font-size: 15px;
+}
+.shs {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+}
+.shelf {
+  padding: 10px 12px 12px;
+}
+.shelf .ti > .ic {
+  font-size: 21px;
+  color: var(--brass);
+}
+.fr {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+.five .fr {
+  grid-template-columns: repeat(5, 1fr);
+}
+.fsh .fr {
+  grid-template-columns: repeat(auto-fill, minmax(94px, 1fr));
+}
+.fd {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 6px 3px 7px;
+  /* the plank it stands on */
+  background: linear-gradient(#0f2f3e calc(100% - 5px), var(--c, #6a4a2e) 0);
+  border-radius: 7px 7px 3px 3px;
+  box-shadow: none;
+}
+.fd canvas {
+  display: block;
+  width: 64px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  image-rendering: pixelated;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.fd canvas.in {
+  opacity: 1;
+}
+.fd small {
+  margin: auto 0 3px;
+  color: #dcebf0;
+  font: 400 14px/1.15 var(--f);
+}
+.fd.un small {
+  color: #7f9ea9;
+}
+.fd.on {
+  background: linear-gradient(#1f566c calc(100% - 5px), var(--brass) 0);
+}
+.shelf .say:empty {
+  display: none;
+}
+.shelf .say {
+  margin-top: 9px;
+}
+.shelf .say p {
+  margin: 4px 0 0;
+}
+.belr {
+  display: grid;
+  gap: 14px;
+  align-items: start;
+}
+.bel {
+  display: block;
+  width: min(100%, 300px);
+  margin: 0 auto;
+  aspect-ratio: 132/140;
+  image-rendering: pixelated;
+  cursor: pointer;
+}
+.pcs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+}
+.pcs button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 8px;
+  font-size: 14px;
+  line-height: 1.1;
+  text-align: left;
+}
+.pcs i {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 7px var(--c);
+}
+.pcs .un {
+  color: #8fb0ba;
+  background: #11303f;
+}
+.pcs .un i {
+  background: none;
+  box-shadow: inset 0 0 0 2px #35505c;
+}
+.pcs .on {
+  color: #2b1c04;
+  background: var(--brass);
+}
+@media (min-width: 640px) {
+  .belr {
+    grid-template-columns: minmax(200px, 300px) 1fr;
+  }
+}
+/* the paper a stamp has just come down on */
+.dd .ppr {
+  flex: none;
+  width: 82px;
+  height: 82px;
+  border-radius: 3px;
+  background: #ecdcb4;
+  transform: rotate(-3deg);
+  overflow: hidden;
+}
+.dd .ppr canvas {
+  display: block;
+  width: 82px;
+  height: 82px;
+  image-rendering: pixelated;
+  animation: stampd 0.34s 0.02s both;
+}
+@keyframes stampd {
+  0% {
+    opacity: 0;
+    transform: scale(2.1) rotate(9deg);
+  }
+  55% {
+    opacity: 0.5;
+    transform: scale(1.5) rotate(5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
   }
 }

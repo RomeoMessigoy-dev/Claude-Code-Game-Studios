@@ -402,6 +402,11 @@ const UI = {
         }
       // falls through
       case 'node':
+      case 'learn':
+      case 'unlearn':
+      case 'moves':
+        this.skill(a, v);
+        break;
       case 'deed':
         this.dg = v;
         this.body(1);
@@ -409,10 +414,17 @@ const UI = {
       case 'who': {
         this.who = this.who === v ? null : v;
         this.body(1);
-        const c = $('body').querySelector('.who');
+        const c = $('body').querySelector('.whoc');
         if (c) c.scrollIntoView({ block: 'nearest', behavior: G.opt.fx === 0 ? 'auto' : 'smooth' });
         break;
       }
+      case 'find':
+        this.fg = v;
+        this.body();
+        break;
+      case 'look':
+        this.peek(v);
+        break;
       case 'onmap': {
         const I = WORLD.info[v];
         this.menu('map');
@@ -423,11 +435,6 @@ const UI = {
         this.body();
         break;
       }
-      case 'learn':
-      case 'unlearn':
-      case 'moves':
-        this.skill(a, v);
-        break;
       case 'reskill':
         // asked twice, because putting it all back together takes a while
         if (el.dataset.sure) this.skill(a, v);

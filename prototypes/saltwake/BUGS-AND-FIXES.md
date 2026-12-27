@@ -86,6 +86,11 @@ and drags at iPhone sizes. Nobody has playtested this build and it has not run o
 | G63 | The Gullwings became a pair of twin blades, so an old voyage that owned them would have started that style from nothing | Mastery is kept for each style | Part of the sabre's mastery is carried over, once | Load an old voyage twice, and a new one that finds them later | Fixed |
 | G64 | A companion with the Gullwings fought as if they were one blade | Her style was still the sabre | She fights with both | Film of her in a fight | Fixed |
 | G65 | The last captain did not remember scripted endings when giving your combos back | He only knew ordinary blows | He copies those too | Light, light, light, heavy with the Gullwings: three of four blows remembered before, all four after | Fixed |
+| G66 | The Harbour Wall technique walked straight past captains and hardly hurt them | A captain cannot be pushed, and the wall went on without them | It stops against a captain and grinds; 1.0 units of damage became 7.1 | Technique against a captain, measured | Fixed |
+| G67 | The price of three shards (Magpie, Undertow, Drumskin) was written down but never asked | Nothing read it | All three are felt now | Each measured with and without the shard | Fixed |
+| G68 | Blows meant not to push still pushed, so people slid out of storms and pools | No push was read as "nothing said", and the usual push was used | No push means none, for enemies | Seconds spent inside a zone, before and after | Fixed |
+| G69 | Binding another shard made every power ready again at once | It emptied the list of waits | The waits stay | Binding in the middle of a wait | Fixed |
+| G70 | Most reefs had one small chest too few, and some chests stood inside the coral where nobody could reach them | Chests were dropped blindly and left out where coral grew | They are placed where one can swim to from the rope, with room beside them | 3,885 reefs: none missing, none out of reach (before: 901 faults in 885 reefs) | Fixed |
 
 ## Animation
 
@@ -131,6 +136,10 @@ and drags at iPhone sizes. Nobody has playtested this build and it has not run o
 | U27 | Some how-to lines and the text about tides described things that were not true | Written before the moves were finished | Checked against the game and rewritten | Each line tried | Fixed |
 | U28 | Held sideways, the button for techniques and shard powers lay under the combo counter in captain fights, and showed the same sabre as the weapon button beside it | The counter moves down for a captain's bar, and both buttons used the weapon's picture | It sits below the weapon button and has a picture of its own | Every piece of the display against every other, 17 situations on 16 screens: 26 overlaps before, 2 after, both a message a few pixels over its neighbour | Fixed |
 | U29 | With your first bell-shard the buttons still showed the weapon's techniques, so the shard seemed to do nothing | Nothing switched them | The first shard switches the buttons to its powers | Take a first shard | Fixed |
+| U30 | The ring on the cannon button and on the dodge button at sea showed the wrong wait | They did not know about the Gunner or the skill tree | They use the same number as the game | Compared with the real wait, second by second | Fixed |
+| U31 | Sixteen weapon pictures were cut off at the edge | Long and large ones were drawn bigger than their frame | They are drawn smaller until they fit | All 45 looked at | Fixed |
+| U32 | For one version, tapping a skill on the Skills page did nothing | A new case was put in the middle of the old one | Order restored; a test now presses every button of every page | 319 buttons on 18 pages, both phone layouts | Fixed |
+| U33 | The card of a captain on the wall could open below the edge of the screen | The page looked for it under an old name | It scrolls into view | By touch, both layouts | Fixed |
 
 ## Performance
 
@@ -147,6 +156,7 @@ and drags at iPhone sizes. Nobody has playtested this build and it has not run o
 | P9 | The loading wave froze | The world was built in one go | One island at a time, and everything the first minute needs is drawn before the wave runs off | Time every frame of the wave, also with the processor slowed four times | Fixed: longest pause 492 ms before, 66 now |
 | P10 | Low power mode on iPhones runs games at 30 frames a second | Never considered | The world always moves in the same small steps, however few frames are drawn | Run, jump, dodge, strike and be shot at 60, 30 and 20 frames a second | Fixed: the same at 60 and 30 |
 | P11 | Sounds could pile up, and went on in the background | Finished sounds stayed connected | They disconnect themselves, there is a limit, and leaving the page silences the game | Read in the code; not heard on a phone | Fixed, needs a listen on a real phone |
+| P12 | One ending of the anchor kept a little more memory with every use | It made its weapon data anew each time | It is made once | Entries counted over many uses | Fixed |
 
 ## Visual
 
@@ -180,6 +190,7 @@ and drags at iPhone sizes. Nobody has playtested this build and it has not run o
 | V26 | The practice dummy hid the fight beside it, and things lower than a person never faded when you stood behind them | Only tall things faded | Low ones do too, and matches clear their ring | Film of a match beside the dummy | Fixed |
 | V27 | Dust was the colour of sand on snow, ash and ice | One colour for all | It takes the colour of the ground | Films on each ground | Fixed |
 | V28 | A captain could kneel with their back to you when a new phase began | They kept looking the way they had been thrown | They turn to you first | Phase changes on film | Fixed |
+| V29 | Taking a breath showed a glow but the body did nothing | No animation existed | Each of the three breaths has its own | On film | Fixed |
 
 ## Fixed in the first version
 

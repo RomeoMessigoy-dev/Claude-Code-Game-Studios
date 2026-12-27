@@ -126,7 +126,7 @@
             r = this.bossRec(b),
             isl = B.isl || SCHOOL.HOME[B.master],
             know = r.met > 0;
-          return `<button class="bill ${know ? '' : 'un'} ${sel === b ? 'on' : ''}" data-a="who:${b}" aria-pressed="${sel === b}"><canvas data-b="${b}" width="96" height="96"></canvas><b>${know ? esc(short(B)) : '?'}</b><small>${
+          return `<button class="bill ${know ? '' : 'un'} ${sel === b ? 'on' : ''}" data-a="who:${b}" aria-pressed="${sel === b}"><canvas data-b="${b}" data-ck="p${b}${know ? 1 : 0}" width="96" height="96"></canvas><b>${know ? esc(short(B)) : '?'}</b><small>${
             know ? (B.master ? STYLE[B.master].n : `${fmt(this.price(b))}`) : isl && (G.isl[isl].seen || G.isl[isl].spot) ? ISLES[isl].n : 'Nowhere you know'
           }</small>${r.beat ? `<i class="st">${B.master ? 'Learned' : r.fate === 'claim' ? 'Collected' : 'Beaten'}</i>` : ''}</button>${sel === b ? `<div class="whoc">${this.whoCard(b)}</div>` : ''}`;
         };
@@ -161,7 +161,7 @@
       }${isl && ISLES[isl] && (G.isl[isl].seen || G.isl[isl].spot) ? `<button data-a="onmap:${B.legend ? G.legend[b] || isl : isl}">Show it on the map</button>` : ''}</div>`;
     },
     d_caps(b) {
-      const L = [...b.querySelectorAll('canvas[data-b]')],
+      const L = [...b.querySelectorAll('canvas[data-b]:not(.in)')],
         big = b.querySelector('canvas[data-big]');
       if (big) portrait(big, BOSS[big.dataset.big].look, BOSS[big.dataset.big].idle || 'idle', 0, 1);
       // one face to a frame, so that the page is there at once
