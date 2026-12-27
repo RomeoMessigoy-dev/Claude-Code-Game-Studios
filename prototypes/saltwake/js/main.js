@@ -646,6 +646,7 @@ function step(dt) {
     }
   } else {
     if (!cine && !R.p.dead) {
+      if (R.boss && !R.boss.peace && R.boss.st !== 'broken') R.boss.clock = (R.boss.clock || 0) + sd;
       if (R.boss && R.boss.st === 'broken' && dist(R.boss, R.p) < 130 && (In.hit('heavy') || (In.hit('light') && R.boss.t > 0.8))) finishBoss(R.boss);
       else updPlayer(R.p, sd);
     }
@@ -849,7 +850,9 @@ function mendSave(s) {
     s.mast = s.mast || {};
     s.mast.twin = Math.max(s.mast.twin | 0, Math.min(8, Math.ceil((s.mast.blade | 0) * 0.6)));
   }
+  const late = !(s.flags && s.flags.deeds); // whoever comes from before the deeds were counted is told about them in one go
   fill(s, d, 2);
+  if (late) s.flags.deeds = 0;
   s.lvl = clamp(Math.floor(s.lvl), 1, 50);
   s.coin = Math.max(0, Math.round(s.coin));
   s.weps = s.weps.filter(w => w && WEAPONS[w.id]).map(w => ({ id: w.id, up: clamp(w.up | 0, 0, 10) }));
@@ -938,7 +941,8 @@ function newG(o) {
     titles: [],
     title: null,
     news: [],
-    flags: { pair: 1 },
+    flags: { pair: 1, deeds: 1 },
+    deeds: {}, // how many steps of each have been taken (js/deeds.js)
     home: o.start,
     st: {
       kills: 0,
@@ -969,6 +973,19 @@ function newG(o) {
       play: 0,
       fish: 0,
       big: 0,
+      pets: 0,
+      games: 0,
+      hits: 0,
+      dealt: 0,
+      best: 0,
+      air: 0,
+      walk: 0,
+      swim: 0,
+      sail: 0,
+      storm: 0,
+      arts: {},
+      pows: {},
+      by: {},
     },
     opt: Object.assign({ snd: 0.6, mus: 0.5, shake: 1, flash: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 1, fx: 1 }, Store.get('opt'), { diff: o.diff === undefined ? 1 : o.diff }),
   };

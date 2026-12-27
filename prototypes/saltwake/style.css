@@ -1463,6 +1463,40 @@ table.file {
   color: #ffe9c4;
   box-shadow: inset 0 0 0 3px var(--brass);
 }
+/* pieces that are earned: an outline and a lock until they are yours, and underneath, if you ask, how */
+:is(#x, .lk) .pk {
+  grid-auto-flow: dense;
+}
+:is(#x, .lk) .pk .shut {
+  position: relative;
+  color: #8fb0ba;
+}
+.pk .shut .ic {
+  position: absolute;
+  top: 43px;
+  right: calc(50% - 31px);
+  font-size: 17px;
+  color: var(--brass);
+}
+.pk .hnt {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: var(--deep);
+  color: var(--paper);
+  font: 500 14.5px/1.3 var(--f);
+}
+.pk .hnt .ic {
+  font-size: 20px;
+  color: var(--brass);
+}
+.pk .hnt b {
+  display: block;
+  color: var(--brass);
+}
 :is(#x, .cs) {
   display: flex;
   flex-wrap: wrap;
@@ -1626,9 +1660,9 @@ table.file {
   flex: 1;
   background: none;
   box-shadow: none;
-  padding: 6px 4px;
+  padding: 6px 2px;
   min-height: 40px;
-  font-size: 15px;
+  font-size: clamp(12.5px, 3.8vw, 15px);
   color: #a9c3cb;
   border-radius: 7px;
 }
@@ -2184,8 +2218,8 @@ canvas.f {
   left: calc(50% + 8px);
 }
 #menu .seg .mk {
-  top: 3px;
-  right: 3px;
+  top: -6px;
+  right: -1px;
 }
 #t_menu.mk::after {
   content: '';
@@ -3508,6 +3542,22 @@ canvas.f {
   }
 }
 @media (max-width: 359px) {
+  .dd .md {
+    width: 42px;
+    height: 42px;
+    font-size: 20px;
+  }
+  #toasts .dd {
+    gap: 10px;
+    padding: 8px 12px 10px 10px;
+  }
+  .dd b {
+    font-size: 16px;
+  }
+  .dd small,
+  .dd em {
+    font-size: 13px;
+  }
   #toasts,
   #toasts .big {
     font-size: 13px;
@@ -3890,4 +3940,334 @@ canvas.f {
 .fx em {
   font-style: normal;
   color: #ffd98a;
+}
+
+/* ---- deeds: a medal for each, with a stud for every step ---- */
+.md {
+  --m: #40606d;
+  --m2: #2a4552;
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  font-size: 25px;
+  color: #8fb0bc;
+  background: radial-gradient(circle at 36% 28%, var(--m), var(--m2) 72%);
+  box-shadow: inset 0 0 0 3px #0a18224d, inset 0 0 0 5px var(--m), 0 2px 0 #0a1822;
+}
+.md.k1 {
+  --m: #d08a58;
+  --m2: #8c4d2c;
+  color: #3a1a0c;
+}
+.md.k2 {
+  --m: #d7e0ea;
+  --m2: #8595a8;
+  color: #26323f;
+}
+.md.k3 {
+  --m: #ffdb74;
+  --m2: #c98a22;
+  color: #4a2c06;
+}
+.md u {
+  position: absolute;
+  bottom: -4px;
+  display: flex;
+  gap: 3px;
+  padding: 2px 4px;
+  border-radius: 6px;
+  background: #0a1822;
+}
+.md i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #35505c;
+}
+.md i.on {
+  background: var(--brass);
+}
+/* the notice: a small plaque where the messages hang */
+#toasts .dd {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  max-width: min(400px, 100%);
+  padding: 9px 18px 11px 11px;
+  border-radius: 15px;
+  text-align: left;
+  color: var(--paper);
+  background: #0f2c3a;
+  box-shadow: inset 0 0 0 2px var(--brass), 0 6px 18px #0009;
+  animation-duration: 5.2s;
+}
+.desk #toasts div.dd {
+  color: var(--paper);
+  background: #0f2c3a;
+  box-shadow: inset 0 0 0 2px var(--brass), 0 6px 18px #0009;
+}
+.dd .md {
+  animation: pop 0.45s 0.12s both cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.dd b,
+.dd small,
+.dd em {
+  display: block;
+}
+.dd b {
+  font: 700 19px/1.1 var(--h);
+}
+.dd small {
+  font: 400 14px/1.25 var(--f);
+  color: #cfe3ea;
+}
+.dd em {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+  font: 700 14px/1.2 var(--f);
+  color: #ffd98a;
+}
+.dsum {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin-bottom: 12px;
+  color: #cfe3ea;
+}
+.dsum b {
+  font: 700 30px/1 var(--h);
+  color: #ffd98a;
+}
+.dsum .m {
+  grid-column: 1/-1;
+}
+.dgs {
+  grid-template-columns: repeat(auto-fit, minmax(98px, 1fr));
+}
+.dgs button {
+  flex-wrap: wrap;
+  gap: 1px 5px;
+  font-size: 14px;
+  line-height: 1.1;
+}
+.dgs button > .ic {
+  font-size: 19px;
+}
+.dgs b {
+  flex-basis: 100%;
+  text-align: center;
+  font: 700 13px/1 var(--f);
+  opacity: 0.75;
+}
+.de {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 4px 14px;
+  align-items: center;
+}
+.de .pr {
+  grid-column: 1/-1;
+  margin-top: 7px;
+}
+.de .pr small {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 5px;
+}
+.de .pr em {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-style: normal;
+  font-weight: 700;
+  text-align: right;
+  color: #ffd98a;
+}
+.de.fin {
+  background: linear-gradient(110deg, #3a3018, var(--sea) 62%);
+}
+.de.new {
+  box-shadow: inset 0 0 0 2px var(--coral);
+}
+
+/* ---- the captain in numbers ---- */
+.rec {
+  margin-top: 12px;
+}
+.bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.bars li {
+  display: grid;
+  grid-template-columns: minmax(108px, 38%) 1fr 38px;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  line-height: 1.15;
+}
+.bars span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #cfe3ea;
+}
+.bars .ic {
+  flex: none;
+  font-size: 18px;
+  color: #8fb8c9;
+}
+.bars li > i {
+  height: 14px;
+}
+.bars u {
+  display: block;
+  height: 100%;
+  min-width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--teal);
+}
+.bars em {
+  font-style: normal;
+  font-weight: 700;
+  color: var(--paper);
+}
+.best {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 7px 14px;
+  margin: 0;
+  font-size: 15px;
+}
+.best dt {
+  color: #a9c3cb;
+}
+.best dd {
+  margin: 0;
+  text-align: right;
+}
+.it .best b {
+  font: 700 16px/1.2 var(--f);
+}
+.best small {
+  display: block;
+}
+
+/* ---- every captain there is, on one wall ---- */
+.bills {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
+  grid-auto-flow: dense;
+  gap: 12px 10px;
+  align-items: start;
+}
+.bill {
+  position: relative;
+  display: block;
+  min-width: 0;
+  padding: 7px 7px 6px;
+  border-radius: 2px;
+  text-align: center;
+  color: #2a1d14;
+  background: #ead3a0;
+  box-shadow: 0 0 0 2px #a57f45, 0 4px 9px #0007;
+}
+.bill:nth-of-type(3n + 1) {
+  transform: rotate(-1.1deg);
+}
+.bill:nth-of-type(3n) {
+  transform: rotate(0.9deg);
+}
+.bill canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  image-rendering: pixelated;
+  border: 2px solid #2a1d14;
+  background: #8fb8ae;
+}
+.bill b {
+  display: block;
+  margin-top: 5px;
+  font: 700 17px/1.05 var(--h);
+}
+.bill small {
+  display: block;
+  font: 700 13px/1.2 var(--f);
+  color: #a02c1c;
+}
+.bill.un {
+  background: #c9b48a;
+}
+.bill.un canvas {
+  background: #b9a277;
+}
+.bill.un small {
+  font-weight: 400;
+  color: #5d4a33;
+}
+.bill.on {
+  box-shadow: 0 0 0 3px var(--brass), 0 0 0 5px #0a1822;
+}
+.bill i {
+  position: absolute;
+  left: 50%;
+  top: 51%;
+  padding: 1px 6px;
+  border: 2px solid #b3261a;
+  border-radius: 4px;
+  font: 700 13px/1.15 var(--h);
+  text-transform: uppercase;
+  color: #b3261a;
+  background: #ead3a0e0;
+  transform: translate(-50%, 0) rotate(-14deg);
+}
+.whoc {
+  grid-column: 1/-1;
+}
+.whc {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 8px 14px;
+  align-items: center;
+}
+.whc > :nth-child(n + 3) {
+  grid-column: 1/-1;
+}
+.whc .qt {
+  font-style: italic;
+  color: #ffe9c4;
+}
+.whc .wy {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 7px;
+  font-size: 20px;
+  color: #ffd98a;
+}
+@media (min-width: 640px) {
+  .whc {
+    grid-template-columns: 96px 1fr minmax(260px, 1fr);
+    align-items: start;
+  }
+  .whc .best {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+  .whc > .qt,
+  .whc > .dim {
+    grid-column: 1 / span 2;
+  }
 }

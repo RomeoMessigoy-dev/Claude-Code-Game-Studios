@@ -12,7 +12,7 @@ const LOOKS = (() => {
     LEATHER = ['#4a3226', '#6b4a2f', '#8a5a34', '#2a2438', '#7a2e3a', '#3f5f45', '#e0d3b8', '#26315a'];
   const list = (k, L) => L.map(v => ({ t: cap1(v), s: { [k]: v } }));
   /* whole outfits, for people who would rather be sailing */
-  const suit = (t, o) => ({ t, s: Object.assign({ gloves: 0, sash: 0, cape: 0, skirt: 0, hat: 'none', acc: 'none', acc2: 'none' }, o) });
+  const suit = (t, o) => ({ t, s: Object.assign({ gloves: 0, sash: 0, cape: 0, capeK: 0, skirt: 0, hat: 'none', acc: 'none', acc2: 'none' }, o) });
   const SUITS = [
     suit('Deckhand', { outfit: 'stripes', topC: '#26315a', top2: '#f3ead6', pants: '#5b4a3a', boots: '#4a3226', hat: 'bandana', hatC: '#c0304a' }),
     suit('Captain', { outfit: 'long coat', topC: '#7a2236', top2: '#f0e2c0', pants: '#2a2438', boots: '#4a3226', gloves: '#5b4a3a', hat: 'captain', hatC: '#2a2438', acc: 'earring' }),
@@ -28,7 +28,7 @@ const LOOKS = (() => {
     suit('Second son', { outfit: 'shirt', topC: '#f3ead6', top2: '#e0c070', pants: '#26315a', boots: '#4a3226', sash: '#26315a', hat: 'tricorn', hatC: '#26315a', cape: '#26315a' }),
   ];
   /* each group is either pictures (o) or colours (c: which colour, l: the choices, none: may be left off) */
-  const TABS = {
+  const SOLD = {
     body: {
       n: 'Body',
       ic: 'name',
@@ -91,8 +91,16 @@ const LOOKS = (() => {
       ],
     },
   };
+  /* what is earned and never sold (js/deeds.js WEAR): only tailors who know you have this rack. k: which piece it is */
+  const rack = (n, z, ks) => ({ n, z, o: ks.map(k => ({ k, t: DEEDS.WEAR[k].n, s: DEEDS.WEAR[k].s })) });
+  const EARNED = {
+    n: 'Earned',
+    ic: 'crown',
+    z: 1,
+    g: [rack('On your head', 2, ['laurel', 'daisy', 'coral', 'crown', 'lamp', 'cap', 'horns', 'shade', 'bell', 'mask']), rack('With you', 2, ['gull', 'light']), rack('On your back', 1, ['storm', 'admiral'])],
+  };
   /* what each part is when nothing has been said about it */
-  const DEF = { gloves: 0, sash: 0, cape: 0, skirt: 0, belly: 0, scale: 1, build: 1, stance: 0, hat: 'none', acc: 'none', acc2: 'none', beard: 'none', scar: 'none', tattoo: 'none', face: 'calm', eye: '#2a1c30', hatC: '#7a2e3a', accC: '#e9c46a' };
+  const DEF = { gloves: 0, sash: 0, cape: 0, capeK: 0, skirt: 0, belly: 0, scale: 1, build: 1, stance: 0, hat: 'none', acc: 'none', acc2: 'none', beard: 'none', scar: 'none', tattoo: 'none', face: 'calm', eye: '#2a1c30', hatC: '#7a2e3a', accC: '#e9c46a' };
   const val = (L, k) => (L[k] === undefined || L[k] === null || L[k] === '' ? DEF[k] : L[k] || DEF[k]);
   const same = (L, s) => Object.keys(s).every(k => val(L, k) === val(s, k));
   const wears = (L, o) => (o.s.acc === 'none' ? val(L, 'acc') === 'none' && val(L, 'acc2') === 'none' : L.acc === o.s.acc || L.acc2 === o.s.acc);
@@ -109,6 +117,13 @@ const LOOKS = (() => {
       L.acc = L.acc2;
       L.acc2 = k;
     }
+  }
+  /** Put an earned piece on, or take it off again and wear what was there before. */
+  function piece(L, q) {
+    if (q.s.acc) return extra(L, q.s.acc);
+    if (!DEEDS.worn(L, q.k)) return Object.assign(L, q.s);
+    const old = DEEDS.worn(G.look, q.k);
+    for (const k in q.s) L[k] = old ? (k === 'outfit' ? 'long coat' : k in DEF ? DEF[k] : L[k]) : k in G.look ? G.look[k] : DEF[k];
   }
   /** Somebody else entirely, but somebody who dressed on purpose. */
   function anyone(L, r = rnd) {
@@ -215,11 +230,13 @@ const LOOKS = (() => {
   /* ---------- the editor ---------- */
   /**
    * Fill `el` with a large picture of L and racks of choices; L is changed in place. o: scene(g, W, H, t, feetY), tabs (which, in
-   * order), poses (what they do when asked to move: [name, armed]), on(L) after every change, head (words above the picture).
+   * order), rare: with the rack of things that are earned, poses (what they do when asked to move: [name, armed]), on(L) after every
+   * change, head (words above the picture).
    * Returns {tick(dt), redo(), show(tab)}.
    */
   function panel(el, L, o = {}) {
-    const keys = o.tabs || Object.keys(TABS),
+    const TABS = o.rare ? Object.assign({}, SOLD, { rare: EARNED }) : SOLD,
+      keys = o.tabs || Object.keys(TABS),
       POSES = () => (o.poses ? o.poses(L) : [[STANCES[L.stance | 0], 0], ['walk', 0], ['run', 0], ['cheer', 0]]);
     let tab = keys[0],
       Q = [], // pictures still to draw
@@ -257,7 +274,7 @@ const LOOKS = (() => {
     };
     const marks = () => {
       TABS[tab].g.forEach((G_, i) => {
-        if (G_.o) G_.o.forEach((q, j) => mark_(box.querySelector(`[data-l="o:${i}:${j}"]`), G_.two ? wears(L, q) : same(L, q.s)));
+        if (G_.o) G_.o.forEach((q, j) => mark_(box.querySelector(`[data-l="o:${i}:${j}"]`), q.k ? DEEDS.look(q.k) && DEEDS.worn(L, q.k) : G_.two ? wears(L, q) : same(L, q.s)));
         else box.querySelectorAll(`[data-g="${i}"] button`).forEach(b => mark_(b, (b.dataset.v || 0) === (val(L, G_.c) || 0) || b.dataset.v === String(val(L, G_.c))));
       });
       const s = box.querySelector('[data-c="accC"]');
@@ -276,7 +293,7 @@ const LOOKS = (() => {
       box.innerHTML = TABS[k].g
         .map((G_, i) =>
           G_.o
-            ? `<section><h4>${esc(G_.n)}</h4><div class="pk ${G_.z === 1 ? 'wh' : ''}">${G_.o.map((q, j) => `<button data-l="o:${i}:${j}"><canvas width="96" height="96"></canvas><span>${esc(q.t)}</span></button>`).join('')}</div></section>`
+            ? `<section><h4>${esc(G_.n)}</h4><div class="pk ${G_.z === 1 ? 'wh' : ''}">${G_.o.map((q, j) => `<button data-l="o:${i}:${j}" ${q.k && !DEEDS.look(q.k) ? 'class="shut"' : ''}><canvas width="96" height="96"></canvas><span>${esc(q.t)}</span>${q.k && !DEEDS.look(q.k) ? icon('lock') : ''}</button>`).join('')}</div></section>`
             : `<section data-c="${G_.c}"><h4>${esc(G_.n)}</h4><div class="cs" data-g="${i}">${G_.none ? `<button class="c no" data-l="c:${G_.c}:" aria-label="none"></button>` : ''}${G_.l.map(c => `<button class="c" style="background:${c}" data-v="${c}" data-l="c:${G_.c}:${c}" aria-label="${esc(G_.n)} ${c}"></button>`).join('')}</div></section>`,
         )
         .join('');
@@ -285,6 +302,20 @@ const LOOKS = (() => {
       marks();
       big = null;
     }
+    /** Under a piece that is still locked: how to come by it. A second tap folds it away. */
+    const hint = (b, k) => {
+      const h = box.querySelector('.hnt'),
+        was = h && h.dataset.k;
+      if (h) h.remove();
+      if (!b || was === k) return;
+      const d = document.createElement('div'),
+        [w, n] = DEEDS.how(k);
+      d.className = 'hnt';
+      d.dataset.k = k;
+      d.innerHTML = `${icon('lock')}<span>${esc(w)}${n ? `<b>${esc(n)}</b>` : ''}</span>`;
+      b.after(d);
+      d.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    };
     const changed = () => {
       touchLook(L);
       big = null;
@@ -305,11 +336,15 @@ const LOOKS = (() => {
         pt = 0;
       } else if (a === 'c') {
         L[x] = y || 0;
+        if (x === 'cape' && !y) L.capeK = 0; // the next one is an ordinary one
         changed();
       } else if (a === 'o') {
         const G_ = TABS[tab].g[+x],
           q = G_.o[+y];
-        if (G_.two) extra(L, q.s.acc);
+        if (q.k && !DEEDS.look(q.k)) return hint(b, q.k);
+        hint();
+        if (q.k) piece(L, q);
+        else if (G_.two) extra(L, q.s.acc);
         else Object.assign(L, q.s);
         changed();
       }
@@ -415,6 +450,14 @@ const LOOKS = (() => {
         while (Q.length && performance.now() - t0 < 5) {
           const [c, G_, q] = Q.shift();
           if (c) thumb(c, worn(G_, q.s), G_.z);
+          if (c && q.k && !DEEDS.look(q.k)) {
+            // only its outline, until it is yours
+            const g = c.getContext('2d');
+            g.globalCompositeOperation = 'source-atop';
+            g.fillStyle = '#0d2230e8';
+            g.fillRect(0, 0, c.width, c.height);
+            g.globalCompositeOperation = 'source-over';
+          }
         }
         return Q.length;
       },
@@ -426,7 +469,7 @@ const LOOKS = (() => {
   }
 
   /* ---------- the tailor ---------- */
-  const PARTS = [['skin'], ['build', 'belly', 'scale'], ['stance'], ['face', 'eye'], ['beard'], ['scar'], ['hair', 'hairC'], ['outfit', 'topC', 'top2', 'skirt'], ['pants'], ['boots'], ['gloves'], ['sash'], ['cape'], ['hat', 'hatC'], ['acc', 'acc2', 'accC'], ['tattoo']];
+  const PARTS = [['skin'], ['build', 'belly', 'scale'], ['stance'], ['face', 'eye'], ['beard'], ['scar'], ['hair', 'hairC'], ['outfit', 'topC', 'top2', 'skirt'], ['pants'], ['boots'], ['gloves'], ['sash'], ['cape', 'capeK'], ['hat', 'hatC'], ['acc', 'acc2', 'accC'], ['tattoo']];
   /** How many parts of a person are different. */
   const diff = (a, b) => PARTS.filter(p => p.some(k => val(a, k) !== val(b, k) && !(k === 'hatC' && val(b, 'hat') === 'none') && !(k === 'accC' && b.acc !== 'scarf' && b.acc2 !== 'scarf'))).length;
   const SAID = ['You look like somebody. I am not saying who.', 'Turn round. ...Turn back. Yes. No refunds.', 'I have left the pins in. You will find them.', 'Your own mother would walk past. That is what you are paying for.', 'It is what everyone will be wearing. Or it is what everyone wore. One of those.'];
@@ -479,11 +522,11 @@ const LOOKS = (() => {
       ],
       draw(el) {
         btn = el.querySelector('.o button');
-        pan = panel(el.querySelector('.bd > div'), L, { on: upd, wpn: () => G.look.wpn });
+        pan = panel(el.querySelector('.bd > div'), L, { on: upd, rare: 1, wpn: () => G.look.wpn });
         upd();
       },
       tick: (el, dt) => pan.tick(dt),
     });
   }
-  return { panel, tailor, anyone, thumb, diff, SUITS, TABS, extra, shop };
+  return { panel, tailor, anyone, thumb, diff, SUITS, TABS: SOLD, EARNED, extra, piece, shop };
 })();

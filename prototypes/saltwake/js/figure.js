@@ -80,7 +80,7 @@ const FIG = (() => {
         tat: ramp(0x2e4a5e),
       };
     m.sleeve = m.bare ? m.sk : m.top;
-    m.covers = /tricorn|souwester|beanie|hood|feather|officer|bell|helm|lampshade|captain|wide/.test(m.hatName || '');
+    m.covers = /tricorn|souwester|beanie|hood|feather|officer|bell|helm|lamp|captain|wide/.test(m.hatName || '');
     m.hidden = /helm|bell/.test(m.hatName || '');
     if (Object.prototype.hasOwnProperty.call(L, '_m')) L._m = m;
     else Object.defineProperty(L, '_m', { value: m, writable: true, enumerable: false, configurable: true });
@@ -884,6 +884,8 @@ const FIG = (() => {
       ball(hp(1.36, 0, -0.16), 0.17 * hr, ramp('#1a1220'), ACC);
     }
   }
+  /** Where the branches of a coral crown stand, and how far they got. */
+  const CORAL = [[0.28, 0.62], [1.02, 0.92], [1.78, 0.66], [2.62, 0.95], [3.46, 0.7], [4.3, 0.96], [5.1, 0.68], [5.86, 0.86]];
   function hat(L, M, o) {
     const n = M.hatName;
     if (!n) return;
@@ -999,6 +1001,80 @@ const FIG = (() => {
       case 'lampshade': {
         const g = ramp(L.hatC || '#f0b84a', 'glow');
         for (let i = 0; i <= 7; i++) e(0, 0, 0.2 + i * 0.19, lerp(1.72, 0.78, i / 7), lerp(1.72, 0.78, i / 7), 0.17, i === 0 || i === 7 ? M.gold : g);
+        break;
+      }
+      case 'horns': {
+        // on a band: nobody here was born with them
+        e(0, 0, 0.03, 1.16, 1.14, 1.16, d, (f, s, u) => (Math.abs(u - 0.5) < 0.1 ? M.boots : null));
+        for (const sg of [1, -1]) {
+          let q = hp(0.12, sg * 0.82, 0.6);
+          for (let i = 1; i <= 9; i++) {
+            const a = 1.9 - i * 0.62,
+              r = 0.95 - i * 0.055,
+              t = hp(-0.33 + Math.cos(a) * r, sg * (0.98 + i * 0.075), 0.16 + Math.sin(a) * r);
+            cap(q, t, (0.4 - i * 0.034) * hr, (0.38 - i * 0.034) * hr, i % 2 ? c : d, HAT);
+            q = t;
+          }
+        }
+        break;
+      }
+      case 'coral': {
+        // grown rather than made, with a pearl where a jewel would go
+        e(0, 0, 0.04, 1.17, 1.15, 1.17, d, (f, s, u) => {
+          const w = Math.sin(Math.atan2(s, f) * 6) * 0.05;
+          return u > 0.4 + w && u < 0.62 + w ? d : null;
+        });
+        for (const [a, h] of CORAL) {
+          const x = Math.cos(a),
+            y = Math.sin(a),
+            p1 = [x * 1.14, y * 1.14, 0.58 + h * 0.62],
+            p2 = [x * 1.06 - y * 0.22, y * 1.06 + x * 0.22, 0.58 + h * 1.2],
+            p3 = [x * 1.42 + y * 0.26, y * 1.42 - x * 0.26, 0.58 + h * 0.98];
+          k([x * 0.98, y * 0.98, 0.52], p1, 0.19, 0.15, c);
+          k(p1, p2, 0.15, 0.1, c);
+          k(p1, p3, 0.14, 0.09, c);
+          ball(hp(...p2), 0.14 * hr, li, HAT);
+          ball(hp(...p3), 0.13 * hr, li, HAT);
+        }
+        ball(hp(1.2, 0, 0.56), 0.21 * hr, ramp('#fbf3e6', 'metal'), HAT);
+        break;
+      }
+      case 'laurel':
+        for (let i = 0; i < 8; i++)
+          for (const sg of [1, -1]) {
+            const a = 0.5 + i * 0.34,
+              at_ = (b, r, u) => [Math.cos(b) * r, Math.sin(b) * r * sg, u];
+            k(at_(a, 1.1, 0.46), at_(a - 0.3, 1.3, 0.8), 0.16, 0.05, i % 2 ? c : li);
+            k(at_(a, 1.1, 0.46), at_(a - 0.34, 1.32, 0.34), 0.15, 0.05, d);
+            if (i % 3 === 1) ball(hp(...at_(a - 0.1, 1.24, 0.56)), 0.1 * hr, M.gold, HAT);
+          }
+        break;
+      case 'daisies': {
+        const st = ramp('#5f9a4a');
+        for (let i = 0; i < 9; i++) {
+          const a = 0.35 + (i / 9) * TAU,
+            x = Math.cos(a),
+            y = Math.sin(a),
+            b = a + TAU / 9,
+            z = 0.52 + (i % 2) * 0.1;
+          k([x * 1.1, y * 1.1, z - 0.04], [Math.cos(b) * 1.1, Math.sin(b) * 1.1, 0.48 + ((i + 1) % 2) * 0.1], 0.07, 0.07, st);
+          for (let j = 0; j < 5; j++) {
+            const t = (j / 5) * TAU + i,
+              o1 = Math.cos(t) * 0.17,
+              o2 = Math.sin(t) * 0.17;
+            ball(hp(x * 1.17 - y * o1, y * 1.17 + x * o1, z + o2), 0.13 * hr, c, HAT);
+          }
+          ball(hp(x * 1.27, y * 1.27, z), 0.11 * hr, M.gold, HAT);
+        }
+        break;
+      }
+      case 'lamp': {
+        // a leather cap for low ceilings, and a brass lamp that is really lit
+        e(-0.03, 0, 0.1, 1.24, 1.2, 1.2, c, (f, s, u) => (u > 0.26 ? (u < 0.4 ? d : Math.abs(s) < 0.09 ? li : c) : null));
+        e(0.35, 0, 0.4, 1.02, 1.08, 0.12, d);
+        k([1.08, 0, 0.66], [1.32, 0, 0.72], 0.3, 0.36, M.gold);
+        ball(hp(1.5, 0, 0.74), 0.27 * hr, ramp('#fff2bf', 'glow'), HAT);
+        k([1.2, 0, 0.98], [1.2, 0, 1.2], 0.1, 0.07, M.gold);
         break;
       }
       case 'mask':
@@ -1236,6 +1312,16 @@ const FIG = (() => {
       (f, s, u) => (f > 0.2 && Math.abs(s) < 0.05 ? M.topD : u < -0.62 ? M.top2 : u > 0.72 ? M.gold : M.top),
       (f, s, u) => (Math.floor(u * 3.2 + 9) & 1 ? M.topD : M.top2),
     ],
+    // two rows of buttons and white facings
+    admiral: M => [
+      (f, s, u) => {
+        const a = Math.abs(s);
+        if (f > 0.1 && u > 0.7 && a < 0.2) return M.top2;
+        if (f > 0.1 && a < 0.36 + u * 0.1) return Math.abs(a - 0.27 - u * 0.08) < 0.055 && ((u * 4.4 + 9) % 1) < 0.5 ? M.gold : a < 0.17 ? M.top : M.top2;
+        return f > 0 && a < 0.45 + u * 0.1 ? M.gold : M.top;
+      },
+      (f, s) => (f > 0.15 && Math.abs(s) < 0.3 ? M.top2 : M.top),
+    ],
     bare: M => [(f, s, u) => (f > 0.5 && Math.abs(s) < 0.05 && u < 0.4 ? ramp(0) && M.sk : M.sk), () => M.sk],
   };
   /** Draw a look in a pose into the buffer. o: g cloth pull, tm time, stow weapon away, ex expression. */
@@ -1251,7 +1337,8 @@ const FIG = (() => {
     hr = HR * (L.headS || 1) * s;
     const { H, N, C } = J,
       { Ut, Ft, St, Fp, Sp, Fh, Sh, Uh } = A,
-      U = A.U;
+      U = A.U,
+      coat = M.O === 'long coat' || M.O === 'admiral';
     // legs and boots
     const shod = L.wpn && L.wpn.k === 'kicks' ? L.wpn : null;
     const leg = (hpt, kn, an, to, he, id) => {
@@ -1335,13 +1422,15 @@ const FIG = (() => {
       cap(mi, e, ((r0 + r1) / 2) * s, r1 * s, m, id);
       if (trim) cap(mix3(mi, e, 0.82), e, (r1 + 0.06) * s, (r1 + 0.06) * s, trim, id);
     };
-    if (M.O === 'long coat' && !L.fur) for (let i = 0; i < 9; i++) strip(0.55 + (i / 8) * (TAU - 1.1), 1.2, 2.3, 2.8, 8.6, 1.7, 1.25, 1.5, M.top, M.topL, CLOTH, 0.5);
+    if (coat && !L.fur) for (let i = 0; i < 9; i++) strip(0.55 + (i / 8) * (TAU - 1.1), 1.2, 2.3, 2.8, M.O === 'admiral' ? 8.2 + Math.abs(i - 4) * 0.2 : 8.6, 1.7, 1.25, 1.5, M.top, M.O === 'admiral' ? M.gold : M.topL, CLOTH, 0.5);
     if (L.skirt) for (let i = 0; i < 11; i++) strip((i / 11) * TAU, 1.2, 2.3, 2.8, 9.4, 2.1, 1.25, 1.65, M.top, M.top2, CLOTH, 0.42);
     if (M.O === 'armour') for (const a of [0.7, -0.7, 2.2, -2.2]) strip(a, 0.6, 2.4, 2.9, 4.4, 0.7, 1.5, 1.6, M.top, M.gold, CLOTH, 0.1);
     if (L.cape) {
       const cc = ramp(L.cape),
-        cl = ramp(shade(L.cape, 0.2));
-      for (let i = 0; i < 7; i++) {
+        cl = ramp(shade(L.cape, 0.2)),
+        st = L.capeK === 'storm';
+      if (st) stormCape(L, s, b, o);
+      else for (let i = 0; i < 7; i++) {
         const q = (i - 3) / 3,
           a = pt(N, Ft, (-2.1 + Math.abs(q) * 1.2) * s, St, q * 3.6 * b * s, Ut, (0.2 - Math.abs(q) * 0.9) * s),
           e = v3(
@@ -1389,7 +1478,18 @@ const FIG = (() => {
           cap(mix3(sh, el, 0.3), mix3(sh, el, 0.5), 1.72 * s, 1.66 * s, M.top2, id);
           cap(mix3(el, ha, 0.12), mix3(el, ha, 0.34), 1.46 * s, 1.4 * s, M.top2, id);
         }
-        if (lng) cap(mix3(el, ha, M.O === 'long coat' ? 0.6 : 0.74), mix3(el, ha, 0.84), (M.O === 'long coat' ? 1.7 : 1.4) * s, (M.O === 'long coat' ? 1.75 : 1.4) * s, M.O === 'long coat' ? M.topL : M.O === 'armour' ? M.topD : M.top2, id);
+        if (lng) cap(mix3(el, ha, coat ? 0.6 : 0.74), mix3(el, ha, 0.84), (coat ? 1.7 : 1.4) * s, (coat ? 1.75 : 1.4) * s, M.O === 'long coat' ? M.topL : M.O === 'armour' ? M.topD : M.top2, id);
+        if (M.O === 'admiral') {
+          cap(mix3(el, ha, 0.56), mix3(el, ha, 0.61), 1.78 * s, 1.78 * s, M.gold, id);
+          // epaulettes, with a fringe that swings
+          const sg = id === ARM_R ? 1 : -1,
+            q = pt(sh, Ut, 1.25 * s, St, sg * 0.5 * s, Ft, 0);
+          ell(q, Ft, St, Ut, 2.1 * b * s, 2.3 * b * s, 0.75 * s, M.gold, id);
+          for (let i = -2; i <= 2; i++) {
+            const e0 = pt(q, Ft, i * 0.85 * s, St, sg * (2 - Math.abs(i) * 0.3) * b * s, Ut, -0.1 * s);
+            cap(e0, add(v3(e0[0], e0[1], e0[2] - 1.5 * s), G, 0.12), 0.42 * s, 0.3 * s, M.gold, id);
+          }
+        }
         if (M.O === 'armour') ell(add(sh, Ut, 0.5 * s), Ft, St, Ut, 2.35 * b * s, 2.35 * b * s, 1.9 * s, M.top, id, (f, q, u) => (u < -0.55 ? M.gold : M.top));
         if (M.bare && !L.fur && L.tattoo && L.tattoo !== 'none') {
           if (L.tattoo !== 'wave') {
@@ -1433,8 +1533,115 @@ const FIG = (() => {
         e = add(v3(q[0], q[1], q[2] - 5.4 * s + Math.hypot(G[0], G[1]) * 0.5), G, 0.95);
       cap(q, e, 1.05 * s, 0.75 * s, M.acc, ACC);
     }
-    if (M.O === 'long coat' && !L.cape)
-      for (const q of [-1, 1]) cap(pt(N, Ft, 1.5 * s, St, q * 1.7 * s, Ut, 0.2 * s), pt(N, Ft, -1.7 * s, St, q * 1.4 * s, Ut, 1.1 * s), 0.55 * s, 0.75 * s, M.topL, BODY);
+    if (hasAcc(L, 'gull')) gull(s, b, o);
+    if (hasAcc(L, 'mote')) mote(s, o);
+    if (coat && !L.cape)
+      for (const q of [-1, 1]) cap(pt(N, Ft, 1.5 * s, St, q * 1.7 * s, Ut, 0.2 * s), pt(N, Ft, -1.7 * s, St, q * 1.4 * s, Ut, 1.1 * s), 0.55 * s, 0.75 * s, M.O === 'admiral' ? M.gold : M.topL, BODY);
+  }
+  /** A cape with its own weather: it is always blowing somewhere, the hem is in rags, and now and then something runs down it. */
+  function stormCape(L, s, b, o) {
+    const { Ut, Ft, St } = A,
+      N = J.N,
+      G = o.g,
+      t = o.tm || 0,
+      c1 = ramp(L.cape),
+      c2 = ramp(shade(L.cape, -0.24)),
+      li = ramp(mixC(rgb(L.cape), 0x9fd8ff, 0.62)),
+      gu = 0.55 + 0.45 * Math.sin(t * 1.1) * Math.sin(t * 0.43 + 1),
+      fl = (t * 0.41) % 1,
+      hit = fl < 0.07 || (fl > 0.1 && fl < 0.13) ? Math.floor(t * 0.41) % 7 : -1;
+    for (let i = 0; i < 9; i++) {
+      const q = (i - 4) / 4,
+        w = Math.sin(t * 4.6 + i * 0.85) * 0.9 + Math.sin(t * 2.3 - i * 0.6) * 0.8,
+        // it blows out to both sides, so there is something of it to see from the front
+        out = q * (6.6 + gu * 1.6) + w * 0.7,
+        back = -4 - gu * 2.4 + Math.abs(q) * 2.2,
+        a = pt(N, Ft, (-2.1 + Math.abs(q) * 1.7) * s, St, q * 3.9 * b * s, Ut, (0.4 - Math.abs(q) * 0.9) * s),
+        e = v3(
+          a[0] + (Ft[0] * back + St[0] * out) * s + G[0] * 1.15,
+          a[1] + (Ft[1] * back + St[1] * out) * s + G[1] * 1.15,
+          Math.max(1.2 * s, a[2] - (17.4 + ((i * 5) % 3) * 0.9 - gu * 2.2 - Math.abs(q) * 1.6) * s + Math.hypot(G[0], G[1]) * 0.8 + G[2] + w * 0.5 * s),
+        ),
+        m = v3(lerp(a[0], e[0], 0.4) - Ft[0] * 0.9 * s, lerp(a[1], e[1], 0.4) - Ft[1] * 0.9 * s, lerp(a[2], e[2], 0.48)),
+        c = i & 1 ? c2 : c1;
+      cap(a, m, 1.05 * s, 1.5 * s, c, CAPE);
+      cap(m, e, 1.5 * s, 1.25 * s, c, CAPE);
+      cap(e, v3(e[0] - Ft[0] * 0.8 * s, e[1] - Ft[1] * 0.8 * s, Math.max(0.8 * s, e[2] - (1.5 + (i % 3) * 0.7) * s)), 1.1 * s, 0.3 * s, li, CAPE);
+      if (i === hit + 1) {
+        // down one fold, from the collar to the hem
+        const g = ramp('#e9f6ff', 'glow');
+        let z = a;
+        for (let j = 1; j <= 5; j++) {
+          const u = j / 5,
+            y = u < 0.5 ? mix3(a, m, u * 2) : mix3(m, e, u * 2 - 1),
+            x = pt(y, St, (j % 2 ? 1.1 : -1.1) * s, Ft, -1.5 * s, Ut, 0);
+          cap(z, x, 0.42 * s, 0.36 * s, g, CAPE);
+          z = x;
+        }
+      }
+    }
+    // a high collar, open at the throat
+    for (let i = 0; i < 7; i++) {
+      const a = 1.1 + (i / 6) * (TAU - 2.2),
+        x = Math.cos(a),
+        y = Math.sin(a);
+      cap(pt(N, Ft, x * 2.1 * s, St, y * 2.8 * b * s, Ut, 0.1 * s), pt(N, Ft, x * 2.7 * s, St, y * 3.3 * b * s, Ut, 2.3 * s), 0.85 * s, 0.62 * s, i & 1 ? c2 : c1, CAPE);
+    }
+    ball(pt(N, Ft, 2.2 * s, St, 0, Ut, -0.5 * s), 0.75 * s, ramp('#e9f6ff', 'metal'), CAPE);
+  }
+  /** A gull that has decided it lives here. It sits on the shoulder nearer to you, looks about, and opens its wings when the ride gets rough. */
+  function gull(s, b, o) {
+    const { Ut, Ft, St } = A,
+      G = o.g,
+      t = o.tm || 0,
+      n = Math.floor(t * 0.7),
+      f = Math.min(1, ((t * 0.7) % 1) * 7), // it turns its head all at once, the way they do
+      look = lerp(GAZE[(n + 5) % 6], GAZE[n % 6], f),
+      ro = clamp((Math.hypot(G[0], G[1]) + Math.abs(G[2]) - 2.2) / 3.4, 0, 1),
+      w = ramp('#fbf8f0'),
+      gr = ramp('#9fb0c4'),
+      bl = ramp('#2a2636'),
+      or = ramp('#f0a030'),
+      B = pt(J.shR, Ut, (3.5 + ro * 0.5) * s, St, 0.5 * b * s, Ft, -0.3 * s),
+      F = RIG.nrm(v3(Ft[0] + Ut[0] * 0.34, Ft[1] + Ut[1] * 0.34, Ft[2] + Ut[2] * 0.34)),
+      U_ = RIG.nrm(v3(Ut[0] - Ft[0] * 0.34, Ut[1] - Ft[1] * 0.34, Ut[2] - Ft[2] * 0.34));
+    for (const sg of [1, -1]) cap(pt(B, Ft, 0.2 * s, St, sg * 0.5 * s, Ut, -0.8 * s), pt(B, Ft, 0.4 * s, St, sg * 0.5 * s, Ut, -2 * s), 0.26 * s, 0.3 * s, or, ACC);
+    ell(B, F, St, U_, 2.5 * s, 1.45 * s, 1.45 * s, w, ACC);
+    cap(pt(B, F, -1.9 * s, St, 0, U_, 0.2 * s), pt(B, F, -3.9 * s, St, 0, U_, 0.1 * s), 0.75 * s, 0.4 * s, w, ACC);
+    for (const sg of [1, -1]) {
+      const a = pt(B, F, 0.9 * s, St, sg * 1.1 * s, U_, 0.6 * s);
+      if (ro > 0.08) {
+        const be = Math.sin(t * 15) * 0.6 * ro,
+          m = pt(a, F, -0.6 * s, St, sg * 3 * ro * s, U_, (2.2 + be) * ro * s),
+          e = pt(m, F, (-2.6 + ro * 1.4) * s, St, sg * 3 * ro * s, U_, (0.4 + be * 2.4) * ro * s);
+        cap(a, m, 0.85 * s, 0.75 * s, gr, ACC);
+        cap(m, e, 0.75 * s, 0.35 * s, gr, ACC);
+        cap(mix3(m, e, 0.8), pt(e, F, -0.8 * s, St, sg * 0.5 * s, U_, 0), 0.4 * s, 0.2 * s, bl, ACC);
+      } else {
+        ell(pt(B, F, -0.55 * s, St, sg * 0.85 * s, U_, 0.4 * s), F, St, U_, 2.5 * s, 0.75 * s, 1.05 * s, gr, ACC);
+        cap(pt(B, F, -2.4 * s, St, sg * 0.75 * s, U_, 0.2 * s), pt(B, F, -4.1 * s, St, sg * 0.4 * s, U_, 0.2 * s), 0.5 * s, 0.25 * s, bl, ACC);
+      }
+    }
+    const c = Math.cos(look),
+      q = Math.sin(look),
+      D = v3(Ft[0] * c + St[0] * q, Ft[1] * c + St[1] * q, Ft[2] * c + St[2] * q),
+      X = v3(St[0] * c - Ft[0] * q, St[1] * c - Ft[1] * q, St[2] * c - Ft[2] * q),
+      H = pt(B, F, 1.9 * s, St, 0, U_, 1.75 * s);
+    cap(pt(B, F, 1.4 * s, St, 0, U_, 0.6 * s), H, 1.1 * s, 1.15 * s, w, ACC);
+    ball(H, 1.28 * s, w, ACC);
+    cap(add(H, D, 1 * s), pt(H, D, 2.5 * s, X, 0, Ut, -0.35 * s), 0.46 * s, 0.24 * s, or, ACC);
+    for (const sg of [1, -1]) ball(pt(H, D, 0.78 * s, X, sg * 0.86 * s, Ut, 0.35 * s), 0.34 * s, bl, ACC);
+  }
+  const GAZE = [0, 0.9, 0.2, -0.8, 1.5, -0.3];
+  /** What the stones hummed, or a piece of it: a small light that goes round whoever listened. */
+  function mote(s, o) {
+    const t = (o.tm || 0) * 1.5,
+      m = ramp('#c9fff4', 'glow'),
+      C = J.C;
+    for (let i = 5; i >= 0; i--) {
+      const a = t - i * 0.13;
+      ball(v3(C[0] + Math.cos(a) * 8.6 * s, C[1] + Math.sin(a) * 8.6 * s, C[2] + (1.2 + Math.sin(a * 1.7) * 2.4) * s), (i ? 0.62 - i * 0.09 : 1.05) * s, m, OFF);
+    }
   }
   /** A weapon by itself, drawn slantwise into a sprite about 64 pixels across. */
   function alone(slot, w) {

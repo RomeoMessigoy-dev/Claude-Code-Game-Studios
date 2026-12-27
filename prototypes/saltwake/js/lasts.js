@@ -239,6 +239,7 @@ const LAST = (() => {
       t = spot(k),
       c = o.back ? o.back(t) : { x: t.x + 20, y: t.y + 8 };
     rec(k).beat++;
+    DEEDS.beat(e);
     close();
     put_(c);
     // back among people: nothing starts on its own for a moment

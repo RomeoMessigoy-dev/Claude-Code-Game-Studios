@@ -1096,6 +1096,7 @@ function strike(a, v, m, sx, sy, isShot) {
   v.hp -= d;
   if (mine) {
     R.vic = v;
+    DEEDS.hit(v, d, m);
     if (a.shadow && !m.echo && m.d) echoHit(a, v, m);
     if (R.still > 0 && !m.echo && kn(a, 'breath.a2')) owe(v, d);
     if (m.pw) branded(a, v, m);

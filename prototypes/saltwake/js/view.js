@@ -252,7 +252,11 @@ const VIEW = (() => {
           if (q.tt === 'crystal' || q.tt === 'shroom') lt(q.x, q.y - 16, 40, 0.5, lightSpr);
         } else if (o.k === 'e') {
           const e = o.o;
-          if (e.kind === 'player') lt(e.x, e.y - 14, gift('lantern') ? 130 : 84, 0.7 * lamp);
+          if (e.kind === 'player') {
+            // a digger's lamp is a lamp, and what follows you home from the stones is a small one
+            lt(e.x, e.y - 14, Math.max(gift('lantern') ? 130 : 84, e.look.hat === 'lamp' ? 122 : 0), (e.look.hat === 'lamp' ? 0.85 : 0.7) * lamp);
+            if (hasAcc(e.look, 'mote')) lt(e.x + Math.cos(R.t * 1.5) * 9, e.y - 27 - e.z, 30, 0.8, lightSpr);
+          }
           else if (e.kind === 'thing') e.glow > 0 && lt(e.x, e.y - 14 - e.z, e.glow, e.glowA || 0.9 * lamp);
           else if (e.kind === 'boss') lt(e.x, e.y - 18, 110, 0.75 * lamp, lightSpr);
           else if (e.cre === 'wisp' || e.cre === 'jelly' || e.type === 'puppet') lt(e.x, e.y - 12, 44, 0.9, lightSpr);

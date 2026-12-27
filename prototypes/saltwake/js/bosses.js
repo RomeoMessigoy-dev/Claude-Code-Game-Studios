@@ -613,7 +613,9 @@ const bossMood = e => (e.D && e.D.score ? null : { // whoever plays their own mu
 });
 /** What they open with: their first words, or what they have been saving up since last time. */
 const greeting = e => {
-  const rec = bossRec(e.bid);
+  const rec = bossRec(e.bid),
+    hat = !e.B.master && DEEDS.mine(e.bid);
+  if (hat) return hat;
   return rec.met && e.B.again ? e.B.again : rec.met ? ['Again? ' + (rec.beat ? 'I still have the scar.' : 'You left in such a hurry last time.')] : e.B.intro;
 };
 /** A captain arrives. The first meeting is a scene of their own; after that they get to the point. */

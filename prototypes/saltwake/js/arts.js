@@ -212,6 +212,7 @@ function castArt(p, i, mvv) {
   }
   if (p.z > 0 && !m.air) return 0;
   if (cd > 0) return cd < 0.3 ? 0 : -1;
+  DEEDS.used('arts', k + i);
   if (i === 3) {
     p.ult = 0;
     artUlt(p, m, mvv);

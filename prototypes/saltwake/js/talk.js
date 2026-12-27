@@ -53,6 +53,23 @@ const TALK = (() => {
     free: ['Nobody owns us. You would not believe what that costs.', 'We voted on it. We vote on everything. It takes for EVER.'],
     player: ['People have started painting your flag on their doors. Some of them can even paint.', 'My daughter plays at being you. She wins every time.', 'You should come by when nothing is wrong. We have a very nice Thursday.'],
   };
+  /* what people say to things no tailor sells (js/deeds.js WEAR) */
+  const RARE_ = {
+    coral: ['Is that GROWING? It looks as though it is still growing.', 'My aunt had one of those in a bowl. She did not wear it. She was a careful woman.'],
+    lamp: ['You have left your lamp on. ...No, leave it. It is rather nice.', 'Can you look the other way while you talk to me? Thank you. My eyes.'],
+    laurel: ['Laurels! What did you win? ...All of it?', 'I have cooked with those leaves. I am only saying, if you are ever stuck.'],
+    daisy: ['Who made you the daisy chain? ...A SHEEP?', 'You cannot be as bad as the posters say. Not with daisies on.'],
+    crown: ['I know the carpenter who made that. It was a joke. You have rather spoiled it by looking good.', 'Do I bow? I have a bad back. I could nod.'],
+    gull: ['There is a gull on your shoulder. ...You know about the gull? Good.', 'It is looking at my lunch. Your bird is looking at my LUNCH.'],
+    light: ['There is something bright going round your head. I would not swat it.', 'I heard it too, the humming. It was coming from you.'],
+    storm: ['Your cape is blowing. There is no wind. I only mention it.', 'Every time you walk past, my washing comes off the line.'],
+    admiral: ['Are we being inspected? Nobody told us we were being inspected.', 'I stood up when you came round the corner. I do not know why. My knees did it.'],
+    cap: ['That is Crake’s cap. You are not going to start with the fees, are you?', 'Under that cap I keep wanting to show you my papers.'],
+    horns: ['Do you take the horns off to sleep? ...I see. On your back, then.', 'Every sheep on the island is staring at you. I think one of them saluted.'],
+    shade: ['I will say it as a friend: that is a lampshade.', 'When you are finished with it, my reading lamp has been without one for years.'],
+    bell: ['Could you not nod? It goes right through me.', 'What time is it? ...No, no. Do not strike it. I will find a clock.'],
+    mask: ['Please do not look at me with that on.', 'I dreamed about that face. It asked me the way, and I told it. I am sorry if that was wrong.'],
+  };
   /** Things on somebody's mind, each with what must be true: [key, line]. */
   function thoughts(d) {
     const D = ISLES[d.isl],
@@ -88,9 +105,12 @@ const TALK = (() => {
       if (c) add('crew' + c.n, `Is that one yours? ${c.n}? They looked bigger from the harbour wall.`, `Your ${c.n} was in before you. They PAID. I was not ready for it.`);
     }
     if (/captain|tricorn/.test(L.hat)) add('hat', 'That is a captain’s hat. I hope there is a ship that goes with it.');
-    if (L.cape && L.cape !== 'none') add('cape', 'The cape is a good idea. Somebody ought to have had it sooner.');
+    if (L.cape && L.cape !== 'none' && L.capeK !== 'storm') add('cape', 'The cape is a good idea. Somebody ought to have had it sooner.');
+    for (const k in RARE_) if (DEEDS.worn(L, k)) add('rare' + k, ...RARE_[k]);
     if (hasAcc(L, 'eyepatch')) add('patch', 'Does the patch help? Sorry. Does it come off? SORRY.');
     if (G.rival && G.rival.met) add('rival', `${G.rival.n} was in, asking if you had got any taller.`);
+    const did = DEEDS.talk(d.i);
+    if (did) out.push(did);
     if (G.st.big > 0 && d.job === 'fisher') add('fish', 'That fish of yours. I have told people it was smaller. For your own good.');
     return out;
   }

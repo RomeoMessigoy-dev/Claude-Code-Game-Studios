@@ -28,6 +28,7 @@ const FACES = ['calm', 'fierce', 'sleepy', 'grin'];
 const BEARDS = ['none', 'stubble', 'moustache', 'goatee', 'full', 'long'];
 const SCARS = ['none', 'brow', 'cheek', 'cross'];
 const ACCS = ['none', 'earring', 'scarf', 'eyepatch', 'spectacles', 'bandolier'];
+/* gull and mote (js/deeds.js WEAR) go in the same two places, as do the hats, the coat and the cape nobody sells to just anybody */
 /** Is a person wearing this extra? They may have two. */
 const hasAcc = (L, k) => L.acc === k || L.acc2 === k;
 const TATTOOS = ['none', 'bands', 'wave', 'sleeve'];

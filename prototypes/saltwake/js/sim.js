@@ -16,6 +16,7 @@ function tickSim(dt) {
   const h0 = Math.floor(G.time);
   G.time += (dt * 24) / TUNE.daySec;
   G.st.play += dt;
+  DEEDS.walk(dt);
   G.wind += Math.sin(G.time * 0.7) * 0.02 * dt;
   const h1 = Math.floor(G.time);
   if (h1 !== h0) hourly(h1);
@@ -36,6 +37,7 @@ function tickSim(dt) {
     R.titleT = 1;
     checkTitles();
     LAST.check();
+    DEEDS.check();
     SKILL.tell();
   }
 }
@@ -1020,6 +1022,7 @@ function bossResolve(e) {
     first = !rec.beat,
     day = Math.floor(G.time / 24);
   rec.beat++;
+  DEEDS.beat(e);
   e.peace = true;
   e.alert = 0;
   e.inv = 1e9;

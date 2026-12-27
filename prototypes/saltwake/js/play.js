@@ -333,7 +333,10 @@ const PLAY = (() => {
               no: !m,
               f: () => {
                 giveCoin((q.s * m) / coinMul());
-                if (m > 1) toast(`${money(q.s * m)} from ${mid(q.n)}`);
+                if (m > 1) {
+                  DEEDS.add('games');
+                  toast(`${money(q.s * m)} from ${mid(q.n)}`);
+                }
                 quest('dice', { m });
                 dice(q.op);
               },
@@ -615,6 +618,7 @@ const PLAY = (() => {
       }
     dismiss();
     if (won) {
+      DEEDS.add('games');
       Snd.play('level');
       for (const e of R.ents) if (e.kind === 'npc' && e.act !== 'slump' && rnd() < 0.5) later(rnd.r(0, 0.8), () => say(e, rnd.pick(['HA!', 'Did you SEE that?', 'Pay up. Pay UP.', 'Again! Again!'])));
       if (B.o.bare) useXp('fists', 10);
@@ -738,6 +742,7 @@ const PLAY = (() => {
               crewReact('chaos', 3);
               Snd.play('level');
               G.st.shy = (G.st.shy || 0) + 1;
+              DEEDS.add('games');
             }
             line(`${k} of 5`, ['He looks at the coconuts. The coconuts look at him.', 'One! He gives you a sticker. It says BRAVE.', 'Two. Your money back, and a nod.', 'Three. Twice your money, and he has stopped smiling.', 'Four! He counts it out very slowly, in case you leave.', 'ALL FIVE. He goes and stands behind the tent for a while.'][k], [{ t: 'Another go', f: shy }, { t: 'Enough coconuts' }]);
           });
@@ -2136,6 +2141,7 @@ const PLAY = (() => {
         giveCoin(120 + lvl() * 24);
       } else if (!day) giveCoin(40 + lvl() * 10);
       if (!day) {
+        DEEDS.add('games');
         mark('drums');
         giveXp(40 + G.lvl * 14);
         rep('free', 3);
@@ -2456,6 +2462,7 @@ const PLAY = (() => {
     const k = `pet.${isl()}.${e.nth}`;
     if (once(k)) return;
     mark(k);
+    DEEDS.add('pets');
     toast(P[1]);
     crewReact('mercy', 1);
     if (e.pet === 'sheep') {

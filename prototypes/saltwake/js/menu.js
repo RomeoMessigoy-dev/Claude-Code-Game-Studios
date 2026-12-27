@@ -15,6 +15,7 @@ const PAGES = {
   log: [
     ['log', 'Stories'],
     ['news', 'News'],
+    ['caps', 'Captains'],
     ['verse', 'Verses'],
   ],
   gear: [
@@ -26,6 +27,7 @@ const PAGES = {
   name: [
     ['name', 'Captain'],
     ['skill', 'Skills'],
+    ['deed', 'Deeds'],
     ['title', 'Titles'],
     ['rep', 'Standing'],
   ],
@@ -515,21 +517,8 @@ Object.assign(UI, {
   /* ---- captain ---- */
   p_name() {
     const V = G.rival,
-      S = G.st,
       p = R.p;
-    return `<div class="cols"><div class="it hero"><canvas class="f" id="mep"></canvas><div><small>${G.title ? esc(titleName(G.title)) : 'No title yet'}</small><b>Level ${G.lvl}</b>${meter((G.xp / TUNE.xp(G.lvl)) * 100, '#ffce5a')}<small>${fmt(G.xp)} of ${fmt(TUNE.xp(G.lvl))} to the next</small></div>${SKILL.free() > 0 ? `<button class="go" data-a="tab:skill">${SKILL.free()} skill ${SKILL.free() === 1 ? 'point' : 'points'} to spend</button>` : ''}<div class="stats"><span>Health</span>${meter((p.hp / p.max) * 100, '#ee6a4c')}<em>${Math.ceil(p.hp)}/${Math.round(p.max)}</em><span>Price</span>${meter(Math.min(100, Math.sqrt(G.bounty / 5e5) * 100), '#ff9d86')}<em>${fmt(G.bounty)}</em><span>Notice</span>${meter(G.heat, '#ff9d86')}<em>${G.heat > 60 ? 'fierce' : G.heat > 25 ? 'warm' : 'cool'}</em></div></div><div class="it cr1"><canvas class="f" id="riv"></canvas><div><b>${esc(V.n)}</b><small>Your rival, level ${V.lvl}, ${V.temper}</small><small>${V.met ? `You lead ${V.l} to ${V.w}` : 'You have not met. They have heard of you.'}</small></div>${V.mood > 40 ? '<p>Almost a friend.</p>' : V.mood < -40 ? '<p>Holds a grudge.</p>' : ''}</div></div><h3>The tally</h3><div class="tally">${[
-      ['Beaten', fmt(S.kills)],
-      ['Captains', S.captains],
-      ['Ships sunk', S.sunk],
-      ['Boarded', S.boarded],
-      ['Islands', S.isles],
-      ['Stories', S.quests],
-      ['Parries', S.parry],
-      ['Best combo', S.combo],
-      ['Left for dead', S.deaths],
-    ]
-      .map(q => `<div><b>${q[1]}</b>${q[0]}</div>`)
-      .join('')}</div>`;
+    return `<div class="cols"><div class="it hero"><canvas class="f" id="mep"></canvas><div><small>${G.title ? esc(titleName(G.title)) : 'No title yet'}</small><b>Level ${G.lvl}</b>${meter((G.xp / TUNE.xp(G.lvl)) * 100, '#ffce5a')}<small>${fmt(G.xp)} of ${fmt(TUNE.xp(G.lvl))} to the next</small></div>${SKILL.free() > 0 ? `<button class="go" data-a="tab:skill">${SKILL.free()} skill ${SKILL.free() === 1 ? 'point' : 'points'} to spend</button>` : ''}<div class="stats"><span>Health</span>${meter((p.hp / p.max) * 100, '#ee6a4c')}<em>${Math.ceil(p.hp)}/${Math.round(p.max)}</em><span>Price</span>${meter(Math.min(100, Math.sqrt(G.bounty / 5e5) * 100), '#ff9d86')}<em>${fmt(G.bounty)}</em><span>Notice</span>${meter(G.heat, '#ff9d86')}<em>${G.heat > 60 ? 'fierce' : G.heat > 25 ? 'warm' : 'cool'}</em></div></div><div class="it cr1"><canvas class="f" id="riv"></canvas><div><b>${esc(V.n)}</b><small>Your rival, level ${V.lvl}, ${V.temper}</small><small>${V.met ? `You lead ${V.l} to ${V.w}` : 'You have not met. They have heard of you.'}</small></div>${V.mood > 40 ? '<p>Almost a friend.</p>' : V.mood < -40 ? '<p>Holds a grudge.</p>' : ''}</div></div>${this.record()}`;
   },
   d_name(b) {
     portrait(b.querySelector('#riv'), G.rival.look, 'idle', 0, 2);

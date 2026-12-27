@@ -646,6 +646,7 @@ function castShard(p, m, k, mvv) {
   }
   if (kn(p, 'shard.a1')) mm.on = echoes;
   startMove(p, mm, t && dist(p, t) < 200 ? t : null);
+  DEEDS.used('pows', G.shard + k);
   p.cd[k] = m.cd * (aw ? 0.8 : 1) * (fed('toll') ? 0.9 : 1) * (toll('kiln') && /rain|storm/.test(R.wx.k) ? 1.35 : 1);
   shardXp(0.8);
   useNote(m.nm, EL[m.el].c);
@@ -657,6 +658,7 @@ function ultCine(p, D, mvv) {
   const m = Object.assign({}, D.u, { d: D.u.d * (1 + G.shards[G.shard].lv * 0.06), pw: 1 }),
     t = aimAssist(p, mvv),
     E = EL[D.el];
+  DEEDS.used('pows', G.shard + 'u');
   runCine(function* () {
     UI.bars(true);
     R.focus = p;

@@ -374,6 +374,10 @@
           i.hidden = n <= 0;
         }
       }
+      // deeds nobody has read about yet
+      const b = $('menu').querySelector('.seg [data-a="tab:deed"]'),
+        f = G ? (G.flags.dsNew || []).length : 0;
+      if (b && f && this.tab !== 'deed') b.append(Object.assign(document.createElement('i'), { className: 'mk', textContent: f }));
     },
     /** The crown of a tree, celebrated as soon as the menu is closed and there is room for it. */
     crowned() {

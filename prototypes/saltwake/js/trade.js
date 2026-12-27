@@ -330,6 +330,7 @@ const TRADE = (() => {
       look: e && e.look,
       s: full ? 'There is nothing left to improve. The smith just wants to hold it for a minute.' : cut < 1 ? 'Down there it is white all the way through. One a day, and mind your eyebrows.' : 'Turned over twice, with a sigh, and then there is a price.',
       o: [
+        !full && G.flags.smith > 0 && e && { ic: 'heart', t: `Improve it to +${w.up + 1}. ${G.flags.smith > 1 ? `Smiths owe you ${G.flags.smith} of these` : 'Smiths owe you one'}`, f: () => (G.flags.smith--, better(w)) },
         !full && { ic: 'heavy', t: `Improve it to +${w.up + 1} (${money(c)})`, no: G.coin < c, f: pay(c, () => (cut < 1 && mark('temper'), better(w))) },
         !full && { ic: 'finish', t: `Swing the hammer yourself (${money(cH)}): three good blows, or start again`, no: G.coin < cH, f: pay(cH, () => PLAY.hammer(w, () => (cut < 1 && mark('temper'), better(w)))) },
         !rare &&

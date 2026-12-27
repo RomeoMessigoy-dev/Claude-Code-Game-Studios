@@ -37,6 +37,24 @@ function portrait(cv, look, an = 'idle', t = 0, zoom = 1) {
 /** Good news waits until the fighting and the scenes are over, so nothing covers a captain. */
 const held = [];
 const fightOn = () => !!R.cine || !!(R.boss && !R.boss.dead && !R.boss.gone && !R.boss.peace);
+/** Hang a message at the top of the picture and take it down again: as many as fit above the captain's head. */
+const putUp = (d, ms) => {
+  const T_ = $('toasts');
+  if (d.parentNode) clearTimeout(d._x);
+  else {
+    T_.append(d);
+    document.body.classList.add('said');
+    const up = innerHeight > innerWidth;
+    if (up && G && R.p) UI.track();
+    UI.perch();
+    while (T_.children.length > (Math.min(innerWidth, innerHeight) < 720 ? 2 : 3)) T_.firstChild.remove();
+    if (!UI.open && !UI.talking) while (T_.children.length > 1 && T_.getBoundingClientRect().bottom > innerHeight * (up ? 0.43 : 0.5) - 30) T_.firstChild.remove();
+  }
+  d._x = setTimeout(() => {
+    d.remove();
+    if (!T_.firstChild) document.body.classList.remove('said');
+  }, ms);
+};
 /** A short message. The same one twice in a row is counted instead of stacked. */
 const toast = (s, k = '', once) => {
   if (once) {
@@ -47,29 +65,16 @@ const toast = (s, k = '', once) => {
     if (!held.includes(s)) held.push(s);
     return;
   }
-  const T_ = $('toasts'),
-    old = T_.lastElementChild,
+  const old = $('toasts').lastElementChild,
     d = old && old._s === s ? old : document.createElement('div');
   if (d === old) {
     d._n = (d._n || 1) + 1;
     d.textContent = `${s} (${d._n})`;
-    clearTimeout(d._x);
   } else {
     d.className = k;
     d._s = d.textContent = s;
-    T_.append(d);
-    document.body.classList.add('said');
-    const up = innerHeight > innerWidth;
-    if (up && G && R.p) UI.track();
-    UI.perch();
-    // as many as fit above the captain's head
-    while (T_.children.length > (Math.min(innerWidth, innerHeight) < 720 ? 2 : 3)) T_.firstChild.remove();
-    if (!UI.open && !UI.talking) while (T_.children.length > 1 && T_.getBoundingClientRect().bottom > innerHeight * (up ? 0.43 : 0.5) - 30) T_.firstChild.remove();
   }
-  d._x = setTimeout(() => {
-    d.remove();
-    if (!T_.firstChild) document.body.classList.remove('said');
-  }, 3400);
+  putUp(d, 3400);
 };
 
 const UI = {
@@ -397,6 +402,27 @@ const UI = {
         }
       // falls through
       case 'node':
+      case 'deed':
+        this.dg = v;
+        this.body(1);
+        break;
+      case 'who': {
+        this.who = this.who === v ? null : v;
+        this.body(1);
+        const c = $('body').querySelector('.who');
+        if (c) c.scrollIntoView({ block: 'nearest', behavior: G.opt.fx === 0 ? 'auto' : 'smooth' });
+        break;
+      }
+      case 'onmap': {
+        const I = WORLD.info[v];
+        this.menu('map');
+        this.sel = v;
+        this.chart.z = 2.2;
+        this.chart.x = I.cx / 16 / WORLD.w;
+        this.chart.y = I.cy / 16 / WORLD.h;
+        this.body();
+        break;
+      }
       case 'learn':
       case 'unlearn':
       case 'moves':
